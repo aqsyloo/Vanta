@@ -7,7 +7,7 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
-[assembly:AssemblyVersion("0.4.0.0")]
+[assembly:AssemblyVersion("0.5.0.0")]
 [assembly:AssemblyProduct("VANTA")]
 class Setup:Form {
  static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -20,7 +20,7 @@ class Setup:Form {
  Button install=new Button();
  bool done=false;
  Setup(){
- Text="VANTA  /  0.4.0";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);ClientSize=new Size(560,410);BackColor=Color.FromArgb(15,15,16);ForeColor=Color.White;StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;DoubleBuffered=true;
+ Text="VANTA  /  0.5.0";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);ClientSize=new Size(560,410);BackColor=Color.FromArgb(15,15,16);ForeColor=Color.White;StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;DoubleBuffered=true;
  install.Bounds=new Rectangle(140,292,280,48);install.BackColor=Color.WhiteSmoke;install.ForeColor=Color.Black;install.FlatStyle=FlatStyle.Flat;install.Font=new Font("Segoe UI",11,FontStyle.Bold);
  install.Text=File.Exists(exe)?T("Обновить VANTA","Update VANTA"):T("Установить VANTA","Install VANTA");
  install.Click+=delegate{try{if(done){Process.Start(exe);Close();return;}Apply();done=true;install.Text=T("Открыть VANTA","Open VANTA");Invalidate();}catch(Exception e){MessageBox.Show(e.Message,"VANTA");}};
@@ -53,7 +53,7 @@ class Setup:Form {
  string helper=Path.Combine(dir,"Setup.exe");if(!String.Equals(Application.ExecutablePath,helper,StringComparison.OrdinalIgnoreCase))File.Copy(Application.ExecutablePath,helper,true);
  dynamic sh=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
  dynamic shortcut=sh.CreateShortcut(menu);shortcut.TargetPath=exe;shortcut.WorkingDirectory=dir;shortcut.Save();Register();
- using(var k=Registry.CurrentUser.CreateSubKey(key)){k.SetValue("DisplayName","VANTA");k.SetValue("DisplayVersion","0.4.0");k.SetValue("DisplayIcon",exe);k.SetValue("UninstallString","\""+helper+"\" /remove");}
+ using(var k=Registry.CurrentUser.CreateSubKey(key)){k.SetValue("DisplayName","VANTA");k.SetValue("DisplayVersion","0.5.0");k.SetValue("DisplayIcon",exe);k.SetValue("UninstallString","\""+helper+"\" /remove");}
  }
  [STAThread]static void Main(string[] args){
  Application.EnableVisualStyles();

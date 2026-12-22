@@ -186,3 +186,18 @@ pub fn private_mb<'a>(views: impl Iterator<Item = &'a WebView>) -> usize {
         total / 1048576
     }
 }
+pub fn process_mb(id: u32) -> Option<usize> {
+    unsafe {
+        let handle = OpenProcess(0x1000 | 0x10, 0, id);
+        if handle == 0 {
+            return None;
+        }
+        let mut c = Counters {
+            size: std::mem::size_of::<Counters>() as u32,
+            ..Default::default()
+        };
+        let ok = K32GetProcessMemoryInfo(handle, &mut c, c.size) != 0;
+        CloseHandle(handle);
+        ok.then_some(c.private / 1048576)
+    }
+}

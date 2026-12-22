@@ -1,12 +1,12 @@
 <p align="center"><img width="220" src="brand.jpg" alt="VANTA"></p>
 
-# VANTA 0.4.0 for Windows
+# VANTA 0.5.0 for Windows
 
 A desktop browser preview built with Rust, Wry, Microsoft WebView2 and React. The interface and backgrounds run locally without a VANTA account or server.
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.4.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.4.0/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.5.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.5.0/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
 
-![VANTA Obsidian](preview.png)
+![VANTA Eclipse](preview.png)
 
 ## Start here
 
@@ -20,6 +20,15 @@ Use Windows x64 with the Microsoft Edge WebView2 Runtime. Close any running copy
 - The 15 animated scenes use rendering code from [Nexus](https://github.com/aqsyloo/Nexus). Studio stores a local copy of your custom photo or video in the interface profile until you replace or remove it. The screenshot below shows Aurora.
 
 ![Aurora](aurora.png)
+
+## Eclipse
+
+- Keep horizontal tabs on top. Adjust density, site colors and motion in Settings. Studio 3.0 saves layouts with gradients, particles, shortcuts, favorites and countdowns. Frame timing follows WebView2 and the display. High refresh rates depend on hardware and workload.
+- Use the top Island for playback, timers and activity. Open Sidebar for Telegram Web, Discord, YouTube Music, translation, notes, a calculator or your own URL. Web services require connectivity and may restrict embedded sign-in.
+- Search Library across bookmarks, folders, reading lists and history. Rewind shows recent previews. Use Snapshot to reopen a group, Clean to find duplicates and Drop for temporary items. Quick Look previews images and PDF pages locally.
+- Focus limits navigation to selected hosts for a timer. Split Audio adjusts page media volume. Performance shows renderer IDs and private memory where available. Several tabs can share a renderer, so values are not additive. Configure sleep exceptions and battery saving here.
+- Shield adds activity periods, known mining hosts, permission controls and optional cookie removal for the current URL on tab close or normal exit. Cleanup is best effort, can affect other tabs and does not erase unrelated site storage. Focus and Shield are convenience controls, not security boundaries.
+- Visit Hub for updates, links and feedback. Keep exported data and local profiles private.
 
 ## Obsidian
 
@@ -51,7 +60,7 @@ Unsigned preview software. Avoid sensitive accounts. No security audit, extensio
 
 Settings, bookmarks, up to 200 recent URLs, completed file names and optional session data live in plain JSON under %LOCALAPPDATA%\VantaBrowser. Notes, tasks, shortcut grids, saved layouts and Pulse totals also use this file. A separate local recovery file tracks non-private pages until normal shutdown unless clear-on-exit is enabled. Clearing history does not remove saved sessions, bookmarks or cookies. Saved sets and explicit site preferences also persist. The profile clearing command targets the space containing the current page. Private browsing excludes tabs from VANTA history and session restore. Downloaded files remain on disk.
 
-Search uses the selected provider. Translation sends text or the page URL to Google only upon request. Weather sends an optional city to wttr.in. Startup release checks contact GitHub and can be disabled. Stable installer updates check the GitHub asset digest. Installed copies can opt in to applying a newer stable installer on exit. Portable and preview-only updates require manual downloads. Shield starts with built-in domains and periodically contacts easylist.to to cache plain domain rules from [EasyList and EasyPrivacy](https://easylist.to/). Only unconditional `||domain^` rules are supported. Path filters, cosmetic rules, options and list exceptions are not applied. Per-origin exceptions disable blocking for that page. Lists and updates can be controlled in Shield. It cannot stop all ads or tracking.
+Search uses the selected provider. Translation sends text or the page URL to Google only upon request. Weather sends an optional city to wttr.in. Startup release checks contact GitHub and can be disabled. Stable installer updates check the GitHub asset digest. Installed copies can opt in to applying a newer stable installer on exit. Portable and preview-only updates require manual downloads. Shield starts with built-in domains and periodically contacts easylist.to to cache plain domain rules from [EasyList and EasyPrivacy](https://easylist.to/). Simple unconditional domain and literal path-prefix rules are supported. Cosmetic rules, options and list exceptions are not applied. Per-origin exceptions disable blocking for that page. Lists and updates can be controlled in Shield. It cannot stop all ads or tracking.
 
 ## Build
 

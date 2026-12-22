@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod eclipse;
 mod evolution;
 mod features;
 mod monitor;
@@ -92,6 +93,8 @@ fn site(
 ) -> wry::Result<WebView> {
     let (p1, p2, p3, p4) = (p.clone(), p.clone(), p.clone(), p.clone());
     let dl = p.clone();
+    let guard = rules.clone();
+    let warn = p.clone();
     let v = WebViewBuilder::new_with_web_context(ctx)
         .with_incognito(private)
 .with_download_started_handler(move|_,_|id!=u64::MAX)
@@ -99,7 +102,7 @@ fn site(
         .with_bounds(area(win, left, 106.))
         .with_visible(false)
         .with_focused(false)
-        .with_navigation_handler(|s| valid(&s))
+        .with_navigation_handler(move|s|{if guard.focus(&s){send(&warn,json!({"op":"focusBlock","id":id}));false}else{valid(&s)}})
         .with_new_window_req_handler(|_, _|NewWindowResponse::Deny)
         .with_document_title_changed_handler(move |title| {
             send(
@@ -224,6 +227,29 @@ fn main() {
     let mut tabs: HashMap<u64, WebView> = HashMap::new();
     let mut active = 0;
     let left = 0.;
+    let mut retiring = HashMap::<u64, WebView>::new();
+    let mut closing = false;
+    let mut seq = 0u64;
+    let mut retire = move |v: WebView,
+                           rules: &evolution::Rules,
+                           p: &Proxy,
+                           retiring: &mut HashMap<u64, WebView>| {
+        if rules.has("wipe", &v.url().unwrap_or_default()) {
+            seq += 1;
+            let key = seq;
+            let _ = v.set_visible(false);
+            if evolution::clear_cookies(&v, p.clone(), Some(key)).is_ok() {
+                retiring.insert(key, v);
+                let proxy = p.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(2500));
+                    send(&proxy, json!({"op":"wiped","key":key,"ok":false}));
+                });
+            } else {
+                send(p, json!({"op":"error"}));
+            }
+        }
+    };
     ev.run(move |e, target, flow| {
         *flow = ControlFlow::Wait;
         match e {
@@ -239,7 +265,7 @@ fn main() {
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
                 ..
-            } => *flow = ControlFlow::Exit,
+            } => send(&p,json!({"op":"exit"})),
             Event::WindowEvent {
                 event: WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. },
                 ..
@@ -250,6 +276,18 @@ fn main() {
             Event::UserEvent(mut msg) => {
                 let id = msg["id"].as_u64().unwrap_or(0);
                 let op = msg["op"].as_str().unwrap_or("").to_string();
+                if op=="wiped"{
+                    if retiring.remove(&msg["key"].as_u64().unwrap_or_default()).is_some() && msg["ok"]!=true && !closing && !lock{notify(&ui,json!({"op":"error"}));}
+                    if closing && retiring.is_empty(){*flow=ControlFlow::Exit;}
+                    return;
+                }
+                if closing{return;}
+                if op=="exit"{
+                    closing=true;
+                    for (_,v) in tabs.drain(){retire(v,&rules,&p,&mut retiring);}
+                    if retiring.is_empty(){*flow=ControlFlow::Exit;}
+                    return;
+                }
                 if lock
                     && !matches!(
                         op.as_str(),
@@ -444,7 +482,12 @@ fn main() {
                         grid.set(&msg);
                         grid.layout(&win, &tabs);
                     }
-                    "stats" => {
+                    "inspect"=>eclipse::inspect(&tabs,p.clone()),
+                    "status"|"renderer"|"failed"|"webMenu"|"pdfResult"|"permissionDone"|"focusBlock"=>notify(&ui,msg),
+                    "renderPdf"=>eclipse::render(msg,p.clone()),
+                    "permission"=>if let Some(v)=tabs.get(&id){if eclipse::permission(v,&msg,p.clone()).is_err(){notify(&ui,json!({"op":"error"}))}},
+                    "suspend"|"resume"=>if let Some(v)=tabs.get(&id){if op=="resume"||(!grid.ids.contains(&id)&&!rules.keep(v)){let _=command(v,if op=="resume"{"wake"}else{"sleep"},&msg,p.clone());}},
+                    "stats" => {msg["battery"]=json!(eclipse::battery());
                         use tao::platform::windows::WindowExtWindows;
                         msg["active"] = json!(unsafe { GetForegroundWindow() == win.hwnd() });
                         msg["mb"] = json!(monitor::private_mb(
@@ -467,7 +510,7 @@ fn main() {
                         msg["update"] == true,
                         msg["force"] == true,
                     ),
-                    "policy" => rules.set(msg["sites"].clone()),
+                    "policy"=>{rules.set(msg["sites"].clone());for v in tabs.values(){let _=eclipse::tracking(v,rules.option("strict"));if rules.keep(v){let _=command(v,"wake",&msg,p.clone());}}},
                     "glass" => {
                         evolution::glass(&win, msg["mode"].as_i64().unwrap_or(2).clamp(1, 3) as i32)
                     }
@@ -604,7 +647,7 @@ fn main() {
                     }
                     "go" => {
                         let s = msg["url"].as_str().unwrap_or("");
-                        if !valid(s) || id == 0 {
+                        if rules.focus(s){notify(&ui,json!({"op":"focusBlock","id":id}));return}if !valid(s) || id == 0 {
                             return;
                         }
                         let res = if let Some(v) = tabs.get(&id) {
@@ -643,7 +686,7 @@ fn main() {
                             if !grid.ids.contains(&k) {
                                 if let Some(v) = tabs.get(&k) {
                                     let _ = v.set_visible(false);
-                                    if sleep {
+                                    if sleep&&!rules.keep(v) {
                                         let _ = command(v, "sleep", &msg, p.clone());
                                     }
                                 }
@@ -669,7 +712,7 @@ fn main() {
                         for (k, v) in &tabs {
                             if !grid.ids.contains(k) {
                                 let _ =
-                                    command(v, if sleep { "sleep" } else { "wake" }, &msg, p.clone());
+                                    command(v, if sleep&&!rules.keep(v) { "sleep" } else { "wake" }, &msg, p.clone());
                             }
                         }
                     }
@@ -713,13 +756,13 @@ fn main() {
                     }
                     "min" => win.set_minimized(true),
                     "max" => win.set_maximized(!win.is_maximized()),
-                    "exit" => *flow = ControlFlow::Exit,
+
                     "focus" => {
                         let _ = ui.focus();
                         notify(&ui, json!({"op":"select"}));
                     }
                     "drop" => {
-                        tabs.remove(&id);
+                        if let Some(v)=tabs.remove(&id){retire(v,&rules,&p,&mut retiring);}
                     }
                     "back" | "forward" | "reload" | "stop" => {
                         if let Some(v) = tabs.get(&id) {

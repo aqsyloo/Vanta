@@ -1,5 +1,5 @@
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const tag = process.argv[2] || "v0.4.0",
+const tag = process.argv[2] || "v0.5.0",
   variant = Number(process.argv[3] || 0) % 3;
 (async () => {
   let canvas = createCanvas(1440, 900),
@@ -16,7 +16,7 @@ const tag = process.argv[2] || "v0.4.0",
             Math.abs(340 - x) * 0.18 +
             (i - 47) * 7
           : variant === 1
-            ? 150 + Math.cos(x * 0.006 + i * 0.03) * 69 + i * 6
+            ? 960 - Math.sqrt(Math.max(0, (850-i*3.1)**2 - (x-570)**2))
             : 870 - i * 8 - Math.abs(x - 720) * 0.45;
       g.lineTo(x, y);
     }
@@ -51,7 +51,7 @@ const tag = process.argv[2] || "v0.4.0",
   g.drawImage(await loadImage("wordmark.svg"), 1044, 444, 344, 62);
   g.font = "19px Segoe UI";
   g.fillStyle = "#cecece";
-  g.fillText("O   B   S   I   D   I   A   N", 1216, 558);
+  g.fillText("E   C   L   I   P   S   E", 1216, 558);
   g.textAlign = "left";
   g.font = "24px Segoe UI";
   g.fillStyle = "#bbbbbb";
@@ -61,7 +61,7 @@ const tag = process.argv[2] || "v0.4.0",
   g.textAlign = "center";
   g.fillStyle = "white";
   g.font = "500 33px Segoe UI";
-  g.fillText(process.argv[4] || "Flow   /   Vault   /   Studio 2.0", 720, 799);
+  g.fillText(process.argv[4] || "Sidebar   /   Focus   /   Studio 3.0", 720, 799);
   g.fillStyle = "#9b9b9b";
   g.font = "22px Segoe UI";
   g.fillText("github.com/aqsyloo/Vanta", 720, 856);

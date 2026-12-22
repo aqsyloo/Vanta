@@ -56,10 +56,14 @@ pub struct Grid {
     pub x: f64,
     pub y: f64,
     pub top: f64,
+    pub side: bool,
+    pub tool: bool,
 }
 impl Grid {
     pub fn set(&mut self, m: &Value) {
         self.ids.clear();
+        self.side = m["side"] == true;
+        self.tool = m["tool"] == true;
         for id in [
             m["id"].as_u64(),
             m["second"].as_u64(),
@@ -73,17 +77,27 @@ impl Grid {
                 self.ids.push(id)
             }
         }
+        if self.side {
+            self.ids.push(9000000);
+        }
         self.x = m["ratio"].as_f64().unwrap_or(0.5).clamp(0.28, 0.72);
         self.y = m["height"].as_f64().unwrap_or(0.5).clamp(0.28, 0.72);
         self.top = if m["hidden"] == true { 6. } else { 106. };
     }
     pub fn layout(&self, win: &Window, tabs: &HashMap<u64, WebView>) {
         let sz = win.inner_size().to_logical::<f64>(win.scale_factor());
-        let w = sz.width - 8.;
+        let w = sz.width - 8. - if self.side || self.tool { 364. } else { 0. };
         let h = sz.height - self.top - 4.;
-        let n = self.ids.len();
+        let n = self.ids.len() - usize::from(self.side);
         for (i, k) in self.ids.iter().enumerate() {
             if let Some(v) = tabs.get(k) {
+                if *k == 9000000 {
+                    let _ = v.set_bounds(Rect {
+                        position: LogicalPosition::new(sz.width - 360., self.top + 55.).into(),
+                        size: LogicalSize::new(352., (h - 59.).max(1.)).into(),
+                    });
+                    continue;
+                }
                 let right = i % 2 == 1;
                 let split = n == 4 || n == 3 && !right;
                 let x = if right { w * self.x + 4. } else { 0. };

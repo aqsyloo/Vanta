@@ -13,7 +13,8 @@ use windows_core::Interface;
 pub struct Rules {
     domains: Arc<RwLock<HashSet<String>>>,
     running: Arc<AtomicBool>,
-    sites: std::rc::Rc<std::cell::RefCell<Value>>,
+    paths: Arc<RwLock<HashMap<String, Vec<String>>>>,
+    pub(crate) sites: std::rc::Rc<std::cell::RefCell<Value>>,
 }
 fn parse(s: &str) -> HashSet<String> {
     s.lines()
@@ -26,6 +27,29 @@ fn parse(s: &str) -> HashSet<String> {
         })
         .map(str::to_ascii_lowercase)
         .collect()
+}
+fn path_rules(raw: &str) -> HashMap<String, Vec<String>> {
+    let mut out = HashMap::<String, Vec<String>>::new();
+    for line in raw.lines() {
+        let Some((host, tail)) = line.strip_prefix("||").and_then(|s| s.split_once('/')) else {
+            continue;
+        };
+        if host.contains('.')
+            && host
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b".-".contains(&c))
+            && tail.len() >= 3
+            && tail.len() < 512
+            && tail
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"/._-".contains(&c))
+        {
+            out.entry(host.to_ascii_lowercase())
+                .or_default()
+                .push(format!("/{}", tail.to_ascii_lowercase()));
+        }
+    }
+    out
 }
 impl Rules {
     pub fn set(&self, v: Value) {
@@ -46,8 +70,14 @@ impl Rules {
         let Ok(list) = self.domains.read() else {
             return false;
         };
+        let paths = self.paths.read().ok();
         loop {
-            if list.contains(h) {
+            if list.contains(h)
+                || paths.as_ref().and_then(|m| m.get(h)).is_some_and(|paths| {
+                    let path = u.path().to_ascii_lowercase();
+                    paths.iter().any(|prefix| path.starts_with(prefix))
+                })
+            {
                 return true;
             }
             if let Some((_, tail)) = h.split_once('.') {
@@ -63,9 +93,16 @@ impl Rules {
         }
         let file = root.join("filters.txt");
         let data = self.domains.clone();
+        let paths = self.paths.clone();
         let running = self.running.clone();
         std::thread::spawn(move || {
-            let mut list = parse(&fs::read_to_string(&file).unwrap_or_default());
+            let cached = fs::read_to_string(&file).unwrap_or_default();
+            let mut list = parse(&cached);
+            let mut routes = path_rules(&cached);
+            if !list.is_empty() {
+                *data.write().unwrap() = list.clone();
+                *paths.write().unwrap() = routes.clone();
+            }
             let stale = file
                 .metadata()
                 .and_then(|m| m.modified())
@@ -78,21 +115,30 @@ impl Rules {
  .args(["-NoProfile","-NonInteractive","-Command",r#"$ErrorActionPreference='Stop';foreach($n in 'easylist','easyprivacy'){(Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -Uri ('https://easylist.to/easylist/'+$n+'.txt')).Content | ForEach-Object { if($_ -is [byte[]]){[Text.Encoding]::UTF8.GetString($_)}else{$_} }}"#]).creation_flags(0x08000000).output();
                 failed = true;
                 if let Ok(o) = result {
-                    let next = parse(&String::from_utf8_lossy(&o.stdout));
+                    let text = String::from_utf8_lossy(&o.stdout);
+                    let next = parse(&text);
+                    let new_paths = path_rules(&text);
                     if o.status.success() && next.len() > 1000 {
                         let tmp = file.with_extension("tmp");
-                        let raw = next.iter().map(|d| format!("||{d}^\n")).collect::<String>();
+                        let mut raw = next.iter().map(|d| format!("||{d}^\n")).collect::<String>();
+                        for (h, items) in &new_paths {
+                            for path in items {
+                                raw.push_str(&format!("||{h}{path}\n"))
+                            }
+                        }
                         if fs::write(&tmp, raw)
                             .and_then(|_| fs::rename(tmp, file))
                             .is_ok()
                         {
                             list = next;
+                            routes = new_paths;
                             failed = false;
                         }
                     }
                 }
             }
-            let count = list.len();
+            let count = list.len() + routes.values().map(Vec::len).sum::<usize>();
+            *paths.write().unwrap() = routes;
             *data.write().unwrap() = list;
             running.store(false, Ordering::Relaxed);
             send(&p, json!({"op":"rules","count":count,"failed":failed}));
@@ -100,6 +146,9 @@ impl Rules {
     }
 }
 pub fn cookies(v: &WebView, p: Proxy) -> windows_core::Result<()> {
+    clear_cookies(v, p, None)
+}
+pub fn clear_cookies(v: &WebView, p: Proxy, job: Option<u64>) -> windows_core::Result<()> {
     unsafe {
         let mgr = v.webview().cast::<ICoreWebView2_2>()?.CookieManager()?;
         let uri = windows_core::HSTRING::from(v.url().unwrap_or_default());
@@ -117,6 +166,10 @@ pub fn cookies(v: &WebView, p: Proxy) -> windows_core::Result<()> {
                     }
                     Ok(n)
                 })();
+                if let Some(key) = job {
+                    send(&p, json!({"op":"wiped","key":key,"ok":result.is_ok()}));
+                    return Ok(());
+                }
                 send(
                     &p,
                     match result {
@@ -199,6 +252,9 @@ fn filters() {
     let r = Rules::default();
     *r.domains.write().unwrap() =
         parse("||tracker.test^\n@@||other.test^\n||wrong.test^$third-party\n||*.test^");
+    *r.paths.write().unwrap() = path_rules("||example.test/ads/\n||example.test/no$third-party");
+    assert!(r.matches("https://a.example.test/ads/ad.js"));
+    assert!(!r.matches("https://example.test/no"));
     assert!(r.matches("https://a.tracker.test/"));
     assert!(!r.matches("https://nottracker.test"));
     assert!(!r.matches("https://wrong.test"));

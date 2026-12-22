@@ -41,6 +41,8 @@ pub fn attach(v: &WebView, p: Proxy, id: u64, shield: Flag, deny: Flag, rules: e
     unsafe {
         let core = v.webview();
         let env = v.environment();
+        eclipse::events(&core, id, p.clone(), rules.clone());
+        let _ = eclipse::tracking(v, rules.option("strict"));
         let _ = evolution::audio(&core, p.clone(), id);
         let permission = rules.clone();
         if id != u64::MAX {
@@ -50,12 +52,13 @@ pub fn attach(v: &WebView, p: Proxy, id: u64, shield: Flag, deny: Flag, rules: e
         let _ = core.AddWebResourceRequestedFilter(w!("*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
         let _ = core.add_WebResourceRequested(
             &WebResourceRequestedEventHandler::create(Box::new(move |sender, args| {
-                if shield.get() {
+                if shield.get() || rules.option("miners") {
                     if let Some(a) = args {
                         let mut uri = PWSTR::null();
                         a.Request()?.Uri(&mut uri)?;
                         let url = take_pwstr(uri);
-                        if blocked(&url) || rules.matches(&url) {
+                        let mining = rules.option("miners") && eclipse::miner(&url);
+                        if mining || shield.get() && (blocked(&url) || rules.matches(&url)) {
                             let mut src = PWSTR::null();
                             if let Some(c) = sender {
                                 c.Source(&mut src)?;
@@ -70,7 +73,7 @@ pub fn attach(v: &WebView, p: Proxy, id: u64, shield: Flag, deny: Flag, rules: e
                                 w!("Content-Length: 0"),
                             )?;
                             a.SetResponse(&response)?;
-                            send(&ps, json!({"op":"blocked","id":id}));
+                            send(&ps, json!({"op":"blocked","id":id,"mining":mining}));
                         }
                     }
                 }

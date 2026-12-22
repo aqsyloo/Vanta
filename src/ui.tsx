@@ -1,4 +1,41 @@
 import {
+  PanelRight,
+  LibraryBig,
+  ChartColumn,
+  Archive,
+  History as RewindIcon,
+  Camera,
+  Crosshair,
+  Brush,
+  Timer,
+  Bell,
+  Boxes,
+  FileSearch,
+  Headphones,
+  Copy,
+  ShieldCheck,
+  ArrowUpRight,
+  HardDrive,
+  Star as Favorite,
+} from "lucide-react";
+import {
+  Background,
+  Countdown,
+  StudioPlus,
+  Side,
+  Performance,
+  ShieldPlus,
+  eclipse,
+  day,
+  normalize,
+  matchHost,
+  host,
+  type Job,
+  type Visit,
+  type Stash,
+} from "./eclipse";
+import { Collection, Drop, Focus, Hub } from "./library";
+import {
   Widget,
   layout,
   Studio,
@@ -114,8 +151,15 @@ function destination(raw: string, engine: keyof typeof engines) {
   if (/^\w+:/.test(s)) return "";
   return engines[engine] + encodeURIComponent(s);
 }
-type Entry = { url: string; title: string; time?: number };
-type Tab = Entry & {
+export type Entry = {
+  url: string;
+  title: string;
+  time?: number;
+  favorite?: boolean;
+  later?: boolean;
+  collection?: string;
+};
+export type Tab = Entry & {
   playing?: boolean;
   track?: { artist: string; title: string; png: string };
   hits?: number;
@@ -131,44 +175,46 @@ type Tab = Entry & {
   back?: boolean;
   next?: boolean;
 };
-type Data = typeof settings & {
-  layout: typeof layout;
-  glass: number;
-  adaptive: boolean;
-  hidden: string[];
-  allow: string[];
-  denySites: string[];
-  popups: boolean;
-  filters: boolean;
-  limit: number;
-  sets: { name: string; space: number; items: Tab[] }[];
-  pairs: { a: string; b: string; r: number; space: number }[];
-  accent: string;
-  theme: string;
-  radius: number;
-  restore: boolean;
-  session: Tab[];
-  sleep: boolean;
-  auto: boolean;
-  block: boolean;
-  deny: boolean;
-  clear: boolean;
-  updates: boolean;
-  daily: boolean;
-  clock: boolean;
-  dim: number;
-  blur: number;
-  region: string;
-  order: number[];
-  files: string[];
-  lang: string;
-  tone: number;
-  engine: keyof typeof engines;
-  stars: Entry[];
-  log: Entry[];
-};
+export type Data = typeof eclipse &
+  typeof settings & {
+    layout: typeof layout;
+    glass: number;
+    adaptive: boolean;
+    hidden: string[];
+    allow: string[];
+    denySites: string[];
+    popups: boolean;
+    filters: boolean;
+    limit: number;
+    sets: { name: string; space: number; items: Tab[] }[];
+    pairs: { a: string; b: string; r: number; space: number }[];
+    accent: string;
+    theme: string;
+    radius: number;
+    restore: boolean;
+    session: Tab[];
+    sleep: boolean;
+    auto: boolean;
+    block: boolean;
+    deny: boolean;
+    clear: boolean;
+    updates: boolean;
+    daily: boolean;
+    clock: boolean;
+    dim: number;
+    blur: number;
+    region: string;
+    order: number[];
+    files: string[];
+    lang: string;
+    tone: number;
+    engine: keyof typeof engines;
+    stars: Entry[];
+    log: Entry[];
+  };
 const defaults: Data = {
   ...settings,
+  ...eclipse,
   layout,
   glass: 2,
   adaptive: true,
@@ -399,6 +445,243 @@ function App() {
     markTabs([]);
     menu(0);
   }
+  const [sidebar, slide] = useState(false),
+    [sideUrl, side] = useState(""),
+    [battery, power] = useState(false),
+    [jobs, job] = useState<Record<number, Job>>({}),
+    [visits, visit] = useState<Visit[]>([]),
+    [stash, put] = useState<Stash[]>([]),
+    [web, webMenu] = useState<{
+      id: number;
+      x: number;
+      y: number;
+      link: string;
+    } | null>(null),
+    [categoryView, categoryPick] = useState(0),
+    [moment, now] = useState(Date.now()),
+    [island, inflate] = useState(false);
+  const idle = useRef(new Map<number, number>()),
+    slept = useRef(new Set<number>()),
+    blockQueue = useRef({ total: 0, mining: 0 }),
+    blockTimer = useRef(0),
+    sideSpace = useRef(0),
+    sideLast = useRef(""),
+    latestTabs = useRef(tabs);
+  latestTabs.current = tabs;
+  const saving = battery && db.batterySaver,
+    focusMode = db.focusEnd > moment;
+  const barred = (url: string) => focusMode && matchHost(url, db.focusList);
+  function markBlocked(mining: boolean) {
+    blockQueue.current.total++;
+    if (mining) blockQueue.current.mining++;
+    if (!blockTimer.current)
+      blockTimer.current = window.setTimeout(() => {
+        let days = last.current.days,
+          d = day(),
+          prior = days[d] || { total: 0, mining: 0 };
+        save({
+          days: {
+            ...Object.fromEntries(Object.entries(days).slice(-30)),
+            [d]: {
+              total: prior.total + blockQueue.current.total,
+              mining: prior.mining + blockQueue.current.mining,
+            },
+          },
+        });
+        blockQueue.current = { total: 0, mining: 0 };
+        blockTimer.current = 0;
+      }, 750);
+  }
+  function sidebarNav(url: string) {
+    if (barred(url)) {
+      message("VANTA Focus");
+      return;
+    }
+    if (sideLast.current) send("drop", { id: 9000000 });
+    sideLast.current = url;
+    side(url);
+    if (url) {
+      sideSpace.current = space;
+      send("go", { url, space, id: 9000000 });
+    }
+  }
+  function dismissSide() {
+    sidebarNav("");
+    slide(false);
+  }
+  function captureAll() {
+    const items = JSON.parse(session) as Tab[];
+    if (!items.length) {
+      message(tr("Нет открытых сайтов", "No open sites"));
+      return;
+    }
+    save({
+      captures: [
+        {
+          name: items[0].title || host(items[0].url),
+          when: Date.now(),
+          tabs: items,
+          active: id,
+          tiles,
+          x: ratio,
+          y: height,
+        },
+        ...db.captures,
+      ].slice(0, 12),
+    });
+    message(tr("Снимок сохранён", "Snapshot saved"));
+  }
+  function restoreSnap(s: Data["captures"][number]) {
+    const map = new Map<number, number>();
+    const next = s.tabs.map((x) => {
+      const k = ++counter.current;
+      map.set(x.id, k);
+      return { ...x, id: k, pending: true };
+    });
+    update((t) => [...t, ...next]);
+    const ids = s.tiles.map((k) => map.get(k)).filter((k): k is number => !!k);
+    divide(s.x);
+    vertical(s.y);
+    arrange(ids.length ? ids : [next[0].id]);
+  }
+  const seenUrls = new Set<string>();
+  const dupes = [tab, ...rows.filter((t) => t !== tab)].filter((t) => {
+    if (!t.url) return false;
+    if (seenUrls.has(t.url)) return !t.pin;
+    seenUrls.add(t.url);
+    return false;
+  });
+  const uniqueStars = Array.from(
+    new Map(
+      [...db.stars].reverse().map((x) => [normalize(x.url) || x.url, x]),
+    ).values(),
+  ).reverse();
+  function setVolume(k: number, v: number) {
+    vol((old) => ({ ...old, [k]: v }));
+    send("media", { id: k, action: "volume", volume: v / 100 });
+  }
+  useEffect(() => {
+    if (!ready || locked) return;
+    send("policy", {
+      sites: {
+        allow: db.allow,
+        denySites: db.denySites,
+        miners: db.miners,
+        strict: db.strict,
+        awake: db.awake,
+        wipe: db.wipe,
+        hosts: db.focusList,
+        until: db.focusEnd,
+        menus: db.customMenus,
+      },
+    });
+  }, [
+    ready,
+    locked,
+    db.allow,
+    db.denySites,
+    db.miners,
+    db.strict,
+    db.awake,
+    db.wipe,
+    db.focusList,
+    db.focusEnd,
+    db.customMenus,
+  ]);
+  useEffect(() => {
+    if (!ready || locked || !focusMode) return;
+    const t = setInterval(() => now(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [db.focusEnd, focusMode, ready, locked]);
+  useEffect(() => {
+    if (!focusMode) return;
+    const ids = tabs
+      .filter((t) => barred(t.url) && !t.pending)
+      .map((t) => t.id);
+    if (ids.length) {
+      ids.forEach((id) => send("drop", { id }));
+      update((t) =>
+        t.map((x) =>
+          ids.includes(x.id)
+            ? {
+                ...x,
+                pending: true,
+                playing: false,
+                busy: false,
+                track: undefined,
+              }
+            : x,
+        ),
+      );
+    }
+    if (barred(sideUrl)) dismissSide();
+    if (
+      multi &&
+      tiles.some((k) => barred(tabs.find((x) => x.id === k)?.url || ""))
+    )
+      pair(0);
+  }, [focusMode, db.focusList, id, sideUrl, orderKey(tabs)]);
+  function orderKey(ts: Tab[]) {
+    return focusMode ? ts.map((x) => x.url).join(" ") : "";
+  }
+  useEffect(() => {
+    if (space !== sideSpace.current && sideLast.current) dismissSide();
+    if (multi && sidebar) dismissSide();
+  }, [space, multi, sidebar]);
+  useEffect(() => {
+    webMenu(null);
+    inflate(false);
+  }, [panel, id, locked, context]);
+  useEffect(() => {
+    if (locked || !ready || panel !== "performance") return;
+    send("inspect");
+    let t = setInterval(() => send("inspect"), 2200);
+    return () => clearInterval(t);
+  }, [panel, locked, ready, space]);
+  useEffect(() => {
+    if (!ready || locked) return;
+    const age = db.sleepAfter || (saving ? 3 : 0);
+    function check() {
+      const current = Date.now();
+      for (let x of latestTabs.current) {
+        if (!x.url || x.pending) continue;
+        const protect =
+          tiles.includes(x.id) ||
+          x.pin ||
+          x.playing ||
+          x.busy ||
+          transfers.some((t) => t.id === x.id) ||
+          db.awake.includes(new URL(x.url).origin);
+        if (protect || !idle.current.has(x.id)) idle.current.set(x.id, current);
+        if (!age || protect) {
+          if (slept.current.delete(x.id)) send("resume", { id: x.id });
+          continue;
+        }
+        if (
+          current - idle.current.get(x.id)! >= age * 60000 &&
+          !slept.current.has(x.id)
+        ) {
+          send("suspend", { id: x.id });
+          slept.current.add(x.id);
+        }
+      }
+    }
+    check();
+    const t = setInterval(check, 10000);
+    return () => clearInterval(t);
+  }, [
+    ready,
+    locked,
+    id,
+    second,
+    extra,
+    db.awake,
+    saving,
+    db.sleepAfter,
+    tabs.length,
+    transfers,
+  ]);
+
   function discard(list: Tab[]) {
     const ids = new Set(
       list
@@ -411,6 +694,7 @@ function App() {
             !x.playing &&
             !x.busy &&
             !x.pin &&
+            !db.awake.includes(new URL(x.url).origin) &&
             !transfers.some((t) => t.id === x.id),
         )
         .map((x) => x.id),
@@ -429,10 +713,19 @@ function App() {
     favorite = db.stars.some((x) => x.url === tab.url),
     search = tr("Поиск или адрес сайта", "Search or enter an address");
   const names: Record<string, string> = {
+    library: tr("Библиотека", "Library"),
+    hub: "VANTA Hub",
+    performance: tr("Диспетчер вкладок", "Performance"),
+    snapshot: "Snapshot",
+    rewind: "Rewind",
+    drop: "Drop · Quick Look",
+    clean: "Clean",
+    sound: "Split Audio",
+    focusMode: "Focus",
     command: "VANTA Command",
     vault: "VANTA Vault",
     pulse: "VANTA Pulse",
-    gallery: "Studio 2.0",
+    gallery: "Studio 3.0",
     tools: tr("Инструменты", "Tools"),
     reader: tr("Чтение", "Reader"),
     stars: tr("Закладки", "Bookmarks"),
@@ -451,6 +744,7 @@ function App() {
   const ctx = tabs.find((x) => x.id === context);
 
   function save(change: Partial<Data>) {
+    if (change.log?.length === 0 || change.clear === true) visit([]);
     const data = { ...last.current, ...change };
     last.current = data;
     set(data);
@@ -468,6 +762,8 @@ function App() {
     clearTimeout(hoverTimer.current);
     over(0);
     design(false);
+    inflate(false);
+    webMenu(null);
     code(false);
     pane(q === panel ? "" : q);
     menu(0);
@@ -500,6 +796,33 @@ function App() {
     else send("focus");
   }
   function close(k: number) {
+    if (!fast && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const el = document.querySelector<HTMLElement>(
+        '.row[data-id="' + k + '"]',
+      );
+      if (el) {
+        const b = el.getBoundingClientRect(),
+          copy = el.cloneNode(true) as HTMLElement;
+        copy.className = "closingTab";
+        Object.assign(copy.style, {
+          position: "fixed",
+          left: b.left + "px",
+          top: b.top + "px",
+          width: b.width + "px",
+          height: b.height + "px",
+          pointerEvents: "none",
+          zIndex: "25",
+        });
+        document.body.append(copy);
+        copy.animate(
+          [
+            { opacity: 1, transform: "scale(1)" },
+            { opacity: 0, transform: "translateY(4px) scale(.91)" },
+          ],
+          { duration: 160, easing: "ease-out" },
+        ).onfinish = () => copy.remove();
+      }
+    }
     over(0);
     thumb((cache) => {
       const next = { ...cache };
@@ -532,6 +855,10 @@ function App() {
   }
   function go(s: string, k = id, at = space) {
     const url = destination(s, db.engine);
+    if (barred(url)) {
+      message("VANTA Focus");
+      return;
+    }
     if (!url) {
       message(
         tr("Введите адрес HTTP или HTTPS", "Enter an HTTP or HTTPS address"),
@@ -552,6 +879,8 @@ function App() {
     });
     send("go", { id: k, url, space: at });
     send("show", {
+      side: sidebar && !!sideUrl,
+      tool: sidebar && !sideUrl,
       id: k,
       second: k === id ? second : 0,
       third: k === id ? extra[0] : 0,
@@ -650,11 +979,22 @@ function App() {
   }, [ready, db.block, db.deny, fast, db.sleep, db.auto, db.clear]);
   useEffect(() => {
     if (!ready || locked) return;
-    let visible = !(panel || focus || context || placing);
+    let visible = !(
+      panel ||
+      focus ||
+      context ||
+      placing ||
+      island ||
+      web ||
+      barred(tab.url)
+    );
     if (visible) {
-      for (let x of tabs) if (tiles.includes(x.id) && x.pending) launch(x);
+      for (let x of tabs)
+        if (tiles.includes(x.id) && x.pending && !barred(x.url)) launch(x);
     }
     send(resizing.current ? "resizeGrid" : "show", {
+      side: visible && sidebar && !!sideUrl,
+      tool: visible && sidebar && !sideUrl,
       third: visible ? extra[0] : 0,
       fourth: visible ? extra[1] : 0,
       height,
@@ -673,6 +1013,12 @@ function App() {
     height,
     hidden,
     placing,
+    sidebar,
+    sideUrl,
+    web,
+    island,
+    focusMode,
+    barred(tab.url),
     locked,
     panel,
     context,
@@ -681,10 +1027,7 @@ function App() {
     ratio,
     ready,
   ]);
-  useEffect(() => {
-    if (ready)
-      send("policy", { sites: { allow: db.allow, denySites: db.denySites } });
-  }, [ready, db.allow, db.denySites]);
+
   useEffect(() => {
     if (ready) send("glass", { mode: db.glass });
   }, [ready, db.glass]);
@@ -783,9 +1126,9 @@ function App() {
   useEffect(() => {
     const v = document.querySelector<HTMLVideoElement>(".wall video");
     if (!v) return;
-    if (fast || panel) v.pause();
+    if (fast || saving || panel) v.pause();
     else void v.play().catch(() => {});
-  }, [fast, panel, video, !!tab.url]);
+  }, [fast, saving, panel, video, !!tab.url]);
   const session = JSON.stringify(
     tabs
       .filter((x) => x.space !== 3 && x.url)
@@ -850,6 +1193,8 @@ function App() {
       init(true);
     }
     if (m.op === "locked") {
+      inflate(false);
+      webMenu(null);
       place(false);
       warn("");
       clearTimeout(hideTimer.current);
@@ -909,7 +1254,57 @@ function App() {
         );
       }
     }
+    if (m.op === "pdfResult")
+      window.dispatchEvent(new CustomEvent("vanta-pdf", { detail: m }));
+    if (m.op === "permissionDone")
+      message(tr("Разрешение обновлено", "Permission updated"));
+    if (m.op === "focusBlock") {
+      message("VANTA Focus");
+      if (m.id === 9000000) dismissSide();
+      else patch(m.id, { busy: false });
+    }
+    if (m.op === "webMenu" && tiles.includes(m.id) && !panel) {
+      webMenu(m);
+      inflate(false);
+    }
+    if (m.op === "status")
+      job((old) => ({
+        ...old,
+        [m.id]: { ...old[m.id], sleeping: m.sleeping },
+      }));
+    if (m.op === "renderer")
+      job((old) => {
+        let next = { ...old };
+        for (let k of m.ids)
+          next[k] = {
+            ...old[k],
+            mb: m.mb,
+            pid: m.pid,
+            shared: m.ids.length > 1,
+          };
+        return next;
+      });
+    if (m.op === "failed") {
+      job((old) => ({
+        ...old,
+        [m.id]: {
+          ...old[m.id],
+          fault: m.hung
+            ? tr("Не отвечает", "Not responding")
+            : tr("Сбой", "Failed"),
+        },
+      }));
+      message(tr("Сбой вкладки · Performance", "Tab issue · Performance"));
+    }
+    if (m.id === 9000000) {
+      if (m.op === "popup" && m.user) create(m.url, sideSpace.current);
+      if (m.op === "location" && /^https?:/.test(m.url)) side(m.url);
+      if (m.op === "error") dismissSide();
+      if (!["blocked", "progress", "ended", "key", "paused"].includes(m.op))
+        return;
+    }
     if (m.op === "stats") {
+      power(m.battery);
       meter(m);
       statsActive.current = m.active;
       if (!locked && db.lockStart && db.lockIdle && m.idle >= db.lockIdle * 60)
@@ -950,6 +1345,13 @@ function App() {
         );
         c.getContext("2d")!.drawImage(image, 0, 0, c.width, c.height);
         const data = c.toDataURL("image/jpeg", 0.78);
+        const captured = tabs.find((x) => x.id === m.id);
+        if (captured?.space !== 3 && captured?.url && !db.clear)
+          visit((prev) =>
+            prev.map((x) =>
+              x.url === captured.url ? { ...x, image: data } : x,
+            ),
+          );
         thumb((cache) => ({
           ...Object.fromEntries(Object.entries(cache).slice(-39)),
           [m.id]: data,
@@ -1010,19 +1412,25 @@ function App() {
         m.value
           .slice(1)
           .split(".")
-          .reduce((n: number, v: string) => n * 1000 + Number(v), 0) > 4000
+          .reduce((n: number, v: string) => n * 1000 + Number(v), 0) > 5000
       ) {
         message("GitHub · " + m.value);
         if (db.autoInstall) send("update", { auto: true });
       }
     }
     if (m.op === "blocked") {
+      if (
+        tabs.some((t) => t.id === m.id && t.space !== 3) ||
+        (m.id === 9000000 && sideSpace.current !== 3)
+      )
+        markBlocked(!!m.mining);
       blocks((n) => n + 1);
       update((t) =>
         t.map((x) => (x.id === m.id ? { ...x, hits: (x.hits || 0) + 1 } : x)),
       );
     }
     if (m.op === "cleared") {
+      visit([]);
       closed.current = [];
       save({ log: [] });
       message(tr("Данные удалены", "Data cleared"));
@@ -1052,6 +1460,27 @@ function App() {
       message(tr("Действие недоступно", "Action unavailable"));
     if (m.op === "title") patch(m.id, { title: m.title });
     if (m.op === "location" && /^https?:/.test(m.url)) {
+      if (m.busy === false) {
+        const located = tabs.find((x) => x.id === m.id);
+        if (located && located.space !== 3 && !db.clear)
+          visit((prev) =>
+            [
+              {
+                url: m.url,
+                title: located.title || host(m.url),
+                time: Date.now(),
+              },
+              ...prev.filter((x) => x.url !== m.url),
+            ].slice(0, 40),
+          );
+        if (volume[m.id] != null)
+          send("media", {
+            id: m.id,
+            action: "volume",
+            volume: volume[m.id] / 100,
+          });
+        job((old) => ({ ...old, [m.id]: {} }));
+      }
       if (m.busy === false)
         setTimeout(() => send("preview", { id: m.id }), 180);
       patch(m.id, {
@@ -1060,6 +1489,7 @@ function App() {
           : {}),
         url: m.url,
         back: m.back,
+
         next: m.next,
         ...(m.busy === undefined ? {} : { busy: m.busy }),
       });
@@ -1092,6 +1522,7 @@ function App() {
   );
   const flag = (
     k:
+      | "customMenus"
       | "peek"
       | "effects"
       | "quiet"
@@ -1126,7 +1557,6 @@ function App() {
       />
     </label>
   );
-
   const floatData = (music: boolean) =>
     music
       ? {
@@ -1210,13 +1640,34 @@ function App() {
   function showChrome() {
     hide(false);
     clearTimeout(hideTimer.current);
-    if (db.autoHide && tab.url && !panel && !focus && !context && !locked)
+    if (
+      db.autoHide &&
+      !sidebar &&
+      !island &&
+      !web &&
+      tab.url &&
+      !panel &&
+      !focus &&
+      !context &&
+      !locked
+    )
       hideTimer.current = window.setTimeout(() => hide(true), 2200);
   }
   useEffect(() => {
     showChrome();
     return () => clearTimeout(hideTimer.current);
-  }, [db.autoHide, !!tab.url, panel, focus, context, locked, id]);
+  }, [
+    db.autoHide,
+    !!tab.url,
+    panel,
+    focus,
+    context,
+    locked,
+    id,
+    sidebar,
+    web,
+    island,
+  ]);
   useEffect(() => {
     if (!end) return;
     const t = setInterval(() => {
@@ -1286,6 +1737,10 @@ function App() {
       }}
       className={
         "app " +
+        db.density +
+        " logo-" +
+        db.look.motion +
+        (sidebar && !panel ? " withSide " : " ") +
         (hidden ? "hiddenChrome " : "") +
         (fast ? "boosted " : "") +
         db.theme +
@@ -1300,6 +1755,8 @@ function App() {
       }
       onKeyDown={(e) => {
         if (e.key === "Escape") {
+          inflate(false);
+          webMenu(null);
           design(false);
 
           field.current?.blur();
@@ -1488,17 +1945,52 @@ function App() {
         >
           <Plus />
         </button>
-        <div className={"island " + (current?.playing ? "live" : "")}>
+        <div
+          className={
+            "island " +
+            (current?.playing ? "live " : "") +
+            (warning
+              ? "notice "
+              : progress
+                ? "fetching "
+                : end
+                  ? "timing "
+                  : "") +
+            (island ? "expanded" : "")
+          }
+          style={
+            {
+              "--done": progress?.total
+                ? Math.round((progress.done / progress.total) * 100) + "%"
+                : "0%",
+            } as React.CSSProperties
+          }
+        >
           <button
             title={tr("Остров", "Island")}
-            onClick={() => openPanel(progress ? "downloads" : "media")}
+            onClick={() => {
+              pane("");
+              menu(0);
+              webMenu(null);
+              inflate((v) => !v);
+            }}
           >
-            {progress ? (
+            {warning ? (
+              <>
+                <Bell />
+                <span>{warning}</span>
+              </>
+            ) : progress ? (
               <>
                 <Download />
                 {progress.total > 0
                   ? Math.round((progress.done / progress.total) * 100) + "%"
                   : "…"}
+              </>
+            ) : end ? (
+              <>
+                <Timer />
+                {Math.floor(remain / 60)}:{String(remain % 60).padStart(2, "0")}
               </>
             ) : current ? (
               <>
@@ -1597,6 +2089,18 @@ function App() {
             <Star fill={favorite ? "currentColor" : "none"} />
           </button>
         </div>
+        <button
+          title="Sidebar"
+          className={sidebar ? "on" : ""}
+          onClick={() => {
+            pane("");
+            pair(0);
+            if (sidebar) dismissSide();
+            else slide(true);
+          }}
+        >
+          <PanelRight />
+        </button>
         {action("privacy", <Shield className={db.block ? "accent" : ""} />)}
         {action("translate", <Languages />)}
         {action("downloads", <Download />, downloads)}
@@ -1667,6 +2171,186 @@ function App() {
             {!!extra.length && splitter(true)}
           </>
         )}
+        {sidebar && !panel && !context && !focus && !locked && (
+          <Side
+            {...{
+              db,
+              save,
+              tr,
+              url: sideUrl,
+              nav: sidebarNav,
+              close: dismissSide,
+              privateTab,
+            }}
+          />
+        )}
+        {barred(tab.url) && !panel && (
+          <div className="focusScreen">
+            <Crosshair />
+            <h1>VANTA Focus</h1>
+            <p>
+              {host(tab.url)} · {Math.ceil((db.focusEnd - moment) / 60000)} min
+            </p>
+            <button onClick={() => openPanel("focusMode")}>
+              {names.focusMode}
+            </button>
+          </div>
+        )}
+        {web && (
+          <div
+            className="cover"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) webMenu(null);
+            }}
+          >
+            <div
+              className="siteMenu"
+              style={{
+                left: Math.max(
+                  8,
+                  Math.min(innerWidth - 282, web.x / devicePixelRatio),
+                ),
+                top: Math.max(
+                  8,
+                  Math.min(innerHeight - 425, web.y / devicePixelRatio),
+                ),
+              }}
+            >
+              <small>
+                {host(web.link || tabs.find((t) => t.id === web.id)?.url || "")}
+              </small>
+              {web.link && (
+                <button
+                  onClick={() => {
+                    webMenu(null);
+                    create(web.link);
+                  }}
+                >
+                  <ArrowUpRight />
+                  {tr("Открыть в новой вкладке", "Open in new tab")}
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  send("back", { id: web.id });
+                  webMenu(null);
+                }}
+              >
+                <ChevronLeft />
+                {tr("Назад", "Back")}
+              </button>
+              <button
+                onClick={() => {
+                  send("reload", { id: web.id });
+                  webMenu(null);
+                }}
+              >
+                <RotateCw />
+                {tr("Обновить", "Reload")}
+              </button>
+              <button
+                onClick={() => {
+                  const text =
+                    web.link || tabs.find((t) => t.id === web.id)?.url || "";
+                  put((p) => [{ text, title: text }, ...p].slice(0, 32));
+                  webMenu(null);
+                  message("VANTA Drop");
+                }}
+              >
+                <Archive />
+                Drop
+              </button>
+              <button
+                onClick={() => {
+                  webMenu(null);
+                  send("reader", { id: web.id });
+                  select(web.id);
+                  pane("reader");
+                }}
+              >
+                <BookOpen />
+                {names.reader}
+              </button>
+              <button
+                onClick={() => {
+                  webMenu(null);
+                  pane("privacy");
+                }}
+              >
+                <Shield />
+                Shield
+              </button>
+            </div>
+          </div>
+        )}
+        {island && !panel && (
+          <div
+            className="cover islandCover"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) inflate(false);
+            }}
+          >
+            <div className="islandBody">
+              <div className="tools">
+                <b>Dynamic Island</b>
+                <button onClick={() => inflate(false)}>
+                  <X />
+                </button>
+              </div>
+              <div className="islandStats">
+                {[
+                  ["CPU", stats.cpu],
+                  ["GPU", stats.gpu],
+                  ["RAM", stats.ram],
+                ].map(([k, v]) => (
+                  <button key={k} onClick={() => openPanel("performance")}>
+                    {k}
+                    <b>{v == null || +v < 0 ? "—" : v + "%"}</b>
+                  </button>
+                ))}
+              </div>
+              {mediaRows.map((t) => (
+                <div className="entry" key={t.id}>
+                  <button onClick={() => select(t.id)}>
+                    <img width={32} src={t.track?.png || t.icon || mark} />
+                    <span>{t.track?.title || t.title}</span>
+                  </button>
+                  <button onClick={() => send("media", { id: t.id })}>
+                    {t.playing ? <Pause /> : <Play />}
+                  </button>
+                </div>
+              ))}
+              {transfers.map((t) => (
+                <button
+                  className="islandDownload"
+                  key={t.key}
+                  onClick={() => openPanel("downloads")}
+                >
+                  <Download />
+                  <span>{t.name}</span>
+                  <progress max={Math.max(t.total, 1)} value={t.done} />
+                </button>
+              ))}
+              <div className="tools">
+                <button
+                  onClick={() =>
+                    until(end ? 0 : Date.now() + (remain || 1500) * 1000)
+                  }
+                >
+                  <Timer />
+                  {Math.floor(remain / 60)}:
+                  {String(remain % 60).padStart(2, "0")}
+                  {end ? <Pause /> : <Play />}
+                </button>
+                <button onClick={() => openPanel("media")}>
+                  <Music />
+                  {names.media}
+                </button>
+              </div>
+              {warning && <p>{warning}</p>}
+            </div>
+          </div>
+        )}
         {!tab.url && (
           <>
             <div
@@ -1686,7 +2370,7 @@ function App() {
                 ) : (
                   <img src={video} />
                 )
-              ) : (
+              ) : db.look.gradient && !db.daily ? null : (
                 <Wallpaper
                   theme={db.theme}
                   mode={
@@ -1694,11 +2378,40 @@ function App() {
                       ? 1 + (time.getDate() % landscapes.length)
                       : db.tone
                   }
-                  paused={fast || !!panel}
+                  paused={fast || !!panel || saving}
                 />
               )}
             </div>
-            {db.effects && weather && condition && !fast && (
+            {!video && (
+              <Background
+                look={{ ...db.look, gradient: db.look.gradient && !db.daily }}
+                paused={fast || saving || !!panel}
+              />
+            )}
+            {!studio && db.look.target && <Countdown look={db.look} tr={tr} />}
+            {!studio && db.look.favorites && (
+              <div className="favBar">
+                {db.stars
+                  .filter((x) => x.favorite)
+                  .slice(0, 6)
+                  .map((x) => (
+                    <button
+                      key={x.url}
+                      title={x.title}
+                      onClick={() => go(x.url)}
+                    >
+                      {host(x.url)[0]?.toUpperCase()}
+                    </button>
+                  ))}
+                <button
+                  title={names.library}
+                  onClick={() => openPanel("library")}
+                >
+                  <Star />
+                </button>
+              </div>
+            )}
+            {db.effects && !saving && weather && condition && !fast && (
               <div
                 className={
                   "weatherFx " +
@@ -1881,6 +2594,12 @@ function App() {
               />
             )}
             <div className="bottom">
+              <button title="VANTA Hub" onClick={() => openPanel("hub")}>
+                <Boxes />
+              </button>
+              <button title="Studio 3.0" onClick={() => openPanel("gallery")}>
+                <Brush />
+              </button>
               <button
                 title="VANTA Studio"
                 onClick={() => {
@@ -1993,6 +2712,137 @@ function App() {
                 <X />
               </button>
             </div>
+            {panel === "library" && (
+              <Collection
+                {...{ db, tr, save, go, message, visits, privateTab }}
+              />
+            )}
+            {panel === "performance" && (
+              <Performance
+                {...{ db, tr, save, rows, jobs, send, select, tiles, battery }}
+              />
+            )}
+            {panel === "drop" && <Drop {...{ tr, stash, put, go, send }} />}
+            {panel === "focusMode" && <Focus {...{ db, tr, save }} />}
+            {panel === "hub" && (
+              <Hub {...{ tr, version, go: create, send, logo: mark }} />
+            )}
+            {panel === "sound" &&
+              rows
+                .filter((x) => x.url && !x.pending)
+                .map((x) => (
+                  <label key={x.id}>
+                    <span>{x.title}</span>
+                    <button onClick={() => mute(x)}>
+                      {x.mute ? <VolumeX /> : <Volume2 />}
+                    </button>
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={volume[x.id] ?? 100}
+                      onChange={(e) => setVolume(x.id, +e.target.value)}
+                    />
+                    {volume[x.id] ?? 100}%
+                  </label>
+                ))}
+            {panel === "clean" && (
+              <>
+                <label>
+                  {tr("Повторные вкладки", "Duplicate tabs")} · {dupes.length}
+                  <button
+                    disabled={!dupes.length}
+                    onClick={() => {
+                      if (
+                        confirm(
+                          tr(
+                            "Закрыть дубликаты? Несохранённые данные могут пропасть.",
+                            "Close duplicates? Unsaved edits can be lost.",
+                          ),
+                        )
+                      )
+                        batch(dupes);
+                    }}
+                  >
+                    {tr("Закрыть", "Close")}
+                  </button>
+                </label>
+                <label>
+                  {tr("Повторные закладки", "Duplicate bookmarks")} ·{" "}
+                  {db.stars.length - uniqueStars.length}
+                  <button
+                    disabled={db.stars.length === uniqueStars.length}
+                    onClick={() => save({ stars: uniqueStars })}
+                  >
+                    {tr("Объединить", "Merge")}
+                  </button>
+                </label>
+                {dupes.map((x) => (
+                  <p key={x.id}>{x.url}</p>
+                ))}
+              </>
+            )}
+            {panel === "snapshot" && (
+              <>
+                <button className="primary" onClick={captureAll}>
+                  <Camera />
+                  {tr("Сохранить открытые сайты", "Capture open sites")}
+                </button>
+                <p>
+                  {tr(
+                    "Без приватных вкладок. Восстановление добавит сайты к открытым.",
+                    "Excludes private tabs. Restoring adds sites to your current session.",
+                  )}
+                </p>
+                {db.captures.map((s, i) => (
+                  <div className="entry" key={i}>
+                    <button onClick={() => restoreSnap(s)}>
+                      <Layers />
+                      <span>
+                        {s.name} · {s.tabs.length}
+                        <small>
+                          {new Date(s.when).toLocaleString(db.lang)}
+                        </small>
+                      </span>
+                    </button>
+                    <button
+                      onClick={() =>
+                        save({ captures: db.captures.filter((x) => x !== s) })
+                      }
+                    >
+                      <X />
+                    </button>
+                  </div>
+                ))}
+              </>
+            )}
+            {panel === "rewind" && (
+              <>
+                <p>
+                  {tr(
+                    "Миниатюры текущего сеанса без приватных вкладок",
+                    "Current session previews, excluding Private",
+                  )}
+                </p>
+                <div className="books rewind">
+                  {visits.map((x, i) => (
+                    <button
+                      key={i}
+                      className="coverArt"
+                      onClick={() => create(x.url)}
+                    >
+                      {x.image ? <img src={x.image} /> : <Globe />}
+                      <span>
+                        {x.title}
+                        <small>
+                          {new Date(x.time || 0).toLocaleTimeString(db.lang)}
+                        </small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             {panel === "tools" && (
               <>
                 <div className="tiles">
@@ -2182,6 +3032,15 @@ function App() {
                     <button key={k} onClick={() => openPanel(k)}>
                       {(
                         {
+                          hub: <Boxes />,
+                          performance: <ChartColumn />,
+                          library: <LibraryBig />,
+                          drop: <FileSearch />,
+                          rewind: <RewindIcon />,
+                          snapshot: <Camera />,
+                          clean: <Copy />,
+                          focusMode: <Crosshair />,
+                          sound: <Headphones />,
                           vault: <KeyRound />,
                           gallery: <LayoutGrid />,
                           pulse: <ChartNoAxesColumn />,
@@ -2248,13 +3107,43 @@ function App() {
             )}
             {panel === "gallery" && (
               <>
+                {!privateTab && (
+                  <StudioPlus
+                    {...{
+                      db,
+                      tr,
+                      save,
+                      desk,
+                      apply: (i: number) => {
+                        const d = db.designs[i];
+                        bg();
+                        wallpaper(null).catch(() => message("Studio · Error"));
+                        save({
+                          look: d.style,
+                          layout: d.layout,
+                          tone: d.tone,
+                          blur: d.blur,
+                          dim: d.dim,
+                          daily: false,
+                        });
+                        saveDesk(d.desk);
+                        if (tab.url) create();
+                        else pane("");
+                      },
+                    }}
+                  />
+                )}
                 <Gallery
                   tr={tr}
                   tone={db.tone}
                   choose={(tone) => {
                     bg();
                     wallpaper(null).catch(() => message("Studio · Error"));
-                    save({ tone, daily: false });
+                    save({
+                      tone,
+                      look: { ...db.look, gradient: false },
+                      daily: false,
+                    });
                     if (tab.url) create();
                     else pane("");
                   }}
@@ -2264,301 +3153,363 @@ function App() {
             )}
             {panel === "settings" && (
               <>
-                <label>
-                  {tr("Язык", "Language")}
-                  <select
-                    value={db.lang}
-                    onChange={(e) => save({ lang: e.target.value })}
-                  >
-                    <option value="ru">Русский</option>
-                    <option value="en">English</option>
-                  </select>
-                </label>
-                <label>
-                  {tr("Поиск", "Search")}
-                  <select
-                    value={db.engine}
-                    onChange={(e) =>
-                      save({ engine: e.target.value as Data["engine"] })
-                    }
-                  >
-                    {Object.keys(engines).map((n) => (
-                      <option key={n}>{n}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  {tr("Тема", "Theme")}
-                  <select
-                    value={db.theme}
-                    onChange={(e) => save({ theme: e.target.value })}
-                  >
-                    <option value="dark">Graphite</option>
-                    <option value="carbon">Carbon</option>
-                    <option value="frost">Frost</option>
-                    <option value="titanium">Titanium</option>
-                    <option value="oled">OLED</option>
-                    <option value="light">Pearl</option>
-                  </select>
-                </label>
-                <label>
-                  {tr("Акцент", "Accent")}
-                  <input
-                    type="color"
-                    value={db.accent}
-                    onChange={(e) => save({ accent: e.target.value })}
-                  />
-                </label>
-                {(["radius", "dim", "blur"] as const).map((k, i) => (
-                  <label key={k}>
-                    {
-                      [
-                        tr("Скругление", "Corners"),
-                        tr("Затемнение", "Dim"),
-                        tr("Размытие", "Blur"),
-                      ][i]
-                    }
-                    <input
-                      type="range"
-                      min="0"
-                      max={i === 1 ? 85 : 24}
-                      value={db[k]}
-                      onChange={(e) => save({ [k]: +e.target.value })}
-                    />
-                  </label>
-                ))}
-                <label>
-                  Nexus Wallpaper Engine
-                  <select
-                    value={db.tone}
-                    onChange={(e) => {
-                      bg();
-                      void wallpaper(null).catch(() =>
-                        message("Studio · Error"),
-                      );
-                      save({ tone: +e.target.value, daily: false });
-                    }}
-                  >
-                    {["VANTA", ...landscapes].map((x, i) => (
-                      <option value={i} key={x}>
-                        {x}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  {tr("Локальное фото или видео", "Local photo or video")}
-                  <input
-                    type="file"
-                    accept="image/*,video/*"
-                    onChange={(e) => {
-                      let f = e.target.files?.[0];
-                      if (f) {
-                        bg(f);
-                        wallpaper(f).catch(() =>
-                          message(
-                            tr(
-                              "Не удалось сохранить фон",
-                              "Could not save background",
-                            ),
-                          ),
-                        );
-                      }
-                    }}
-                  />
-                </label>
-                <button
-                  onClick={() => {
-                    bg();
-                    wallpaper(null).catch(() => message("Studio · Error"));
-                  }}
-                >
-                  {tr("Убрать свой фон", "Remove custom wallpaper")}
-                </button>
-                {flag("daily", tr("Менять обои ежедневно", "Daily wallpaper"))}
-                {flag("clock", tr("Часы", "Clock"))}
-                <label>
-                  {tr("Город для погоды · wttr.in", "Weather city · wttr.in")}
-                  <input
-                    defaultValue={db.region}
-                    placeholder="London"
-                    onBlur={(e) => {
-                      let city = e.target.value.trim();
-                      save({ region: city });
-                      forecast("");
-                      if (city) send("weather", { city });
-                    }}
-                  />
-                </label>
-                <label>
-                  {tr("Материал окна", "Window backdrop")}
-                  <select
-                    value={db.glass}
-                    onChange={(e) => save({ glass: +e.target.value })}
-                  >
-                    <option value="1">{tr("Сплошной", "Solid")}</option>
-                    <option value="2">Mica</option>
-                    <option value="3">Acrylic</option>
-                  </select>
-                </label>
-                {flag(
-                  "adaptive",
-                  tr("Цвет сайта из иконки", "Site accent from favicon"),
-                )}
-                <h2>{tr("Панель инструментов", "Toolbar")}</h2>
-                <div className="chips">
+                <div className="settingsNav">
                   {[
-                    "privacy",
-                    "translate",
-                    "downloads",
-                    "media",
-                    "split",
-                    "boost",
-                  ].map((k) => (
+                    tr("Общие", "General"),
+                    tr("Дизайн", "Design"),
+                    tr("Инструменты", "Tools"),
+                    tr("Защита", "Security"),
+                    tr("Система", "System"),
+                  ].map((n, i) => (
                     <button
-                      key={k}
-                      className={db.hidden.includes(k) ? "" : "on"}
-                      onClick={() =>
-                        save({
-                          hidden: db.hidden.includes(k)
-                            ? db.hidden.filter((y) => y !== k)
-                            : [...db.hidden, k],
-                        })
-                      }
+                      key={i}
+                      className={categoryView === i ? "on" : ""}
+                      onClick={() => categoryPick(i)}
                     >
-                      {names[k]}
+                      {n}
                     </button>
                   ))}
                 </div>
-                <label>
-                  {tr("Лимит загруженных вкладок", "Loaded tab target")}
-                  <select
-                    value={db.limit}
-                    onChange={(e) => save({ limit: +e.target.value })}
-                  >
-                    {[0, 4, 8, 12, 20].map((v) => (
-                      <option key={v} value={v}>
-                        {v || tr("Без лимита", "Off")}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <p>
-                  {tr(
-                    "Выгрузка перезагрузит сайт при возврате. Несохранённые данные могут пропасть. Активные, закреплённые и звучащие вкладки остаются.",
-                    "Unloaded pages reload when revisited. Unsaved edits can be lost. Active, pinned and audible pages stay loaded.",
-                  )}
-                </p>
-                <button onClick={() => send("default")}>
-                  {tr(
-                    "Браузер по умолчанию в Windows",
-                    "Default apps in Windows",
-                  )}
-                </button>
-                <h2>Obsidian</h2>
-                <button onClick={() => openPanel("gallery")}>
-                  <LayoutGrid />
-                  Studio 2.0
-                </button>
-                <label>
-                  {tr("Плотность фона", "Backdrop opacity")}
-                  <input
-                    type="range"
-                    min="45"
-                    max="100"
-                    value={db.opacity}
-                    onChange={(e) => save({ opacity: +e.target.value })}
-                  />
-                  {db.opacity}%
-                </label>
-                {flag(
-                  "autoHide",
-                  tr("Скрывать панели на сайтах", "Hide chrome on websites"),
-                )}
-                {flag(
-                  "peek",
-                  tr("Peek · Shift над ссылкой", "Peek · Shift over a link"),
-                )}
-                {flag("effects", tr("Погодные эффекты", "Weather effects"))}
-                <button onClick={() => openPanel("vault")}>
-                  <KeyRound />
-                  VANTA Vault
-                </button>
-                <label>
-                  Windows Hello · {tr("При запуске", "At startup")}
-                  <button
-                    onClick={() =>
-                      send("auth", {
-                        kind: db.lockStart ? "disableLock" : "enableLock",
-                      })
-                    }
-                  >
-                    {db.lockStart
-                      ? tr("Отключить", "Disable")
-                      : tr("Включить", "Enable")}
-                  </button>
-                </label>
-                {db.lockStart && (
+                <div hidden={categoryView !== 0}>
                   <label>
-                    {tr(
-                      "Блокировка при бездействии Windows",
-                      "Lock after Windows inactivity",
-                    )}
+                    {tr("Язык", "Language")}
                     <select
-                      value={db.lockIdle}
-                      onChange={(e) => save({ lockIdle: +e.target.value })}
+                      value={db.lang}
+                      onChange={(e) => save({ lang: e.target.value })}
                     >
-                      {[0, 1, 3, 5, 10, 15, 30].map((n) => (
-                        <option key={n} value={n}>
-                          {n ? n + " min" : tr("Выкл.", "Off")}
+                      <option value="ru">Русский</option>
+                      <option value="en">English</option>
+                    </select>
+                  </label>
+                  <label>
+                    {tr("Поиск", "Search")}
+                    <select
+                      value={db.engine}
+                      onChange={(e) =>
+                        save({ engine: e.target.value as Data["engine"] })
+                      }
+                    >
+                      {Object.keys(engines).map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <div hidden={categoryView !== 1}>
+                  <label>
+                    {tr("Тема", "Theme")}
+                    <select
+                      value={db.theme}
+                      onChange={(e) => save({ theme: e.target.value })}
+                    >
+                      <option value="dark">Graphite</option>
+                      <option value="carbon">Carbon</option>
+                      <option value="frost">Frost</option>
+                      <option value="titanium">Titanium</option>
+                      <option value="oled">OLED</option>
+                      <option value="light">Pearl</option>
+                    </select>
+                  </label>
+                  <label>
+                    {tr("Акцент", "Accent")}
+                    <input
+                      type="color"
+                      value={db.accent}
+                      onChange={(e) => save({ accent: e.target.value })}
+                    />
+                  </label>
+                  {(["radius", "dim", "blur"] as const).map((k, i) => (
+                    <label key={k}>
+                      {
+                        [
+                          tr("Скругление", "Corners"),
+                          tr("Затемнение", "Dim"),
+                          tr("Размытие", "Blur"),
+                        ][i]
+                      }
+                      <input
+                        type="range"
+                        min="0"
+                        max={i === 1 ? 85 : 24}
+                        value={db[k]}
+                        onChange={(e) => save({ [k]: +e.target.value })}
+                      />
+                    </label>
+                  ))}
+                  <label>
+                    Nexus Wallpaper Engine
+                    <select
+                      value={db.tone}
+                      onChange={(e) => {
+                        bg();
+                        void wallpaper(null).catch(() =>
+                          message("Studio · Error"),
+                        );
+                        save({
+                          tone: +e.target.value,
+                          look: { ...db.look, gradient: false },
+                          daily: false,
+                        });
+                      }}
+                    >
+                      {["VANTA", ...landscapes].map((x, i) => (
+                        <option value={i} key={x}>
+                          {x}
                         </option>
                       ))}
                     </select>
                   </label>
-                )}
-                {flag(
-                  "autoInstall",
-                  tr(
-                    "Устанавливать стабильные обновления после выхода (установленная версия)",
-                    "Apply stable updates after exit (installed builds)",
-                  ),
-                )}
-                {flag("restore", tr("Восстанавливать вкладки", "Restore tabs"))}
-                {flag(
-                  "updates",
-                  tr(
-                    "Проверять обновления при запуске",
-                    "Check for updates at launch",
-                  ),
-                )}
-                <button
-                  onClick={() => {
-                    if (
-                      confirm(
-                        tr(
-                          "Проверить и открыть установщик новой стабильной версии с GitHub?",
-                          "Check GitHub and open the installer if a newer stable build is available?",
-                        ),
-                      )
-                    ) {
-                      send("update");
-                      message(tr("Проверка…", "Checking…"));
+                  <label>
+                    {tr("Локальное фото или видео", "Local photo or video")}
+                    <input
+                      type="file"
+                      accept="image/*,video/*"
+                      onChange={(e) => {
+                        let f = e.target.files?.[0];
+                        if (f) {
+                          bg(f);
+                          wallpaper(f).catch(() =>
+                            message(
+                              tr(
+                                "Не удалось сохранить фон",
+                                "Could not save background",
+                              ),
+                            ),
+                          );
+                        }
+                      }}
+                    />
+                  </label>
+                  <button
+                    onClick={() => {
+                      bg();
+                      wallpaper(null).catch(() => message("Studio · Error"));
+                    }}
+                  >
+                    {tr("Убрать свой фон", "Remove custom wallpaper")}
+                  </button>
+                  {flag(
+                    "daily",
+                    tr("Менять обои ежедневно", "Daily wallpaper"),
+                  )}
+                  {flag("clock", tr("Часы", "Clock"))}
+                  <label>
+                    {tr("Город для погоды · wttr.in", "Weather city · wttr.in")}
+                    <input
+                      defaultValue={db.region}
+                      placeholder="London"
+                      onBlur={(e) => {
+                        let city = e.target.value.trim();
+                        save({ region: city });
+                        forecast("");
+                        if (city) send("weather", { city });
+                      }}
+                    />
+                  </label>
+                  <label>
+                    {tr("Материал окна", "Window backdrop")}
+                    <select
+                      value={db.glass}
+                      onChange={(e) => save({ glass: +e.target.value })}
+                    >
+                      <option value="1">{tr("Сплошной", "Solid")}</option>
+                      <option value="2">Mica</option>
+                      <option value="3">Acrylic</option>
+                    </select>
+                  </label>
+                  {flag(
+                    "adaptive",
+                    tr("Цвет сайта из иконки", "Site accent from favicon"),
+                  )}
+                  <label>
+                    {tr("Плотность интерфейса", "Interface density")}
+                    <select
+                      value={db.density}
+                      onChange={(e) => save({ density: e.target.value })}
+                    >
+                      <option value="compact">
+                        {tr("Компактная", "Compact")}
+                      </option>
+                      <option value="regular">
+                        {tr("Стандартная", "Regular")}
+                      </option>
+                      <option value="roomy">{tr("Свободная", "Roomy")}</option>
+                    </select>
+                  </label>
+                  {flag(
+                    "customMenus",
+                    tr("Меню VANTA на сайтах", "Use VANTA page menus"),
+                  )}
+                </div>
+                <div hidden={categoryView !== 2}>
+                  <h2>{tr("Панель инструментов", "Toolbar")}</h2>
+                  <div className="chips">
+                    {[
+                      "privacy",
+                      "translate",
+                      "downloads",
+                      "media",
+                      "split",
+                      "boost",
+                    ].map((k) => (
+                      <button
+                        key={k}
+                        className={db.hidden.includes(k) ? "" : "on"}
+                        onClick={() =>
+                          save({
+                            hidden: db.hidden.includes(k)
+                              ? db.hidden.filter((y) => y !== k)
+                              : [...db.hidden, k],
+                          })
+                        }
+                      >
+                        {names[k]}
+                      </button>
+                    ))}
+                  </div>
+                  <label>
+                    {tr("Лимит загруженных вкладок", "Loaded tab target")}
+                    <select
+                      value={db.limit}
+                      onChange={(e) => save({ limit: +e.target.value })}
+                    >
+                      {[0, 4, 8, 12, 20].map((v) => (
+                        <option key={v} value={v}>
+                          {v || tr("Без лимита", "Off")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p>
+                    {tr(
+                      "Выгрузка перезагрузит сайт при возврате. Несохранённые данные могут пропасть. Активные, закреплённые и звучащие вкладки остаются.",
+                      "Unloaded pages reload when revisited. Unsaved edits can be lost. Active, pinned and audible pages stay loaded.",
+                    )}
+                  </p>
+                  <button onClick={() => send("default")}>
+                    {tr(
+                      "Браузер по умолчанию в Windows",
+                      "Default apps in Windows",
+                    )}
+                  </button>
+                  <h2>Eclipse</h2>
+                  <button onClick={() => openPanel("gallery")}>
+                    <LayoutGrid />
+                    Studio 3.0
+                  </button>
+                  <label>
+                    {tr("Плотность фона", "Backdrop opacity")}
+                    <input
+                      type="range"
+                      min="45"
+                      max="100"
+                      value={db.opacity}
+                      onChange={(e) => save({ opacity: +e.target.value })}
+                    />
+                    {db.opacity}%
+                  </label>
+                  {flag(
+                    "autoHide",
+                    tr("Скрывать панели на сайтах", "Hide chrome on websites"),
+                  )}
+                  {flag(
+                    "peek",
+                    tr("Peek · Shift над ссылкой", "Peek · Shift over a link"),
+                  )}
+                  {flag("effects", tr("Погодные эффекты", "Weather effects"))}
+                </div>
+                <div hidden={categoryView !== 3}>
+                  <button onClick={() => openPanel("vault")}>
+                    <KeyRound />
+                    VANTA Vault
+                  </button>
+                  <label>
+                    Windows Hello · {tr("При запуске", "At startup")}
+                    <button
+                      onClick={() =>
+                        send("auth", {
+                          kind: db.lockStart ? "disableLock" : "enableLock",
+                        })
+                      }
+                    >
+                      {db.lockStart
+                        ? tr("Отключить", "Disable")
+                        : tr("Включить", "Enable")}
+                    </button>
+                  </label>
+                  {db.lockStart && (
+                    <label>
+                      {tr(
+                        "Блокировка при бездействии Windows",
+                        "Lock after Windows inactivity",
+                      )}
+                      <select
+                        value={db.lockIdle}
+                        onChange={(e) => save({ lockIdle: +e.target.value })}
+                      >
+                        {[0, 1, 3, 5, 10, 15, 30].map((n) => (
+                          <option key={n} value={n}>
+                            {n ? n + " min" : tr("Выкл.", "Off")}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <button onClick={() => openPanel("privacy")}>
+                    <Shield />
+                    VANTA Shield 2.0
+                  </button>
+                </div>
+                <div hidden={categoryView !== 4}>
+                  {flag(
+                    "autoInstall",
+                    tr(
+                      "Устанавливать стабильные обновления после выхода (установленная версия)",
+                      "Apply stable updates after exit (installed builds)",
+                    ),
+                  )}
+                  {flag(
+                    "restore",
+                    tr("Восстанавливать вкладки", "Restore tabs"),
+                  )}
+                  {flag(
+                    "updates",
+                    tr(
+                      "Проверять обновления при запуске",
+                      "Check for updates at launch",
+                    ),
+                  )}
+                  <button
+                    onClick={() => {
+                      if (
+                        confirm(
+                          tr(
+                            "Проверить и открыть установщик новой стабильной версии с GitHub?",
+                            "Check GitHub and open the installer if a newer stable build is available?",
+                          ),
+                        )
+                      ) {
+                        send("update");
+                        message(tr("Проверка…", "Checking…"));
+                      }
+                    }}
+                  >
+                    {tr("Обновить VANTA", "Update VANTA")}
+                  </button>
+                  <button
+                    onClick={() =>
+                      create("https://github.com/aqsyloo/Vanta/releases")
                     }
-                  }}
-                >
-                  {tr("Обновить VANTA", "Update VANTA")}
-                </button>
-                <button
-                  onClick={() =>
-                    create("https://github.com/aqsyloo/Vanta/releases")
-                  }
-                >
-                  VANTA 0.4.0　{version || "GitHub Releases"} <ArrowRight />
-                </button>
+                  >
+                    VANTA 0.5.0　{version || "GitHub Releases"} <ArrowRight />
+                  </button>
+                  <button onClick={() => openPanel("hub")}>VANTA Hub</button>
+                </div>
               </>
             )}
             {panel === "privacy" && (
               <>
+                <ShieldPlus {...{ db, save, tr, origin, id, send }} />
                 <p>
                   {tr("Заблокировано запросов", "Requests blocked")} · {count}
                 </p>
@@ -3349,7 +4300,8 @@ function App() {
                 remove={(url) =>
                   panel === "stars"
                     ? save({ stars: db.stars.filter((x) => x.url !== url) })
-                    : save({ log: db.log.filter((x) => x.url !== url) })
+                    : (visit((prev) => prev.filter((x) => x.url !== url)),
+                      save({ log: db.log.filter((x) => x.url !== url) }))
                 }
                 clear={
                   panel === "log"
@@ -3364,7 +4316,7 @@ function App() {
           </article>
         )}
       </main>
-      {warning && <div className="toast">{warning}</div>}
+
       {["n", "s", "e", "w", "ne", "nw", "se", "sw"].map((dir) => (
         <div
           key={dir}

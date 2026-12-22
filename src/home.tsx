@@ -15,7 +15,6 @@ export function Wallpaper({
     let c = ref.current!,
       g = c.getContext("2d")!,
       frame = 0,
-      last = -100,
       paint: (t: number) => void;
     function size() {
       if (mode > 0) {
@@ -73,9 +72,8 @@ export function Wallpaper({
       }
     }
     function loop(t: number) {
-      if (t - last >= 16.2 && paint) {
+      if (paint) {
         paint(t / 1000);
-        last = t;
       }
       frame = requestAnimationFrame(loop);
     }
