@@ -32,7 +32,7 @@ const tag = process.argv[2] || "v0.1.0-preview.1",
   g.fillStyle="#fafafa";
   g.font="bold 122px Segoe UI";
   g.textAlign="center";
-  g.fillText("V A N T A",720,593);
+  g.drawImage(await loadImage("wordmark.svg"), 438, 491, 564, 102);
   g.textAlign="left";
   g.font = "24px Segoe UI";
   g.fillStyle = "#bbbbbb";
@@ -48,4 +48,5 @@ const tag = process.argv[2] || "v0.1.0-preview.1",
   g.fillText("github.com/aqsyloo/Vanta", 720, 849);
   require("fs").writeFileSync("release.png", canvas.toBuffer("image/png"));
 })();
+
 
