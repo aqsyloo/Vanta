@@ -1,3 +1,6 @@
+import { Phantom, phantom, sections } from "./phantom";
+import { chime, convert, Depth, risk, useAmbience } from "./instruments";
+import { useCapture } from "./capture";
 import {
   PanelRight,
   LibraryBig,
@@ -175,7 +178,8 @@ export type Tab = Entry & {
   back?: boolean;
   next?: boolean;
 };
-export type Data = typeof eclipse &
+export type Data = typeof phantom &
+  typeof eclipse &
   typeof settings & {
     layout: typeof layout;
     glass: number;
@@ -215,6 +219,7 @@ export type Data = typeof eclipse &
 const defaults: Data = {
   ...settings,
   ...eclipse,
+  ...phantom,
   layout,
   glass: 2,
   adaptive: true,
@@ -509,7 +514,7 @@ function App() {
     sidebarNav("");
     slide(false);
   }
-  function captureAll() {
+  function captureAll(silent = false) {
     const items = JSON.parse(session) as Tab[];
     if (!items.length) {
       message(tr("Нет открытых сайтов", "No open sites"));
@@ -529,7 +534,7 @@ function App() {
         ...db.captures,
       ].slice(0, 12),
     });
-    message(tr("Снимок сохранён", "Snapshot saved"));
+    if (!silent) message(tr("Снимок сохранён", "Snapshot saved"));
   }
   function restoreSnap(s: Data["captures"][number]) {
     const map = new Map<number, number>();
@@ -573,6 +578,8 @@ function App() {
         hosts: db.focusList,
         until: db.focusEnd,
         menus: db.customMenus,
+        gaming: fast,
+        sortDownloads: db.sortDownloads,
       },
     });
   }, [
@@ -587,6 +594,8 @@ function App() {
     db.focusList,
     db.focusEnd,
     db.customMenus,
+    fast,
+    db.sortDownloads,
   ]);
   useEffect(() => {
     if (!ready || locked || !focusMode) return;
@@ -739,6 +748,7 @@ function App() {
     split: tr("Второй сайт", "Second site"),
     site: tr("Подключение", "Connection"),
     boost: "VANTA Boost",
+    ...sections(tr),
   };
   const preview = previews[context || hover];
   const ctx = tabs.find((x) => x.id === context);
@@ -772,10 +782,15 @@ function App() {
   }
   function launch(x: Tab) {
     send("go", { id: x.id, url: x.url, space: x.space });
+    if (speedCap[x.id]) send("speed", { id: x.id, kb: speedCap[x.id] });
     if (x.mute) send("mute", { id: x.id, value: true });
     patch(x.id, { pending: false, busy: true });
   }
   function select(k: number) {
+    if (!fast && id !== k) {
+      let i = tabs.find((x) => x.id === k)?.space !== space ? 3 : 2;
+      chime(db.pack, db.alerts[i], i);
+    }
     clearTimeout(hoverTimer.current);
     over(0);
     design(false);
@@ -789,6 +804,11 @@ function App() {
     pair(0);
   }
   function create(s = "", at = space) {
+    if (!fast) chime(db.pack, db.alerts[0], 0);
+    if (at !== 3 && s) {
+      let route = db.routes[hostname(destination(s, db.engine))];
+      if (typeof route === "number") at = route;
+    }
     const k = ++counter.current;
     update((ts) => [...ts, { ...blank(k), space: at }]);
     select(k);
@@ -796,6 +816,7 @@ function App() {
     else send("focus");
   }
   function close(k: number) {
+    if (!fast) chime(db.pack, db.alerts[1], 1);
     if (!fast && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const el = document.querySelector<HTMLElement>(
         '.row[data-id="' + k + '"]',
@@ -819,7 +840,7 @@ function App() {
             { opacity: 1, transform: "scale(1)" },
             { opacity: 0, transform: "translateY(4px) scale(.91)" },
           ],
-          { duration: 160, easing: "ease-out" },
+          { duration: db.tempo * 0.76, easing: "ease-out" },
         ).onfinish = () => copy.remove();
       }
     }
@@ -854,7 +875,22 @@ function App() {
     if (x) create(x.url, x.space);
   }
   function go(s: string, k = id, at = space) {
+    if (s.startsWith(">")) {
+      const action = matches(s)[0];
+      if (action) {
+        field.current?.blur();
+        openPanel(action);
+        return;
+      }
+    }
     const url = destination(s, db.engine);
+    if (k === id && url && at !== 3) {
+      let route = db.routes[hostname(url)];
+      if (typeof route === "number" && route !== at) {
+        create(url, route);
+        return;
+      }
+    }
     if (barred(url)) {
       message("VANTA Focus");
       return;
@@ -922,7 +958,8 @@ function App() {
       searchCmd("");
       openPanel("command");
     }
-    if (k === 71 && shift) send("ghost");
+    if (k === 190 && shift && tab.url) send("cinema", { id, mode: "halo" });
+    if (k === 71 && shift) db.lockStart ? send("lock") : send("ghost");
     if (k === 122) send("full");
     if (k === 84) shift ? reopen() : create();
     if (k === 87) close(id);
@@ -1096,6 +1133,7 @@ function App() {
   }, [id, tabs.length]);
   useEffect(() => {
     const limit =
+      (fast && db.gameUnload) ||
       (db.pressure && stats.ram >= db.pressure) ||
       (db.memory && stats.mb && stats.mb >= db.memory)
         ? Math.min(db.limit || 4, 4)
@@ -1107,6 +1145,8 @@ function App() {
     if (loaded.length > limit) discard(loaded.slice(limit));
   }, [
     db.limit,
+    db.gameUnload,
+    fast,
     db.pressure,
     db.memory,
     stats.mb,
@@ -1153,7 +1193,129 @@ function App() {
     )
       save({ session: JSON.parse(session) });
   }, [session, ready, db.restore, db.clear, locked]);
+  const [noise, setNoise] = useState(0),
+    [source, sourceSet] = useState(""),
+    [speedCap, cap] = useState<Record<number, number>>({});
+  const capture = useCapture(id, tab.url, locked, send, pane, message, tr);
+  useAmbience(fast || locked ? 0 : noise, db.noiseVolume);
+  const lastPoint = useRef(Date.now()),
+    queued = useRef(new Set<number>());
+  const reduced =
+    fast ||
+    saving ||
+    (db.autoEffects && stats.cpu > 85) ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const matches = (s: string) =>
+    Object.keys(names).filter(
+      (k) =>
+        k !== "reader" &&
+        !(privateTab && k === "log") &&
+        (k + " " + names[k])
+          .toLowerCase()
+          .includes(s.slice(1).trim().toLowerCase()),
+    );
+  const answer = (s: string) => convert(s, db.rates) || calc(s);
+  const wall = db.spaceWall[space];
+  function bulk(urls: string[], set: boolean) {
+    const pages = urls.map((url) => ({
+      ...blank(++counter.current),
+      space,
+      url,
+      title: hostname(url),
+      pending: true,
+    }));
+    if (set) {
+      save({
+        sets: [{ name: pages[0].title, space, items: pages }, ...db.sets],
+      });
+      message("✓");
+    } else {
+      update((ts) => [...ts, ...pages]);
+      select(pages[0].id);
+    }
+  }
+  useEffect(() => {
+    if (ready && !locked) send("miniPrefs", { ru, hide: db.miniHide });
+  }, [ready, locked, ru, db.miniHide]);
+  useEffect(() => {
+    sourceSet("");
+  }, [tab.url, id, locked, panel]);
+  useEffect(() => {
+    if (!ready || locked) return;
+    if (db.retention) {
+      let log = db.log.filter(
+        (x) => !x.time || x.time > Date.now() - db.retention * 86400000,
+      );
+      if (log.length !== db.log.length) {
+        visit([]);
+        save({ log });
+      }
+    }
+    if (
+      db.checkpoints &&
+      !db.clear &&
+      session !== "[]" &&
+      Date.now() - lastPoint.current >= 300000
+    ) {
+      lastPoint.current = Date.now();
+      if (JSON.stringify(db.captures[0]?.tabs) !== session) captureAll(true);
+    }
+  }, [time, ready, locked, db.retention]);
+  useEffect(() => {
+    if (
+      !db.preload ||
+      locked ||
+      !ready ||
+      fast ||
+      saving ||
+      privateTab ||
+      tab.busy ||
+      db.limit === 1
+    )
+      return;
+    const x = rows[rows.indexOf(tab) + 1];
+    if (x?.pending && !barred(x.url)) {
+      let t = setTimeout(() => launch(x), 1400);
+      return () => clearTimeout(t);
+    }
+  }, [
+    id,
+    tab.busy,
+    ready,
+    locked,
+    db.preload,
+    fast,
+    saving,
+    tabs.length,
+    db.limit,
+  ]);
+  useEffect(() => {
+    if (!db.queue) {
+      for (let key of queued.current)
+        send("downloadAction", { key, resume: true });
+      queued.current.clear();
+      return;
+    }
+    let list = transfers.slice().sort((x, y) => x.key - y.key);
+    list.forEach((v, i) => {
+      if (i && !queued.current.has(v.key) && !v.paused) {
+        queued.current.add(v.key);
+        send("downloadAction", { key: v.key, resume: false });
+      } else if (!i && queued.current.delete(v.key))
+        send("downloadAction", { key: v.key, resume: true });
+    });
+  }, [transfers.length, db.queue]);
   (window as any).receive = (m: any) => {
+    if (m.op === "miniReady") message(tr("Mini открыто", "Mini ready"));
+    if (m.op === "frame") {
+      capture.frame(m);
+      return;
+    }
+    if (m.op === "shortcutFailed")
+      message(tr("Ctrl+Alt+V уже используется", "Ctrl+Alt+V unavailable"));
+    if (m.op === "sourceResult" && m.id === id && panel === "bench" && !locked)
+      sourceSet(m.text);
+
     if (m.op === "init") {
       const d: Data = { ...defaults, ...m.data };
       last.current = d;
@@ -1190,6 +1352,7 @@ function App() {
       }
       if (d.updates && !m.locked) send("updates");
       if (d.region && !m.locked) send("weather", { city: d.region });
+      if (!m.data && !m.arg && !m.locked && !restored.length) pane("welcome");
       init(true);
     }
     if (m.op === "locked") {
@@ -1376,6 +1539,7 @@ function App() {
     }
     if (m.op === "ended") {
       files((t) => t.filter((x) => x.key !== m.key));
+      queued.current.delete(m.key);
       transfer(transfers.find((t) => t.key !== m.key) || null);
     }
     if (m.op === "paused")
@@ -1412,7 +1576,7 @@ function App() {
         m.value
           .slice(1)
           .split(".")
-          .reduce((n: number, v: string) => n * 1000 + Number(v), 0) > 5000
+          .reduce((n: number, v: string) => n * 1000 + Number(v), 0) > 6000
       ) {
         message("GitHub · " + m.value);
         if (db.autoInstall) send("update", { auto: true });
@@ -1733,10 +1897,17 @@ function App() {
   return (
     <div
       onMouseMove={(e) => {
+        if (db.reflections && !reduced && e.target instanceof Element) {
+          let el = e.target.closest<HTMLElement>("article,header,aside");
+          if (el) el.style.setProperty("--light-x", e.clientX + "px");
+        }
         if (e.clientY <= (hidden ? 6 : 106)) showChrome();
       }}
       className={
-        "app " +
+        "app skin" +
+        db.skin +
+        (db.reflections && !reduced ? " reflect " : " ") +
+        (reduced || !db.tempo ? "instant " : "") +
         db.density +
         " logo-" +
         db.look.motion +
@@ -1748,6 +1919,14 @@ function App() {
       }
       style={
         {
+          "--speed": (reduced ? 0 : db.tempo) + "ms",
+          "--curve": [
+            "cubic-bezier(.2,.7,.25,1)",
+            "linear",
+            "cubic-bezier(.16,1,.25,1.08)",
+          ][db.curve],
+          "--blur": (reduced ? 0 : db.glassBlur) + "px",
+          "--space": ["#8bc2fc", "#ce9eff", "#65dcb0", "#bbb"][space],
           "--opacity": db.opacity + "%",
           "--accent": tint || db.accent,
           "--r": db.radius + "px",
@@ -2029,6 +2208,11 @@ function App() {
           )}
         </div>
         <footer>
+          {capture.live && (
+            <button className="rec" onClick={() => capture.stop()}>
+              ● REC
+            </button>
+          )}
           {action("stars", <Star />)}
           {action("log", <History />)}
           {action("settings", <Settings />)}
@@ -2060,7 +2244,15 @@ function App() {
         </button>
         <div className="address">
           <span role="button" onClick={() => openPanel("site")}>
-            {tab.url ? <Globe /> : <Search />}
+            {tab.url ? (
+              db.safeLinks && risk(tab.url) ? (
+                <b style={{ color: "#f3b356" }}>⚠</b>
+              ) : (
+                <Padlock />
+              )
+            ) : (
+              <Search />
+            )}
           </span>
           <input
             aria-label="URL"
@@ -2076,7 +2268,7 @@ function App() {
             onChange={(e) => input(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
-                if (calc(bar)) input(calc(bar));
+                if (answer(bar)) input(answer(bar));
                 else go(bar);
               }
             }}
@@ -2110,7 +2302,7 @@ function App() {
         {action("command", <Command />)}
         {action("tools", <Ellipsis />)}
         {action("tabs", <Layers />)}
-        {tab.busy && <i className="loading" />}
+        {db.loading && tab.busy && <i className="loading" />}
         {hover !== 0 && !!tab.url && preview && !ctx && !panel && !focus && (
           <div
             className="miniPreview"
@@ -2364,29 +2556,49 @@ function App() {
                   ")",
               }}
             >
-              {video ? (
+              {video && wall < 0 ? (
                 video.startsWith("video") ? (
                   <video src={video.slice(5)} muted loop autoPlay={!fast} />
                 ) : (
                   <img src={video} />
                 )
-              ) : db.look.gradient && !db.daily ? null : (
+              ) : wall < 0 && db.look.gradient && !db.daily ? null : (
                 <Wallpaper
                   theme={db.theme}
                   mode={
-                    db.daily
-                      ? 1 + (time.getDate() % landscapes.length)
-                      : db.tone
+                    wall >= 0
+                      ? wall
+                      : db.daily
+                        ? 1 + (time.getDate() % landscapes.length)
+                        : db.tone
                   }
                   paused={fast || !!panel || saving}
                 />
               )}
             </div>
-            {!video && (
+            {(!video || wall >= 0) && (
               <Background
-                look={{ ...db.look, gradient: db.look.gradient && !db.daily }}
+                look={{
+                  ...db.look,
+                  gradient: wall < 0 && db.look.gradient && !db.daily,
+                }}
                 paused={fast || saving || !!panel}
               />
+            )}
+            {db.depth && <Depth paused={reduced || !!panel} />}
+            {db.portal && !studio && !privateTab && (
+              <div className="portalstrip">
+                <button onClick={() => openPanel("portal")}>
+                  {weather || "Portal"}　
+                  {db.rates.eur ? "$1 · €" + db.rates.eur.toFixed(2) : ""}
+                </button>
+                <button onClick={() => openPanel("media")}>
+                  ♫ {current?.title || tr("Музыка", "Music")}
+                </button>
+                <button onClick={() => openPanel("downloads")}>
+                  ↓ {db.files[0] || tr("Файлы", "Files")}
+                </button>
+              </div>
             )}
             {!studio && db.look.target && <Countdown look={db.look} tr={tr} />}
             {!studio && db.look.favorites && (
@@ -2462,7 +2674,7 @@ function App() {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         let v = e.currentTarget.value;
-                        if (calc(v)) e.currentTarget.value = calc(v);
+                        if (answer(v)) e.currentTarget.value = answer(v);
                         else go(v);
                       }
                     }}
@@ -2618,13 +2830,32 @@ function App() {
         {focus && !!bar && (
           <div className="cover" onMouseDown={() => field.current?.blur()}>
             <div className="suggest" onMouseDown={(e) => e.preventDefault()}>
-              {calc(bar) && (
-                <button onClick={() => input(calc(bar))}>= {calc(bar)}</button>
+              {answer(bar) && (
+                <button onClick={() => input(answer(bar))}>
+                  = {answer(bar)}
+                </button>
               )}
               <button onClick={() => go(bar)}>
                 <Search />
                 {db.engine} · <span>{bar || search}</span>
               </button>
+              {bar.startsWith(">") &&
+                matches(bar)
+                  .slice(0, 5)
+                  .map((k) => (
+                    <button key={k} onClick={() => openPanel(k)}>
+                      {names[k]}
+                    </button>
+                  ))}
+              {db.safeLinks && risk(bar) && (
+                <p>
+                  ⚠{" "}
+                  {tr(
+                    "Проверьте адрес перед переходом",
+                    "Check this address before navigating",
+                  )}
+                </p>
+              )}
               {suggestions.map((x, i) => (
                 <button
                   key={i}
@@ -2712,6 +2943,32 @@ function App() {
                 <X />
               </button>
             </div>
+            {Object.hasOwn(sections(tr), panel) && (
+              <Phantom
+                {...{
+                  panel,
+                  db,
+                  tr,
+                  save,
+                  tab,
+                  send,
+                  openPanel,
+                  create,
+                  message,
+                  spaces,
+                  source,
+                  noise,
+                  setNoise,
+                  restoreSnap,
+                  captureAll,
+                  visits,
+                  bulk,
+                  weather,
+                }}
+                editor={capture.editor}
+                logo={mark}
+              />
+            )}
             {panel === "library" && (
               <Collection
                 {...{ db, tr, save, go, message, visits, privateTab }}
@@ -2784,7 +3041,7 @@ function App() {
             )}
             {panel === "snapshot" && (
               <>
-                <button className="primary" onClick={captureAll}>
+                <button className="primary" onClick={() => captureAll()}>
                   <Camera />
                   {tr("Сохранить открытые сайты", "Capture open sites")}
                 </button>
@@ -2845,6 +3102,9 @@ function App() {
             )}
             {panel === "tools" && (
               <>
+                <button className="phLink" onClick={() => openPanel("phantom")}>
+                  Phantom · Spectre　↗
+                </button>
                 <div className="tiles">
                   <button
                     onClick={() => {
@@ -3032,6 +3292,20 @@ function App() {
                     <button key={k} onClick={() => openPanel(k)}>
                       {(
                         {
+                          phantom: <Boxes />,
+                          capture: <Camera />,
+                          cinema: <Clapperboard />,
+                          motion: <Palette />,
+                          portal: <LayoutGrid />,
+                          spaces: <PanelsTopLeft />,
+                          mini: <AppWindow />,
+                          ambience: <Music />,
+                          replay: <History />,
+                          link: <Globe />,
+                          bench: <SlidersHorizontal />,
+                          ghostMode: <EyeOff />,
+                          searchPlus: <Search />,
+                          welcome: <Star />,
                           hub: <Boxes />,
                           performance: <ChartColumn />,
                           library: <LibraryBig />,
@@ -3153,6 +3427,9 @@ function App() {
             )}
             {panel === "settings" && (
               <>
+                <button className="phLink" onClick={() => openPanel("phantom")}>
+                  Phantom · Spectre　↗
+                </button>
                 <div className="settingsNav">
                   {[
                     tr("Общие", "General"),
@@ -3501,7 +3778,7 @@ function App() {
                       create("https://github.com/aqsyloo/Vanta/releases")
                     }
                   >
-                    VANTA 0.5.0　{version || "GitHub Releases"} <ArrowRight />
+                    VANTA 0.6.0　{version || "GitHub Releases"} <ArrowRight />
                   </button>
                   <button onClick={() => openPanel("hub")}>VANTA Hub</button>
                 </div>
@@ -3701,6 +3978,17 @@ function App() {
                   </button>
                 </div>
                 <label>
+                  {tr(
+                    "В игре оставлять 4 активные страницы. Несохранённые данные могут пропасть.",
+                    "Keep 4 active pages while gaming. Unsaved changes may be lost.",
+                  )}
+                  <input
+                    type="checkbox"
+                    checked={db.gameUnload}
+                    onChange={() => save({ gameUnload: !db.gameUnload })}
+                  />
+                </label>
+                <label>
                   {tr("Игровой режим", "Gaming mode")}
                   <input
                     type="checkbox"
@@ -3739,6 +4027,46 @@ function App() {
             )}
             {panel === "downloads" && (
               <>
+                <div className="phantom">
+                  <div className="pgrid">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={db.queue}
+                        onChange={() => save({ queue: !db.queue })}
+                      />
+                      {tr("Очередь", "Queue")}
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={db.sortDownloads}
+                        onChange={() =>
+                          save({ sortDownloads: !db.sortDownloads })
+                        }
+                      />
+                      {tr("По папкам", "Sort folders")}
+                    </label>
+                    <label>
+                      {tr("Вкладка, КиБ/с", "Tab, KiB/s")}{" "}
+                      <select
+                        disabled={!tab.url}
+                        value={speedCap[id] || 0}
+                        onChange={(e) => {
+                          let kb = +e.target.value;
+                          cap({ ...speedCap, [id]: kb });
+                          send("speed", { id, kb });
+                        }}
+                      >
+                        {[0, 256, 512, 1024, 4096, 8192].map((n) => (
+                          <option key={n} value={n}>
+                            {n || "∞"}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                </div>
                 <Transfers
                   items={transfers}
                   files={db.files}

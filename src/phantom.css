@@ -1,0 +1,248 @@
+.app.skin1 {
+  --base: #0c1120;
+  --surface: #18223a;
+  --panel: #11182b;
+}
+.app.skin2 {
+  --base: #000;
+  --panel: #080808;
+  --surface: #070707;
+  background: #000;
+}
+.skin2 .wall {
+  background: black;
+}
+.skin2 .cosmos {
+  opacity: 0.3;
+}
+.app.skin4 {
+  --base: #161716;
+  --surface: #242525;
+  --panel: #191a1a;
+}
+.skin4 .wall {
+  background: repeating-linear-gradient(130deg, #141414, #171717 2px, #111 4px);
+}
+.skin1 .wall {
+  background: radial-gradient(ellipse at 70% 22%, #213769, #050814 75%);
+}
+.reflect :is(aside, header, article) {
+  background-image: radial-gradient(
+    ellipse 280px 130px at var(--light-x, -600px) 0%,
+    #ffffff0d,
+    transparent
+  );
+}
+.reflect article {
+  background-color: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+.app :is(article, .context, .suggest, .rail, .island) {
+  backdrop-filter: blur(var(--blur)) saturate(125%);
+  animation-duration: var(--speed);
+  animation-timing-function: var(--curve);
+}
+.app :is(.row, button, .address) {
+  transition-duration: var(--speed);
+  transition-timing-function: var(--curve);
+}
+.app.instant * {
+  animation-duration: 0s !important;
+  transition-duration: 0s !important;
+}
+.app .row.on {
+  box-shadow:
+    inset 0 -2px color-mix(in srgb, var(--space) 60%, transparent),
+    inset 0 1px #fff2;
+}
+.phantom {
+  max-width: 740px;
+  margin: auto;
+  padding-bottom: 50px;
+}
+.phantom p {
+  overflow-wrap: anywhere;
+}
+.phero {
+  background:
+    radial-gradient(ellipse at 80% 130%, #57586666, transparent 58%),
+    linear-gradient(120deg, #0d0e10, #202125);
+  padding: 32px;
+  border: 1px solid #fff2;
+  border-radius: 22px;
+  position: relative;
+  overflow: hidden;
+  color: white;
+}
+.phero:after {
+  content: "";
+  position: absolute;
+  inset: 30% -15% -145% 37%;
+  border-radius: 100%;
+  border: 1px solid #fff6;
+  box-shadow: 0 -4px 28px #ffffff35;
+  transform: rotate(-26deg);
+}
+.phero small,
+.phantom .pgrid small {
+  letter-spacing: 2px;
+  color: #95969e;
+  font-size: 11px;
+}
+.phero h1 {
+  font-size: 30px;
+  font-weight: 500;
+  max-width: 75%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.phero img {
+  position: absolute;
+  right: 6%;
+  top: 14%;
+  height: 72%;
+  z-index: 1;
+  animation: reveal 850ms var(--curve) both;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    filter: blur(16px);
+    transform: scale(0.88);
+  }
+}
+.pgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 9px;
+  margin: 17px auto;
+}
+.pgrid button,
+.phLink,
+.tester,
+.portalstrip button,
+.timeline,
+.pgrid label {
+  background: linear-gradient(118deg, #8881, #8882);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  min-height: 54px;
+  padding: 12px;
+  gap: 12px;
+  display: flex;
+  align-items: center;
+}
+.pgrid button:hover,
+.portalstrip button:hover,
+.phLink:hover {
+  background: #8883;
+  transform: translateY(-2px);
+}
+.pgrid .on,
+.pgrid button.on {
+  border-color: var(--accent);
+}
+.phantom .skin {
+  min-height: 90px;
+  align-items: end;
+  color: white;
+  background: linear-gradient(135deg, #46464a, #161618);
+}
+.phantom .skin1 {
+  background: linear-gradient(135deg, #384b77, #0c1020);
+}
+.phantom .skin2 {
+  background: black;
+}
+.phantom .skin3 {
+  background: #dddfe3;
+  color: #171719;
+}
+.phantom .skin4 {
+  background: repeating-linear-gradient(130deg, #303030, #171717 3px, #111 7px);
+}
+.pitem,
+.timeline {
+  display: flex;
+  gap: 14px;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 15px 4px;
+  border-bottom: 1px solid var(--stroke);
+}
+.pitem input[type="range"] {
+  margin-left: auto;
+  width: 45%;
+}
+.phantom textarea,
+.phantom > input {
+  width: 100%;
+  margin: 7px auto;
+  resize: vertical;
+  min-height: 46px;
+  padding: 14px;
+  border: 1px solid var(--stroke);
+  border-radius: 13px;
+  background: #8881;
+  color: inherit;
+}
+.phantom textarea {
+  min-height: 88px;
+}
+.tester {
+  animation: reveal var(--speed) var(--curve);
+  margin: 10px 0;
+}
+.timeline {
+  width: 100%;
+  margin-top: 5px;
+  padding: 8px;
+  overflow: hidden;
+}
+.timeline img {
+  width: 82px;
+  border-radius: 7px;
+}
+.portalstrip {
+  position: absolute;
+  bottom: 6%;
+  left: 25%;
+  right: 25%;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  z-index: 2;
+}
+.portalstrip button {
+  max-width: 32%;
+  min-height: 36px;
+  font-size: 12px;
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.terrain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.rec {
+  color: #ff7373;
+  font-weight: bold;
+}
+
+.phantom .pgrid .primary {
+  background: var(--accent);
+  color: var(--base);
+  font-weight: 600;
+  justify-content: center;
+}
+.phantom .pgrid small {
+  flex-shrink: 0;
+}
+.app .brand img {
+  animation: reveal 650ms var(--curve) both;
+}
+.terrain{z-index:0}.phantom canvas{position:relative;display:block;height:auto;z-index:0;outline:1px solid var(--stroke)}

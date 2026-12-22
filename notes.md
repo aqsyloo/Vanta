@@ -1,12 +1,15 @@
-Keep your place, even with forty tabs open.
+Two milestones, one Windows preview.
 
-• Bring notes, music or a chat into Sidebar beside the page.
-• Set a Focus timer, adjust audio per tab and save your session with Snapshot.
-• Find saved pages in Library or revisit a page visually with Rewind.
-• Build a start page with Studio 3.0, from subtle particles to a countdown.
-• Check renderer memory, tune sleeping tabs and review Shield activity.
-• Preview local images and PDFs in Drop.
+Press Ctrl + Space and try something new.
 
-Windows x64 with WebView2. Installer and portable ZIP available. Unsigned preview. Vault has not been independently audited. Please use test credentials only.
+• Bring up Mini with Ctrl + Alt + V, even over a windowed game.
+• Give your start page a moving landscape, a new color palette and a soundscape.
+• Set the mood with Cinema, then capture a page or record a short silent WebM clip.
+• Compare saved sessions in Replay and open a temporary tab in Ghost.
+• Clean links, convert units or inspect JSON without leaving VANTA.
+
+Also included are workspace rules, download controls and a guided first launch. New effects and media controls depend on WebView2 and site permissions.
+
+Windows x64 · Unsigned preview. Use test credentials only in Vault.
 
 [Telegram](https://t.me/nexusaq)

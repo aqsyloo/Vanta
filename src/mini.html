@@ -1,0 +1,83 @@
+<!doctype html><meta charset="utf-8" /><style>
+  body {
+    margin: 6px;
+    background: #111114;
+    color: white;
+    font: 13px Segoe UI;
+  }
+  div {
+    display: flex;
+    gap: 4px;
+    margin: 5px;
+  }
+  input,
+  button {
+    background: #242429;
+    color: white;
+    border: 1px solid #fff2;
+    padding: 7px;
+    border-radius: 10px;
+    min-width: 0;
+  }
+  input {
+    flex: 1;
+  }
+  button:hover {
+    background: #474750;
+  }
+  #level {
+    width: 50px;
+    accent-color: white;
+  }
+  button {
+    cursor: pointer;
+  }
+</style>
+<div>
+  <button onclick="post({ back: true })">‹</button><input id="url" /><button
+    onclick="go(url.value)"
+  >
+    ↗</button
+  ><input
+    type="range"
+    id="level"
+    min="110"
+    max="255"
+    value="255"
+    oninput="post({ alpha: +this.value })"
+  />
+</div>
+<div>
+  <button onclick="go('https://youtube.com')">YouTube</button
+  ><button onclick="go('https://web.telegram.org')">Telegram</button
+  ><button onclick="go('https://translate.google.com')">文 A</button
+  ><input id="note" /><button onclick="calculate()">=</button>
+</div>
+<script>
+  const ru = "LANGUAGE" === "ru",
+    post = (v) => window.ipc.postMessage(JSON.stringify(v));
+  url.placeholder = ru ? "Адрес или поиск" : "Address or search";
+  note.placeholder = ru ? "Заметка или 2*3" : "Note or 2*3";
+  function go(s) {
+    if (!s) return;
+    post({
+      url: /^https?:\/\//i.test(s)
+        ? s
+        : /^[^\s]+\./.test(s)
+          ? "https://" + s
+          : "https://duckduckgo.com/?q=" + encodeURIComponent(s),
+    });
+  }
+  url.onkeydown = (e) => {
+    if (e.key === "Enter") go(url.value);
+  };
+  function calculate() {
+    let a = note.value.match(/^\s*(-?[\d.]+)\s*([-+*/])\s*(-?[\d.]+)\s*$/);
+    if (a) {
+      let x = +a[1],
+        y = +a[3];
+      note.value = { "+": x + y, "-": x - y, "*": x * y, "/": x / y }[a[2]];
+    }
+  }
+  post({ ready: true });
+</script>

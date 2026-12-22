@@ -1,5 +1,7 @@
 #![windows_subsystem = "windows"]
 mod eclipse;
+mod phantom;
+use wry::WebViewBuilderExtWindows;
 mod evolution;
 mod features;
 mod monitor;
@@ -60,12 +62,14 @@ fn shortcuts(w: &WebView, p: Proxy) -> windows_core::Result<()> {
                     a.VirtualKey(&mut key)?;
                     a.KeyEventKind(&mut kind)?;
                     if kind.0 == 0
+                        && (key != 190 || GetKeyState(16) < 0)
                         && (key == 122
                             || (GetKeyState(17) < 0
                                 && GetKeyState(18) >= 0
                                 && matches!(
                                     key,
-                                    32 | 71 | 74 | 84 | 87 | 76 | 68 | 72 | 82 | 75 | 9 | 49..=57
+                                    32 | 190 | 71 | 74 | 84 | 87 | 76 | 68 | 72 | 82 | 75 | 9 | 49
+                                        ..=57
                                 )))
                     {
                         a.SetHandled(true)?;
@@ -95,7 +99,8 @@ fn site(
     let dl = p.clone();
     let guard = rules.clone();
     let warn = p.clone();
-    let v = WebViewBuilder::new_with_web_context(ctx)
+    let builder = WebViewBuilder::new_with_web_context(ctx);
+    let v=if private{builder.with_profile_name(format!("Ghost{id}"))}else{builder}
         .with_incognito(private)
 .with_download_started_handler(move|_,_|id!=u64::MAX)
 .with_download_completed_handler(move|_,path,ok|{if !private{send(&dl,json!({"op":"file","ok":ok,"name":path.and_then(|x|x.file_name().map(|n|n.to_string_lossy().to_string()))}))}})
@@ -122,7 +127,7 @@ fn site(
             "Private profile unavailable",
         )));
     }
-    attach(&v, p.clone(), id, shield, deny, rules);
+    attach(&v, p.clone(), id, shield, deny, rules, private);
     let _ = shortcuts(&v, p);
     unsafe {
         let _=v.webview().add_NewWindowRequested(&webview2_com::NewWindowRequestedEventHandler::create(Box::new(move|sender,args|{
@@ -182,6 +187,11 @@ fn main() {
         .into();
     let rules = evolution::Rules::default();
     let mut full = false;
+    let mut mini: Option<phantom::Mini> = None;
+    let mut mini_ru = false;
+    let mut mini_hide = false;
+    let mut minis = false;
+    let mut hotkey_error = false;
     let shield: Flag = Default::default();
     let deny: Flag = Default::default();
     let mut grid = obsidian::Grid::default();
@@ -209,9 +219,10 @@ fn main() {
                 ))
                 .unwrap()
         })
+        .with_https_scheme(true)
         .with_url("vanta://shell/")
         .with_navigation_handler(move |s| {
-            first.replace(false) && matches!(s.as_str(), "http://vanta.shell/" | "vanta://shell/")
+            first.replace(false) && matches!(s.as_str(), "https://vanta.shell/" | "vanta://shell/")
         })
         .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
         .with_ipc_handler(move |req| {
@@ -253,6 +264,9 @@ fn main() {
     ev.run(move |e, target, flow| {
         *flow = ControlFlow::Wait;
         match e {
+Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()==window_id)=>{
+ if let Some(x)=mini.as_ref(){match event{WindowEvent::CloseRequested=>mini=None,WindowEvent::Resized(_)=>x.resize(),WindowEvent::Focused(false) if x.hide=>x.w.set_visible(false),_=>{}}}
+}
             Event::WindowEvent {
                 window_id, event, ..
             } if window_id != win.id() => {
@@ -310,7 +324,7 @@ fn main() {
                     "lock" => {
                         epoch += 1;
                         unlocked = false;
-                        lock = true;
+                        lock = true;mini=None;
                         floating = None;
                         peek = None;
                         audio.store(false, std::sync::atomic::Ordering::Relaxed);
@@ -723,7 +737,16 @@ fn main() {
                             }
                         }
                     }
-                    "media" => {
+"miniPrefs"=>{mini_ru=msg["ru"]==true;mini_hide=msg["hide"]==true;if let Some(x)=mini.as_mut(){x.hide=mini_hide;}if !minis{phantom::hotkeys(p.clone());minis=true}}
+"shortcutFailed"=>{hotkey_error=true;notify(&ui,msg)}
+"miniToggle"=>{if let Some(x)=mini.as_ref(){let show=!x.w.is_visible();x.w.set_visible(show);if show{x.w.set_focus()}}else{mini=phantom::Mini::open(target,p.clone(),mini_ru,mini_hide,rules.clone());if mini.is_none(){notify(&ui,json!({"op":"error"}))}}if hotkey_error{notify(&ui,json!({"op":"shortcutFailed"}))}}
+"miniAction"=>if let Some(x)=mini.as_ref(){if msg["data"]["ready"]==true{notify(&ui,json!({"op":"miniReady"}))}else{x.action(&msg["data"])}},
+"cinema"=>if let Some(v)=tabs.get(&id){phantom::cinema(v,&msg)},
+"speed"=>if let Some(v)=tabs.get(&id){phantom::speed(v,msg["kb"].as_u64().unwrap_or(0))},
+"shoot"=>{if !tabs.get(&id).is_some_and(|v|phantom::shoot(v,p.clone(),id,msg["full"]==true,msg["token"].as_u64().unwrap_or(0)).is_ok()){notify(&ui,json!({"op":"frame","id":id,"token":msg["token"]}))}}
+"frame"|"sourceResult"=>notify(&ui,msg),
+"source"=>if let Some(v)=tabs.get(&id){let q=p.clone();let _=v.evaluate_script_with_callback("document.documentElement.outerHTML.slice(0,500000)",move|s|send(&q,json!({"op":"sourceResult","id":id,"text":serde_json::from_str::<String>(&s).unwrap_or_default()})));},
+"media" => {
                         if let Some(v) = tabs.get(&id) {
                             if let Some(action @ ("prev" | "next" | "cinema")) = msg["action"].as_str()
                             {

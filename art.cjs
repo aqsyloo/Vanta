@@ -1,6 +1,6 @@
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const tag = process.argv[2] || "v0.5.0",
-  variant = Number(process.argv[3] || 0) % 3;
+const tag = process.argv[2] || "v0.6.0",
+  variant = Number(process.argv[3] || 2) % 3;
 (async () => {
   let canvas = createCanvas(1440, 900),
     g = canvas.getContext("2d");
@@ -17,7 +17,7 @@ const tag = process.argv[2] || "v0.5.0",
             (i - 47) * 7
           : variant === 1
             ? 960 - Math.sqrt(Math.max(0, (850-i*3.1)**2 - (x-570)**2))
-            : 870 - i * 8 - Math.abs(x - 720) * 0.45;
+            : 810 - i * 7.8 - Math.sin(x/280 + i*.012)*95 - x*.14;
       g.lineTo(x, y);
     }
     g.strokeStyle =
@@ -51,7 +51,7 @@ const tag = process.argv[2] || "v0.5.0",
   g.drawImage(await loadImage("wordmark.svg"), 1044, 444, 344, 62);
   g.font = "19px Segoe UI";
   g.fillStyle = "#cecece";
-  g.fillText("E   C   L   I   P   S   E", 1216, 558);
+  g.fillText("P H A N T O M    +    S P E C T R E", 1216, 558);
   g.textAlign = "left";
   g.font = "24px Segoe UI";
   g.fillStyle = "#bbbbbb";
@@ -61,7 +61,7 @@ const tag = process.argv[2] || "v0.5.0",
   g.textAlign = "center";
   g.fillStyle = "white";
   g.font = "500 33px Segoe UI";
-  g.fillText(process.argv[4] || "Sidebar   /   Focus   /   Studio 3.0", 720, 799);
+  g.fillText(process.argv[4] || "Mini     /     Cinema     /     Capture     /     Replay", 720, 799);
   g.fillStyle = "#9b9b9b";
   g.font = "22px Segoe UI";
   g.fillText("github.com/aqsyloo/Vanta", 720, 856);

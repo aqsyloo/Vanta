@@ -1,12 +1,12 @@
 <p align="center"><img width="220" src="brand.jpg" alt="VANTA"></p>
 
-# VANTA 0.5.0 for Windows
+# VANTA 0.6.0 for Windows
 
 A desktop browser preview built with Rust, Wry, Microsoft WebView2 and React. The interface and backgrounds run locally without a VANTA account or server.
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.5.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.5.0/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.6.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.6.0/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
 
-![VANTA Eclipse](preview.png)
+![VANTA Phantom + Spectre](preview.png)
 
 ## Start here
 
@@ -20,6 +20,23 @@ Use Windows x64 with the Microsoft Edge WebView2 Runtime. Close any running copy
 - The 15 animated scenes use rendering code from [Nexus](https://github.com/aqsyloo/Nexus). Studio stores a local copy of your custom photo or video in the interface profile until you replace or remove it. The screenshot below shows Aurora.
 
 ![Aurora](aurora.png)
+
+## Phantom + Spectre
+
+Press **Ctrl + Space** to find any tool, or open **Tools → Phantom · Spectre**. First run offers a language, theme, search provider, HTML bookmark import and starting space. Reopen Welcome from the command palette.
+
+- **Design and Motion** — Graphite, Midnight, OLED Black, Frost and Carbon, Windows backdrop controls, cursor lighting, adjustable blur, opacity and timing. Reflections and the terrain are drawn locally. Glass uses CSS compositing. High refresh rates depend on the display and workload.
+- **Portal** — enable quick widgets and interactive perspective terrain, export a visual preset as JSON, or import it on another computer. Personal files and profile data stay out of theme exports. Optional public GitHub activity contacts api.github.com when refreshed.
+- **Search and Link** — try `10 km to mi` or `> Replay` in the address bar. Refresh reference exchange rates manually through [ExchangeRate-API](https://www.exchangerate-api.com/). Lens sends a public image URL to Google when selected. Paste a list of HTTP links to remove common tracking tags, copy Markdown or open up to 30 tabs. Review cleaned URLs before opening them.
+- **Spaces and Ghost** — choose a wallpaper per space and route addresses opened from VANTA by hostname. Private tabs request separate WebView2 InPrivate profiles, deny permission requests and skip history and session recovery. Ctrl + Shift + G locks when startup lock is configured and minimizes otherwise. Optional age-based cleanup affects history only. Address warnings use local heuristics, not a reputation service.
+- **Mini** — Ctrl + Alt + V toggles a private always-on-top browser with quick links, opacity, notes and simple arithmetic. Close its window to end the session. A conflicting system shortcut or exclusive fullscreen game can prevent the overlay from appearing.
+- **Cinema** — Ctrl + Shift + period toggles dimming and ambient light on the largest top-level video. The panel includes speed, seeking, picture-in-picture and optional Web Audio gain. Protected, embedded and cross-origin media can restrict these controls or use a neutral glow. Boost may distort audio.
+- **Capture** — full page or viewport, crop, blur, arrows, text, PNG and clipboard. Silent WebM clips use sampled frames for up to two minutes. Stop with REC. Switching pages cancels the recording. Very large or protected pages may fail. Blur is cosmetic and unsuitable for redacting secrets.
+- **Gaming and downloads** — fullscreen detection reduces background work and blocks new notification permission requests. Optional unloading can lose unsaved changes. Launch Nexus from Boost if installed. Download queueing uses WebView2 pause/resume, which depends on server support. Sorting uses suggested file extensions. The experimental speed setting applies to the whole tab, not just a single file.
+- **Replay** — compare and restore saved sessions. Optional checkpoints store up to 12 sets of non-private URLs and layouts every five minutes when changed. They do not restore passwords, page state or form input. Preloading the next restored tab is opt-in and contacts its site.
+- **Sound and Workbench** — optional synthesized ambience and interaction sounds, local JSON and Base64 tools, line diff, color picker, password generation, regex matching and live page HTML (first 500,000 characters).
+
+The internal interface now uses an HTTPS-mapped local origin for clipboard and color picker support. A custom wallpaper stored in the previous interface’s IndexedDB may need to be selected again. Browser profiles and saved preferences use the existing paths.
 
 ## Eclipse
 

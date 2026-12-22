@@ -37,7 +37,15 @@ fn blocked(url: &str) -> bool {
         })
     })
 }
-pub fn attach(v: &WebView, p: Proxy, id: u64, shield: Flag, deny: Flag, rules: evolution::Rules) {
+pub fn attach(
+    v: &WebView,
+    p: Proxy,
+    id: u64,
+    shield: Flag,
+    deny: Flag,
+    rules: evolution::Rules,
+    private: bool,
+) {
     unsafe {
         let core = v.webview();
         let env = v.environment();
@@ -46,7 +54,7 @@ pub fn attach(v: &WebView, p: Proxy, id: u64, shield: Flag, deny: Flag, rules: e
         let _ = evolution::audio(&core, p.clone(), id);
         let permission = rules.clone();
         if id != u64::MAX {
-            downloads(&core, p.clone(), id);
+            downloads(&core, p.clone(), id, rules.clone());
         }
         let ps = p.clone();
         let _ = core.AddWebResourceRequestedFilter(w!("*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
@@ -86,7 +94,14 @@ pub fn attach(v: &WebView, p: Proxy, id: u64, shield: Flag, deny: Flag, rules: e
                 if let Some(a) = args {
                     let mut uri = PWSTR::null();
                     a.Uri(&mut uri)?;
-                    if deny.get() || permission.has("denySites", &take_pwstr(uri)) {
+                    let mut kind = Default::default();
+                    a.PermissionKind(&mut kind)?;
+                    if private
+                        || (permission.option("gaming")
+                            && kind == COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS)
+                        || deny.get()
+                        || permission.has("denySites", &take_pwstr(uri))
+                    {
                         a.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)?;
                     }
                 }
@@ -157,7 +172,7 @@ pub fn download_action(key: u64, resume: bool) -> bool {
         })
     })
 }
-fn downloads(c: &ICoreWebView2, p: Proxy, id: u64) {
+fn downloads(c: &ICoreWebView2, p: Proxy, id: u64, rules: evolution::Rules) {
     unsafe {
         if let Ok(c) = c.cast::<ICoreWebView2_4>() {
             let _=c.add_DownloadStarting(&DownloadStartingEventHandler::create(Box::new(move|_,args|{
@@ -167,7 +182,15 @@ static NEXT:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(1);
 let key=NEXT.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
 let mut total=0;item.TotalBytesToReceive(&mut total)?;
 let mut path=PWSTR::null();a.ResultFilePath(&mut path)?;
-let name=std::path::Path::new(&take_pwstr(path)).file_name().unwrap_or_default().to_string_lossy().to_string();
+let original=PathBuf::from(take_pwstr(path));
+if rules.option("sortDownloads"){
+ if let(Some(folder),Some(name))=(original.parent().filter(|x|x.is_absolute()),original.file_name()){
+ let category=match original.extension().unwrap_or_default().to_string_lossy().to_ascii_lowercase().as_str(){
+ "png"|"jpeg"|"jpg"|"webp"|"gif"=>"Images","mp3"|"mp4"|"webm"|"m4a"|"wav"=>"Media","zip"|"7z"|"rar"=>"Archives","pdf"|"docx"|"txt"|"xlsx"=>"Documents",_=>"Other"};
+ let parent=folder.join(category);let dest=parent.join(name);
+ if !dest.exists()&&fs::create_dir_all(&parent).is_ok(){let _=a.SetResultFilePath(&windows_core::HSTRING::from(dest.as_os_str()));}
+ }}
+let name=original.file_name().unwrap_or_default().to_string_lossy().to_string();
 let started=std::time::Instant::now();
 let q=p.clone();let last=Cell::new((0u128,0i64));
 send(&p,json!({"op":"progress","key":key,"id":id,"name":name,"done":0,"total":total,"speed":0}));

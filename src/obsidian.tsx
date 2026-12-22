@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
+  FileImage,
+  FileText,
+  FileMusic,
+  FileArchive,
   CalendarDays,
   Timer,
   NotebookPen,
@@ -542,7 +546,18 @@ export function Transfers({
         .filter((x) => !kind || category(x, tr) === kind)
         .map((x, i) => (
           <label key={i}>
-            <span>{x}</span>
+            <span>
+              {/\.(jpg|jpeg|png|gif|webp)$/i.test(x) ? (
+                <FileImage />
+              ) : /\.(mp3|wav|mp4|webm)$/i.test(x) ? (
+                <FileMusic />
+              ) : /\.(zip|7z|rar)$/i.test(x) ? (
+                <FileArchive />
+              ) : (
+                <FileText />
+              )}{" "}
+              {x}
+            </span>
             <small>{category(x, tr)}</small>
           </label>
         ))}
