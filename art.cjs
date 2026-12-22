@@ -23,12 +23,17 @@ const tag = process.argv[2] || "v0.1.0-preview.1",
       ")";
     g.stroke();
   }
-  let a = g.createRadialGradient(720, 450, 280, 720, 450, 710);
+  let a = g.createRadialGradient(720, 450, 96, 720, 450, 710);
   a.addColorStop(0, "#0d0d0d");
   a.addColorStop(1, "#0d0d0d00");
   g.fillStyle = a;
   g.fillRect(0, 0, 1440, 900);
-  g.drawImage(await loadImage("brand.jpg"), 320, 50, 800, 800);
+  g.drawImage(await loadImage("mark.svg"), 547, 121, 346, 346);
+  g.fillStyle="#fafafa";
+  g.font="bold 122px Segoe UI";
+  g.textAlign="center";
+  g.fillText("V A N T A",720,593);
+  g.textAlign="left";
   g.font = "24px Segoe UI";
   g.fillStyle = "#bbbbbb";
   g.fillText("VANTA    /    WINDOWS", 64, 71);
@@ -43,3 +48,4 @@ const tag = process.argv[2] || "v0.1.0-preview.1",
   g.fillText("github.com/aqsyloo/Vanta", 720, 849);
   require("fs").writeFileSync("release.png", canvas.toBuffer("image/png"));
 })();
+
