@@ -11,9 +11,18 @@ extern "system" {
 }
 pub fn monitor(p: Proxy) {
     std::thread::spawn(move || {
+        let mut prev = (0, 0);
+        let _ = evolution::stats(&mut prev);
+        let mut startup = true;
         let mut last = false;
         loop {
-            std::thread::sleep(std::time::Duration::from_secs(3));
+            std::thread::sleep(std::time::Duration::from_millis(if startup {
+                850
+            } else {
+                3000
+            }));
+            startup = false;
+            send(&p, evolution::stats(&mut prev));
             let active = unsafe {
                 let hwnd = GetForegroundWindow();
                 let mut rect = [0; 4];

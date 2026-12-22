@@ -1,6 +1,6 @@
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const tag = process.argv[2] || "v0.2.0",
-  variant = Number(process.argv[3] || 1) % 3;
+const tag = process.argv[2] || "v0.3.0",
+  variant = Number(process.argv[3] || 2) % 3;
 (async () => {
   let canvas = createCanvas(1440, 900),
     g = canvas.getContext("2d");
@@ -28,7 +28,7 @@ const tag = process.argv[2] || "v0.2.0",
   a.addColorStop(1, "#0d0d0d00");
   g.fillStyle = a;
   g.fillRect(0, 0, 1440, 900);
-  g.drawImage(await loadImage("mark.svg"), 138, 181, 244, 244);
+  g.drawImage(await loadImage("mark.svg"), 138, 161, 244, 244);
   let shot = await loadImage("preview.png");
   g.save();
   g.filter = "grayscale(1)";
@@ -46,6 +46,9 @@ const tag = process.argv[2] || "v0.2.0",
   g.font = "bold 122px Segoe UI";
   g.textAlign = "center";
   g.drawImage(await loadImage("wordmark.svg"), 88, 444, 344, 62);
+  g.font = "19px Segoe UI";
+  g.fillStyle = "#cecece";
+  g.fillText("E   V   O   L   U   T   I   O   N", 260, 558);
   g.textAlign = "left";
   g.font = "24px Segoe UI";
   g.fillStyle = "#bbbbbb";
@@ -55,11 +58,7 @@ const tag = process.argv[2] || "v0.2.0",
   g.textAlign = "center";
   g.fillStyle = "white";
   g.font = "500 33px Segoe UI";
-  g.fillText(
-    process.argv[4] || "Spaces   /   Split View   /   Boost",
-    720,
-    799,
-  );
+  g.fillText(process.argv[4] || "Studio   /   Shield   /   Island", 720, 799);
   g.fillStyle = "#9b9b9b";
   g.font = "22px Segoe UI";
   g.fillText("github.com/aqsyloo/Vanta", 720, 856);

@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod evolution;
 mod features;
 mod services;
 use features::{attach, command, Flag};
@@ -53,9 +54,13 @@ fn shortcuts(w: &WebView, p: Proxy) -> windows_core::Result<()> {
                     a.VirtualKey(&mut key)?;
                     a.KeyEventKind(&mut kind)?;
                     if kind.0 == 0
-                        && GetKeyState(17) < 0
-                        && GetKeyState(18) >= 0
-                        && matches!(key, 74 | 84 | 87 | 76 | 68 | 72 | 82 | 75 | 9 | 49..=57)
+                        && (key == 122
+                            || (GetKeyState(17) < 0
+                                && GetKeyState(18) >= 0
+                                && matches!(
+                                    key,
+                                    74 | 84 | 87 | 76 | 68 | 72 | 82 | 75 | 9 | 49..=57
+                                )))
                     {
                         a.SetHandled(true)?;
                         send(&p, json!({"op":"key","key":key,"shift":GetKeyState(16)<0}));
@@ -78,6 +83,7 @@ fn site(
     private: bool,
     shield: Flag,
     deny: Flag,
+    rules: evolution::Rules,
 ) -> wry::Result<WebView> {
     let (p1, p2, p3, p4) = (p.clone(), p.clone(), p.clone(), p.clone());
     let dl = p.clone();
@@ -88,12 +94,7 @@ fn site(
         .with_visible(false)
         .with_focused(false)
         .with_navigation_handler(|s| valid(&s))
-        .with_new_window_req_handler(move |s, _| {
-            if valid(&s) {
-                send(&p1, json!({"op":"popup","url":s,"id":id}))
-            }
-            NewWindowResponse::Deny
-        })
+        .with_new_window_req_handler(|_, _|NewWindowResponse::Deny)
         .with_document_title_changed_handler(move |title| {
             send(
                 &p2,
@@ -112,9 +113,16 @@ fn site(
             "Private profile unavailable",
         )));
     }
-    attach(&v, p.clone(), id, shield, deny);
+    attach(&v, p.clone(), id, shield, deny, rules);
     let _ = shortcuts(&v, p);
     unsafe {
+        let _=v.webview().add_NewWindowRequested(&webview2_com::NewWindowRequestedEventHandler::create(Box::new(move|sender,args|{
+ if let (Some(c),Some(a))=(sender,args){a.SetHandled(true)?;let mut uri=windows_core::PWSTR::null();a.Uri(&mut uri)?;let url=webview2_com::take_pwstr(uri);
+ if valid(&url){let mut user=windows_core::BOOL(0);a.IsUserInitiated(&mut user)?;let mut src=windows_core::PWSTR::null();c.Source(&mut src)?;
+ let origin=Url::parse(&webview2_com::take_pwstr(src)).ok().map(|u|u.origin().ascii_serialization());
+ send(&p1,json!({"op":"popup","url":url,"id":id,"user":user.as_bool(),"origin":origin}));}}
+ Ok(())
+ })),&mut 0);
         let _ = v.webview().add_SourceChanged(
             &SourceChangedEventHandler::create(Box::new(move |_, _| {
                 send(&p4, json!({"op":"location","id":id}));
@@ -179,6 +187,8 @@ fn main() {
     let mut profiles: Vec<_> = ["Web", "Work", "Games", "Private"]
         .map(|dir| WebContext::new(Some(root.join(dir))))
         .into();
+    let rules = evolution::Rules::default();
+    let mut full = false;
     let shield: Flag = Default::default();
     let deny: Flag = Default::default();
     let mut second = 0u64;
@@ -187,10 +197,18 @@ fn main() {
     let first = std::cell::Cell::new(true);
     let ui = WebViewBuilder::new_with_web_context(&mut local)
         .with_bounds(area(&win, 0., 0.))
-        .with_background_color((14, 15, 22, 255))
-        .with_html(include_str!("../ui.html"))
+        .with_transparent(true)
+        .with_custom_protocol("vanta".into(), |_, _| {
+            wry::http::Response::builder()
+                .header("Content-Type", "text/html; charset=utf-8")
+                .body(std::borrow::Cow::Borrowed(
+                    &include_bytes!("../ui.html")[..],
+                ))
+                .unwrap()
+        })
+        .with_url("vanta://shell/")
         .with_navigation_handler(move |s| {
-            first.replace(false) && (s.starts_with("data:") || s == "about:blank" || s.is_empty())
+            first.replace(false) && matches!(s.as_str(), "http://vanta.shell/" | "vanta://shell/")
         })
         .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
         .with_ipc_handler(move |req| {
@@ -221,7 +239,17 @@ fn main() {
             Event::UserEvent(mut msg) => {
                 let id = msg["id"].as_u64().unwrap_or(0);
                 match msg["op"].as_str().unwrap_or("") {
-                    "preview"=>if let Some(v)=tabs.get(&id){let _=features::capture(v,p.clone(),id);},
+                    "rules"|"answer"|"stats"|"cookiesDone"=>notify(&ui,msg),
+"sound"=>{if msg["playing"]==true{if let Some(v)=tabs.get(&id){evolution::query(v,p.clone(),id,"track".into());}}notify(&ui,msg)},
+"filters"=>rules.load(&root,p.clone(),msg["update"]==true,msg["force"]==true),
+"policy"=>rules.set(msg["sites"].clone()),
+"glass"=>evolution::glass(&win,msg["mode"].as_i64().unwrap_or(2).clamp(1,3) as i32),
+"full"=>{full=!full;win.set_fullscreen(if full{Some(tao::window::Fullscreen::Borderless(None))}else{None});},
+"default"|"snip"=>{let exe=PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("explorer.exe");let _=std::process::Command::new(exe).arg(if msg["op"]=="snip"{"ms-screenclip:"}else{"ms-settings:defaultapps"}).spawn();},
+"print"=>if let Some(v)=tabs.get(&id){use windows_core::Interface;use webview2_com::Microsoft::Web::WebView2::Win32::*;unsafe{if v.webview().cast::<ICoreWebView2_16>().and_then(|c|c.ShowPrintUI(COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER)).is_err(){notify(&ui,json!({"op":"error"}))}}},
+"cookies"=>if let Some(v)=tabs.get(&id){if evolution::cookies(v,p.clone()).is_err(){notify(&ui,json!({"op":"error"}))}},
+"selection"|"reader"|"track"=>if let Some(v)=tabs.get(&id){evolution::query(v,p.clone(),id,msg["op"].as_str().unwrap().into())},
+"preview"=>if let Some(v)=tabs.get(&id){let _=features::capture(v,p.clone(),id);},
 "folder"=>if let Some(v)=tabs.get(&id){if features::folder(v,msg["path"].as_str().unwrap_or("")).is_err(){notify(&ui,json!({"op":"error"}))}else{notify(&ui,json!({"op":"saved"}))}},
 "progress"|"ended"=>{use tao::window::{ProgressState,ProgressBarState};let total=msg["total"].as_i64().unwrap_or(0);let done=msg["done"].as_i64().unwrap_or(0);win.set_progress_bar(ProgressBarState{state:Some(if msg["op"]=="ended"{ProgressState::None}else if total>0{ProgressState::Normal}else{ProgressState::Indeterminate}),progress:Some((done as f64*100./total.max(1) as f64).min(100.) as u64),desktop_filename:None});notify(&ui,msg);},
 "thumbnail"=>notify(&ui,msg),
@@ -235,7 +263,7 @@ fn main() {
                         let data = fs::read(&settings)
                             .ok()
                             .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
-                        notify(&ui, json!({"op":"init","data":data}));
+                        let arg=std::env::args().nth(1).filter(|s|valid(s));notify(&ui, json!({"op":"init","data":data,"arg":arg}));
                     }
                     "save" => {
                         let tmp = settings.with_extension("tmp");
@@ -255,7 +283,7 @@ fn main() {
                             v.load_url(s)
                         } else {
                             {let i=msg["space"].as_u64().unwrap_or(0).min(3) as usize;
-site(&win,p.clone(),&mut profiles[i],id,s,left,i==3,shield.clone(),deny.clone())}.map(|w| {
+site(&win,p.clone(),&mut profiles[i],id,s,left,i==3,shield.clone(),deny.clone(),rules.clone())}.map(|w| {
                                 tabs.insert(id, w);
                             })
                         };

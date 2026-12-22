@@ -37,21 +37,30 @@ fn blocked(url: &str) -> bool {
         })
     })
 }
-pub fn attach(v: &WebView, p: Proxy, id: u64, shield: Flag, deny: Flag) {
+pub fn attach(v: &WebView, p: Proxy, id: u64, shield: Flag, deny: Flag, rules: evolution::Rules) {
     unsafe {
         let core = v.webview();
         let env = v.environment();
+        let _ = evolution::audio(&core, p.clone(), id);
+        let permission = rules.clone();
         downloads(&core, p.clone(), id);
         let ps = p.clone();
         let _ = core.AddWebResourceRequestedFilter(w!("*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
         let _ = core.add_WebResourceRequested(
-            &WebResourceRequestedEventHandler::create(Box::new(move |_, args| {
+            &WebResourceRequestedEventHandler::create(Box::new(move |sender, args| {
                 if shield.get() {
                     if let Some(a) = args {
                         let mut uri = PWSTR::null();
                         a.Request()?.Uri(&mut uri)?;
                         let url = take_pwstr(uri);
-                        if blocked(&url) {
+                        if blocked(&url) || rules.matches(&url) {
+                            let mut src = PWSTR::null();
+                            if let Some(c) = sender {
+                                c.Source(&mut src)?;
+                                if rules.has("allow", &take_pwstr(src)) {
+                                    return Ok(());
+                                }
+                            }
                             let response = env.CreateWebResourceResponse(
                                 None,
                                 403,
@@ -69,8 +78,10 @@ pub fn attach(v: &WebView, p: Proxy, id: u64, shield: Flag, deny: Flag) {
         );
         let _ = core.add_PermissionRequested(
             &PermissionRequestedEventHandler::create(Box::new(move |_, args| {
-                if deny.get() {
-                    if let Some(a) = args {
+                if let Some(a) = args {
+                    let mut uri = PWSTR::null();
+                    a.Uri(&mut uri)?;
+                    if deny.get() || permission.has("denySites", &take_pwstr(uri)) {
                         a.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)?;
                     }
                 }
