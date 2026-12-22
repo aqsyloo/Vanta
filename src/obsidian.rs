@@ -1,0 +1,134 @@
+use super::*;
+pub struct Float {
+    pub view: WebView,
+    pub window: Window,
+    pub data: Value,
+}
+impl Float {
+    pub fn open(
+        el: &tao::event_loop::EventLoopWindowTarget<Value>,
+        proxy: Proxy,
+        m: Value,
+    ) -> Option<Self> {
+        let music = m["music"] == true;
+        let w = WindowBuilder::new()
+            .with_title(if music {
+                "VANTA Music"
+            } else {
+                "VANTA Downloads"
+            })
+            .with_theme(Some(Theme::Dark))
+            .with_decorations(false)
+            .with_undecorated_shadow(true)
+            .with_always_on_top(music)
+            .with_resizable(false)
+            .with_inner_size(if music {
+                tao::dpi::LogicalSize::new(380., 212.)
+            } else {
+                tao::dpi::LogicalSize::new(540., 520.)
+            })
+            .build(el)
+            .ok()?;
+        let v = WebViewBuilder::new()
+            .with_html(include_str!("float.html"))
+            .with_navigation_handler(|s| s == "about:blank" || s.starts_with("data:text/html"))
+            .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
+            .with_ipc_handler(move |req| {
+                if let Ok(val) = serde_json::from_str::<Value>(req.body()) {
+                    send(
+                        &proxy,
+                        json!({"op":"floatingAction","action":val["op"],"key":val["key"]}),
+                    )
+                }
+            })
+            .build(&w)
+            .ok()?;
+        Some(Self {
+            view: v,
+            window: w,
+            data: m,
+        })
+    }
+}
+#[derive(Default)]
+pub struct Grid {
+    pub ids: Vec<u64>,
+    pub x: f64,
+    pub y: f64,
+    pub top: f64,
+}
+impl Grid {
+    pub fn set(&mut self, m: &Value) {
+        self.ids.clear();
+        for id in [
+            m["id"].as_u64(),
+            m["second"].as_u64(),
+            m["third"].as_u64(),
+            m["fourth"].as_u64(),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if id > 0 && !self.ids.contains(&id) {
+                self.ids.push(id)
+            }
+        }
+        self.x = m["ratio"].as_f64().unwrap_or(0.5).clamp(0.28, 0.72);
+        self.y = m["height"].as_f64().unwrap_or(0.5).clamp(0.28, 0.72);
+        self.top = if m["hidden"] == true { 6. } else { 106. };
+    }
+    pub fn layout(&self, win: &Window, tabs: &HashMap<u64, WebView>) {
+        let sz = win.inner_size().to_logical::<f64>(win.scale_factor());
+        let w = sz.width - 8.;
+        let h = sz.height - self.top - 4.;
+        let n = self.ids.len();
+        for (i, k) in self.ids.iter().enumerate() {
+            if let Some(v) = tabs.get(k) {
+                let right = i % 2 == 1;
+                let split = n == 4 || n == 3 && !right;
+                let x = if right { w * self.x + 4. } else { 0. };
+                let y = if i >= 2 { h * self.y + 4. } else { 0. };
+                let width = if n == 1 {
+                    w
+                } else if right {
+                    w - x
+                } else {
+                    w * self.x - 4.
+                };
+                let height = if !split {
+                    h
+                } else if i < 2 {
+                    h * self.y - 4.
+                } else {
+                    h - y
+                };
+                let _ = v.set_bounds(Rect {
+                    position: LogicalPosition::new(x + 4., self.top + y).into(),
+                    size: LogicalSize::new(width.max(1.), height.max(1.)).into(),
+                });
+            }
+        }
+    }
+}
+pub fn media(v: &WebView, action: &str) {
+    let js = match action {
+        "cinema" => {
+            r#"(()=>{let s=document.getElementById('vanta-dim-video');if(s){s.remove();return}let v=[...document.querySelectorAll('video')].sort((a,b)=>b.clientWidth-a.clientWidth)[0];if(!v)return;let d=document.createElement('div');d.id='vanta-dim-video';d.style.cssText='position:fixed;pointer-events:none;z-index:2147483646;box-shadow:0 0 0 200vw #000e;transition:opacity .25s';document.body.appendChild(d);function place(){if(!d.isConnected)return;if(!v.isConnected){d.remove();return}let r=v.getBoundingClientRect();Object.assign(d.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});requestAnimationFrame(place)}place()})()"#
+        }
+        "prev" => {
+            r#"document.querySelector('.ytp-prev-button,[data-testid="control-button-skip-back"],button[aria-label^="Previous"],button[aria-label^="Предыдущ"]')?.click()"#
+        }
+        "next" => {
+            r#"document.querySelector('.ytp-next-button,[data-testid="control-button-skip-forward"],button[aria-label^="Next"],button[aria-label^="Следующ"]')?.click()"#
+        }
+        _ => "document.querySelectorAll('audio,video').forEach(m=>m.paused?m.play():m.pause())",
+    };
+    let _ = v.evaluate_script(js);
+}
+#[test]
+fn grid() {
+    let mut g = Grid::default();
+    g.set(&json!({"id":2,"second":4,"third":2,"fourth":7,"ratio":5}));
+    assert_eq!(g.ids, vec![2, 4, 7]);
+    assert_eq!(g.x, 0.72)
+}

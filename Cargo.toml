@@ -1,6 +1,6 @@
 [package]
 name = "vanta"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 [dependencies]
 wry="0.58.2"
@@ -10,4 +10,5 @@ url="2"
 webview2-com="0.39"
 windows-core="0.62"
 base64="0.23"
-windows={version="0.62",features=["Win32_System_Com","Win32_UI_Shell"]}
+windows-future="0.3"
+windows={version="0.62",features=["Win32_System_Com","Win32_UI_Shell","Security_Credentials_UI","Win32_System_WinRT","Win32_Security_Cryptography","Win32_System_Performance","Win32_Media_Audio_Endpoints","Win32_System_Com_StructuredStorage","Win32_System_Variant"]}

@@ -1,7 +1,10 @@
 #![windows_subsystem = "windows"]
 mod evolution;
 mod features;
+mod monitor;
+mod obsidian;
 mod services;
+mod vault;
 use features::{attach, command, Flag};
 use serde_json::{json, Value};
 use std::{collections::HashMap, fs, path::PathBuf};
@@ -21,6 +24,8 @@ type Proxy = EventLoopProxy<Value>;
 #[link(name = "user32")]
 extern "system" {
     fn GetKeyState(key: i32) -> i16;
+    fn GetAsyncKeyState(key: i32) -> i16;
+    fn GetForegroundWindow() -> isize;
 }
 
 fn valid(s: &str) -> bool {
@@ -59,7 +64,7 @@ fn shortcuts(w: &WebView, p: Proxy) -> windows_core::Result<()> {
                                 && GetKeyState(18) >= 0
                                 && matches!(
                                     key,
-                                    74 | 84 | 87 | 76 | 68 | 72 | 82 | 75 | 9 | 49..=57
+                                    32 | 71 | 74 | 84 | 87 | 76 | 68 | 72 | 82 | 75 | 9 | 49..=57
                                 )))
                     {
                         a.SetHandled(true)?;
@@ -89,6 +94,7 @@ fn site(
     let dl = p.clone();
     let v = WebViewBuilder::new_with_web_context(ctx)
         .with_incognito(private)
+.with_download_started_handler(move|_,_|id!=u64::MAX)
 .with_download_completed_handler(move|_,path,ok|{if !private{send(&dl,json!({"op":"file","ok":ok,"name":path.and_then(|x|x.file_name().map(|n|n.to_string_lossy().to_string()))}))}})
         .with_bounds(area(win, left, 106.))
         .with_visible(false)
@@ -140,22 +146,6 @@ fn set_volume(v: &WebView, x: f64) {
         x.clamp(0., 1.)
     ));
 }
-fn layout(win: &Window, tabs: &HashMap<u64, WebView>, a: u64, b: u64, r: f64) {
-    let sz = win.inner_size().to_logical::<f64>(win.scale_factor());
-    let w = sz.width - 8.;
-    let split = if b != 0 { w * r } else { w };
-    for (k, x, width) in [
-        (a, 4., split - if b != 0 { 3. } else { 0. }),
-        (b, 7. + split, w - split - 3.),
-    ] {
-        if let Some(v) = tabs.get(&k) {
-            let _ = v.set_bounds(Rect {
-                position: LogicalPosition::new(x, 106.).into(),
-                size: LogicalSize::new(width.max(1.), (sz.height - 110.).max(1.)).into(),
-            });
-        }
-    }
-}
 fn finish(file: &PathBuf) {
     if let Ok(bytes) = fs::read(file) {
         if let Ok(mut d) = serde_json::from_slice::<Value>(&bytes) {
@@ -191,8 +181,18 @@ fn main() {
     let mut full = false;
     let shield: Flag = Default::default();
     let deny: Flag = Default::default();
-    let mut second = 0u64;
-    let mut ratio = 0.5;
+    let mut grid = obsidian::Grid::default();
+    let mut floating: Option<obsidian::Float> = None;
+    let audio = monitor::audio(p.clone());
+    let mut epoch = 0u64;
+    let mut unlocked = false;
+    let mut verifying = false;
+    let mut lock = false;
+    let mut peek: Option<WebView> = None;
+    let mut seen_link = String::new();
+
+    let recovery = root.join("recovery.json");
+
     let mut sleep = false;
     let first = std::cell::Cell::new(true);
     let ui = WebViewBuilder::new_with_web_context(&mut local)
@@ -213,7 +213,9 @@ fn main() {
         .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
         .with_ipc_handler(move |req| {
             if let Ok(v) = serde_json::from_str::<Value>(req.body()) {
-                send(&ps, v)
+                if v["op"] != "verified" && v["op"] != "init" {
+                    send(&ps, v)
+                }
             }
         })
         .build_as_child(&win)
@@ -222,9 +224,18 @@ fn main() {
     let mut tabs: HashMap<u64, WebView> = HashMap::new();
     let mut active = 0;
     let left = 0.;
-    ev.run(move |e, _, flow| {
+    ev.run(move |e, target, flow| {
         *flow = ControlFlow::Wait;
         match e {
+            Event::WindowEvent {
+                window_id, event, ..
+            } if window_id != win.id() => {
+                if matches!(event, WindowEvent::CloseRequested) {
+                    floating = None;
+                    notify(&ui, json!({"op":"floatClosed"}));
+                    audio.store(false, std::sync::atomic::Ordering::Relaxed);
+                }
+            }
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
                 ..
@@ -234,36 +245,353 @@ fn main() {
                 ..
             } => {
                 let _ = ui.set_bounds(area(&win, 0., 0.));
-                layout(&win,&tabs,active,second,ratio);
+                grid.layout(&win, &tabs);
             }
             Event::UserEvent(mut msg) => {
                 let id = msg["id"].as_u64().unwrap_or(0);
-                match msg["op"].as_str().unwrap_or("") {
-                    "rules"|"answer"|"stats"|"cookiesDone"=>notify(&ui,msg),
-"sound"=>{if msg["playing"]==true{if let Some(v)=tabs.get(&id){evolution::query(v,p.clone(),id,"track".into());}}notify(&ui,msg)},
-"filters"=>rules.load(&root,p.clone(),msg["update"]==true,msg["force"]==true),
-"policy"=>rules.set(msg["sites"].clone()),
-"glass"=>evolution::glass(&win,msg["mode"].as_i64().unwrap_or(2).clamp(1,3) as i32),
-"full"=>{full=!full;win.set_fullscreen(if full{Some(tao::window::Fullscreen::Borderless(None))}else{None});},
-"default"|"snip"=>{let exe=PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("explorer.exe");let _=std::process::Command::new(exe).arg(if msg["op"]=="snip"{"ms-screenclip:"}else{"ms-settings:defaultapps"}).spawn();},
-"print"=>if let Some(v)=tabs.get(&id){use windows_core::Interface;use webview2_com::Microsoft::Web::WebView2::Win32::*;unsafe{if v.webview().cast::<ICoreWebView2_16>().and_then(|c|c.ShowPrintUI(COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER)).is_err(){notify(&ui,json!({"op":"error"}))}}},
-"cookies"=>if let Some(v)=tabs.get(&id){if evolution::cookies(v,p.clone()).is_err(){notify(&ui,json!({"op":"error"}))}},
-"selection"|"reader"|"track"=>if let Some(v)=tabs.get(&id){evolution::query(v,p.clone(),id,msg["op"].as_str().unwrap().into())},
-"preview"=>if let Some(v)=tabs.get(&id){let _=features::capture(v,p.clone(),id);},
-"folder"=>if let Some(v)=tabs.get(&id){if features::folder(v,msg["path"].as_str().unwrap_or("")).is_err(){notify(&ui,json!({"op":"error"}))}else{notify(&ui,json!({"op":"saved"}))}},
-"progress"|"ended"=>{use tao::window::{ProgressState,ProgressBarState};let total=msg["total"].as_i64().unwrap_or(0);let done=msg["done"].as_i64().unwrap_or(0);win.set_progress_bar(ProgressBarState{state:Some(if msg["op"]=="ended"{ProgressState::None}else if total>0{ProgressState::Normal}else{ProgressState::Indeterminate}),progress:Some((done as f64*100./total.max(1) as f64).min(100.) as u64),desktop_filename:None});notify(&ui,msg);},
-"thumbnail"=>notify(&ui,msg),
-"tasks"=>if let Some(v)=tabs.get(&id){use windows_core::Interface;unsafe{if let Ok(c)=v.webview().cast::<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_6>(){let _=c.OpenTaskManagerWindow();}}},
-"nexus"=>{let dir=PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap());let mut found=false;for name in ["Nexus","Nexus Beyond RC"]{let path=dir.join("Programs").join(name).join("Nexus.exe");if path.is_file(){found=std::process::Command::new(path).spawn().is_ok();break;}}if !found{notify(&ui,json!({"op":"missing"}))}},
-"update"=>services::installer(p.clone()),
-"installer"=>notify(&ui,msg),
-"weather"|"updates"=>services::fetch(p.clone(),msg["op"]=="weather",msg["city"].as_str().unwrap_or("").into()),
-"weather-result"|"updates-result"|"auto"=>notify(&ui,msg),
-"ready" => {
+                let op = msg["op"].as_str().unwrap_or("").to_string();
+                if lock
+                    && !matches!(
+                        op.as_str(),
+                        "auth"
+                            | "verified"
+                            | "exit"
+                            | "min"
+                            | "drag"
+                            | "stats"
+                            | "lock"
+                            | "prefs"
+                            | "policy"
+                            | "filters"
+                            | "glass"
+                    )
+                {
+                    return;
+                }
+                match op.as_str() {
+                    "lock" => {
+                        epoch += 1;
+                        unlocked = false;
+                        lock = true;
+                        floating = None;
+                        peek = None;
+                        audio.store(false, std::sync::atomic::Ordering::Relaxed);
+                        for v in tabs.values() {
+                            let _ = v.set_visible(false);
+                        }
+                        let _ = ui.focus();
+                        notify(&ui, json!({"op":"locked"}))
+                    }
+                    "auth" => {
+                        if !verifying {
+                            verifying = true;
+                            vault::verify(
+                                &win,
+                                p.clone(),
+                                epoch,
+                                if lock {
+                                    "unlock".into()
+                                } else {
+                                    msg["kind"].as_str().unwrap_or("vault").into()
+                                },
+                            )
+                        }
+                    }
+                    "verified" => {
+                        verifying = false;
+                        if msg["epoch"] != epoch || msg["ok"] != true {
+                            notify(&ui, json!({"op":"denied"}));
+                            return;
+                        }
+                        if msg["kind"] == "unlock" {
+                            lock = false;
+                            notify(&ui, json!({"op":"unlocked"}))
+                        } else if msg["kind"] == "vault" {
+                            if let Some(items) = vault::read(&root) {
+                                unlocked = true;
+                                notify(&ui, json!({"op":"vault","items":items}))
+                            } else {
+                                notify(&ui, json!({"op":"error"}))
+                            }
+                        } else {
+                            notify(&ui, json!({"op":"authorized","kind":msg["kind"]}))
+                        }
+                    }
+                    "seal" => {
+                        unlocked = false;
+                        epoch += 1;
+                    }
+                    "vaultSave" => {
+                        if unlocked {
+                            if vault::write(&root, &msg["items"]).is_some() {
+                                notify(&ui, json!({"op":"vault","items":msg["items"]}))
+                            } else {
+                                notify(&ui, json!({"op":"error"}))
+                            }
+                        }
+                    }
+                    "recovery" => {
+                        let tmp = recovery.with_extension("tmp");
+                        let _ = fs::write(&tmp, msg["items"].to_string())
+                            .and_then(|_| fs::rename(tmp, &recovery));
+                    }
+                    "audioMeter" => {
+                        audio.store(msg["value"] == true, std::sync::atomic::Ordering::Relaxed)
+                    }
+                    "level" => {
+                        if let Some(f) = &floating {
+                            let _ = f
+                                .view
+                                .evaluate_script(&format!("window.level?.({})", msg["level"]));
+                        }
+                        notify(&ui, msg)
+                    }
+                    "float" => {
+                        floating = obsidian::Float::open(target, p.clone(), msg["data"].clone());
+                        if floating.is_none() {
+                            notify(&ui, json!({"op":"error"}))
+                        }
+                    }
+                    "floatSync" => {
+                        if let Some(f) = &mut floating {
+                            f.data = msg["data"].clone();
+                            notify(&f.view, f.data.clone())
+                        }
+                    }
+                    "floatingAction" => {
+                        if let Some(f) = &floating {
+                            match msg["action"].as_str() {
+                                Some("drag") => {
+                                    let _ = f.window.drag_window();
+                                }
+                                Some("close") => {
+                                    floating = None;
+                                    notify(&ui, json!({"op":"floatClosed"}))
+                                }
+                                Some("ready") => notify(&f.view, f.data.clone()),
+                                _ => notify(&ui, msg),
+                            }
+                        }
+                    }
+                    "downloadAction" => {
+                        let resume = msg["resume"] == true;
+                        if features::download_action(msg["key"].as_u64().unwrap_or(0), resume) {
+                            notify(
+                                &ui,
+                                json!({"op":"paused","key":msg["key"],"paused":!resume}),
+                            )
+                        } else {
+                            notify(&ui, json!({"op":"error"}))
+                        }
+                    }
+                    "peek" => {
+                        use tao::platform::windows::WindowExtWindows;
+                        if active == 0
+                            || msg["enabled"] != true
+                            || unsafe {
+                                GetAsyncKeyState(16) >= 0 || GetForegroundWindow() != win.hwnd()
+                            }
+                        {
+                            peek = None;
+                            seen_link.clear();
+                        } else if peek.is_none() {
+                            if let Some(v) = tabs.get(&active) {
+                                let proxy = p.clone();
+                                let k = active;
+                                let _ = v.evaluate_script_with_callback(
+                                    "document.querySelector('a[href]:hover')?.href||''",
+                                    move |s| {
+                                        if let Ok(link) = serde_json::from_str::<String>(&s) {
+                                            send(&proxy, json!({"op":"peekLink","id":k,"url":link}));
+                                        }
+                                    },
+                                );
+                            }
+                        }
+                    }
+                    "peekLink" => {
+                        let s = msg["url"].as_str().unwrap_or("");
+                        if id == active
+                            && valid(s)
+                            && s != seen_link
+                            && unsafe { GetAsyncKeyState(16) < 0 }
+                        {
+                            seen_link = s.into();
+                            let peek_space = 3;
+                            if let Ok(v) = site(
+                                &win,
+                                p.clone(),
+                                &mut profiles[peek_space],
+                                u64::MAX,
+                                s,
+                                0.,
+                                peek_space == 3,
+                                shield.clone(),
+                                std::rc::Rc::new(std::cell::Cell::new(true)),
+                                rules.clone(),
+                            ) {
+                                let sz = win.inner_size().to_logical::<f64>(win.scale_factor());
+                                let _ = v.set_bounds(Rect {
+                                    position: LogicalPosition::new(sz.width * 0.19, 130.).into(),
+                                    size: LogicalSize::new(sz.width * 0.62, sz.height - 160.).into(),
+                                });
+                                let _ = v.set_visible(true);
+                                peek = Some(v);
+                            }
+                        }
+                    }
+                    "resizeGrid" => {
+                        grid.set(&msg);
+                        grid.layout(&win, &tabs);
+                    }
+                    "stats" => {
+                        use tao::platform::windows::WindowExtWindows;
+                        msg["active"] = json!(unsafe { GetForegroundWindow() == win.hwnd() });
+                        msg["mb"] = json!(monitor::private_mb(
+                            std::iter::once(&ui).chain(tabs.values())
+                        ));
+                        notify(&ui, msg)
+                    }
+                    "rules" | "answer" | "cookiesDone" => notify(&ui, msg),
+                    "sound" => {
+                        if msg["playing"] == true {
+                            if let Some(v) = tabs.get(&id) {
+                                evolution::query(v, p.clone(), id, "track".into());
+                            }
+                        }
+                        notify(&ui, msg)
+                    }
+                    "filters" => rules.load(
+                        &root,
+                        p.clone(),
+                        msg["update"] == true,
+                        msg["force"] == true,
+                    ),
+                    "policy" => rules.set(msg["sites"].clone()),
+                    "glass" => {
+                        evolution::glass(&win, msg["mode"].as_i64().unwrap_or(2).clamp(1, 3) as i32)
+                    }
+                    "full" => {
+                        full = !full;
+                        win.set_fullscreen(if full {
+                            Some(tao::window::Fullscreen::Borderless(None))
+                        } else {
+                            None
+                        });
+                    }
+                    "default" | "snip" => {
+                        let exe =
+                            PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("explorer.exe");
+                        let _ = std::process::Command::new(exe)
+                            .arg(if msg["op"] == "snip" {
+                                "ms-screenclip:"
+                            } else {
+                                "ms-settings:defaultapps"
+                            })
+                            .spawn();
+                    }
+                    "print" => {
+                        if let Some(v) = tabs.get(&id) {
+                            use webview2_com::Microsoft::Web::WebView2::Win32::*;
+                            use windows_core::Interface;
+                            unsafe {
+                                if v.webview()
+                                    .cast::<ICoreWebView2_16>()
+                                    .and_then(|c| c.ShowPrintUI(COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER))
+                                    .is_err()
+                                {
+                                    notify(&ui, json!({"op":"error"}))
+                                }
+                            }
+                        }
+                    }
+                    "cookies" => {
+                        if let Some(v) = tabs.get(&id) {
+                            if evolution::cookies(v, p.clone()).is_err() {
+                                notify(&ui, json!({"op":"error"}))
+                            }
+                        }
+                    }
+                    "selection" | "reader" | "track" => {
+                        if let Some(v) = tabs.get(&id) {
+                            evolution::query(v, p.clone(), id, msg["op"].as_str().unwrap().into())
+                        }
+                    }
+                    "preview" => {
+                        if let Some(v) = tabs.get(&id) {
+                            let _ = features::capture(v, p.clone(), id);
+                        }
+                    }
+                    "folder" => {
+                        if let Some(v) = tabs.get(&id) {
+                            if features::folder(v, msg["path"].as_str().unwrap_or("")).is_err() {
+                                notify(&ui, json!({"op":"error"}))
+                            } else {
+                                notify(&ui, json!({"op":"saved"}))
+                            }
+                        }
+                    }
+                    "progress" | "ended" => {
+                        use tao::window::{ProgressBarState, ProgressState};
+                        let total = msg["total"].as_i64().unwrap_or(0);
+                        let done = msg["done"].as_i64().unwrap_or(0);
+                        win.set_progress_bar(ProgressBarState {
+                            state: Some(if msg["op"] == "ended" {
+                                ProgressState::None
+                            } else if total > 0 {
+                                ProgressState::Normal
+                            } else {
+                                ProgressState::Indeterminate
+                            }),
+                            progress: Some((done as f64 * 100. / total.max(1) as f64).min(100.) as u64),
+                            desktop_filename: None,
+                        });
+                        notify(&ui, msg);
+                    }
+                    "thumbnail" => notify(&ui, msg),
+                    "tasks" => {
+                        if let Some(v) = tabs.get(&id) {
+                            use windows_core::Interface;
+                            unsafe {
+                                if let Ok(c)=v.webview().cast::<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_6>(){let _=c.OpenTaskManagerWindow();}
+                            }
+                        }
+                    }
+                    "nexus" => {
+                        let dir = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap());
+                        let mut found = false;
+                        for name in ["Nexus", "Nexus Beyond RC"] {
+                            let path = dir.join("Programs").join(name).join("Nexus.exe");
+                            if path.is_file() {
+                                found = std::process::Command::new(path).spawn().is_ok();
+                                break;
+                            }
+                        }
+                        if !found {
+                            notify(&ui, json!({"op":"missing"}))
+                        }
+                    }
+                    "update" => services::installer(p.clone(), msg["auto"] == true),
+                    "installer" => notify(&ui, msg),
+                    "weather" | "updates" => services::fetch(
+                        p.clone(),
+                        msg["op"] == "weather",
+                        msg["city"].as_str().unwrap_or("").into(),
+                    ),
+                    "weather-result" | "updates-result" | "auto" => notify(&ui, msg),
+                    "ready" => {
                         let data = fs::read(&settings)
                             .ok()
                             .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
-                        let arg=std::env::args().nth(1).filter(|s|valid(s));notify(&ui, json!({"op":"init","data":data,"arg":arg}));
+                        let recovered = fs::read(&recovery)
+                            .ok()
+                            .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+                        lock = data.as_ref().is_some_and(|v| v["lockStart"] == true);
+                        let arg = std::env::args().nth(1).filter(|s| valid(s));
+                        notify(
+                            &ui,
+                            json!({"op":"init","data":data,"arg":arg,"recovered":recovered,"locked":lock}),
+                        );
                     }
                     "save" => {
                         let tmp = settings.with_extension("tmp");
@@ -282,8 +610,22 @@ fn main() {
                         let res = if let Some(v) = tabs.get(&id) {
                             v.load_url(s)
                         } else {
-                            {let i=msg["space"].as_u64().unwrap_or(0).min(3) as usize;
-site(&win,p.clone(),&mut profiles[i],id,s,left,i==3,shield.clone(),deny.clone(),rules.clone())}.map(|w| {
+                            {
+                                let i = msg["space"].as_u64().unwrap_or(0).min(3) as usize;
+                                site(
+                                    &win,
+                                    p.clone(),
+                                    &mut profiles[i],
+                                    id,
+                                    s,
+                                    left,
+                                    i == 3,
+                                    shield.clone(),
+                                    deny.clone(),
+                                    rules.clone(),
+                                )
+                            }
+                            .map(|w| {
                                 tabs.insert(id, w);
                             })
                         };
@@ -291,22 +633,88 @@ site(&win,p.clone(),&mut profiles[i],id,s,left,i==3,shield.clone(),deny.clone(),
                             notify(&ui, json!({"op":"error","id":id}))
                         }
                     }
-                    "show"=>{
-let prior=[active,second];active=id;second=msg["second"].as_u64().unwrap_or(0);
-ratio=msg["ratio"].as_f64().unwrap_or(0.5).clamp(0.28,0.72);
-for k in prior{if k!=active&&k!=second{if let Some(v)=tabs.get(&k){let _=v.set_visible(false);if sleep{let _=command(v,"sleep",&msg,p.clone());}}}}
-layout(&win,&tabs,active,second,ratio);
-for k in [active,second]{if let Some(v)=tabs.get(&k){let _=command(v,"wake",&msg,p.clone());let _=v.set_visible(true);}}
-let _=tabs.get(&id).unwrap_or(&ui).focus();
-}
-"prefs"=>{shield.set(msg["block"]==true);deny.set(msg["deny"]==true);sleep=msg["sleep"]==true;
-for (k,v) in &tabs{if *k!=active&&*k!=second{let _=command(v,if sleep{"sleep"}else{"wake"},&msg,p.clone());}}}
-"mute"|"downloads"|"clear"=>if let Some(v)=tabs.get(&id){if command(v,msg["op"].as_str().unwrap(),&msg,p.clone()).is_err(){notify(&ui,json!({"op":"error"}))}},
-"media"=>if let Some(v)=tabs.get(&id){let js=match msg["action"].as_str(){Some("pip")=>"document.querySelector('video')?.requestPictureInPicture()",Some("volume")=>return set_volume(v,msg["volume"].as_f64().unwrap_or(1.)),_=>"document.querySelectorAll('audio,video').forEach(m=>m.paused?m.play():m.pause())"};let _=v.evaluate_script(js);},
-"drag"=>{let _=win.drag_window();},
-"resize"=>{use tao::window::ResizeDirection::*;let _=win.drag_resize_window(match msg["dir"].as_str(){Some("n")=>North,Some("s")=>South,Some("e")=>East,Some("w")=>West,Some("nw")=>NorthWest,Some("ne")=>NorthEast,Some("sw")=>SouthWest,_=>SouthEast});},
-"min"=>win.set_minimized(true),"max"=>win.set_maximized(!win.is_maximized()),"exit"=>*flow=ControlFlow::Exit,
-"focus" => {
+                    "show" => {
+                        peek = None;
+                        seen_link.clear();
+                        let before = grid.ids.clone();
+                        grid.set(&msg);
+                        active = id;
+                        for k in before {
+                            if !grid.ids.contains(&k) {
+                                if let Some(v) = tabs.get(&k) {
+                                    let _ = v.set_visible(false);
+                                    if sleep {
+                                        let _ = command(v, "sleep", &msg, p.clone());
+                                    }
+                                }
+                            }
+                        }
+                        grid.layout(&win, &tabs);
+                        for k in &grid.ids {
+                            if let Some(v) = tabs.get(k) {
+                                let _ = command(v, "wake", &msg, p.clone());
+                                let _ = v.set_visible(true);
+                            }
+                        }
+                        if id > 0 || !grid.ids.is_empty() {
+                            let _ = tabs.get(&id).unwrap_or(&ui).focus();
+                        } else {
+                            let _ = ui.focus();
+                        }
+                    }
+                    "prefs" => {
+                        shield.set(msg["block"] == true);
+                        deny.set(msg["deny"] == true);
+                        sleep = msg["sleep"] == true;
+                        for (k, v) in &tabs {
+                            if !grid.ids.contains(k) {
+                                let _ =
+                                    command(v, if sleep { "sleep" } else { "wake" }, &msg, p.clone());
+                            }
+                        }
+                    }
+                    "mute" | "downloads" | "clear" => {
+                        if let Some(v) = tabs.get(&id) {
+                            if command(v, msg["op"].as_str().unwrap(), &msg, p.clone()).is_err() {
+                                notify(&ui, json!({"op":"error"}))
+                            }
+                        }
+                    }
+                    "media" => {
+                        if let Some(v) = tabs.get(&id) {
+                            if let Some(action @ ("prev" | "next" | "cinema")) = msg["action"].as_str()
+                            {
+                                return obsidian::media(v, action);
+                            }
+                            let js=match msg["action"].as_str(){Some("pip")=>"document.querySelector('video')?.requestPictureInPicture()",Some("volume")=>return set_volume(v,msg["volume"].as_f64().unwrap_or(1.)),_=>"document.querySelectorAll('audio,video').forEach(m=>m.paused?m.play():m.pause())"};
+                            let _ = v.evaluate_script(js);
+                        }
+                    }
+                    "drag" => {
+                        let _ = win.drag_window();
+                    }
+                    "resize" => {
+                        use tao::window::ResizeDirection::*;
+                        let _ = win.drag_resize_window(match msg["dir"].as_str() {
+                            Some("n") => North,
+                            Some("s") => South,
+                            Some("e") => East,
+                            Some("w") => West,
+                            Some("nw") => NorthWest,
+                            Some("ne") => NorthEast,
+                            Some("sw") => SouthWest,
+                            _ => SouthEast,
+                        });
+                    }
+                    "ghost" => {
+                        floating = None;
+                        notify(&ui, json!({"op":"floatClosed"}));
+                        win.set_minimized(true)
+                    }
+                    "min" => win.set_minimized(true),
+                    "max" => win.set_maximized(!win.is_maximized()),
+                    "exit" => *flow = ControlFlow::Exit,
+                    "focus" => {
                         let _ = ui.focus();
                         notify(&ui, json!({"op":"select"}));
                     }
@@ -340,11 +748,16 @@ for (k,v) in &tabs{if *k!=active&&*k!=second{let _=command(v,if sleep{"sleep"}el
                             notify(&ui, msg);
                         }
                     }
-                    "favicon"|"file"|"cleared"|"blocked"|"error"|"key" | "title" | "popup" => notify(&ui, msg),
+                    "favicon" | "file" | "cleared" | "blocked" | "error" | "key" | "title"
+                    | "popup" => notify(&ui, msg),
                     _ => (),
                 }
             }
-            Event::LoopDestroyed=>finish(&settings),_ => (),
+            Event::LoopDestroyed => {
+                let _ = fs::remove_file(&recovery);
+                finish(&settings)
+            }
+            _ => (),
         }
     })
 }

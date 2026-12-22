@@ -1,12 +1,12 @@
 <p align="center"><img width="220" src="brand.jpg" alt="VANTA"></p>
 
-# VANTA 0.3.0 for Windows
+# VANTA 0.4.0 for Windows
 
 A desktop browser preview built with Rust, Wry, Microsoft WebView2 and React. The interface and backgrounds run locally without a VANTA account or server.
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.3.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.3.0/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.4.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.4.0/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
 
-![VANTA Evolution](preview.png)
+![VANTA Obsidian](preview.png)
 
 ## Start here
 
@@ -21,7 +21,20 @@ Use Windows x64 with the Microsoft Edge WebView2 Runtime. Close any running copy
 
 ![Aurora](aurora.png)
 
-## Evolution
+## Obsidian
+
+- Tabs stay across the top. Press Ctrl+Space or use the Command button for the feature menu. Ctrl+Shift+G minimizes VANTA and closes the floating panel. Move the pointer to the top edge to reveal auto-hidden controls. Try Graphite, Carbon, OLED, Frost, Titanium or Pearl.
+- Flow extends the two-page view to four sites. Open pages in the same space, choose Second site and add a page. Repeat for more panes. Drag a separator to resize, drag tabs over panes to swap, or reorder the layout tiles. Save a layout to restore its URLs and proportions.
+- Peek requests a page in the Private WebView2 context while Shift is held over a link in single-page mode. This contacts the linked site. Release Shift to dismiss it or disable Peek in Settings.
+- Studio 2.0 has a wallpaper gallery and custom shortcut grids. Select a GIF, video or photo in Settings. Each non-private space has its own shortcuts, notes, tasks and calendar panel. A 25-minute focus timer and 5-minute break timer run while the app stays open. Optional weather effects use the configured city.
+- In Media, pop out the always-on-top player or use Cinema to dim content around the main HTML video. The visualizer reads output peaks on your default playback device, including other apps. Track controls depend on the site's player. One floating window is available at a time.
+- Downloads shows file categories, progress, speed charts and pause controls. Resuming depends on the server and WebView2. The floating window can show multiple transfers.
+- Boost detects fullscreen apps on the primary display, optionally mutes background tabs and lowers memory targets for sleeping views. GPU usage is the busiest engine reported by Windows. Memory is an estimate of private allocations in the browser and its active WebView2 environments. Thresholds for browser memory or system RAM trigger unloading down to four recent tabs plus protected pages. These are soft targets. Unsaved data can be lost.
+- Pulse is opt-in. It records foreground site time locally in 15-second increments, excluding Private. Reset it separately from history.
+- Vault requires [Windows Hello desktop verification](https://learn.microsoft.com/en-us/windows/win32/api/userconsentverifierinterop/nf-userconsentverifierinterop-iuserconsentverifierinterop-requestverificationforwindowasync) on a supported Windows installation. Enter credentials manually or leave the password empty for a protected bookmark. Vault links open in Private. There is no password autofill. Locking uses the Windows PIN or biometrics. Enable startup lock before setting an idle timeout. Vault closes when you leave it and after a short timeout.
+- Vault entries are encrypted using [DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) for the current Windows user. Hello gates access in VANTA. It does not protect against local software running as that user. The browser lock is an interface lock. Only use test credentials in this unaudited preview.
+
+## Other features
 
 - The toolbar has adjustable shortcuts, an animated loading line and optional favicon accents. Use F11 to toggle fullscreen. Mica and Acrylic depend on Windows composition support. The interface respects reduced motion.
 - Open the palette on a new tab to move the search and shortcut block, clock and resource meter. Pick Core, Zen or Flow, change size, font and opacity, then choose Done. Import and export store layout settings only. CPU and RAM show system usage sampled by VANTA.
@@ -36,9 +49,9 @@ Use Windows x64 with the Microsoft Edge WebView2 Runtime. Close any running copy
 
 Unsigned preview software. Avoid sensitive accounts. No security audit, extensions or cloud sync. Pop-ups, sign-in flows and media may behave differently from a full Chromium browser.
 
-Settings, bookmarks, up to 200 recent URLs, completed file names and optional session data live in plain JSON under %LOCALAPPDATA%\VantaBrowser. Clearing history does not remove saved sessions, bookmarks or cookies. Saved sets and explicit site preferences also persist. The profile clearing command targets the space containing the current page. Private browsing excludes tabs from VANTA history and session restore. Downloaded files remain on disk.
+Settings, bookmarks, up to 200 recent URLs, completed file names and optional session data live in plain JSON under %LOCALAPPDATA%\VantaBrowser. Notes, tasks, shortcut grids, saved layouts and Pulse totals also use this file. A separate local recovery file tracks non-private pages until normal shutdown unless clear-on-exit is enabled. Clearing history does not remove saved sessions, bookmarks or cookies. Saved sets and explicit site preferences also persist. The profile clearing command targets the space containing the current page. Private browsing excludes tabs from VANTA history and session restore. Downloaded files remain on disk.
 
-Search uses the selected provider. Translation sends text or the page URL to Google only upon request. Weather sends an optional city to wttr.in. Startup release checks contact GitHub and can be disabled. Installer updates require confirmation and a matching GitHub asset digest. Shield starts with built-in domains and periodically contacts easylist.to to cache plain domain rules from [EasyList and EasyPrivacy](https://easylist.to/). Only unconditional `||domain^` rules are supported. Path filters, cosmetic rules, options and list exceptions are not applied. Per-origin exceptions disable blocking for that page. Lists and updates can be controlled in Shield. It cannot stop all ads or tracking.
+Search uses the selected provider. Translation sends text or the page URL to Google only upon request. Weather sends an optional city to wttr.in. Startup release checks contact GitHub and can be disabled. Stable installer updates check the GitHub asset digest. Installed copies can opt in to applying a newer stable installer on exit. Portable and preview-only updates require manual downloads. Shield starts with built-in domains and periodically contacts easylist.to to cache plain domain rules from [EasyList and EasyPrivacy](https://easylist.to/). Only unconditional `||domain^` rules are supported. Path filters, cosmetic rules, options and list exceptions are not applied. Per-origin exceptions disable blocking for that page. Lists and updates can be controlled in Shield. It cannot stop all ads or tracking.
 
 ## Build
 

@@ -1,6 +1,6 @@
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const tag = process.argv[2] || "v0.3.0",
-  variant = Number(process.argv[3] || 2) % 3;
+const tag = process.argv[2] || "v0.4.0",
+  variant = Number(process.argv[3] || 0) % 3;
 (async () => {
   let canvas = createCanvas(1440, 900),
     g = canvas.getContext("2d");
@@ -11,7 +11,10 @@ const tag = process.argv[2] || "v0.3.0",
     for (let x = 0; x <= 1440; x += 3) {
       let y =
         variant === 0
-          ? 450 + Math.sin(x * 0.004 + i * 0.008) * 202 + (i - 47) * 4
+          ? 335 +
+            Math.sin(x * 0.004 + i * 0.013) * 205 +
+            Math.abs(340 - x) * 0.18 +
+            (i - 47) * 7
           : variant === 1
             ? 150 + Math.cos(x * 0.006 + i * 0.03) * 69 + i * 6
             : 870 - i * 8 - Math.abs(x - 720) * 0.45;
@@ -28,16 +31,16 @@ const tag = process.argv[2] || "v0.3.0",
   a.addColorStop(1, "#0d0d0d00");
   g.fillStyle = a;
   g.fillRect(0, 0, 1440, 900);
-  g.drawImage(await loadImage("mark.svg"), 138, 161, 244, 244);
+  g.drawImage(await loadImage("mark.svg"), 1094, 168, 244, 244);
   let shot = await loadImage("preview.png");
   g.save();
   g.filter = "grayscale(1)";
   g.shadowBlur = 42;
   g.shadowColor = "#000";
   g.beginPath();
-  g.roundRect(487, 154, 899, 583, 16);
+  g.roundRect(54, 154, 899, 583, 16);
   g.clip();
-  g.drawImage(shot, 487, 154, 899, 583);
+  g.drawImage(shot, 54, 154, 899, 583);
   g.restore();
   g.strokeStyle = "#ffffff55";
   g.lineWidth = 2;
@@ -45,10 +48,10 @@ const tag = process.argv[2] || "v0.3.0",
   g.fillStyle = "#fafafa";
   g.font = "bold 122px Segoe UI";
   g.textAlign = "center";
-  g.drawImage(await loadImage("wordmark.svg"), 88, 444, 344, 62);
+  g.drawImage(await loadImage("wordmark.svg"), 1044, 444, 344, 62);
   g.font = "19px Segoe UI";
   g.fillStyle = "#cecece";
-  g.fillText("E   V   O   L   U   T   I   O   N", 260, 558);
+  g.fillText("O   B   S   I   D   I   A   N", 1216, 558);
   g.textAlign = "left";
   g.font = "24px Segoe UI";
   g.fillStyle = "#bbbbbb";
@@ -58,7 +61,7 @@ const tag = process.argv[2] || "v0.3.0",
   g.textAlign = "center";
   g.fillStyle = "white";
   g.font = "500 33px Segoe UI";
-  g.fillText(process.argv[4] || "Studio   /   Shield   /   Island", 720, 799);
+  g.fillText(process.argv[4] || "Flow   /   Vault   /   Studio 2.0", 720, 799);
   g.fillStyle = "#9b9b9b";
   g.font = "22px Segoe UI";
   g.fillText("github.com/aqsyloo/Vanta", 720, 856);

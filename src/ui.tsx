@@ -21,6 +21,32 @@ import {
   Folder,
   AudioLines,
 } from "lucide-react";
+import {
+  Vault,
+  Gallery,
+  Links,
+  DeskPanel,
+  Transfers,
+  settings,
+  empty,
+  category,
+  type Secret,
+  type Desk,
+  type Transfer,
+} from "./obsidian";
+import {
+  Command,
+  KeyRound,
+  Clapperboard,
+  LockKeyhole as Padlock,
+  SkipBack,
+  SkipForward,
+  PanelsTopLeft,
+  ChartNoAxesColumn,
+  ScanEye,
+  AppWindow,
+  LayoutGrid,
+} from "lucide-react";
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -105,7 +131,7 @@ type Tab = Entry & {
   back?: boolean;
   next?: boolean;
 };
-type Data = {
+type Data = typeof settings & {
   layout: typeof layout;
   glass: number;
   adaptive: boolean;
@@ -142,6 +168,7 @@ type Data = {
   log: Entry[];
 };
 const defaults: Data = {
+  ...settings,
   layout,
   glass: 2,
   adaptive: true,
@@ -205,7 +232,20 @@ function App() {
     [bar, input] = useState(""),
     [time, clock] = useState(new Date()),
     [warning, warn] = useState(""),
-    [second, pair] = useState(0),
+    [second, setSecond] = useState(0),
+    [extra, more] = useState<number[]>([]),
+    [height, vertical] = useState(0.5),
+    [locked, lock] = useState(false),
+    [items, vault] = useState<Secret[] | null>(null),
+    [hidden, hide] = useState(false),
+    [float, pop] = useState(""),
+    [transfers, files] = useState<Transfer[]>([]),
+    [volume, vol] = useState<Record<number, number>>({}),
+    [end, until] = useState(0),
+    [remain, tick] = useState(1500),
+    [condition, sky] = useState(""),
+    [cmd, searchCmd] = useState(""),
+    [splash, intro] = useState(true),
     [ratio, divide] = useState(0.5),
     [context, menu] = useState(0),
     [focus, edit] = useState(false),
@@ -234,7 +274,15 @@ function App() {
     tr = (a: string, b: string) => (ru ? a : b),
     privateTab = space === 3,
     fast = boost || (db.auto && auto);
-  const [stats, meter] = useState({ cpu: -1, ram: -1 }),
+  const [stats, meter] = useState<{
+      cpu: number;
+      ram: number;
+      gpu?: number;
+      mb?: number;
+    }>({
+      cpu: -1,
+      ram: -1,
+    }),
     [filters, rules] = useState({ count: 0, failed: false }),
     [picked, markTabs] = useState<number[]>([]),
     [folded, fold] = useState<string[]>([]),
@@ -245,6 +293,53 @@ function App() {
     [chosen, choose] = useState(0),
     [qr, code] = useState(false),
     [tint, color] = useState("");
+  const seal = () => {
+    vault(null);
+    send("seal");
+  };
+  const desk = privateTab ? empty : db.desks[space] || empty;
+  function saveDesk(d: Partial<Desk>) {
+    if (privateTab) return;
+    const desks = last.current.desks;
+    save({
+      desks: { ...desks, [space]: { ...(desks[space] || empty), ...d } },
+    });
+  }
+  const [placing, place] = useState(false);
+  const tiles = [id, ...(second ? [second, ...extra] : [])],
+    multi = tiles.length > 1;
+  function pair(k: number) {
+    setSecond(k);
+    if (!k) more([]);
+  }
+  function arrange(ids: number[]) {
+    if (!ids.length) return;
+    pick(ids[0]);
+    setSecond(ids[1] || 0);
+    more(ids.slice(2, 4));
+    pane("");
+    menu(0);
+  }
+  function restoreFlow(f: Data["flows"][number]) {
+    const next = f.urls.map((url) => ({
+      ...blank(++counter.current),
+      space,
+      url,
+      title: hostname(url),
+      pending: true,
+    }));
+    update((t) => [...t, ...next]);
+    divide(f.x);
+    vertical(f.y);
+    arrange(next.map((x) => x.id));
+  }
+  const statsActive = useRef(false),
+    resizing = useRef(false),
+    hideTimer = useRef(0),
+    lastSpace = useRef<number[]>([]),
+    sound = useRef<number[]>([]),
+    gameMuted = useRef(new Set<number>()),
+    authTime = useRef(0);
   const origin = hostname(tab.url) ? new URL(tab.url).origin : "";
   const recent = useRef<number[]>([]),
     coords = useRef(new Map<string, number>()),
@@ -284,6 +379,7 @@ function App() {
     });
   }
   function batch(list: Tab[]) {
+    if (list.some((x) => tiles.includes(x.id))) pair(0);
     const ids = new Set(list.map((x) => x.id));
     if (!ids.size) return;
     const rest = tabs.filter((x) => !ids.has(x.id));
@@ -311,11 +407,11 @@ function App() {
             x.url &&
             !x.pending &&
             x.id !== id &&
-            x.id !== second &&
+            !tiles.includes(x.id) &&
             !x.playing &&
             !x.busy &&
             !x.pin &&
-            progress?.id !== x.id,
+            !transfers.some((t) => t.id === x.id),
         )
         .map((x) => x.id),
     );
@@ -333,6 +429,10 @@ function App() {
     favorite = db.stars.some((x) => x.url === tab.url),
     search = tr("Поиск или адрес сайта", "Search or enter an address");
   const names: Record<string, string> = {
+    command: "VANTA Command",
+    vault: "VANTA Vault",
+    pulse: "VANTA Pulse",
+    gallery: "Studio 2.0",
     tools: tr("Инструменты", "Tools"),
     reader: tr("Чтение", "Reader"),
     stars: tr("Закладки", "Bookmarks"),
@@ -413,6 +513,7 @@ function App() {
     send("drop", { id: k });
     menu(0);
     if (k === second) pair(0);
+    else more((ids) => ids.filter((x) => x !== k));
     if (id === k) {
       let next =
         rows.filter((x) => x.id !== k)[Math.max(0, rows.indexOf(tab) - 1)] ||
@@ -450,7 +551,15 @@ function App() {
       pending: false,
     });
     send("go", { id: k, url, space: at });
-    send("show", { id: k, second: k === id ? second : 0, ratio });
+    send("show", {
+      id: k,
+      second: k === id ? second : 0,
+      third: k === id ? extra[0] : 0,
+      fourth: k === id ? extra[1] : 0,
+      height,
+      hidden,
+      ratio,
+    });
   }
   function toggle() {
     if (!tab.url || privateTab) return;
@@ -464,7 +573,27 @@ function App() {
     send("mute", { id: x.id, value: !x.mute });
     patch(x.id, { mute: !x.mute });
   }
+  useEffect(() => {
+    const shortcut = (e: KeyboardEvent) => {
+      if (
+        !locked &&
+        e.ctrlKey &&
+        !e.altKey &&
+        (e.code === "Space" || (e.shiftKey && e.code === "KeyG"))
+      ) {
+        e.preventDefault();
+        if (!e.repeat) key(e.code === "Space" ? 32 : 71, e.shiftKey);
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [locked, panel]);
   function key(k: number, shift: boolean) {
+    if (k === 32) {
+      searchCmd("");
+      openPanel("command");
+    }
+    if (k === 71 && shift) send("ghost");
     if (k === 122) send("full");
     if (k === 84) shift ? reopen() : create();
     if (k === 87) close(id);
@@ -520,13 +649,16 @@ function App() {
     });
   }, [ready, db.block, db.deny, fast, db.sleep, db.auto, db.clear]);
   useEffect(() => {
-    if (!ready) return;
-    let visible = !(panel || focus || context);
+    if (!ready || locked) return;
+    let visible = !(panel || focus || context || placing);
     if (visible) {
-      for (let x of tabs)
-        if ((x.id === id || x.id === second) && x.pending) launch(x);
+      for (let x of tabs) if (tiles.includes(x.id) && x.pending) launch(x);
     }
-    send("show", {
+    send(resizing.current ? "resizeGrid" : "show", {
+      third: visible ? extra[0] : 0,
+      fourth: visible ? extra[1] : 0,
+      height,
+      hidden,
       id: visible && tab.url ? id : 0,
       second: visible ? second : 0,
       ratio,
@@ -534,7 +666,21 @@ function App() {
     document
       .querySelector(".row.on")
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [id, second, panel, context, focus, !!tab.url, ratio, ready]);
+  }, [
+    id,
+    second,
+    extra,
+    height,
+    hidden,
+    placing,
+    locked,
+    panel,
+    context,
+    focus,
+    !!tab.url,
+    ratio,
+    ready,
+  ]);
   useEffect(() => {
     if (ready)
       send("policy", { sites: { allow: db.allow, denySites: db.denySites } });
@@ -606,12 +752,29 @@ function App() {
     ];
   }, [id, tabs.length]);
   useEffect(() => {
-    if (!db.limit) return;
+    const limit =
+      (db.pressure && stats.ram >= db.pressure) ||
+      (db.memory && stats.mb && stats.mb >= db.memory)
+        ? Math.min(db.limit || 4, 4)
+        : db.limit;
+    if (!limit || locked) return;
     const loaded = recent.current
       .map((k) => tabs.find((x) => x.id === k))
       .filter((x): x is Tab => !!x && !!x.url && !x.pending);
-    if (loaded.length > db.limit) discard(loaded.slice(db.limit));
-  }, [db.limit, id, second, tabs, progress]);
+    if (loaded.length > limit) discard(loaded.slice(limit));
+  }, [
+    db.limit,
+    db.pressure,
+    db.memory,
+    stats.mb,
+    stats.ram,
+    locked,
+    id,
+    second,
+    extra,
+    tabs,
+    transfers,
+  ]);
   useEffect(() => {
     if (!current?.playing) return;
     const i = setInterval(() => send("track", { id: current.id }), 7000);
@@ -637,16 +800,33 @@ function App() {
       })),
   );
   useEffect(() => {
-    if (ready && db.restore && session !== JSON.stringify(last.current.session))
+    if (ready && !locked)
+      send("recovery", { items: db.clear ? [] : JSON.parse(session) });
+    if (
+      ready &&
+      !locked &&
+      db.restore &&
+      session !== JSON.stringify(last.current.session)
+    )
       save({ session: JSON.parse(session) });
-  }, [session, ready, db.restore]);
+  }, [session, ready, db.restore, db.clear, locked]);
   (window as any).receive = (m: any) => {
     if (m.op === "init") {
       const d: Data = { ...defaults, ...m.data };
       last.current = d;
       set(d);
-      if (d.restore && d.session.length) {
-        let ts = d.session
+      lock(!!m.locked);
+      const restored: Tab[] =
+        m.recovered?.length && !d.clear
+          ? m.recovered
+          : d.restore
+            ? d.session
+            : [];
+      if (m.recovered?.length && !d.clear) {
+        message(tr("Сеанс восстановлен", "Session recovered"));
+      }
+      if (restored.length) {
+        let ts = restored
           .filter((x) => x.space < 3)
           .map((x) => ({ ...x, pending: true }));
         if (ts.length) {
@@ -665,11 +845,78 @@ function App() {
         update((t) => (t.length === 1 && !t[0].url ? [x] : [...t, x]));
         pick(x.id);
       }
-      if (d.updates) send("updates");
-      if (d.region) send("weather", { city: d.region });
+      if (d.updates && !m.locked) send("updates");
+      if (d.region && !m.locked) send("weather", { city: d.region });
       init(true);
     }
-    if (m.op === "stats") meter(m);
+    if (m.op === "locked") {
+      place(false);
+      warn("");
+      clearTimeout(hideTimer.current);
+      lock(true);
+      pop("");
+      vault(null);
+      pane("");
+      hide(false);
+      menu(0);
+      edit(false);
+    }
+    if (m.op === "unlocked") {
+      lock(false);
+      if (db.updates) send("updates");
+      if (db.region) send("weather", { city: db.region });
+    }
+    if (m.op === "authorized") {
+      if (m.kind === "enableLock") save({ lockStart: true });
+      if (m.kind === "disableLock") save({ lockStart: false, lockIdle: 0 });
+      if (m.kind === "manualLock") send("lock");
+    }
+    if (m.op === "denied")
+      message(
+        tr(
+          "Не удалось подтвердить Windows Hello",
+          "Windows Hello verification failed",
+        ),
+      );
+    if (m.op === "vault" && panel === "vault") {
+      vault(m.items);
+      authTime.current = Date.now();
+    }
+    if (m.op === "floatClosed") pop("");
+    if (m.op === "floatingAction") {
+      if (["pause", "resume"].includes(m.action))
+        send("downloadAction", { key: m.key, resume: m.action === "resume" });
+      else if (current) {
+        if (m.action === "volume") {
+          vol((v) => ({ ...v, [current.id]: m.key }));
+          send("media", {
+            id: current.id,
+            action: "volume",
+            volume: m.key / 100,
+          });
+        } else send("media", { id: m.key, action: m.action });
+      }
+    }
+    if (m.op === "level") {
+      const bar = document.querySelector<HTMLCanvasElement>("#levels");
+      if (bar) {
+        const g = bar.getContext("2d")!;
+        sound.current = [...sound.current.slice(-74), Math.sqrt(m.level)];
+        g.clearRect(0, 0, 300, 150);
+        g.fillStyle = "#9cdaca";
+        sound.current.forEach((v, i) =>
+          g.fillRect(i * 4, 74 - v * 70, 2, 2 + v * 140),
+        );
+      }
+    }
+    if (m.op === "stats") {
+      meter(m);
+      statsActive.current = m.active;
+      if (!locked && db.lockStart && db.lockIdle && m.idle >= db.lockIdle * 60)
+        send("lock");
+      if (items && (Date.now() - authTime.current > 120000 || m.idle >= 60))
+        seal();
+    }
     if (m.op === "rules") rules(m);
     if (m.op === "cookiesDone")
       message(tr("Удалено cookie", "Cookies removed") + " · " + m.count);
@@ -711,9 +958,31 @@ function App() {
       image.src = "data:image/jpeg;base64," + m.data;
     }
     if (m.op === "saved") message(tr("Папка сохранена", "Folder saved"));
-    if (m.op === "progress") transfer(m);
-    if (m.op === "ended") transfer(null);
-    if (m.op === "installer")
+    if (m.op === "progress") {
+      transfer(m);
+      files((prev) => [
+        {
+          ...m,
+          paused: prev.find((t) => t.key === m.key)?.paused || false,
+          graph: [
+            ...(prev.find((t) => t.key === m.key)?.graph || []).slice(-59),
+            m.speed,
+          ],
+        },
+        ...prev.filter((t) => t.key !== m.key),
+      ]);
+    }
+    if (m.op === "ended") {
+      files((t) => t.filter((x) => x.key !== m.key));
+      transfer(transfers.find((t) => t.key !== m.key) || null);
+    }
+    if (m.op === "paused")
+      files((t) =>
+        t.map((x) => (x.key === m.key ? { ...x, paused: m.paused } : x)),
+      );
+    if (m.op === "installer" && m.status === "staged")
+      message(tr("Обновление после выхода", "Update scheduled on exit"));
+    else if (m.op === "installer")
       message(
         m.status === "current"
           ? tr("У вас последняя версия", "Up to date")
@@ -729,7 +998,11 @@ function App() {
         ),
       );
     if (m.op === "auto") gaming(m.value);
-    if (m.op === "weather-result") forecast(m.value);
+    if (m.op === "weather-result") {
+      let [temp, code] = m.value.split("|");
+      forecast(temp);
+      sky(code || "");
+    }
     if (m.op === "updates-result") {
       latest(m.value);
       if (
@@ -737,9 +1010,11 @@ function App() {
         m.value
           .slice(1)
           .split(".")
-          .reduce((n: number, v: string) => n * 1000 + Number(v), 0) > 3000
-      )
+          .reduce((n: number, v: string) => n * 1000 + Number(v), 0) > 4000
+      ) {
         message("GitHub · " + m.value);
+        if (db.autoInstall) send("update", { auto: true });
+      }
     }
     if (m.op === "blocked") {
       blocks((n) => n + 1);
@@ -763,12 +1038,14 @@ function App() {
       field.current?.focus();
       field.current?.select();
     }
-    if (m.op === "popup" && (m.id === id || m.id === second)) {
+    if (m.op === "popup" && tiles.includes(m.id)) {
       if (db.popups && !m.user && !db.allow.includes(m.origin)) {
         message(tr("Всплывающее окно заблокировано", "Pop-up blocked"));
         blocks((n) => n + 1);
       } else create(m.url);
     }
+    if (m.op === "error" && tiles.includes(m.id) && m.id !== id)
+      arrange(tiles.filter((k) => k !== m.id));
     if (m.op === "error" && m.id)
       patch(m.id, { busy: false, url: "", title: "" });
     if (m.op === "error")
@@ -815,6 +1092,12 @@ function App() {
   );
   const flag = (
     k:
+      | "peek"
+      | "effects"
+      | "quiet"
+      | "autoHide"
+      | "pulse"
+      | "autoInstall"
       | "filters"
       | "popups"
       | "adaptive"
@@ -844,11 +1127,173 @@ function App() {
     </label>
   );
 
+  const floatData = (music: boolean) =>
+    music
+      ? {
+          music,
+          ru,
+          id: current?.id || id,
+          title: current?.track?.title || current?.title || "VANTA",
+          artist: current?.track?.artist || hostname(current?.url || ""),
+          image: current?.track?.png || current?.icon || mark,
+          playing: current?.playing,
+          volume: volume[current?.id || id],
+        }
+      : {
+          music,
+          ru,
+          list: [
+            ...transfers.map((t) => ({
+              ...t,
+              info:
+                category(t.name, tr) +
+                " · " +
+                (t.speed / 1048576).toFixed(2) +
+                " MB/s",
+            })),
+            ...db.files.map((name) => ({ name, info: category(name, tr) })),
+          ],
+        };
+  function detach(kind: string) {
+    send("float", { data: floatData(kind === "music") });
+    pop(kind);
+  }
+  useEffect(() => {
+    if (float) send("floatSync", { data: floatData(float === "music") });
+  }, [float, current, volume, transfers, db.files, ru]);
+  useEffect(() => {
+    send("audioMeter", {
+      value: !locked && (float === "music" || panel === "media"),
+    });
+  }, [locked, panel, float]);
+  useEffect(() => {
+    if (panel !== "vault") seal();
+  }, [panel]);
+  useEffect(() => {
+    if (!ready || locked) return;
+    const t = setTimeout(() => intro(false), 770);
+    return () => clearTimeout(t);
+  }, [ready, locked]);
+  useEffect(() => {
+    lastSpace.current[space] = id;
+  }, [id]);
+  useEffect(() => {
+    if (!db.peek || !tab.url || panel || focus || locked || multi) return;
+    let t = setInterval(() => send("peek", { enabled: true }), 170);
+    return () => {
+      clearInterval(t);
+      send("peek", { enabled: false });
+    };
+  }, [db.peek, !!tab.url, panel, focus, locked, id, multi]);
+  useEffect(() => {
+    if (!db.pulse || privateTab || !origin || locked || panel) return;
+    let n = setInterval(() => {
+      if (!document.hidden && statsActive.current) {
+        let usage = last.current.usage,
+          h = hostname(tab.url);
+        save({ usage: { ...usage, [h]: (usage[h] || 0) + 15 } });
+      }
+    }, 15000);
+    return () => clearInterval(n);
+  }, [db.pulse, privateTab, origin, locked, panel]);
+  useEffect(() => {
+    let after = new Set<number>();
+    for (const t of tabs) {
+      if (!t.url || t.pending) continue;
+      const silent = fast && db.quiet && !tiles.includes(t.id);
+      if (silent) after.add(t.id);
+      if (gameMuted.current.has(t.id) !== silent)
+        send("mute", { id: t.id, value: silent || !!t.mute });
+    }
+    gameMuted.current = after;
+  }, [fast, db.quiet, id, second, extra, tabs]);
+  function showChrome() {
+    hide(false);
+    clearTimeout(hideTimer.current);
+    if (db.autoHide && tab.url && !panel && !focus && !context && !locked)
+      hideTimer.current = window.setTimeout(() => hide(true), 2200);
+  }
+  useEffect(() => {
+    showChrome();
+    return () => clearTimeout(hideTimer.current);
+  }, [db.autoHide, !!tab.url, panel, focus, context, locked, id]);
+  useEffect(() => {
+    if (!end) return;
+    const t = setInterval(() => {
+      let left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      tick(left);
+      if (!left) {
+        until(0);
+        message(tr("Время вышло", "Time is up"));
+      }
+    }, 500);
+    return () => clearInterval(t);
+  }, [end]);
+  const commands = Object.keys(names).filter(
+    (k) =>
+      k !== "command" &&
+      k !== "reader" &&
+      !(privateTab && k === "log") &&
+      (names[k] + " " + k).toLowerCase().includes(cmd.toLowerCase()),
+  );
+  function resize(e: React.PointerEvent, axis: boolean) {
+    const div = e.currentTarget as HTMLElement;
+    if (!div.hasPointerCapture(e.pointerId)) return;
+    const r = div.parentElement!.getBoundingClientRect();
+    const v = axis
+      ? (e.clientY - r.top) / (r.height - 4)
+      : (e.clientX - 4) / (r.width - 8);
+    (axis ? vertical : divide)(Math.max(0.28, Math.min(0.72, v)));
+  }
+  function splitter(axis: boolean) {
+    return (
+      <div
+        className={"divider " + (axis ? "across" : "down")}
+        style={
+          axis
+            ? {
+                top: "calc((100% - 4px) * " + height + " - 4px)",
+                width: extra.length === 1 ? ratio * 100 + "%" : "100%",
+              }
+            : { left: "calc((100% - 8px) * " + ratio + ")" }
+        }
+        onPointerDown={(e) => {
+          resizing.current = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => resize(e, axis)}
+        onLostPointerCapture={() => (resizing.current = false)}
+      />
+    );
+  }
+  if (locked)
+    return (
+      <div className="locked">
+        <img width={98} src={mark} />
+        <h1>VANTA</h1>
+        <button className="primary" onClick={() => send("auth")}>
+          <Padlock />
+          {tr("Разблокировать", "Unlock")} · Windows Hello
+        </button>
+        <button onClick={() => send("exit")}>{tr("Выход", "Exit")}</button>
+        <p>{warning}</p>
+      </div>
+    );
   return (
     <div
-      className={"app " + db.theme + (db.glass !== 1 ? " glass" : "")}
+      onMouseMove={(e) => {
+        if (e.clientY <= (hidden ? 6 : 106)) showChrome();
+      }}
+      className={
+        "app " +
+        (hidden ? "hiddenChrome " : "") +
+        (fast ? "boosted " : "") +
+        db.theme +
+        (db.glass !== 1 ? " glass" : "")
+      }
       style={
         {
+          "--opacity": db.opacity + "%",
           "--accent": tint || db.accent,
           "--r": db.radius + "px",
         } as React.CSSProperties
@@ -864,6 +1309,12 @@ function App() {
         }
       }}
     >
+      {splash && (
+        <div className="splash">
+          <img src={mark} />
+          <img src={word} />
+        </div>
+      )}
       <aside
         onMouseDown={(e) => {
           if (e.target === e.currentTarget && e.button === 0) send("drag");
@@ -969,8 +1420,10 @@ function App() {
                 clearTimeout(hoverTimer.current);
                 over(0);
                 drag.current = x.id;
+                if (multi && x.url && !panel) place(true);
               }}
               onDragEnd={() => {
+                place(false);
                 drag.current = 0;
                 document
                   .querySelectorAll<HTMLElement>(".row")
@@ -1150,6 +1603,7 @@ function App() {
         {action("media", <Music />)}
         {action("split", <Columns2 />, () => openPanel("split"))}
         {action("boost", <Gamepad2 className={fast ? "green" : ""} />)}
+        {action("command", <Command />)}
         {action("tools", <Ellipsis />)}
         {action("tabs", <Layers />)}
         {tab.busy && <i className="loading" />}
@@ -1164,6 +1618,55 @@ function App() {
         )}
       </header>
       <main>
+        {placing && (
+          <div
+            className="placement"
+            style={{
+              gridTemplateColumns: ratio * 100 + "% 1fr",
+              gridTemplateRows: extra.length ? height * 100 + "% 1fr" : "100%",
+            }}
+          >
+            {tiles.map((k, i) => {
+              const t = rows.find((x) => x.id === k);
+              return (
+                <div
+                  key={k}
+                  style={{
+                    gridArea:
+                      tiles.length === 3 && i === 1
+                        ? "1 / 2 / span 2 / 3"
+                        : undefined,
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.currentTarget.classList.add("target");
+                  }}
+                  onDragLeave={(e) =>
+                    e.currentTarget.classList.remove("target")
+                  }
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const ids = [...tiles],
+                      from = ids.indexOf(drag.current);
+                    if (from >= 0) ids[from] = k;
+                    ids[i] = drag.current;
+                    place(false);
+                    arrange(ids);
+                  }}
+                >
+                  {previews[k] && <img src={previews[k]} />}
+                  <span>{t?.title || t?.url}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {multi && !panel && !focus && !context && (
+          <>
+            {splitter(false)}
+            {!!extra.length && splitter(true)}
+          </>
+        )}
         {!tab.url && (
           <>
             <div
@@ -1195,6 +1698,37 @@ function App() {
                 />
               )}
             </div>
+            {db.effects && weather && condition && !fast && (
+              <div
+                className={
+                  "weatherFx " +
+                  (/113|116/.test(condition)
+                    ? "sun"
+                    : /227|230|32[0-9]|33[0-9]|368|371/.test(condition)
+                      ? "snow"
+                      : "rain")
+                }
+              />
+            )}
+            {!privateTab && !studio && (
+              <DeskPanel
+                key={space}
+                desk={desk}
+                save={saveDesk}
+                {...{
+                  tr,
+                  ru,
+                  remain,
+                  running: !!end,
+                  toggle: () =>
+                    until(end ? 0 : Date.now() + (remain || 1500) * 1000),
+                  reset: (n) => {
+                    until(0);
+                    tick(n * 60);
+                  },
+                }}
+              />
+            )}
             <Widget
               {...{
                 i: 0,
@@ -1231,13 +1765,20 @@ function App() {
                     <ArrowRight />
                   </button>
                 </div>
-                <div className="links">
-                  {(db.stars.length
-                    ? db.stars.slice(0, 6)
-                    : db.order.map((i) => ({
-                        title: labels[i],
-                        url: "https://" + links[i],
-                      }))
+                <div
+                  className="links"
+                  style={{
+                    gridTemplateColumns: "repeat(" + desk.columns + ",1fr)",
+                  }}
+                >
+                  {(desk.links.length
+                    ? desk.links
+                    : db.stars.length
+                      ? db.stars.slice(0, 6)
+                      : db.order.map((i) => ({
+                          title: labels[i],
+                          url: "https://" + links[i],
+                        }))
                   ).map((x, i) => (
                     <button
                       key={x.url}
@@ -1249,7 +1790,11 @@ function App() {
                         let a = shortcut.current;
                         if (a < 0) return;
                         if (a < 0 || a >= 6) return;
-                        if (db.stars.length) {
+                        if (desk.links.length) {
+                          let links = desk.links.slice();
+                          links.splice(i, 0, ...links.splice(a, 1));
+                          saveDesk({ links });
+                        } else if (db.stars.length) {
                           let stars = db.stars.slice();
                           if (!stars[a]) return;
                           stars.splice(i, 0, ...stars.splice(a, 1));
@@ -1264,7 +1809,7 @@ function App() {
                       onClick={() => go(x.url)}
                     >
                       <i>
-                        {db.stars.length ? (
+                        {desk.links.length || db.stars.length ? (
                           (x.title || "?")[0]
                         ) : (
                           <BrandIcon i={db.order[i]} />
@@ -1541,7 +2086,43 @@ function App() {
             )}
             {panel === "media" && (
               <>
-                <Meter {...stats} />
+                <div className="tools">
+                  <Meter {...stats} />
+                  <button onClick={() => detach("music")}>
+                    <AppWindow />
+                    {tr("Мини-плеер", "Mini player")}
+                  </button>
+                  <button
+                    disabled={!tab.url}
+                    onClick={() => {
+                      send("media", { id, action: "cinema" });
+                      pane("");
+                    }}
+                  >
+                    <Clapperboard />
+                    Cinema
+                  </button>
+                </div>
+                <small>{tr("Звук системы", "System output")}</small>
+                <canvas id="levels" />
+                {current && (
+                  <div className="tools">
+                    <button
+                      onClick={() =>
+                        send("media", { id: current.id, action: "prev" })
+                      }
+                    >
+                      <SkipBack />
+                    </button>
+                    <button
+                      onClick={() =>
+                        send("media", { id: current.id, action: "next" })
+                      }
+                    >
+                      <SkipForward />
+                    </button>
+                  </div>
+                )}
                 {current && (
                   <div className="album">
                     {(current.track?.png ||
@@ -1566,6 +2147,119 @@ function App() {
                     </button>
                   </div>
                 )}
+              </>
+            )}
+            {panel === "vault" && (
+              <Vault
+                key={items ? "open" : "closed"}
+                {...{
+                  items,
+                  tr,
+                  url: tab.url,
+                  go: (url: string) => create(url, 3),
+                  send: (op, data) => (op === "seal" ? seal() : send(op, data)),
+                }}
+              />
+            )}
+            {panel === "command" && (
+              <>
+                <div className="omni">
+                  <Command />
+                  <input
+                    autoFocus
+                    placeholder={tr("Найти действие", "Find an action")}
+                    value={cmd}
+                    onChange={(e) => searchCmd(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && commands.length)
+                        openPanel(commands[0]);
+                    }}
+                  />
+                  <small>Ctrl + Space</small>
+                </div>
+                <div className="tiles">
+                  {commands.map((k) => (
+                    <button key={k} onClick={() => openPanel(k)}>
+                      {(
+                        {
+                          vault: <KeyRound />,
+                          gallery: <LayoutGrid />,
+                          pulse: <ChartNoAxesColumn />,
+                          split: <PanelsTopLeft />,
+                          media: <Music />,
+                          privacy: <Shield />,
+                          settings: <Settings />,
+                          boost: <Gamepad2 />,
+                          downloads: <Download />,
+                          tabs: <Layers />,
+                          stars: <Star />,
+                          log: <History />,
+                          translate: <Languages />,
+                        } as Record<string, React.ReactNode>
+                      )[k] || <Ellipsis />}
+                      {names[k]}
+                    </button>
+                  ))}
+                </div>
+                <button onClick={() => send("ghost")}>
+                  Ghost · Ctrl + Shift + G
+                </button>
+                <button onClick={() => send("auth", { kind: "manualLock" })}>
+                  <Padlock />
+                  {tr("Заблокировать", "Lock browser")}
+                </button>
+              </>
+            )}
+            {panel === "pulse" && (
+              <>
+                {flag(
+                  "pulse",
+                  tr(
+                    "Считать время на сайтах локально",
+                    "Track site usage locally",
+                  ),
+                )}
+                <p>
+                  {tr(
+                    "Учитываются интервалы по 15 секунд без приватных вкладок.",
+                    "Counts 15-second intervals outside Private.",
+                  )}
+                </p>
+                {Object.entries(db.usage)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([h, v]) => (
+                    <div key={h}>
+                      <label>
+                        {h}
+                        <b>
+                          {Math.floor(v / 60)} min {v % 60} s
+                        </b>
+                      </label>
+                      <progress
+                        value={v}
+                        max={Math.max(...Object.values(db.usage))}
+                      />
+                    </div>
+                  ))}
+                <button onClick={() => save({ usage: {} })}>
+                  {tr("Сбросить", "Reset")}
+                </button>
+              </>
+            )}
+            {panel === "gallery" && (
+              <>
+                <Gallery
+                  tr={tr}
+                  tone={db.tone}
+                  choose={(tone) => {
+                    bg();
+                    wallpaper(null).catch(() => message("Studio · Error"));
+                    save({ tone, daily: false });
+                    if (tab.url) create();
+                    else pane("");
+                  }}
+                />
+                {!privateTab && <Links desk={desk} save={saveDesk} tr={tr} />}
               </>
             )}
             {panel === "settings" && (
@@ -1600,6 +2294,9 @@ function App() {
                     onChange={(e) => save({ theme: e.target.value })}
                   >
                     <option value="dark">Graphite</option>
+                    <option value="carbon">Carbon</option>
+                    <option value="frost">Frost</option>
+                    <option value="titanium">Titanium</option>
                     <option value="oled">OLED</option>
                     <option value="light">Pearl</option>
                   </select>
@@ -1758,6 +2455,74 @@ function App() {
                     "Default apps in Windows",
                   )}
                 </button>
+                <h2>Obsidian</h2>
+                <button onClick={() => openPanel("gallery")}>
+                  <LayoutGrid />
+                  Studio 2.0
+                </button>
+                <label>
+                  {tr("Плотность фона", "Backdrop opacity")}
+                  <input
+                    type="range"
+                    min="45"
+                    max="100"
+                    value={db.opacity}
+                    onChange={(e) => save({ opacity: +e.target.value })}
+                  />
+                  {db.opacity}%
+                </label>
+                {flag(
+                  "autoHide",
+                  tr("Скрывать панели на сайтах", "Hide chrome on websites"),
+                )}
+                {flag(
+                  "peek",
+                  tr("Peek · Shift над ссылкой", "Peek · Shift over a link"),
+                )}
+                {flag("effects", tr("Погодные эффекты", "Weather effects"))}
+                <button onClick={() => openPanel("vault")}>
+                  <KeyRound />
+                  VANTA Vault
+                </button>
+                <label>
+                  Windows Hello · {tr("При запуске", "At startup")}
+                  <button
+                    onClick={() =>
+                      send("auth", {
+                        kind: db.lockStart ? "disableLock" : "enableLock",
+                      })
+                    }
+                  >
+                    {db.lockStart
+                      ? tr("Отключить", "Disable")
+                      : tr("Включить", "Enable")}
+                  </button>
+                </label>
+                {db.lockStart && (
+                  <label>
+                    {tr(
+                      "Блокировка при бездействии Windows",
+                      "Lock after Windows inactivity",
+                    )}
+                    <select
+                      value={db.lockIdle}
+                      onChange={(e) => save({ lockIdle: +e.target.value })}
+                    >
+                      {[0, 1, 3, 5, 10, 15, 30].map((n) => (
+                        <option key={n} value={n}>
+                          {n ? n + " min" : tr("Выкл.", "Off")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {flag(
+                  "autoInstall",
+                  tr(
+                    "Устанавливать стабильные обновления после выхода (установленная версия)",
+                    "Apply stable updates after exit (installed builds)",
+                  ),
+                )}
                 {flag("restore", tr("Восстанавливать вкладки", "Restore tabs"))}
                 {flag(
                   "updates",
@@ -1788,7 +2553,7 @@ function App() {
                     create("https://github.com/aqsyloo/Vanta/releases")
                   }
                 >
-                  VANTA 0.3.0　{version || "GitHub Releases"} <ArrowRight />
+                  VANTA 0.4.0　{version || "GitHub Releases"} <ArrowRight />
                 </button>
               </>
             )}
@@ -1917,6 +2682,62 @@ function App() {
             )}
             {panel === "boost" && (
               <>
+                <label>
+                  VANTA · {stats.mb ?? "—"} MiB ·{" "}
+                  {tr("Порог выгрузки", "Unload threshold")}
+                  <select
+                    value={db.memory}
+                    onChange={(e) => save({ memory: +e.target.value })}
+                  >
+                    {[0, 512, 768, 1024, 1536, 2048, 3072, 4096].map((n) => (
+                      <option key={n} value={n}>
+                        {n ? n + " MiB" : tr("Выкл.", "Off")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="readouts">
+                  {[
+                    ["CPU", stats.cpu],
+                    ["GPU", stats.gpu],
+                    ["RAM", stats.ram],
+                  ].map(([k, v]) => (
+                    <div key={k}>
+                      {k}
+                      <strong>{v == null || +v < 0 ? "—" : v + "%"}</strong>
+                      <progress max="100" value={Math.max(0, Number(v) || 0)} />
+                    </div>
+                  ))}
+                </div>
+                {flag(
+                  "quiet",
+                  tr(
+                    "Отключать звук фоновых вкладок в Boost",
+                    "Mute background tabs in Boost",
+                  ),
+                )}
+                <label>
+                  {tr(
+                    "Выгружать вкладки при нагрузке на RAM",
+                    "Unload tabs at system RAM pressure",
+                  )}
+                  <select
+                    value={db.pressure}
+                    onChange={(e) => save({ pressure: +e.target.value })}
+                  >
+                    {[0, 60, 70, 80, 85, 90, 95].map((n) => (
+                      <option value={n} key={n}>
+                        {n ? n + "%" : tr("Выкл.", "Off")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p>
+                  {tr(
+                    "При превышении порога останутся четыре последние вкладки и защищённые от выгрузки страницы. Несохранённые данные могут пропасть.",
+                    "Above the threshold VANTA keeps four recent tabs plus protected pages. Unsaved changes can be lost.",
+                  )}
+                </p>
                 <div className="tools">
                   <button onClick={() => send("nexus")}>
                     {tr("Открыть Nexus", "Launch Nexus")}
@@ -1967,26 +2788,14 @@ function App() {
             )}
             {panel === "downloads" && (
               <>
-                {progress && progress.id === id && (
-                  <div>
-                    <b>{progress.name}</b>
-                    <p>
-                      {(progress.speed / 1048576).toFixed(1)} MB/s ·{" "}
-                      {progress.total > 0
-                        ? Math.ceil(
-                            (progress.total - progress.done) /
-                              Math.max(progress.speed, 1),
-                          ) + " s"
-                        : "…"}
-                    </p>
-                    <progress
-                      value={progress.done}
-                      max={
-                        progress.total > 0 ? progress.total : progress.done + 1
-                      }
-                    />
-                  </div>
-                )}
+                <Transfers
+                  items={transfers}
+                  files={db.files}
+                  tr={tr}
+                  send={(op, data) =>
+                    op === "pop" ? detach("downloads") : send(op, data)
+                  }
+                />
                 <p>
                   {tr(
                     "Откройте эту панель на вкладке с загрузкой. Пауза и продолжение доступны в окне WebView2.",
@@ -2015,9 +2824,7 @@ function App() {
                 >
                   {tr("Открыть загрузки WebView2", "Open WebView2 downloads")}
                 </button>
-                {db.files.map((x, i) => (
-                  <label key={i}>{x}</label>
-                ))}
+
                 <button onClick={() => save({ files: [] })}>
                   {tr("Очистить список", "Clear list")}
                 </button>
@@ -2074,7 +2881,11 @@ function App() {
                         key={i}
                         className={space === i ? "on" : ""}
                         onClick={() => {
-                          let x = tabs.find((x) => x.space === i);
+                          let x =
+                            tabs.find(
+                              (x) =>
+                                x.space === i && x.id === lastSpace.current[i],
+                            ) || tabs.find((x) => x.space === i);
                           x ? select(x.id) : create("", i);
                         }}
                       >
@@ -2281,6 +3092,82 @@ function App() {
                 )}
                 {panel === "split" && (
                   <>
+                    <h2>VANTA Flow · {tiles.length} / 4</h2>
+                    <div className="flowGrid">
+                      {tiles.map((k, i) => (
+                        <button
+                          key={k}
+                          draggable
+                          onDragStart={() => (drag.current = k)}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={() => {
+                            const j = tiles.indexOf(drag.current);
+                            if (j < 0) return;
+                            const next = [...tiles];
+                            next[j] = k;
+                            next[i] = drag.current;
+                            arrange(next);
+                          }}
+                        >
+                          <span>
+                            {hostname(
+                              tabs.find((t) => t.id === k)?.url || "",
+                            ) || start}
+                          </span>
+                          {i > 0 && (
+                            <X
+                              onClick={() =>
+                                arrange(tiles.filter((y) => y !== k))
+                              }
+                            />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                    <p>
+                      {tr(
+                        "Перетащите плитки для обмена местами. На странице потяните разделитель.",
+                        "Drag tiles to swap. Drag a divider on the page to resize.",
+                      )}
+                    </p>
+                    {multi && !privateTab && (
+                      <button
+                        onClick={() =>
+                          save({
+                            flows: [
+                              {
+                                space,
+                                urls: tiles.map(
+                                  (k) => tabs.find((x) => x.id === k)!.url,
+                                ),
+                                x: ratio,
+                                y: height,
+                              },
+                              ...db.flows,
+                            ].slice(0, 12),
+                          })
+                        }
+                      >
+                        {tr("Сохранить раскладку", "Save layout")}
+                      </button>
+                    )}
+                    {db.flows
+                      .filter((f) => f.space === space)
+                      .map((f, i) => (
+                        <div className="entry" key={i}>
+                          <button onClick={() => restoreFlow(f)}>
+                            <PanelsTopLeft />
+                            <span>{f.urls.map(hostname).join(" · ")}</span>
+                          </button>
+                          <button
+                            onClick={() =>
+                              save({ flows: db.flows.filter((x) => x !== f) })
+                            }
+                          >
+                            <X />
+                          </button>
+                        </div>
+                      ))}
                     {!!second && (
                       <div className="tools">
                         <button
@@ -2369,7 +3256,10 @@ function App() {
                 {rows
                   .filter((x) =>
                     panel === "split"
-                      ? x.id !== id && x.url && tab.url
+                      ? !tiles.includes(x.id) &&
+                        tiles.length < 4 &&
+                        x.url &&
+                        tab.url
                       : panel === "media"
                         ? x.url && !x.pending
                         : (!x.folder ||
@@ -2402,8 +3292,7 @@ function App() {
                       <button
                         onClick={() => {
                           if (panel === "split") {
-                            pair(x.id);
-                            pane("");
+                            arrange([...tiles, x.id]);
                           } else select(x.id);
                         }}
                       >
@@ -2435,14 +3324,15 @@ function App() {
                           </button>
                           <input
                             type="range"
-                            onChange={(e) =>
-                              send("media", {
+                            onChange={(e) => {
+                              vol((v) => ({ ...v, [x.id]: +e.target.value }));
+                              return send("media", {
                                 id: x.id,
                                 action: "volume",
                                 volume: +e.target.value / 100,
-                              })
-                            }
-                            defaultValue={100}
+                              });
+                            }}
+                            defaultValue={volume[x.id] ?? 100}
                           />
                         </>
                       )}

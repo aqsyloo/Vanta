@@ -43,7 +43,9 @@ pub fn attach(v: &WebView, p: Proxy, id: u64, shield: Flag, deny: Flag, rules: e
         let env = v.environment();
         let _ = evolution::audio(&core, p.clone(), id);
         let permission = rules.clone();
-        downloads(&core, p.clone(), id);
+        if id != u64::MAX {
+            downloads(&core, p.clone(), id);
+        }
         let ps = p.clone();
         let _ = core.AddWebResourceRequestedFilter(w!("*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
         let _ = core.add_WebResourceRequested(
@@ -101,6 +103,15 @@ pub fn attach(v: &WebView, p: Proxy, id: u64, shield: Flag, deny: Flag, rules: e
 pub fn command(v: &WebView, op: &str, msg: &Value, p: Proxy) -> windows_core::Result<()> {
     unsafe {
         let c = v.webview();
+        if matches!(op, "wake" | "sleep") {
+            if let Ok(mem) = c.cast::<ICoreWebView2_19>() {
+                let _ = mem.SetMemoryUsageTargetLevel(if op == "wake" {
+                    COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+                } else {
+                    COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+                });
+            }
+        }
         match op {
             "mute" => c
                 .cast::<ICoreWebView2_8>()?
@@ -130,23 +141,47 @@ fn suffix() {
     assert!(!blocked("https://notdoubleclick.net"));
     assert!(!blocked("https://example.com/doubleclick.net"))
 }
+thread_local! {static ITEMS:std::cell::RefCell<HashMap<u64,ICoreWebView2DownloadOperation>>=Default::default();}
+pub fn download_action(key: u64, resume: bool) -> bool {
+    ITEMS.with(|items| {
+        let v = items.borrow().get(&key).cloned();
+        v.is_some_and(|x| unsafe {
+            if resume {
+                x.Resume().is_ok()
+            } else {
+                x.Pause().is_ok()
+            }
+        })
+    })
+}
 fn downloads(c: &ICoreWebView2, p: Proxy, id: u64) {
     unsafe {
         if let Ok(c) = c.cast::<ICoreWebView2_4>() {
             let _=c.add_DownloadStarting(&DownloadStartingEventHandler::create(Box::new(move|_,args|{
 if let Some(a)=args{
 let item=a.DownloadOperation()?;
+static NEXT:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(1);
+let key=NEXT.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
 let mut total=0;item.TotalBytesToReceive(&mut total)?;
 let mut path=PWSTR::null();a.ResultFilePath(&mut path)?;
 let name=std::path::Path::new(&take_pwstr(path)).file_name().unwrap_or_default().to_string_lossy().to_string();
 let started=std::time::Instant::now();
-let q=p.clone();let last=Cell::new(0u128);
+let q=p.clone();let last=Cell::new((0u128,0i64));
+send(&p,json!({"op":"progress","key":key,"id":id,"name":name,"done":0,"total":total,"speed":0}));
 item.add_BytesReceivedChanged(&BytesReceivedChangedEventHandler::create(Box::new(move|sender,_|{
-let ms=started.elapsed().as_millis();if ms>last.get()+250{last.set(ms);
-if let Some(obj)=sender{let mut done=0;obj.BytesReceived(&mut done)?;
-send(&q,json!({"op":"progress","id":id,"name":name,"done":done,"total":total,"speed":(done as f64/started.elapsed().as_secs_f64()) as i64}));}}
+let ms=started.elapsed().as_millis();let (time,old)=last.get();if ms>time+350{
+if let Some(obj)=sender{let mut done=0;obj.BytesReceived(&mut done)?;last.set((ms,done));
+send(&q,json!({"op":"progress","key":key,"id":id,"name":name,"done":done,"total":total,"speed":(done-old)*1000/(ms-time) as i64}));}}
 Ok(())})),&mut 0)?;
-let q=p.clone();item.add_StateChanged(&StateChangedEventHandler::create(Box::new(move|_,_|{send(&q,json!({"op":"ended","id":id}));Ok(())})),&mut 0)?;
+let q=p.clone();item.add_StateChanged(&StateChangedEventHandler::create(Box::new(move|sender,_|{
+if let Some(x)=sender{let mut state=COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS;x.State(&mut state)?;
+let mut reason=COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON::default();
+let mut resume=windows_core::BOOL(0);
+if state==COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED{x.InterruptReason(&mut reason)?;x.CanResume(&mut resume)?;}
+if state==COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS||reason==COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_PAUSED||resume.as_bool(){send(&q,json!({"op":"paused","key":key,"paused":state!=COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS}));}
+else{ITEMS.with(|items|items.borrow_mut().remove(&key));send(&q,json!({"op":"ended","key":key,"id":id}));}}
+Ok(())})),&mut 0)?;
+ITEMS.with(|items|items.borrow_mut().insert(key,item));
 }Ok(())})),&mut 0);
         }
     }

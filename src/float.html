@@ -1,0 +1,199 @@
+<!doctype html><meta charset="utf-8" /><meta
+  http-equiv="Content-Security-Policy"
+  content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data:"
+/>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    color: #fafafa;
+    background: radial-gradient(ellipse at top left, #262629, #101012);
+    font: 14px Segoe UI;
+    user-select: none;
+    min-height: 100vh;
+    color-scheme: dark;
+  }
+  header,
+  section,
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  header {
+    font-weight: 600;
+    letter-spacing: 2px;
+    font-size: 11px;
+    padding: 8px 14px;
+    color: #ccc;
+  }
+  button {
+    background: #ffffff0b;
+    border: 1px solid #ffffff0f;
+    color: inherit;
+    padding: 8px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  button:hover {
+    background: #ffffff22;
+  }
+  header button,
+  section button {
+    margin-left: auto;
+  }
+  section {
+    margin: 6px 16px 12px;
+    padding: 12px;
+    border: 1px solid #ffffff12;
+    background: #ffffff06;
+    border-radius: 16px;
+  }
+  img {
+    width: 62px;
+    height: 62px;
+    border-radius: 12px;
+    object-fit: cover;
+  }
+  span,
+  b,
+  small {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  span {
+    flex: 1;
+    min-width: 0;
+  }
+  small {
+    color: #aaa;
+    margin: 6px 0;
+  }
+  nav {
+    justify-content: center;
+  }
+  input {
+    width: 90px;
+    accent-color: white;
+  }
+  svg,
+  progress {
+    width: 100%;
+    height: 42px;
+    display: block;
+  }
+  progress {
+    height: 5px;
+    accent-color: #eee;
+  }
+  canvas {
+    height: 30px;
+    width: 100%;
+  }
+  #music {
+    margin: 0 12px;
+  }
+  p {
+    text-align: center;
+    color: #bbb;
+  }
+</style>
+<header onmousedown="if (event.target === this) act('drag');">
+  VANTA　/　<span id="title"></span><button onclick="act('close')">✕</button>
+</header>
+<main></main>
+<script>
+  const main = document.querySelector("main"),
+    act = (op, key) => window.ipc.postMessage(JSON.stringify({ op, key }));
+  function node(tag, parent, text) {
+    const el = document.createElement(tag);
+    parent.append(el);
+    if (text != null) el.textContent = text;
+    return el;
+  }
+  let levels = Array(60).fill(0);
+  window.level = (v) => {
+    levels.shift();
+    levels.push(Math.sqrt(v));
+    let c = document.querySelector("canvas");
+    if (c) {
+      let g = c.getContext("2d");
+      g.clearRect(0, 0, 300, 150);
+      g.fillStyle = "#ccc";
+      levels.forEach((v, i) => g.fillRect(i * 5, 74 - v * 70, 3, 2 + v * 140));
+    }
+  };
+  window.receive = (m) => {
+    let ru = m.ru;
+    document.querySelector("#title").textContent = m.music
+      ? "MUSIC"
+      : ru
+        ? "ЗАГРУЗКИ"
+        : "DOWNLOADS";
+    if (m.music && document.activeElement?.type === "range") return;
+    main.replaceChildren();
+    if (m.music) {
+      let s = node("section", main);
+      if (m.image?.startsWith("data:image/")) node("img", s).src = m.image;
+      let t = node("span", s);
+      node("b", t, m.title);
+      node("small", t, m.artist);
+      node("canvas", t);
+      let n = node("nav", main);
+      for (let [op, label] of [
+        ["prev", "Ⅰ◀"],
+        ["play", m.playing ? "Ⅱ" : "▶"],
+        ["next", "▶Ⅰ"],
+      ])
+        node("button", n, label).onclick = () => act(op, m.id);
+      let range = node("input", n);
+      range.type = "range";
+      range.value = m.volume ?? 100;
+      range.oninput = () => act("volume", +range.value);
+    } else {
+      for (let x of m.list) {
+        let s = node("section", main),
+          t = node("span", s);
+        node("b", t, x.name);
+        node("small", t, x.info);
+        if (x.key) {
+          let svg = document.createElementNS(
+              "http://www.w3.org/2000/svg",
+              "svg",
+            ),
+            line = document.createElementNS(svg.namespaceURI, "polyline");
+          svg.setAttribute("viewBox", "0 0 300 44");
+          line.setAttribute(
+            "points",
+            x.graph
+              .map((v, i) =>
+                [i * 5, 42 - (v * 40) / Math.max(1, ...x.graph)].join(","),
+              )
+              .join(" "),
+          );
+          line.setAttribute("stroke", "#a2dac5");
+          line.setAttribute("fill", "none");
+          svg.append(line);
+          t.append(svg);
+          let bar = node("progress", t);
+          if (x.total > 0) {
+            bar.max = x.total;
+            bar.value = x.done;
+          }
+          node("button", s, x.paused ? "▶" : "Ⅱ").onclick = () =>
+            act(x.paused ? "resume" : "pause", x.key);
+        }
+      }
+      if (!m.list.length)
+        node("p", main, ru ? "Загрузок пока нет" : "No downloads yet");
+    }
+  };
+</script>
+<script>
+  act("ready");
+</script>

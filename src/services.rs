@@ -13,6 +13,7 @@ pub fn monitor(p: Proxy) {
     std::thread::spawn(move || {
         let mut prev = (0, 0);
         let _ = evolution::stats(&mut prev);
+        let gpu = monitor::Gpu::start();
         let mut startup = true;
         let mut last = false;
         loop {
@@ -22,7 +23,10 @@ pub fn monitor(p: Proxy) {
                 3000
             }));
             startup = false;
-            send(&p, evolution::stats(&mut prev));
+            let mut data = evolution::stats(&mut prev);
+            data["gpu"] = json!(gpu.as_ref().and_then(|g| g.sample()));
+            data["idle"] = json!(monitor::idle());
+            send(&p, data);
             let active = unsafe {
                 let hwnd = GetForegroundWindow();
                 let mut rect = [0; 4];
@@ -45,7 +49,7 @@ pub fn monitor(p: Proxy) {
 pub fn fetch(p: Proxy, weather: bool, city: String) {
     std::thread::spawn(move || {
         let script = if weather {
-            r#"[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Invoke-RestMethod -TimeoutSec 7 -Uri ('https://wttr.in/'+[uri]::EscapeDataString($env:VANTA_CITY)+'?format=%t'))"#
+            r#"[Console]::OutputEncoding=[Text.Encoding]::UTF8; $w=(Invoke-RestMethod -TimeoutSec 7 -Uri ('https://wttr.in/'+[uri]::EscapeDataString($env:VANTA_CITY)+'?format=j1')).current_condition[0]; if($w){$w.temp_C+'°C|'+$w.weatherCode}"#
         } else {
             r#"(Invoke-RestMethod -TimeoutSec 7 -Uri 'https://api.github.com/repos/aqsyloo/Vanta/releases'|ForEach-Object {$_}|Where-Object {!$_.draft}|Select-Object -First 1).tag_name"#
         };
@@ -73,8 +77,18 @@ pub fn fetch(p: Proxy, weather: bool, city: String) {
         );
     });
 }
-pub fn installer(p: Proxy) {
+pub fn installer(p: Proxy, auto: bool) {
     std::thread::spawn(move || {
+        let installed = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap())
+            .join("Programs/VANTA/vanta.exe");
+        if auto
+            && std::env::current_exe().ok().is_none_or(|x| {
+                !x.to_string_lossy()
+                    .eq_ignore_ascii_case(&installed.to_string_lossy())
+            })
+        {
+            return;
+        }
         let result = std::process::Command::new(
             PathBuf::from(std::env::var_os("SystemRoot").unwrap())
                 .join("System32/WindowsPowerShell/v1.0/powershell.exe"),
@@ -85,6 +99,14 @@ pub fn installer(p: Proxy) {
             "-Command",
             include_str!("update.ps1"),
         ])
+        .env(
+            "VANTA_UPDATE_PID",
+            if auto {
+                std::process::id().to_string()
+            } else {
+                String::new()
+            },
+        )
         .creation_flags(0x08000000)
         .output();
         let status = match result {
