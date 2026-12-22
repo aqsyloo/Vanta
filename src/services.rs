@@ -1,0 +1,87 @@
+use super::*;
+use std::os::windows::process::CommandExt;
+#[link(name = "user32")]
+extern "system" {
+    fn GetForegroundWindow() -> isize;
+    fn GetWindowRect(hwnd: isize, r: *mut i32) -> i32;
+    fn GetSystemMetrics(n: i32) -> i32;
+    fn GetDesktopWindow() -> isize;
+    fn GetShellWindow() -> isize;
+    fn GetWindowThreadProcessId(hwnd: isize, pid: *mut u32) -> u32;
+}
+pub fn monitor(p: Proxy) {
+    std::thread::spawn(move || {
+        let mut last = false;
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(3));
+            let active = unsafe {
+                let hwnd = GetForegroundWindow();
+                let mut rect = [0; 4];
+                let mut pid = 0;
+                GetWindowThreadProcessId(hwnd, &mut pid);
+                hwnd != 0
+                    && pid != std::process::id()
+                    && hwnd != GetShellWindow()
+                    && hwnd != GetDesktopWindow()
+                    && GetWindowRect(hwnd, rect.as_mut_ptr()) != 0
+                    && rect == [0, 0, GetSystemMetrics(0), GetSystemMetrics(1)]
+            };
+            if active != last {
+                last = active;
+                send(&p, json!({"op":"auto","value":active}));
+            }
+        }
+    });
+}
+pub fn fetch(p: Proxy, weather: bool, city: String) {
+    std::thread::spawn(move || {
+        let script = if weather {
+            r#"[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Invoke-RestMethod -TimeoutSec 7 -Uri ('https://wttr.in/'+[uri]::EscapeDataString($env:VANTA_CITY)+'?format=%t'))"#
+        } else {
+            r#"(Invoke-RestMethod -TimeoutSec 7 -Uri 'https://api.github.com/repos/aqsyloo/Vanta/releases'|ForEach-Object {$_}|Where-Object {!$_.draft}|Select-Object -First 1).tag_name"#
+        };
+        let mut value = String::new();
+        if let Ok(o) = std::process::Command::new(
+            PathBuf::from(std::env::var_os("SystemRoot").unwrap())
+                .join("System32/WindowsPowerShell/v1.0/powershell.exe"),
+        )
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .env("VANTA_CITY", city)
+        .creation_flags(0x08000000)
+        .output()
+        {
+            if o.status.success() {
+                value = String::from_utf8_lossy(&o.stdout)
+                    .trim()
+                    .chars()
+                    .take(35)
+                    .collect();
+            }
+        }
+        send(
+            &p,
+            json!({"op":if weather{"weather-result"}else{"updates-result"},"value":value}),
+        );
+    });
+}
+pub fn installer(p: Proxy) {
+    std::thread::spawn(move || {
+        let result = std::process::Command::new(
+            PathBuf::from(std::env::var_os("SystemRoot").unwrap())
+                .join("System32/WindowsPowerShell/v1.0/powershell.exe"),
+        )
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            include_str!("update.ps1"),
+        ])
+        .creation_flags(0x08000000)
+        .output();
+        let status = match result {
+            Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).trim().to_string(),
+            _ => "error".into(),
+        };
+        send(&p, json!({"op":"installer","status":status}));
+    });
+}

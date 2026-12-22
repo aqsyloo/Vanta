@@ -1,6 +1,6 @@
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const tag = process.argv[2] || "v0.1.0-preview.1",
-  variant = Number(process.argv[3] || 0) % 3;
+const tag = process.argv[2] || "v0.2.0",
+  variant = Number(process.argv[3] || 1) % 3;
 (async () => {
   let canvas = createCanvas(1440, 900),
     g = canvas.getContext("2d");
@@ -28,12 +28,25 @@ const tag = process.argv[2] || "v0.1.0-preview.1",
   a.addColorStop(1, "#0d0d0d00");
   g.fillStyle = a;
   g.fillRect(0, 0, 1440, 900);
-  g.drawImage(await loadImage("mark.svg"), 547, 121, 346, 346);
-  g.fillStyle="#fafafa";
-  g.font="bold 122px Segoe UI";
-  g.textAlign="center";
-  g.drawImage(await loadImage("wordmark.svg"), 438, 491, 564, 102);
-  g.textAlign="left";
+  g.drawImage(await loadImage("mark.svg"), 138, 181, 244, 244);
+  let shot = await loadImage("preview.png");
+  g.save();
+  g.filter = "grayscale(1)";
+  g.shadowBlur = 42;
+  g.shadowColor = "#000";
+  g.beginPath();
+  g.roundRect(487, 154, 899, 583, 16);
+  g.clip();
+  g.drawImage(shot, 487, 154, 899, 583);
+  g.restore();
+  g.strokeStyle = "#ffffff55";
+  g.lineWidth = 2;
+  g.stroke();
+  g.fillStyle = "#fafafa";
+  g.font = "bold 122px Segoe UI";
+  g.textAlign = "center";
+  g.drawImage(await loadImage("wordmark.svg"), 88, 444, 344, 62);
+  g.textAlign = "left";
   g.font = "24px Segoe UI";
   g.fillStyle = "#bbbbbb";
   g.fillText("VANTA    /    WINDOWS", 64, 71);
@@ -42,11 +55,13 @@ const tag = process.argv[2] || "v0.1.0-preview.1",
   g.textAlign = "center";
   g.fillStyle = "white";
   g.font = "500 33px Segoe UI";
-  g.fillText(process.argv[4] || "First public preview", 720, 761);
+  g.fillText(
+    process.argv[4] || "Spaces   /   Split View   /   Boost",
+    720,
+    799,
+  );
   g.fillStyle = "#9b9b9b";
   g.font = "22px Segoe UI";
-  g.fillText("github.com/aqsyloo/Vanta", 720, 849);
+  g.fillText("github.com/aqsyloo/Vanta", 720, 856);
   require("fs").writeFileSync("release.png", canvas.toBuffer("image/png"));
 })();
-
-

@@ -1,0 +1,61 @@
+using System;
+using System.IO;
+using System.Reflection;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+using System.Runtime.InteropServices;
+using Microsoft.Win32;
+[assembly:AssemblyVersion("0.2.0.0")]
+[assembly:AssemblyProduct("VANTA")]
+class Setup:Form {
+ static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+ static string dir=Path.Combine(local,"Programs","VANTA");
+ static string exe=Path.Combine(dir,"vanta.exe");
+ static string menu=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"VANTA.lnk");
+ const string key=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\VantaBrowser";
+ static bool ru=System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="ru";
+ static string T(string a,string b){return ru?a:b;}
+ Button install=new Button();
+ bool done=false;
+ Setup(){
+ Text="VANTA  /  0.2.0";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);ClientSize=new Size(560,410);BackColor=Color.FromArgb(15,15,16);ForeColor=Color.White;StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;DoubleBuffered=true;
+ install.Bounds=new Rectangle(140,292,280,48);install.BackColor=Color.WhiteSmoke;install.ForeColor=Color.Black;install.FlatStyle=FlatStyle.Flat;install.Font=new Font("Segoe UI",11,FontStyle.Bold);
+ install.Text=File.Exists(exe)?T("Обновить VANTA","Update VANTA"):T("Установить VANTA","Install VANTA");
+ install.Click+=delegate{try{if(done){Process.Start(exe);Close();return;}Apply();done=true;install.Text=T("Открыть VANTA","Open VANTA");Invalidate();}catch(Exception e){MessageBox.Show(e.Message,"VANTA");}};
+ Controls.Add(install);
+ }
+ protected override void OnPaint(PaintEventArgs e){
+ var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+ using(var pen=new Pen(Color.FromArgb(47,47,49)))for(int i=0;i<48;i++)g.DrawBezier(pen,-50,118+3*i,130,345+i,342,268-3*i,640,118+2*i);
+ g.DrawIcon(Icon,new Rectangle(235,50,90,90));
+ var fmt=new StringFormat(){Alignment=StringAlignment.Center};
+ g.DrawString("V A N T A",new Font("Segoe UI",29,FontStyle.Bold),Brushes.White,280,144,fmt);
+ g.DrawString(done?T("Готово","Ready"):T("Браузер для Windows","Browser for Windows"),new Font("Segoe UI",12),Brushes.Silver,280,210,fmt);
+ g.DrawString(@"%LocalAppData%\Programs\VANTA",new Font("Segoe UI",9),Brushes.Gray,280,358,fmt);
+ }
+ static void Apply(){
+ Directory.CreateDirectory(dir);
+ string dll=Path.Combine(dir,"WebView2Loader.dll");
+ if(File.Exists(exe))using(var locked=File.Open(exe,FileMode.Open,FileAccess.ReadWrite,FileShare.None)){}
+ foreach(string name in new[]{"vanta.exe","WebView2Loader.dll"}){
+ string target=Path.Combine(dir,name),tmp=target+"."+Guid.NewGuid()+".tmp";
+ using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(name))using(var file=new FileStream(tmp,FileMode.CreateNew))stream.CopyTo(file);
+ if(File.Exists(target))File.Replace(tmp,target,null);else File.Move(tmp,target);
+ }
+ string helper=Path.Combine(dir,"Setup.exe");if(!String.Equals(Application.ExecutablePath,helper,StringComparison.OrdinalIgnoreCase))File.Copy(Application.ExecutablePath,helper,true);
+ dynamic sh=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+ dynamic shortcut=sh.CreateShortcut(menu);shortcut.TargetPath=exe;shortcut.WorkingDirectory=dir;shortcut.Save();
+ using(var k=Registry.CurrentUser.CreateSubKey(key)){k.SetValue("DisplayName","VANTA");k.SetValue("DisplayVersion","0.2.0");k.SetValue("DisplayIcon",exe);k.SetValue("UninstallString","\""+helper+"\" /remove");}
+ }
+ [STAThread]static void Main(string[] args){
+ Application.EnableVisualStyles();
+ if(args.Length>0&&args[0]=="/remove"){
+ if(MessageBox.Show(T("Удалить VANTA? Данные профиля сохранятся.","Uninstall VANTA and keep profile data?"),"VANTA",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+ try{File.Delete(exe);File.Delete(Path.Combine(dir,"WebView2Loader.dll"));File.Delete(menu);Registry.CurrentUser.DeleteSubKeyTree(key,false);
+ var cmd=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"WindowsPowerShell","v1.0","powershell.exe"),"-NoProfile -Command \"Start-Sleep -Seconds 2; Remove-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs\\VANTA\\Setup.exe')\"");cmd.UseShellExecute=false;cmd.CreateNoWindow=true;Process.Start(cmd);}catch(Exception e){MessageBox.Show(e.Message);}
+ return;}
+ Application.Run(new Setup());
+ }
+}

@@ -12,13 +12,18 @@ const [{ output }] = await build({
 const js = output
   .find((x) => x.type === "chunk")
   .code.replace(
+    "__WORD__",
+    "data:image/svg+xml;base64," +
+      fs.readFileSync("wordmark.svg").toString("base64"),
+  )
+  .replace(
     "__MARK__",
     "data:image/svg+xml;base64," +
       fs.readFileSync("mark.svg").toString("base64"),
   );
 fs.writeFileSync(
   "ui.html",
-  "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'\"><style>" +
+  "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; base-uri 'none'; form-action 'none'\"><style>" +
     fs.readFileSync("src/style.css", "utf8") +
     '</style><div id="root"></div><script>' +
     js.replaceAll("</script", "<\\/script") +

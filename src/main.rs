@@ -1,6 +1,10 @@
 #![windows_subsystem = "windows"]
+mod features;
+mod services;
+use features::{attach, command, Flag};
 use serde_json::{json, Value};
 use std::{collections::HashMap, fs, path::PathBuf};
+use tao::platform::windows::WindowBuilderExtWindows;
 use tao::{
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy},
@@ -51,7 +55,7 @@ fn shortcuts(w: &WebView, p: Proxy) -> windows_core::Result<()> {
                     if kind.0 == 0
                         && GetKeyState(17) < 0
                         && GetKeyState(18) >= 0
-                        && matches!(key, 84 | 87 | 76 | 68 | 72 | 82 | 75 | 9 | 49..=57)
+                        && matches!(key, 74 | 84 | 87 | 76 | 68 | 72 | 82 | 75 | 9 | 49..=57)
                     {
                         a.SetHandled(true)?;
                         send(&p, json!({"op":"key","key":key,"shift":GetKeyState(16)<0}));
@@ -71,10 +75,15 @@ fn site(
     id: u64,
     url: &str,
     left: f64,
+    private: bool,
+    shield: Flag,
+    deny: Flag,
 ) -> wry::Result<WebView> {
     let (p1, p2, p3, p4) = (p.clone(), p.clone(), p.clone(), p.clone());
+    let dl = p.clone();
     let v = WebViewBuilder::new_with_web_context(ctx)
-        .with_url(url)
+        .with_incognito(private)
+.with_download_completed_handler(move|_,path,ok|{if !private{send(&dl,json!({"op":"file","ok":ok,"name":path.and_then(|x|x.file_name().map(|n|n.to_string_lossy().to_string()))}))}})
         .with_bounds(area(win, left, 106.))
         .with_visible(false)
         .with_focused(false)
@@ -98,6 +107,12 @@ fn site(
             )
         })
         .build_as_child(win)?;
+    if private && !features::is_private(&v) {
+        return Err(wry::Error::Io(std::io::Error::other(
+            "Private profile unavailable",
+        )));
+    }
+    attach(&v, p.clone(), id, shield, deny);
     let _ = shortcuts(&v, p);
     unsafe {
         let _ = v.webview().add_SourceChanged(
@@ -108,7 +123,40 @@ fn site(
             &mut 0,
         );
     }
+    v.load_url(url)?;
     Ok(v)
+}
+fn set_volume(v: &WebView, x: f64) {
+    let _ = v.evaluate_script(&format!(
+        "document.querySelectorAll('audio,video').forEach(m=>m.volume={})",
+        x.clamp(0., 1.)
+    ));
+}
+fn layout(win: &Window, tabs: &HashMap<u64, WebView>, a: u64, b: u64, r: f64) {
+    let sz = win.inner_size().to_logical::<f64>(win.scale_factor());
+    let w = sz.width - 8.;
+    let split = if b != 0 { w * r } else { w };
+    for (k, x, width) in [
+        (a, 4., split - if b != 0 { 3. } else { 0. }),
+        (b, 7. + split, w - split - 3.),
+    ] {
+        if let Some(v) = tabs.get(&k) {
+            let _ = v.set_bounds(Rect {
+                position: LogicalPosition::new(x, 106.).into(),
+                size: LogicalSize::new(width.max(1.), (sz.height - 110.).max(1.)).into(),
+            });
+        }
+    }
+}
+fn finish(file: &PathBuf) {
+    if let Ok(bytes) = fs::read(file) {
+        if let Ok(mut d) = serde_json::from_slice::<Value>(&bytes) {
+            if d["clear"] == true {
+                d["log"] = json!([]);
+                let _ = fs::write(file, d.to_string());
+            }
+        }
+    }
 }
 fn main() {
     let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join("VantaBrowser");
@@ -117,15 +165,25 @@ fn main() {
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
         .with_title("VANTA")
+        .with_decorations(false)
+        .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
         .with_inner_size(tao::dpi::LogicalSize::new(1250., 810.))
         .with_min_inner_size(tao::dpi::LogicalSize::new(860., 580.))
         .build(&ev)
         .unwrap();
     let p = ev.create_proxy();
+    services::monitor(p.clone());
     let ps = p.clone();
     let mut local = WebContext::new(Some(root.join("Interface")));
-    let mut web = WebContext::new(Some(root.join("Web")));
+    let mut profiles: Vec<_> = ["Web", "Work", "Games", "Private"]
+        .map(|dir| WebContext::new(Some(root.join(dir))))
+        .into();
+    let shield: Flag = Default::default();
+    let deny: Flag = Default::default();
+    let mut second = 0u64;
+    let mut ratio = 0.5;
+    let mut sleep = false;
     let first = std::cell::Cell::new(true);
     let ui = WebViewBuilder::new_with_web_context(&mut local)
         .with_bounds(area(&win, 0., 0.))
@@ -158,14 +216,22 @@ fn main() {
                 ..
             } => {
                 let _ = ui.set_bounds(area(&win, 0., 0.));
-                if let Some(v) = tabs.get(&active) {
-                    let _ = v.set_bounds(area(&win, left, 106.));
-                }
+                layout(&win,&tabs,active,second,ratio);
             }
             Event::UserEvent(mut msg) => {
                 let id = msg["id"].as_u64().unwrap_or(0);
                 match msg["op"].as_str().unwrap_or("") {
-                    "ready" => {
+                    "preview"=>if let Some(v)=tabs.get(&id){let _=features::capture(v,p.clone(),id);},
+"folder"=>if let Some(v)=tabs.get(&id){if features::folder(v,msg["path"].as_str().unwrap_or("")).is_err(){notify(&ui,json!({"op":"error"}))}else{notify(&ui,json!({"op":"saved"}))}},
+"progress"|"ended"=>{use tao::window::{ProgressState,ProgressBarState};let total=msg["total"].as_i64().unwrap_or(0);let done=msg["done"].as_i64().unwrap_or(0);win.set_progress_bar(ProgressBarState{state:Some(if msg["op"]=="ended"{ProgressState::None}else if total>0{ProgressState::Normal}else{ProgressState::Indeterminate}),progress:Some((done as f64*100./total.max(1) as f64).min(100.) as u64),desktop_filename:None});notify(&ui,msg);},
+"thumbnail"=>notify(&ui,msg),
+"tasks"=>if let Some(v)=tabs.get(&id){use windows_core::Interface;unsafe{if let Ok(c)=v.webview().cast::<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_6>(){let _=c.OpenTaskManagerWindow();}}},
+"nexus"=>{let dir=PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap());let mut found=false;for name in ["Nexus","Nexus Beyond RC"]{let path=dir.join("Programs").join(name).join("Nexus.exe");if path.is_file(){found=std::process::Command::new(path).spawn().is_ok();break;}}if !found{notify(&ui,json!({"op":"missing"}))}},
+"update"=>services::installer(p.clone()),
+"installer"=>notify(&ui,msg),
+"weather"|"updates"=>services::fetch(p.clone(),msg["op"]=="weather",msg["city"].as_str().unwrap_or("").into()),
+"weather-result"|"updates-result"|"auto"=>notify(&ui,msg),
+"ready" => {
                         let data = fs::read(&settings)
                             .ok()
                             .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
@@ -188,7 +254,8 @@ fn main() {
                         let res = if let Some(v) = tabs.get(&id) {
                             v.load_url(s)
                         } else {
-                            site(&win, p.clone(), &mut web, id, s, left).map(|w| {
+                            {let i=msg["space"].as_u64().unwrap_or(0).min(3) as usize;
+site(&win,p.clone(),&mut profiles[i],id,s,left,i==3,shield.clone(),deny.clone())}.map(|w| {
                                 tabs.insert(id, w);
                             })
                         };
@@ -196,22 +263,22 @@ fn main() {
                             notify(&ui, json!({"op":"error","id":id}))
                         }
                     }
-                    "show" => {
-                        if active != id {
-                            if let Some(v) = tabs.get(&active) {
-                                let _ = v.set_visible(false);
-                            }
-                        }
-                        active = id;
-                        if let Some(v) = tabs.get(&id) {
-                            let _ = v.set_bounds(area(&win, left, 106.));
-                            let _ = v.set_visible(true);
-                            let _ = v.focus();
-                        } else {
-                            let _ = ui.focus();
-                        }
-                    }
-                    "focus" => {
+                    "show"=>{
+let prior=[active,second];active=id;second=msg["second"].as_u64().unwrap_or(0);
+ratio=msg["ratio"].as_f64().unwrap_or(0.5).clamp(0.28,0.72);
+for k in prior{if k!=active&&k!=second{if let Some(v)=tabs.get(&k){let _=v.set_visible(false);if sleep{let _=command(v,"sleep",&msg,p.clone());}}}}
+layout(&win,&tabs,active,second,ratio);
+for k in [active,second]{if let Some(v)=tabs.get(&k){let _=command(v,"wake",&msg,p.clone());let _=v.set_visible(true);}}
+let _=tabs.get(&id).unwrap_or(&ui).focus();
+}
+"prefs"=>{shield.set(msg["block"]==true);deny.set(msg["deny"]==true);sleep=msg["sleep"]==true;
+for (k,v) in &tabs{if *k!=active&&*k!=second{let _=command(v,if sleep{"sleep"}else{"wake"},&msg,p.clone());}}}
+"mute"|"downloads"|"clear"=>if let Some(v)=tabs.get(&id){if command(v,msg["op"].as_str().unwrap(),&msg,p.clone()).is_err(){notify(&ui,json!({"op":"error"}))}},
+"media"=>if let Some(v)=tabs.get(&id){let js=match msg["action"].as_str(){Some("pip")=>"document.querySelector('video')?.requestPictureInPicture()",Some("volume")=>return set_volume(v,msg["volume"].as_f64().unwrap_or(1.)),_=>"document.querySelectorAll('audio,video').forEach(m=>m.paused?m.play():m.pause())"};let _=v.evaluate_script(js);},
+"drag"=>{let _=win.drag_window();},
+"resize"=>{use tao::window::ResizeDirection::*;let _=win.drag_resize_window(match msg["dir"].as_str(){Some("n")=>North,Some("s")=>South,Some("e")=>East,Some("w")=>West,Some("nw")=>NorthWest,Some("ne")=>NorthEast,Some("sw")=>SouthWest,_=>SouthEast});},
+"min"=>win.set_minimized(true),"max"=>win.set_maximized(!win.is_maximized()),"exit"=>*flow=ControlFlow::Exit,
+"focus" => {
                         let _ = ui.focus();
                         notify(&ui, json!({"op":"select"}));
                     }
@@ -245,11 +312,11 @@ fn main() {
                             notify(&ui, msg);
                         }
                     }
-                    "key" | "title" | "popup" => notify(&ui, msg),
+                    "favicon"|"file"|"cleared"|"blocked"|"error"|"key" | "title" | "popup" => notify(&ui, msg),
                     _ => (),
                 }
             }
-            _ => (),
+            Event::LoopDestroyed=>finish(&settings),_ => (),
         }
     })
 }
