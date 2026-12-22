@@ -1,0 +1,26 @@
+import { build } from "vite";
+import fs from "node:fs";
+const [{ output }] = await build({
+  configFile: false,
+  build: {
+    write: false,
+    lib: { entry: "src/ui.tsx", formats: ["iife"], name: "Vanta" },
+    minify: true,
+  },
+  define: { "process.env.NODE_ENV": '"production"' },
+});
+const js = output
+  .find((x) => x.type === "chunk")
+  .code.replace(
+    "__MARK__",
+    "data:image/svg+xml;base64," +
+      fs.readFileSync("mark.svg").toString("base64"),
+  );
+fs.writeFileSync(
+  "ui.html",
+  "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'\"><style>" +
+    fs.readFileSync("src/style.css", "utf8") +
+    '</style><div id="root"></div><script>' +
+    js.replaceAll("</script", "<\\/script") +
+    "</script>",
+);
