@@ -1,4 +1,19 @@
 import {
+  controls14,
+  groupSnapshot,
+  duplicateTab,
+  frameLimit,
+} from "./phantom14";
+import {
+  usePageMatches,
+  MediaDeck,
+  Playhead,
+  ShieldStats,
+  WallpaperTools,
+  Stardust,
+  useWallTint,
+} from "./phantom14View";
+import {
   compact,
   commands13,
   catalog13,
@@ -237,7 +252,16 @@ export type Tab = Entry & {
   protected?: boolean;
   detached?: boolean;
   playing?: boolean;
-  track?: { artist: string; title: string; png: string };
+  track?: {
+    artist: string;
+    title: string;
+    png: string;
+    duration?: number;
+    position?: number;
+    rate?: number;
+    at?: number;
+    pip?: boolean;
+  };
   hits?: number;
   folder?: string;
   space: number;
@@ -251,7 +275,8 @@ export type Tab = Entry & {
   back?: boolean;
   next?: boolean;
 };
-export type Data = typeof compact &
+export type Data = typeof controls14 &
+  typeof compact &
   typeof velocity &
   typeof nebula & {
     magnify: Record<string, number>;
@@ -303,12 +328,13 @@ const defaults: Data = {
   ...eclipse,
   ...horizon,
   ...ultimate,
-  quietStart: false,
+  quietStart: true,
   ...alpha,
   ...candidate,
   ...nebula,
   ...velocity,
   ...compact,
+  ...controls14,
   scene: 40,
 
   magnify: {},
@@ -803,8 +829,20 @@ function App() {
     () => rows.filter((x) => x.track || x.playing),
     [rows],
   );
+  const [source14, choose14] = useState(0);
+  const [content14, search14] = useState(false);
+  const undo14 = useRef<ReturnType<typeof groupSnapshot>[]>([]);
+  const [undoCount, undoChanged] = useState(0);
+  const hits14 = usePageMatches(
+    rows,
+    content14 && panel === "tabs" && !locked && !privateTab && !db.streamer
+      ? query.trim().slice(0, 120)
+      : "",
+    send,
+  );
   const shortcut = useRef(-1);
   const current =
+    mediaRows.find((x) => x.id === source14) ||
     (tab.playing ? tab : mediaRows.find((x) => x.playing)) ||
     (tab.track ? tab : mediaRows.find((x) => x.track));
   const l = studio ? draft : db.layout;
@@ -816,9 +854,24 @@ function App() {
         : "";
     });
   }
+  function resumeGroup14() {
+    const i = undo14.current.findIndex((g) => g[0]?.space === space);
+    if (i < 0) return;
+    const items = undo14.current
+      .splice(i, 1)[0]
+      .map((x) => ({ ...x, id: ++counter.current, pending: true }));
+    undoChanged(undo14.current.length);
+    update((t) => [...t, ...items]);
+    select(items[0].id);
+  }
   function batch(list: Tab[]) {
     list = list.filter((t) => !t.protected && !t.detached);
     if (list.some((x) => tiles.includes(x.id))) pair(0);
+    const snapshot = groupSnapshot(list, space);
+    if (snapshot.length >= 2 && !db.clear && !db.streamer) {
+      undo14.current = [snapshot, ...undo14.current].slice(0, 5);
+      undoChanged(undo14.current.length);
+    }
     const ids = new Set(list.map((x) => x.id));
     if (!ids.size) return;
     const rest = tabs.filter((x) => !ids.has(x.id));
@@ -935,8 +988,10 @@ function App() {
   ]);
   const idle = useRef(new Map<number, number>()),
     slept = useRef(new Set<number>()),
-    blockQueue = useRef({ total: 0, mining: 0 }),
+    blockQueue = useRef({ total: 0, mining: 0, ads: 0, tracking: 0 }),
     blockTimer = useRef(0),
+    hitTimer = useRef(0),
+    pendingHits = useRef(new Map<number, number>()),
     sideSpace = useRef(0),
     sideLast = useRef(""),
     latestTabs = useRef(tabs);
@@ -944,35 +999,60 @@ function App() {
   const saving = battery && db.batterySaver,
     focusMode = db.focusEnd > moment;
   const barred = (url: string) => focusMode && matchHost(url, db.focusList);
+  function queueHit(id: number) {
+    const hits = pendingHits.current;
+    hits.set(id, (hits.get(id) || 0) + 1);
+    if (hitTimer.current) return;
+    hitTimer.current = window.setTimeout(() => {
+      hitTimer.current = 0;
+      pendingHits.current = new Map();
+      let total = 0;
+      for (const n of hits.values()) total += n;
+      blocks((n) => n + total);
+      update((tabs) =>
+        tabs.map((x) => {
+          const n = hits.get(x.id);
+          return n ? { ...x, hits: (x.hits || 0) + n } : x;
+        }),
+      );
+    }, 180);
+  }
   function resetCounts() {
+    clearTimeout(hitTimer.current);
+    hitTimer.current = 0;
+    pendingHits.current.clear();
     clearTimeout(blockTimer.current);
     blockTimer.current = 0;
-    blockQueue.current = { total: 0, mining: 0 };
+    blockQueue.current = { total: 0, mining: 0, ads: 0, tracking: 0 };
     blocks(0);
   }
   function forgetReceipts() {
     received([]);
     send("forgetRC");
   }
-  function markBlocked(mining: boolean) {
+  function markBlocked(mining: boolean, category: string) {
     if (last.current.clearShield) return;
     blockQueue.current.total++;
     if (mining) blockQueue.current.mining++;
+    else if (category === "ads" || category === "tracking")
+      blockQueue.current[category]++;
     if (!blockTimer.current)
       blockTimer.current = window.setTimeout(() => {
         let days = last.current.days,
           d = day(),
-          prior = days[d] || { total: 0, mining: 0 };
+          prior = days[d] || { total: 0, mining: 0, ads: 0, tracking: 0 };
         save({
           days: {
             ...Object.fromEntries(Object.entries(days).slice(-30)),
             [d]: {
               total: prior.total + blockQueue.current.total,
               mining: prior.mining + blockQueue.current.mining,
+              ads: (prior.ads || 0) + blockQueue.current.ads,
+              tracking: (prior.tracking || 0) + blockQueue.current.tracking,
             },
           },
         });
-        blockQueue.current = { total: 0, mining: 0 };
+        blockQueue.current = { total: 0, mining: 0, ads: 0, tracking: 0 };
         blockTimer.current = 0;
       }, 750);
   }
@@ -1364,6 +1444,8 @@ function App() {
     if (change.scene !== undefined && change.dayOrbit === undefined)
       change = { ...change, dayOrbit: false };
     if (change.streamer || change.clear || change.log?.length === 0) {
+      undo14.current = [];
+      undoChanged(0);
       games13.current = [];
       if (change.clear || change.log?.length === 0)
         change = { ...change, places: {}, later: [] };
@@ -1497,11 +1579,33 @@ function App() {
     menu(0);
     pair(0);
   }
-  function create(s = "", at = space) {
+  function existing14(raw: string, at: number, except: number) {
+    if (!db.warnDuplicate || !raw || !/^https?:/i.test(raw)) return false;
+    const t = duplicateTab(
+      tabs,
+      db.stripTracking ? cleanTracking(raw) : raw,
+      at,
+      except,
+    );
+    if (
+      !t ||
+      !window.confirm(
+        tr(
+          "Эта страница уже открыта. Перейти к ней? Отмена откроет копию.",
+          "Already open. Switch to that tab? Cancel opens a copy.",
+        ),
+      )
+    )
+      return false;
+    select(t.id);
+    return true;
+  }
+  function create(s = "", at = space, copy = false) {
     if (!fast) chime(db.pack, db.alerts[0], 0);
     if (at !== 3 && s) {
       let route = db.routes[hostname(destination(s, db.engine))];
       if (typeof route === "number") at = route;
+      if (!copy && existing14(s, at, 0)) return;
     }
     const k = ++counter.current;
     update((ts) => [...ts, { ...blank(k), space: at }]);
@@ -1590,6 +1694,7 @@ function App() {
         return;
       }
     }
+    if (k === id && url !== tab.url && existing14(url, at, k)) return;
     if (barred(url)) {
       message("VANTA Focus");
       return;
@@ -1734,15 +1839,15 @@ function App() {
   }, [startup, locked, safe]);
   const wallLoaded = useRef(false);
   useEffect(() => {
-    if (!ready || safe || locked || tab.url || db.scene || wallLoaded.current)
+    if (!startup || safe || locked || tab.url || db.scene || wallLoaded.current)
       return;
     wallLoaded.current = true;
     wallpaper()
       .then((f) => {
-        if (f) bg(f);
+        if (f && !importId.current) bg(f);
       })
       .catch(() => {});
-  }, [ready, safe, locked, !!tab.url, db.scene]);
+  }, [startup, safe, locked, !!tab.url, db.scene]);
   useEffect(() => {
     if (background && !db.hours && !db.later.length) return;
     if (tab.url && !panel && !db.hours && !db.checkpoints && !db.later.length)
@@ -1935,6 +2040,12 @@ function App() {
       a.onload = null;
     };
   }, [icon, light]);
+  const reduced =
+    safe ||
+    fast ||
+    saving ||
+    (db.autoEffects && stats.cpu > 85) ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
   const order = shown.map((x) => x.id).join(",");
   React.useLayoutEffect(() => {
     if (reduced || !db.tempo) {
@@ -1963,7 +2074,7 @@ function App() {
         );
     });
     coords.current = pos;
-  }, [order]);
+  }, [order, reduced, db.tempo]);
   useEffect(() => {
     const living = new Set(tabs.map((x) => x.id));
     for (const k of stylesApplied.current)
@@ -1974,6 +2085,11 @@ function App() {
         slept.current.delete(k);
       }
     recent.current = recent.current.filter((k) => living.has(k));
+    if (Object.keys(volume).some((k) => !living.has(+k))) {
+      vol((old) =>
+        Object.fromEntries(Object.entries(old).filter(([k]) => living.has(+k))),
+      );
+    }
   }, [tabs]);
   useEffect(() => {
     recent.current = [id, ...recent.current.filter((k) => k !== id)];
@@ -2021,16 +2137,43 @@ function App() {
     transfers,
   ]);
   useEffect(() => {
-    if (!current?.playing || background) return;
-    const i = setInterval(() => send("track", { id: current.id }), 7000);
+    if (
+      !current ||
+      background ||
+      locked ||
+      (!current.playing && panel !== "media")
+    )
+      return;
+    if (panel === "media") send("track", { id: current.id });
+    const i = setInterval(
+      () => send("track", { id: current.id }),
+      panel === "media" || island ? 2200 : 9000,
+    );
     return () => clearInterval(i);
-  }, [current?.id, current?.playing, background]);
+  }, [
+    current?.id,
+    current?.playing,
+    background,
+    panel === "media",
+    island,
+    locked,
+  ]);
   useEffect(() => {
     const v = document.querySelector<HTMLVideoElement>(".wall video");
     if (!v) return;
     if (fast || saving || panel || background) v.pause();
     else void v.play().catch(() => {});
-  }, [fast, saving, panel, video, !!tab.url, background]);
+  }, [
+    fast,
+    saving,
+    panel,
+    video,
+    !!tab.url,
+    background,
+    db.spaceWall[space],
+    activeScene,
+    startup,
+  ]);
   const session = React.useMemo(
     () =>
       JSON.stringify(
@@ -2110,15 +2253,78 @@ function App() {
   useAmbience(fast || locked ? 0 : noise, db.noiseVolume);
   const lastPoint = useRef(Date.now()),
     queued = useRef(new Set<number>());
-  const reduced =
-    safe ||
-    fast ||
-    saving ||
-    (db.autoEffects && stats.cpu > 85) ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches;
   const matches = (s: string) => commands13(names, s.slice(1), privateTab);
   const answer = (s: string) => convert(s, db.rates) || calculate(s) || calc(s);
   const wall = db.spaceWall[space];
+  const tint14 = useWallTint(
+    !!startup &&
+      db.wallpaperTint &&
+      !safe &&
+      !privateTab &&
+      !tab.url &&
+      !background &&
+      !fast,
+    [activeScene, wall, db.tone, video, db.ink].join("/"),
+  );
+  const limit14 = frameLimit(
+    db.fps,
+    db.wallBudget,
+    pressure > 0 || stats.cpu > 65 || (stats.gpu ?? 0) > 80,
+  );
+  const importId = useRef(0);
+  async function import14(f?: File) {
+    const token = ++importId.current;
+    try {
+      if (f && f.type.startsWith("video")) {
+        const temp = URL.createObjectURL(f);
+        const probe = document.createElement("video");
+        probe.preload = "metadata";
+        probe.muted = true;
+        try {
+          await new Promise<void>((ok, fail) => {
+            const timer = setTimeout(() => fail(new Error("timeout")), 9000);
+            probe.onloadedmetadata = () => {
+              clearTimeout(timer);
+              probe.videoWidth ? ok() : fail(new Error("empty"));
+            };
+            probe.onerror = () => {
+              clearTimeout(timer);
+              fail(new Error("format"));
+            };
+            probe.src = temp;
+          });
+        } finally {
+          probe.removeAttribute("src");
+          probe.load();
+          URL.revokeObjectURL(temp);
+        }
+      }
+      if (token !== importId.current) return;
+      if (f && !f.type.startsWith("video/") && !f.type.startsWith("image/"))
+        throw Error("format");
+      await wallpaper(f || null);
+      if (token !== importId.current) return;
+      wallLoaded.current = true;
+      bg(f);
+      if (f)
+        save({
+          scene: 0,
+          depth: false,
+          rotateEvery: 0,
+          spaceWall: last.current.spaceWall.map((x, i) =>
+            i === space ? -1 : x,
+          ),
+        });
+      message(tr("Фон обновлён", "Wallpaper updated"));
+    } catch {
+      message(
+        tr(
+          "Не удалось открыть или сохранить фон. Проверьте формат и место на диске.",
+          "Could not load or save wallpaper. Check the file format and free space.",
+        ),
+      );
+    }
+  }
   function bulk(urls: string[], set: boolean) {
     const pages = urls.map((url) => ({
       ...blank(++counter.current),
@@ -2707,6 +2913,17 @@ function App() {
       if (!["blocked", "progress", "ended", "key", "paused"].includes(m.op))
         return;
     }
+    if (m.op === "found14")
+      window.dispatchEvent(new CustomEvent("phantom-match", { detail: m }));
+    if (m.op === "mediaError14")
+      message(
+        m.state === "live"
+          ? tr("Перемотка недоступна", "Seeking unavailable")
+          : tr(
+              "Подходящее видео или аудио не найдено",
+              "No compatible video or audio found",
+            ),
+      );
     if (m.op === "language13" && /^[a-z]{2,3}$/.test(m.lang))
       patch(m.id, { sourceLang: m.lang });
     if (m.op === "activity13" && m.id !== 9000000)
@@ -2754,6 +2971,11 @@ function App() {
         patch(m.id, {
           track: {
             title: m.data.title.slice(0, 140),
+            at: Date.now(),
+            duration: Math.max(0, +m.data.duration || 0),
+            position: Math.max(0, +m.data.position || 0),
+            rate: Math.max(0, +m.data.rate || 0),
+            pip: !!m.data.pip,
             artist: String(m.data.artist || "").slice(0, 80),
             png:
               /^data:image\/png;base64,/.test(m.data.png) &&
@@ -2941,11 +3163,8 @@ function App() {
         tabs.some((t) => t.id === m.id && t.space !== 3) ||
         (m.id === 9000000 && sideSpace.current !== 3)
       )
-        markBlocked(!!m.mining);
-      blocks((n) => n + 1);
-      update((t) =>
-        t.map((x) => (x.id === m.id ? { ...x, hits: (x.hits || 0) + 1 } : x)),
-      );
+        markBlocked(!!m.mining, m.category);
+      queueHit(m.id);
     }
     if (m.op === "cleared") {
       visit([]);
@@ -3550,6 +3769,7 @@ function App() {
             ? "panelGame13 "
             : "") +
         (background ? "idle13 " : "") +
+        (db.minimal14 ? " minimal14 " : "") +
         (db.floatingTabs ? "floats12 " : "") +
         (db.streamer ? "stream7 " : "") +
         (db.liquidGlass && !safe && !reduced ? "liquid110 " : "") +
@@ -3584,9 +3804,10 @@ function App() {
           "--iconw": db.iconWeight,
           "--brightness": db.brightness + "%",
           "--opacity": db.opacity + "%",
+          "--glass14": db.glassAlpha + "%",
           "--accent":
             (!db.streamer && currentRule?.accent) ||
-            (!tab.url && db.adaptive && (db.ink || homeAccent)) ||
+            (!tab.url && (db.ink || tint14 || (db.adaptive && homeAccent))) ||
             tint ||
             db.accent,
           "--r": db.radius + "px",
@@ -3703,6 +3924,16 @@ function App() {
                   (el) => pos <= el.offsetLeft + el.offsetWidth + 2,
                 )
               ] || shown.at(-1)!;
+            // Read the displaced positions once, before clearing the drag preview.
+            if (!reduced && db.tempo) {
+              coords.current = new Map(
+                items.map((el) => [
+                  el.dataset.id!,
+                  el.offsetLeft +
+                    (parseFloat(getComputedStyle(el).translate) || 0),
+                ]),
+              );
+            }
             items.forEach((el) => {
               el.style.transition = "none";
               el.style.removeProperty("translate");
@@ -3713,7 +3944,6 @@ function App() {
             if (v === x) return;
             const ts = tabs.filter((y) => y !== v);
             ts.splice(tabs.indexOf(x), 0, { ...v, pin: x.pin });
-            coords.current.clear();
             update(ts);
           }}
           onWheel={(e) => (e.currentTarget.scrollLeft += e.deltaY)}
@@ -3910,6 +4140,12 @@ function App() {
               </>
             ) : current ? (
               <>
+                {current.track?.duration ? (
+                  <Playhead
+                    track={current.track}
+                    paused={reduced || background || !db.tempo}
+                  />
+                ) : null}
                 {(current.track?.png || current.icon) && (
                   <img width="23" src={current.track?.png || current.icon} />
                 )}
@@ -4081,7 +4317,9 @@ function App() {
             className="miniPreview"
             onMouseEnter={() => clearTimeout(hoverTimer.current)}
             onMouseLeave={leavePeek}
-            style={{ left: Math.min(innerWidth - 300, mouse.current) }}
+            style={{
+              left: Math.max(4, Math.min(innerWidth - 320, mouse.current)),
+            }}
           >
             <button
               title={tr("Перейти к вкладке", "Switch to tab")}
@@ -4097,7 +4335,7 @@ function App() {
                   {hovered.pending
                     ? tr("В ожидании", "On standby")
                     : domain(hovered.url)}
-                  {hovered.playing ? "　♫" : ""}
+                  {hovered.playing ? "　♫" : hovered.activity ? "　●" : ""}
                 </small>
               </span>
             </button>
@@ -4287,7 +4525,7 @@ function App() {
             >
               <div className="tools">
                 <b>Dynamic Island 4.0</b>
-                <small>{fast ? "GAMING 5.0" : "04"}</small>
+                <small>{fast ? "GAMING 6.0" : "PHANTOM"}</small>
                 <button onClick={() => inflate(false)}>
                   <X />
                 </button>
@@ -4355,7 +4593,14 @@ function App() {
               {!db.streamer &&
                 mediaRows.map((t) => (
                   <div className="entry" key={t.id}>
-                    <button onClick={() => select(t.id)}>
+                    <button
+                      className={current?.id === t.id ? "on" : ""}
+                      onClick={() => {
+                        choose14(t.id);
+                        send("track", { id: t.id });
+                      }}
+                      onDoubleClick={() => select(t.id)}
+                    >
                       <img width={32} src={t.track?.png || t.icon || mark} />
                       <span>{t.track?.title || t.title}</span>
                     </button>
@@ -4483,58 +4728,69 @@ function App() {
         )}
         {!tab.url && (
           <>
-            <div
-              className="wall"
-              style={{
-                filter:
-                  "blur(" +
-                  db.blur +
-                  "px) brightness(" +
-                  (1 - db.dim / 100) +
-                  ")",
-              }}
-            >
-              {activeScene ? null : video && wall < 0 ? (
-                video.startsWith("video") ? (
-                  <video src={video.slice(5)} muted loop autoPlay={!fast} />
-                ) : (
-                  <img src={video} />
-                )
-              ) : wall < 0 && db.look.gradient && !db.daily ? null : (
-                <Wallpaper
-                  theme={db.theme}
-                  fps={db.fps}
-                  mode={
-                    wall >= 0
-                      ? wall
-                      : db.daily
-                        ? 1 + (time.getDate() % landscapes.length)
-                        : db.tone
-                  }
-                  paused={fast || !!panel || saving || background}
-                />
-              )}
-            </div>
-            {!activeScene && (!video || wall >= 0) && (
-              <Background
-                look={{
-                  ...db.look,
-                  gradient: wall < 0 && db.look.gradient && !db.daily,
-                }}
-                paused={fast || saving || !!panel || background}
-              />
-            )}
-            {(activeScene > 0 || db.particles > 0) && (
-              <Scenery
-                db={
-                  activeScene === db.scene ? db : { ...db, scene: activeScene }
-                }
-                paused={reduced || !!panel || background}
-                level={level7}
-              />
-            )}
-            {db.depth && !db.dayOrbit && (
-              <Depth paused={reduced || !!panel || background} />
+            {!!startup && (
+              <>
+                <div
+                  key={[activeScene, wall, db.tone, video].join("-")}
+                  className="wall"
+                  style={{
+                    filter:
+                      "blur(" +
+                      db.blur +
+                      "px) brightness(" +
+                      (1 - db.dim / 100) +
+                      ")",
+                  }}
+                >
+                  {activeScene ? null : video && wall < 0 ? (
+                    video.startsWith("video") ? (
+                      <video src={video.slice(5)} muted loop playsInline />
+                    ) : (
+                      <img src={video} />
+                    )
+                  ) : wall < 0 && db.look.gradient && !db.daily ? null : (
+                    <Wallpaper
+                      theme={db.theme}
+                      fps={limit14}
+                      mode={
+                        wall >= 0
+                          ? wall
+                          : db.daily
+                            ? 1 + (time.getDate() % landscapes.length)
+                            : db.tone
+                      }
+                      paused={fast || !!panel || saving || background}
+                    />
+                  )}
+                </div>
+                {!activeScene && (!video || wall >= 0) && (
+                  <Background
+                    look={{
+                      ...db.look,
+                      gradient: wall < 0 && db.look.gradient && !db.daily,
+                    }}
+                    paused={fast || saving || !!panel || background}
+                  />
+                )}
+                {(activeScene > 0 || db.particles > 0) && (
+                  <Scenery
+                    key={activeScene}
+                    db={
+                      activeScene === db.scene && limit14 === db.fps
+                        ? db
+                        : { ...db, scene: activeScene, fps: limit14 }
+                    }
+                    paused={reduced || !!panel || background}
+                    level={level7}
+                  />
+                )}
+                {db.spark14 && !safe && (
+                  <Stardust paused={reduced || !!panel || background} />
+                )}
+                {db.depth && !db.dayOrbit && (
+                  <Depth paused={reduced || !!panel || background} />
+                )}
+              </>
             )}
             {!boardEnabled && db.portal && !studio && !privateTab && (
               <div className="portalstrip">
@@ -4882,7 +5138,9 @@ function App() {
         {hovered && !tab.url && !ctx && !panel && (!focus || !bar) && (
           <div
             className="peek"
-            style={{ left: Math.min(innerWidth - 280, mouse.current) }}
+            style={{
+              left: Math.max(4, Math.min(innerWidth - 310, mouse.current)),
+            }}
             onMouseEnter={() => clearTimeout(hoverTimer.current)}
             onMouseLeave={leavePeek}
           >
@@ -4972,7 +5230,7 @@ function App() {
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => patch(ctx.id, { folder: e.target.value })}
               />
-              <button onClick={() => create(ctx.url)}>
+              <button onClick={() => create(ctx.url, space, true)}>
                 {tr("Дублировать", "Duplicate")}
               </button>
               <button disabled={!closed.current.length} onClick={reopen}>
@@ -5240,12 +5498,7 @@ function App() {
                   imm(!immersed);
                   pane("");
                 }}
-                load={(f) => {
-                  bg(f);
-                  wallpaper(f || null).catch(() =>
-                    message("Wallpaper · Error"),
-                  );
-                }}
+                load={import14}
                 release={() => {
                   if (
                     confirm(
@@ -5637,16 +5890,19 @@ function App() {
             )}
             {panel === "media" && (
               <>
-                <button
-                  disabled={!tab.url}
-                  onClick={() => {
-                    pane("");
-                    send("media", { id, action: "pip" });
+                <MediaDeck
+                  tracks={mediaRows}
+                  current={current}
+                  choose={(k) => {
+                    choose14(k);
+                    send("track", { id: k });
                   }}
-                >
-                  <AppWindow />
-                  {tr("Видео поверх окон", "Floating player")}
-                </button>
+                  send={send}
+                  volume={volume}
+                  setVolume={setVolume}
+                  tr={tr}
+                  close={() => pane("")}
+                />
                 <div className="tools">
                   <button disabled={!current} onClick={() => detach("music")}>
                     <AppWindow />
@@ -5667,48 +5923,6 @@ function App() {
                 </div>
                 <small>{tr("Звук системы", "System output")}</small>
                 <canvas id="levels" />
-                {current && (
-                  <div className="tools">
-                    <button
-                      onClick={() =>
-                        send("media", { id: current.id, action: "prev" })
-                      }
-                    >
-                      <SkipBack />
-                    </button>
-                    <button
-                      onClick={() =>
-                        send("media", { id: current.id, action: "next" })
-                      }
-                    >
-                      <SkipForward />
-                    </button>
-                  </div>
-                )}
-                {current && (
-                  <div className="album">
-                    {(current.track?.png ||
-                      current.icon ||
-                      previews[current.id]) && (
-                      <img
-                        src={
-                          current.track?.png ||
-                          previews[current.id] ||
-                          current.icon
-                        }
-                      />
-                    )}
-                    <span>
-                      {current.track?.title || current.title}
-                      <small>
-                        {current.track?.artist || hostname(current.url)}
-                      </small>
-                    </span>
-                    <button onClick={() => send("media", { id: current.id })}>
-                      {current.playing ? <Pause /> : <Play />}
-                    </button>
-                  </div>
-                )}
               </>
             )}
             {panel === "vault" && (
@@ -5902,6 +6116,7 @@ function App() {
                 </button>
               </>
             )}
+            {panel === "engine" && <WallpaperTools {...{ db, save, tr }} />}
             {panel === "engine" && (
               <details className="advanced13">
                 <summary>
@@ -5938,20 +6153,11 @@ function App() {
                   {tr("Локальное фото или видео", "Local photo or video")}
                   <input
                     type="file"
-                    accept="image/*,video/*"
+                    accept="image/*,video/mp4,video/webm"
                     onChange={(e) => {
-                      let f = e.target.files?.[0];
-                      if (f) {
-                        bg(f);
-                        wallpaper(f).catch(() =>
-                          message(
-                            tr(
-                              "Не удалось сохранить фон",
-                              "Could not save background",
-                            ),
-                          ),
-                        );
-                      }
+                      const f = e.target.files?.[0];
+                      if (f) void import14(f);
+                      e.target.value = "";
                     }}
                   />
                 </label>
@@ -6271,7 +6477,37 @@ function App() {
                       <option value="3">Acrylic</option>
                     </select>
                   </label>
-                  {flag("liquidGlass", "Liquid Glass 2.0")}
+                  {flag("liquidGlass", "Liquid Glass")}
+                  <label>
+                    {tr("Непрозрачность стекла", "Glass opacity")} ·{" "}
+                    {db.glassAlpha}%
+                    <input
+                      type="range"
+                      min={55}
+                      max={100}
+                      disabled={!db.liquidGlass}
+                      value={db.glassAlpha}
+                      onChange={(e) => save({ glassAlpha: +e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    {tr("Минималистичный режим", "Minimal interface")}
+                    <input
+                      type="checkbox"
+                      checked={db.minimal14}
+                      onChange={() => save({ minimal14: !db.minimal14 })}
+                    />
+                  </label>
+                  <label>
+                    {tr("Акцент из обоев", "Accent from wallpaper")}
+                    <input
+                      type="checkbox"
+                      checked={db.wallpaperTint}
+                      onChange={() =>
+                        save({ wallpaperTint: !db.wallpaperTint })
+                      }
+                    />
+                  </label>
                   <button
                     className="phLink"
                     aria-pressed={db.floatingTabs}
@@ -6345,6 +6581,19 @@ function App() {
                       type="checkbox"
                       checked={db.autoDomains}
                       onChange={() => save({ autoDomains: !db.autoDomains })}
+                    />
+                  </label>
+                  <label>
+                    {tr(
+                      "Предупреждать о повторном открытии",
+                      "Warn before opening duplicates",
+                    )}
+                    <input
+                      type="checkbox"
+                      checked={db.warnDuplicate}
+                      onChange={() =>
+                        save({ warnDuplicate: !db.warnDuplicate })
+                      }
                     />
                   </label>
 
@@ -6555,6 +6804,9 @@ function App() {
                   reset={resetCounts}
                   url={privateTab || db.streamer ? "" : tab.url}
                 />
+                {!privateTab && !db.clearShield && (
+                  <ShieldStats db={db} tr={tr} />
+                )}
                 <Hosts {...{ db, save, tr }} />
                 <ShieldPlus {...{ db, save, tr, origin, id, send }} />
                 <p>
@@ -7069,6 +7321,14 @@ function App() {
                           >
                             <Pin />
                           </button>
+                          <button
+                            title={tr("Закрыть группу", "Close group")}
+                            onClick={() =>
+                              batch(rows.filter((t) => t.folder === f))
+                            }
+                          >
+                            <X />
+                          </button>
                         </React.Fragment>
                       ))}
                     </div>
@@ -7235,6 +7495,27 @@ function App() {
                       onChange={(e) => filter(e.target.value)}
                     />
                     <button onClick={reopen}>Ctrl Shift T</button>
+                    {!privateTab && !db.streamer && (
+                      <button
+                        className={content14 ? "on" : ""}
+                        aria-pressed={content14}
+                        onClick={() => search14(!content14)}
+                      >
+                        {tr("В тексте страниц", "Page text")}
+                        {hits14.pending
+                          ? " …"
+                          : content14
+                            ? " · " + hits14.hits.size
+                            : ""}
+                      </button>
+                    )}
+                    {!!undoCount &&
+                      !privateTab &&
+                      undo14.current.some((g) => g[0]?.space === space) && (
+                        <button onClick={resumeGroup14}>
+                          {tr("Вернуть группу", "Restore group")}
+                        </button>
+                      )}
                   </div>
                 )}
                 {rows
@@ -7246,12 +7527,17 @@ function App() {
                         tab.url
                       : panel === "media"
                         ? x.url && !x.pending
-                        : (!x.folder ||
+                        : ((!x.folder ||
                             !folded.includes(space + x.folder) ||
                             !!query) &&
-                          (x.title + x.url + (x.folder || ""))
-                            .toLowerCase()
-                            .includes(query.toLowerCase()),
+                            (x.title + x.url + (x.folder || ""))
+                              .toLowerCase()
+                              .includes(query.toLowerCase())) ||
+                          (panel === "tabs" &&
+                            content14 &&
+                            !privateTab &&
+                            !db.streamer &&
+                            hits14.hits.has(x.id)),
                   )
                   .map((x) => (
                     <div className="entry" key={x.id}>
@@ -7295,11 +7581,20 @@ function App() {
                           <button onClick={() => mute(x)}>
                             {x.mute ? <VolumeX /> : <Volume2 />}
                           </button>
-                          <button onClick={() => send("media", { id: x.id })}>
+                          <button
+                            onClick={() => {
+                              choose14(x.id);
+                              send("media", { id: x.id });
+                              send("track", { id: x.id });
+                            }}
+                          >
                             <Play />
                           </button>
                           <button
-                            title="Picture in Picture"
+                            title={tr(
+                              "Картинка в картинке",
+                              "Picture in Picture",
+                            )}
                             onClick={() =>
                               send("media", { id: x.id, action: "pip" })
                             }
@@ -7308,15 +7603,11 @@ function App() {
                           </button>
                           <input
                             type="range"
-                            onChange={(e) => {
-                              vol((v) => ({ ...v, [x.id]: +e.target.value }));
-                              return send("media", {
-                                id: x.id,
-                                action: "volume",
-                                volume: +e.target.value / 100,
-                              });
-                            }}
-                            defaultValue={volume[x.id] ?? 100}
+                            onChange={(e) => setVolume(x.id, +e.target.value)}
+                            aria-label={
+                              tr("Громкость", "Volume") + " · " + x.title
+                            }
+                            value={volume[x.id] ?? 100}
                           />
                         </>
                       )}

@@ -79,7 +79,10 @@ export const eclipse = {
   batterySaver: true,
   focusEnd: 0,
   focusList: [] as string[],
-  days: {} as Record<string, { total: number; mining: number }>,
+  days: {} as Record<
+    string,
+    { total: number; mining: number; ads?: number; tracking?: number }
+  >,
   designs: [] as {
     title: string;
     layout: Layout;

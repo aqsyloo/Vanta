@@ -10,7 +10,7 @@ export const candidate = {
   directories: ["Images", "Media", "Archives", "Documents", "Apps", "Other"],
   clearFiles: false,
   clearShield: false,
-  stripTracking: false,
+  stripTracking: true,
   clipboardShelf: false,
 };
 export const rcScenes = [

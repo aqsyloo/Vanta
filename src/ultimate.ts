@@ -1,7 +1,7 @@
 import type { Tab } from "./ui";
 
 export const ultimate = {
-  autoDomains: false,
+  autoDomains: true,
   compactURL: false,
   barShape: 0,
   tabPeek: 300,
@@ -25,29 +25,20 @@ export function domain(url: string) {
 // Group only repeated hosts in the current space without changing saved folders.
 export function strip(rows: Tab[], enabled: boolean) {
   if (!enabled) return rows;
-  const count = new Map<string, number>(),
-    buckets = new Map<string, Tab[]>();
-  for (const x of rows)
-    if (!x.pin && !x.folder && x.url) {
-      const h = domain(x.url);
-      if (h) count.set(h, 1 + (count.get(h) || 0));
-    }
-  const output: Tab[] = [];
-  for (const x of rows) {
-    const h = x.url && !x.folder && !x.pin ? domain(x.url) : "";
-    if (!h || (count.get(h) || 0) < 2) {
-      output.push(x);
+  const buckets = new Map<string, Tab[]>(),
+    groups: Tab[][] = [];
+  for (const tab of rows) {
+    const key = tab.url && !tab.pin && !tab.folder ? domain(tab.url) : "";
+    const bucket = key ? buckets.get(key) : undefined;
+    if (bucket) {
+      bucket.push(tab);
       continue;
     }
-    if (!buckets.has(h)) {
-      buckets.set(h, []);
-      output.push(x);
-    }
-    buckets.get(h)!.push(x);
+    const items = [tab];
+    if (key) buckets.set(key, items);
+    groups.push(items);
   }
-  return output.flatMap((x) =>
-    !x.pin && !x.folder && x.url ? buckets.get(domain(x.url)) || [x] : [x],
-  );
+  return groups.flat();
 }
 
 export function pageWindow(rows: Tab[], id: number) {

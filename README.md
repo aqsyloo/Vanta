@@ -1,6 +1,19 @@
 <p align="center"><img width="112" src="mark.svg" alt="VANTA"></p>
 
-# VANTA for Windows
+# VANTA 1.4.0 · Phantom
+
+This branch is a development build. The stable Windows downloads below still point to **1.3.0 Velocity**.
+
+- In Tabs, find a phrase inside loaded pages, save a set or bring back a recently closed group. Duplicate warnings help you switch to an existing tab.
+- In Media, choose a source, seek, adjust its volume or float a video above other windows. Site support varies.
+- In Settings, tune glass opacity, simplify the toolbar and match the accent to the wallpaper. Choose an animated scene or import a local MP4 or WebM. Eco caps rendered scenes at 24 FPS.
+- In Shield, review blocked requests by category and manage permissions for individual sites.
+
+### iPhone and iPad preview
+
+The [native SwiftUI project](ios/README.md) includes WebKit tabs, bookmarks, search and English and Russian controls. The [Apple build workflow](.github/workflows/ios.yml) produces an unsigned development IPA and a simulator archive. Installation on a device requires signing.
+
+## VANTA for Windows
 
 **1.3.0 Velocity** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
 
@@ -57,8 +70,10 @@ node build-gallery.mjs
 node --test *.test.mjs
 cargo test --release --locked
 cargo build --release --locked
-./package.ps1
+./package.ps1 -Preview
 ```
+
+The preview switch keeps the installer, ZIP and checksums under qa-phantom-1.4.0 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
 
 With Microsoft Edge and playwright-core installed, run `node check-tour.cjs`, `node check-tour.cjs motion` and `node check-nebula.cjs` to validate the website.
 

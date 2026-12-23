@@ -462,7 +462,7 @@ export function SceneLab({
           paused={reduced}
         />
         <div>
-          <small>VANTA　/　WALLPAPER ENGINE 5.0</small>
+          <small>VANTA　/　WALLPAPER ENGINE 6.0</small>
           <strong>{scenes[scene - 1]}</strong>
         </div>
         <button
@@ -533,10 +533,10 @@ export function SceneLab({
           />
         </label>
         <label className="rcFile">
-          {tr("Фото или видео", "Image or video")}
+          {tr("Фото, MP4 или WebM", "Image, MP4 or WebM")}
           <input
             type="file"
-            accept="image/*,video/*"
+            accept="image/*,video/mp4,video/webm"
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (!f || !/^image\/|^video\//.test(f.type)) return;
@@ -607,7 +607,7 @@ export function SceneLab({
           ))}
         </select>
         <select value={db.fps} onChange={(e) => save({ fps: +e.target.value })}>
-          {[15, 24, 30, 60, 90, 120, 144, 240].map((n) => (
+          {[15, 24, 30, 60, 90, 120, 144, 165, 240].map((n) => (
             <option key={n} value={n}>
               {n} FPS
             </option>

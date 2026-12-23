@@ -1,4 +1,4 @@
-# Privacy in VANTA 1.3.0 Velocity
+# Privacy in VANTA 1.4.0 Phantom
 
 VANTA runs without a VANTA account or a dedicated backend. This page describes the Windows build. The website and downloads are hosted on GitHub.
 
@@ -12,7 +12,11 @@ The installer and ZIP use the same Windows account profile at `%LOCALAPPDATA%\Va
 - Site rules and game exceptions can contain site names. When reading progress is enabled for a site, VANTA stores up to 200 page addresses and relative scroll positions in the library. Private tabs skip these features.
 - Library data is readable JSON. It can include recent addresses, bookmarks, saved articles, preferences, notes, download records and sessions. The recovery file can contain non-private URLs after a crash. Treat exports and reports as personal data.
 - WebView2 manages site storage, cookies and caches per browsing space. Clearing VANTA history leaves saved bookmarks, sessions, downloads and site data in place. Use the site data controls in the relevant space.
-- Tab previews keep up to 16 thumbnails in memory. Recent pages can also display thumbnails during the session. Dynamic Island shows up to five recent messages. Private tabs and Streamer Mode skip automatic preview capture.
+- Tab previews keep up to eight thumbnails in memory. Recent pages can also display thumbnails during the session. Dynamic Island shows up to five recent messages. Private tabs and Streamer Mode skip automatic preview capture.
+- When you enable page text search in Tabs, VANTA reads up to approximately 96,000 characters from each eligible loaded page in the current space. It skips common form fields and editable regions. Rust compares the text locally and returns a match flag. No text index is saved. Private tabs, Streamer Mode and sleeping pages are excluded.
+- Group undo stores up to five groups of addresses and labels in memory. Private tabs are excluded. Clearing history also clears the group list.
+- Imported wallpapers stay in local browser storage. The optional accent sampler reads pixels from the wallpaper locally. Media controls read playback state and can change the volume of media elements in a tab.
+- Shield stores daily aggregate counts by category when enabled. Older entries without a category count toward Other.
 - Private tabs use WebView2 InPrivate and stay out of automatic VANTA history and recovery. Downloads, data you deliberately save and activity visible to websites or the network can persist.
 - VANTA Vault uses Windows DPAPI for its local file. Keep your Windows account protected. A profile backup is intended for use under the same Windows account.
 - Setup saves snapshots under `%LOCALAPPDATA%\VantaBackups` before upgrades. On a version change the browser also saves a one-time profile snapshot for ZIP upgrades, except in Safe Mode or with clear-on-exit enabled. These files can include readable history, bookmarks, recovery data and an encrypted vault. They exclude WebView2 cookies and caches. Deleting browser history or uninstalling does not remove snapshots. After checking your migration, remove unneeded copies from that folder yourself.

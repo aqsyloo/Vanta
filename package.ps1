@@ -1,3 +1,4 @@
+param([switch]$Preview)
 $ErrorActionPreference="Stop"
 Set-Location $PSScriptRoot
 $loader=Get-ChildItem target/release/build/webview2-com-sys*/**/out/x64/WebView2Loader.dll|Select-Object -First 1
@@ -13,7 +14,7 @@ if (!(Get-Content THIRD-PARTY-NOTICES.txt -First 1).StartsWith("VANTA " + $versi
     throw 'Review the dependency inventory and update its header before packaging'
 }
 $beta = $version.Contains('-')
-$folder = if ($beta) { Join-Path $PSScriptRoot ('qa-velocity-'+$version.Split('-')[1].Split('.')[0]) } else { $PSScriptRoot }
+$folder = if ($Preview) { Join-Path $PSScriptRoot ("qa-phantom-"+$version) } elseif ($beta) { Join-Path $PSScriptRoot ('qa-velocity-'+$version.Split('-')[1].Split('.')[0]) } else { $PSScriptRoot }
 $prefix = if ($beta) { "Vanta-Velocity-$version" } else { 'Vanta' }
 $null = New-Item -ItemType Directory -Force -Path $folder
 $installer = Join-Path $folder "$prefix-Setup-x64.exe"

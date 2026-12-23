@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 · Phantom (in development)
+
+- Added adjustable glass, a minimal toolbar, wallpaper-based accents, tab transitions and larger previews.
+- Reworked automatic domain grouping and added duplicate detection, optional local page text search and undo for the last five tab groups.
+- Added a source picker, playback progress, seeking, volume per tab and picture-in-picture controls. Media availability depends on the page.
+- Shield 3 separates advertising, tracking and other blocked requests. Tracking parameter cleanup defaults to on for new profiles. Existing choices are preserved.
+- Wallpaper Engine 6 validates video imports, adds interactive stardust and limits scene frame rates under load. Wallpaper rendering starts after the first shell paint.
+- Added a separate SwiftUI and WebKit prototype for iOS and iPadOS. Its device package is unsigned.
+
 ## 1.3.0 · Velocity
 
 - Open Performance Lab to review memory use and switch latency. Memory Engine 2.0 protects edited forms, media and calls while unloading eligible idle tabs.

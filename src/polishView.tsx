@@ -247,7 +247,7 @@ export function Diagnostics({
   );
   return (
     <div className="support2">
-      <small>VELOCITY　/　{build}</small>
+      <small>PHANTOM　/　{build}</small>
       <div className="metrics2">
         {[
           [tr("Вкладки", "Tabs"), data.regularTabs],
@@ -308,7 +308,7 @@ export function Diagnostics({
         )}
       </p>
       <label className="rcFile">
-        Preview　→　Velocity
+        Preview　→　Phantom
         <input
           type="file"
           accept=".json"

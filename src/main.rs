@@ -218,6 +218,7 @@ fn finish(file: &PathBuf) {
     }
 }
 mod upgrade;
+mod phantom14;
 fn load_profile(settings: &std::path::Path, recovery: &std::path::Path) -> (Option<Value>,Option<Value>) {
     let read = |file: &std::path::Path| fs::read(file).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok());
     (read(settings), read(recovery))
@@ -248,7 +249,7 @@ fn main() {
     let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Velocity"})
+        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Phantom"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
@@ -705,7 +706,8 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
 if let Some(ref x)=mini{let _=x.bar.evaluate_script(&format!("window.metrics?.({})",json!([msg["cpu"],msg["ram"],msg["gpu"]])));}
 notify(&ui, msg)
                     }
-                    "rules" | "answer" | "cookiesDone" => notify(&ui, msg),
+                    "find14" => if let Some(view)=tabs.get(&id){phantom14::find(view,p.clone(),id,&msg)},
+                    "found14" | "mediaError14" | "rules" | "answer" | "cookiesDone" => notify(&ui, msg),
                     "sound" => {
                         if msg["playing"] == true {
                             if let Some(v) = tabs.get(&id) {
@@ -1018,8 +1020,11 @@ notify(&ui, msg)
                             {
                                 return obsidian::media(v, action);
                             }
-                            let js=match msg["action"].as_str(){Some("pip")=>"(document.pictureInPictureElement?document.exitPictureInPicture():[...document.querySelectorAll('video')].filter(v=>v.readyState>0&&!v.disablePictureInPicture).sort((a,b)=>Number(a.paused)-Number(b.paused)||b.clientWidth-a.clientWidth)[0]?.requestPictureInPicture())?.catch(()=>{})",Some("volume")=>return set_volume(v,msg["volume"].as_f64().unwrap_or(1.)),_=>"document.querySelectorAll('audio,video').forEach(m=>m.paused?m.play():m.pause())"};
-                            let _ = v.evaluate_script(js);
+                            if msg["action"]=="volume" {
+                                set_volume(v,msg["volume"].as_f64().unwrap_or(1.));
+                            } else {
+                                phantom14::transport(v,p.clone(),id,&msg);
+                            }
                         }
                     }
                     "drag" => {

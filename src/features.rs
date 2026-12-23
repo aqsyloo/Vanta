@@ -6,49 +6,64 @@ use webview2_com::{Microsoft::Web::WebView2::Win32::*, *};
 use windows_core::{w, Interface, PWSTR};
 
 pub type Flag = Rc<Cell<bool>>;
-fn blocked(url: &str) -> bool {
-    Url::parse(url).ok().is_some_and(|u| {
-        u.host_str().is_some_and(|name| {
-            let host = name.trim_end_matches('.');
-            [
-                "doubleclick.net",
-                "googleadservices.com",
-                "googlesyndication.com",
-                "google-analytics.com",
-                "adnxs.com",
-                "adsystem.com",
-                "amazon-adsystem.com",
-                "mc.yandex.ru",
-                "an.yandex.ru",
-                "ads.yahoo.com",
-                "connect.facebook.net",
-                "hotjar.com",
-                "clarity.ms",
-                "adservice.google.com",
-                "scorecardresearch.com",
-                "taboola.com",
-                "outbrain.com",
-                "ads.twitter.com",
-                "analytics.tiktok.com",
-                "adfox.ru",
-                "adsrvr.org",
-                "criteo.com",
-                "criteo.net",
-                "pubmatic.com",
-                "rubiconproject.com",
-                "quantserve.com",
-                "moatads.com",
-                "openx.net",
-                "casalemedia.com",
-                "smartadserver.com",
-                "ads.linkedin.com",
-                "bat.bing.com",
-                "analytics.pinterest.com",
-            ]
+fn category(url: &str) -> &'static str {
+    let Ok(url) = Url::parse(url) else {
+        return "other";
+    };
+    let name = url.host_str().unwrap_or("").trim_end_matches('.');
+    let matches = |domains: &[&str]| {
+        domains
             .iter()
-            .any(|d| host == *d || host.strip_suffix(d).is_some_and(|s| s.ends_with('.')))
-        })
-    })
+            .any(|d| name == *d || name.strip_suffix(d).is_some_and(|s| s.ends_with('.')))
+    };
+    if matches(&[
+        "google-analytics.com",
+        "mc.yandex.ru",
+        "connect.facebook.net",
+        "hotjar.com",
+        "clarity.ms",
+        "scorecardresearch.com",
+        "analytics.tiktok.com",
+        "quantserve.com",
+        "moatads.com",
+        "bat.bing.com",
+        "analytics.pinterest.com",
+    ]) {
+        "tracking"
+    } else if matches(&[
+        "doubleclick.net",
+        "googleadservices.com",
+        "googlesyndication.com",
+        "adnxs.com",
+        "adsystem.com",
+        "amazon-adsystem.com",
+        "an.yandex.ru",
+        "ads.yahoo.com",
+        "adservice.google.com",
+        "taboola.com",
+        "outbrain.com",
+        "ads.twitter.com",
+        "adfox.ru",
+        "adsrvr.org",
+        "criteo.com",
+        "criteo.net",
+        "pubmatic.com",
+        "rubiconproject.com",
+        "openx.net",
+        "casalemedia.com",
+        "smartadserver.com",
+        "ads.linkedin.com",
+    ]) {
+        "ads"
+    } else {
+        "other"
+    }
+}
+#[test]
+fn separates_known_requests() {
+    assert_eq!(category("https://a.doubleclick.net/img"), "ads");
+    assert_eq!(category("https://hotjar.com./"), "tracking");
+    assert_eq!(category("https://nothotjar.com/"), "other");
 }
 pub fn attach(
     v: &WebView,
@@ -63,21 +78,31 @@ pub fn attach(
         let core = v.webview();
         let env = v.environment();
         // Keep certificate, authentication, cancellation and HTTP errors in WebView2.
-        let network=p.clone();
-        let _=core.add_NavigationCompleted(&NavigationCompletedEventHandler::create(Box::new(move|_,args|{
-            if let Some(event)=args {
-                let mut status=COREWEBVIEW2_WEB_ERROR_STATUS::default();
-                event.WebErrorStatus(&mut status)?;
-                let kind=match status {
-                    COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED=>"dns",
-                    COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT=>"timeout",
-                    COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED|COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET|COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT|COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED|COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE=>"offline",
-                    _=>""
-                };
-                send(&network,json!({"op":"connectionRC","id":id,"kind":kind,"status":status.0}));
-            }
-            Ok(())
-        })),&mut 0);
+        let network = p.clone();
+        let _ = core.add_NavigationCompleted(
+            &NavigationCompletedEventHandler::create(Box::new(move |_, args| {
+                if let Some(event) = args {
+                    let mut status = COREWEBVIEW2_WEB_ERROR_STATUS::default();
+                    event.WebErrorStatus(&mut status)?;
+                    let kind = match status {
+                        COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED => "dns",
+                        COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT => "timeout",
+                        COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED
+                        | COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET
+                        | COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT
+                        | COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED
+                        | COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE => "offline",
+                        _ => "",
+                    };
+                    send(
+                        &network,
+                        json!({"op":"connectionRC","id":id,"kind":kind,"status":status.0}),
+                    );
+                }
+                Ok(())
+            })),
+            &mut 0,
+        );
 
         eclipse::events(&core, id, p.clone(), rules.clone());
         let _ = eclipse::tracking(v, rules.option("strict"));
@@ -96,7 +121,14 @@ pub fn attach(
                         a.Request()?.Uri(&mut uri)?;
                         let url = take_pwstr(uri);
                         let mining = rules.option("miners") && eclipse::miner(&url);
-                        if mining || shield.get() && (blocked(&url) || rules.matches(&url)) {
+                        let kind = if mining {
+                            "mining"
+                        } else if shield.get() {
+                            category(&url)
+                        } else {
+                            "other"
+                        };
+                        if mining || shield.get() && (kind != "other" || rules.matches(&url)) {
                             let mut src = PWSTR::null();
                             if let Some(c) = sender {
                                 c.Source(&mut src)?;
@@ -111,7 +143,10 @@ pub fn attach(
                                 w!("Content-Length: 0"),
                             )?;
                             a.SetResponse(&response)?;
-                            send(&ps, json!({"op":"blocked","id":id,"mining":mining}));
+                            send(
+                                &ps,
+                                json!({"op":"blocked","id":id,"mining":mining,"category":kind}),
+                            );
                         }
                     }
                 }
@@ -186,9 +221,9 @@ pub fn command(v: &WebView, op: &str, msg: &Value, p: Proxy) -> windows_core::Re
 }
 #[test]
 fn suffix() {
-    assert!(blocked("https://a.doubleclick.net/x"));
-    assert!(!blocked("https://notdoubleclick.net"));
-    assert!(!blocked("https://example.com/doubleclick.net"))
+    assert_eq!(category("https://a.doubleclick.net/x"), "ads");
+    assert_eq!(category("https://notdoubleclick.net"), "other");
+    assert_eq!(category("https://example.com/doubleclick.net"), "other")
 }
 thread_local! {static ITEMS:std::cell::RefCell<HashMap<u64,ICoreWebView2DownloadOperation>>=Default::default();}
 pub fn cancel(key: u64) -> bool {

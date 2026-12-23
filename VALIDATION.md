@@ -1,3 +1,35 @@
+# VANTA 1.4.0 Phantom preview
+
+## Windows x64
+
+The tested vanta.exe has SHA-256 `C87496360A679B819629A7758373E587A608A643BF2F3A2DC326FB4F3C24C2B0`. The preview uses the normal VantaBrowser profile. The tests used isolated profiles.
+
+- The production UI, TypeScript check, locked Rust release build, 14 Rust tests and 69 Node tests passed.
+- Compared the installer and portable ZIP payloads to the release files. Tested installation, locked files, rollback, migration, upgrade and removal with profile preservation. Tested the 1.3.0 to 1.4.0 ZIP upgrade and verified the backup bytes, bookmarks, notes, language, toolbar choices and update preferences.
+- Exercised English at 100% and Russian at 175%. Checked a page body match, exclusion of editable text, duplicate handling, group recovery, MP4 and WebM decoding, wallpaper pause, stardust, two media sources, volume, seeking and picture-in-picture.
+- Checked form protection, background sleep, the active tab and the Nexus bridge with a separate Nexus profile. A local paddle game ran during the test. The fullscreen event was simulated. Automatic foreground detection with a third-party game remains unverified.
+- Run `node check-soak.cjs` to sample private memory during four hours of local reloads. A successful exit checks duration, process exit, request count and sample count. Inspect memory trends separately.
+
+## Switching measurements
+
+Each run includes eight loaded local tabs and 120 measured switches. Session size includes unloaded entries. These are elapsed times from click to the next animation frame. They exclude website loading and do not measure display latency.
+
+| Session entries | Median (ms) | p95 (ms) | Maximum (ms) | Above 16.67 ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 9.60 | 13.7 | 19.7 | 1 |
+| 500 | 7.80 | 14.1 | 15.5 | 0 |
+| 1000 | 11.90 | 20.3 | 40.4 | 17 |
+| 1000 repeat 1 | 9.65 | 13.8 | 16.1 | 0 |
+| 1000 repeat 2 | 8.10 | 13.0 | 14.0 | 0 |
+
+The first 1,000-entry run exceeded a 60 Hz frame budget repeatedly. The two repeats stayed inside it. These samples do not establish a guaranteed frame rate or a speedup over Velocity.
+
+## Apple platforms
+
+See [the iOS project](ios/README.md) for build and signing instructions. No physical iPhone or iPad was tested. Windows feature tests do not cover the mobile prototype.
+
+---
+
 # VANTA 1.3.0 Velocity validation
 
 Tests used dedicated Windows x64 profiles. The release candidate used VantaVelocityRC. The final installer and portable build use the stable VantaBrowser profile.

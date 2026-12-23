@@ -75,7 +75,7 @@ export function Welcome({
       <div className="rcBanner" key={step}>
         <img src={logo} alt="" />
         <small>
-          VANTA　/　VELOCITY　 ·　0{step + 1} {tr("ИЗ", "OF")} 07
+          VANTA　/　PHANTOM　 ·　0{step + 1} {tr("ИЗ", "OF")} 07
         </small>
         <h2>{steps[step]}</h2>
       </div>
@@ -242,7 +242,7 @@ export function ShieldRC({
       <div className="rcIntro">
         <ShieldCheck />
         <div>
-          <b>Shield 2.0</b>
+          <b>Shield 3.0</b>
           <p>
             {tr(
               "Блокировки за день, неделю и месяц. Приватные вкладки исключены.",

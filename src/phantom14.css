@@ -1,0 +1,240 @@
+.app.liquid110:not(.instant)
+  :is(.islandBody, .context, article, .siteMenu, .suggest, .miniPreview) {
+  background:
+    linear-gradient(142deg, #ffffff0d, transparent 35%),
+    color-mix(in srgb, var(--surface) var(--glass14), transparent);
+  backdrop-filter: blur(var(--blur)) saturate(1.13);
+}
+.app.minimal14 header button[data-action]:not([data-action="command"]),
+.app.minimal14 .island:not(.live):not(.fetching):not(.timing):not(.notice),
+.app.minimal14 .portalstrip {
+  display: none;
+}
+.app :is(header, .tabs, .tools, .context) button svg.lucide {
+  stroke-width: var(--iconw, 1.65);
+}
+.app :is(.deck14, .stats14) {
+  border: 1px solid color-mix(in srgb, var(--accent) 17%, transparent);
+  border-radius: 21px;
+  padding: 18px 20px;
+  margin: 12px auto 16px;
+  background:
+    radial-gradient(
+      ellipse at 4% 0%,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 80%
+    ),
+    #8080800b;
+}
+.app .deck14 {
+  max-width: 760px;
+}
+.app .cap14 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.13em;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  min-height: 26px;
+  margin-bottom: 12px;
+}
+.app .cap14 select {
+  margin-left: auto;
+  max-width: 56%;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.app .song14 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 14px 0;
+}
+.app .song14 > img,
+.app .song14 > svg {
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 16px;
+  flex-shrink: 0;
+  box-shadow: 0 6px 24px #0002;
+}
+.app .song14 > svg {
+  padding: 18px;
+  background: #8882;
+}
+.app .song14 > div {
+  min-width: 0;
+  flex: 1;
+}
+.song14 b,
+.song14 small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app .song14 b {
+  font-size: clamp(16px, 1.6vw, 23px);
+  font-weight: 600;
+}
+.app .song14 small {
+  font-size: 13px;
+  margin-top: 3px;
+}
+.app .seek14,
+.app .transport14 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+.app .seek14 input {
+  flex: 1;
+  min-width: 72px;
+  width: 100%;
+  accent-color: var(--accent);
+}
+.app .transport14 {
+  margin-top: 12px;
+  gap: 6px;
+}
+.app .transport14 button {
+  border-radius: 50%;
+  height: 44px;
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+}
+.app .transport14 > svg {
+  margin-left: auto;
+}
+.app .transport14 input {
+  width: min(26%, 145px);
+  accent-color: var(--accent);
+}
+.app .stats14 label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0;
+}
+.app .meter14 {
+  display: flex;
+  width: 100%;
+  background: #8882;
+  height: 6px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.app .meter14 i {
+  display: block;
+  background: var(--accent);
+}
+.app .meter14 i:nth-child(2) {
+  background: #81c7bb;
+}
+.app .meter14 i:last-child {
+  background: #a6a7b5;
+}
+.app .cats14 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 13px 0;
+}
+.app .cats14 b {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  font-size: 22px;
+}
+.app .cats14 small {
+  font-size: 13px;
+}
+.app .dust14 {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+.app .peek {
+  max-width: min(300px, 92vw);
+  overflow: hidden;
+}
+.app .miniPreview {
+  pointer-events: auto;
+  max-width: min(306px, 92vw);
+  padding: 4px 8px;
+  border-radius: 13px;
+  overflow: hidden;
+}
+.app .miniPreview button {
+  gap: 10px;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+.app .miniPreview button span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app .miniPreview button img {
+  width: 80px;
+  height: 42px;
+}
+.app .miniPreview button img.noShot {
+  object-fit: contain;
+}
+.app .island.live button:first-child span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes rise14 {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+}
+@keyframes wall14 {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app:not(.instant, .idle13, .fastDrag13) .tabs .row {
+    animation: rise14 min(175ms, var(--speed)) ease-out;
+  }
+  .app:not(.instant, .idle13) :is(.miniPreview, .peek, .context) {
+    animation: rise14 min(155ms, var(--speed)) ease-out;
+  }
+  .app:not(.instant, .idle13) main > .wall,
+  .app:not(.instant, .idle13) main > .scene7 {
+    animation: wall14 0.48s ease-out;
+  }
+  .app:not(.instant, .idle13) .song14 {
+    animation: rise14 0.18s ease-out;
+  }
+}
+
+.app .island .playhead14 {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  pointer-events: none;
+  background: var(--accent);
+  transform-origin: left;
+  animation: none;
+}
