@@ -103,7 +103,7 @@ function paint(
   const a = d.cycle
     ? colors[[0, 5, 11, 17][Math.floor(new Date().getHours() / 6)]]
     : d.ink || colors[i] || "#bdd1ff";
-  g.clearRect(0, 0, w, h);
+  if (i < 45) g.clearRect(0, 0, w, h);
   function glow(x: number, y: number, r: number, alpha: string) {
     let b = g.createRadialGradient(x, y, 0, x, y, r);
     b.addColorStop(0, a + alpha);
@@ -111,7 +111,21 @@ function paint(
     g.fillStyle = b;
     g.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
-  if (i >= 20) {
+  if (i >= 45) {
+    // Pulse already drew the base scene. Compose the same optional overlays
+    // without creating a second full-size canvas or animation loop.
+    if (d.cycle || d.ink || pulse > 0) {
+      g.save();
+      g.globalCompositeOperation = "screen";
+      g.globalAlpha = Math.min(
+        0.24,
+        (d.cycle || d.ink ? 0.065 : 0) + pulse * 0.18,
+      );
+      g.fillStyle = a;
+      g.fillRect(0, 0, w, h);
+      g.restore();
+    }
+  } else if (i >= 20) {
     renderRC(
       g,
       i - 20,
@@ -302,6 +316,7 @@ export function Scenery({
   useEffect(() => {
     const c = ref.current!;
     if (db.scene >= 46) {
+      let power = 0;
       const app = mountPulse(
         c,
         db.scene,
@@ -309,6 +324,14 @@ export function Scenery({
         preview,
         db.fps,
         db.pace,
+        db.cursorFx,
+        db.particles || db.cycle || db.ink || db.reactive
+          ? (time) => {
+              power =
+                power * 0.78 + (db.reactive ? level?.current || 0 : 0) * 0.22;
+              paint(c, db, time, power, preview);
+            }
+          : undefined,
       );
       spaceScene.current = app;
       return () => {
@@ -408,7 +431,17 @@ export function Scenery({
       <canvas
         className={preview ? "sample7" : "scene7"}
         ref={ref}
-        style={{ opacity: 0.25 + (0.75 * db.intensity) / 100 }}
+        style={{
+          opacity: 0.25 + (0.75 * db.intensity) / 100,
+          filter:
+            preview || (!db.dim && !db.blur)
+              ? undefined
+              : "brightness(" +
+                (1 - db.dim / 100) +
+                ") blur(" +
+                db.blur +
+                "px)",
+        }}
       />
     );
   if (db.scene >= 33)

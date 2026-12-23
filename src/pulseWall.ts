@@ -184,6 +184,8 @@ export function mountPulse(
   small: boolean,
   fps: number,
   pace: number,
+  follow: boolean,
+  overlay?: (time: number) => void,
 ) {
   const ctx = c.getContext("2d", { alpha: false })!;
   clearTimeout(cleanup);
@@ -213,6 +215,7 @@ export function mountPulse(
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, c.width, c.height);
     }
+    overlay?.(t);
   }
   let initialized = false;
   function resize() {
@@ -251,7 +254,7 @@ export function mountPulse(
     if (value || small || !device) return;
     last = performance.now();
     deadline = 0;
-    window.addEventListener("pointermove", pointer);
+    if (follow) window.addEventListener("pointermove", pointer);
     raf = requestAnimationFrame(tick);
   }
   resize();
