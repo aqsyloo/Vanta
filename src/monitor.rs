@@ -8,23 +8,37 @@ use windows::Win32::{
     System::{Com::*, Performance::*},
 };
 use windows_core::{w, PCWSTR};
-pub struct Gpu(PDH_HQUERY, PDH_HCOUNTER);
+pub struct Gpu(PDH_HQUERY, PDH_HCOUNTER, bool);
 impl Gpu {
     pub fn start() -> Option<Self> {
+        Self::counter(false)
+    }
+    pub fn network() -> Option<Self> {
+        Self::counter(true)
+    }
+    fn counter(net: bool) -> Option<Self> {
         unsafe {
             let mut q = PDH_HQUERY::default();
             let mut c = PDH_HCOUNTER::default();
             if PdhOpenQueryW(PCWSTR::null(), 0, &mut q) != 0 {
                 return None;
             }
-            if PdhAddEnglishCounterW(q, w!("\\GPU Engine(*)\\Utilization Percentage"), 0, &mut c)
-                != 0
+            if PdhAddEnglishCounterW(
+                q,
+                if net {
+                    w!("\\Network Interface(*)\\Bytes Total/sec")
+                } else {
+                    w!("\\GPU Engine(*)\\Utilization Percentage")
+                },
+                0,
+                &mut c,
+            ) != 0
             {
                 PdhCloseQuery(q);
                 return None;
             }
             PdhCollectQueryData(q);
-            Some(Self(q, c))
+            Some(Self(q, c, net))
         }
     }
     pub fn sample(&self) -> Option<u32> {
@@ -47,6 +61,10 @@ impl Gpu {
             let mut sums = HashMap::<String, f64>::new();
             for x in std::slice::from_raw_parts(ptr, n as usize) {
                 if x.FmtValue.CStatus <= 1 {
+                    if self.2 {
+                        *sums.entry(String::new()).or_default() += x.FmtValue.Anonymous.doubleValue;
+                        continue;
+                    }
                     let name = x.szName.to_string().unwrap_or_default();
                     if let Some((_, engine)) = name.split_once("_luid_") {
                         *sums.entry(engine.into()).or_default() += x.FmtValue.Anonymous.doubleValue;
@@ -54,7 +72,11 @@ impl Gpu {
                 }
             }
             sums.values()
-                .map(|x| x.round().clamp(0., 100.) as u32)
+                .map(|x| {
+                    x.round()
+                        .clamp(0., if self.2 { u32::MAX as f64 } else { 100. })
+                        as u32
+                })
                 .max()
         }
     }
@@ -185,6 +207,51 @@ pub fn private_mb<'a>(views: impl Iterator<Item = &'a WebView>) -> usize {
         }
         total / 1048576
     }
+}
+#[link(name = "kernel32")]
+extern "system" {
+    fn GetProcessTimes(
+        handle: isize,
+        created: *mut u64,
+        exit: *mut u64,
+        kernel: *mut u64,
+        user: *mut u64,
+    ) -> i32;
+}
+thread_local! {
+    static CPU:std::cell::RefCell<HashMap<u32,(u64,u64,std::time::Instant)>>=Default::default();
+}
+pub fn process_cpu(pid: u32) -> Option<f64> {
+    let (mut birth, mut exit, mut kernel, mut user) = (0, 0, 0, 0);
+    unsafe {
+        let handle = OpenProcess(0x1000, 0, pid);
+        if handle == 0 {
+            return None;
+        }
+        let ok = GetProcessTimes(handle, &mut birth, &mut exit, &mut kernel, &mut user);
+        CloseHandle(handle);
+        if ok == 0 {
+            return None;
+        }
+    }
+    CPU.with(|samples| {
+        let mut items = samples.borrow_mut();
+        let now = std::time::Instant::now();
+        items.retain(|_, (_, _, at)| at.elapsed().as_secs() < 30);
+        let total = kernel + user;
+        let (prev, ticks, at) = items.insert(pid, (birth, total, now))?;
+        let dt = now.duration_since(at).as_secs_f64();
+        if prev != birth || dt < 0.25 {
+            return None;
+        }
+        let cpus = std::thread::available_parallelism().ok()?.get() as f64;
+        Some(
+            ((total.saturating_sub(ticks) as f64 / 10000.) / dt / cpus)
+                .round()
+                .clamp(0., 1000.)
+                / 10.,
+        )
+    })
 }
 pub fn process_mb(id: u32) -> Option<usize> {
     unsafe {

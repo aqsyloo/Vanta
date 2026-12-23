@@ -644,7 +644,7 @@ export function Hub({
       <div className="hubHero hub95">
         <img src={logo} alt="" />
         <div>
-          <small>WINDOWS x64　/　ULTIMATE</small>
+          <small>WINDOWS x64　/　ECLIPSE · ALPHA 1–3</small>
           <h1>VANTA {build}</h1>
           <button onClick={() => go(site)}>
             <Globe />
@@ -695,6 +695,7 @@ export function Hub({
         ))}
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
+      <p>1.0 α　·　VANTA Home, Gaming 4.0, Island 2.0, Nexus Link</p>
       <p>
         0.9.9　·　Ultimate, Gaming 3.0, HUD,{" "}
         {tr(

@@ -171,7 +171,7 @@ pub fn inspect(tabs: &HashMap<u64, WebView>, p: Proxy) {
  let mut has=windows_core::BOOL(0);it.HasCurrent(&mut has)?;let mut ids=Vec::new();
  while has.as_bool(){let mut f=0;if it.GetCurrent()?.cast::<ICoreWebView2FrameInfo2>()?.FrameId(&mut f).is_ok(){if let Some(id)=frames.get(&f){ids.push(*id)}}
  it.MoveNext(&mut has)?;}
- if !ids.is_empty(){send(&q,json!({"op":"renderer","ids":ids,"pid":pid,"mb":monitor::process_mb(pid as u32)}))}
+ if !ids.is_empty(){send(&q,json!({"op":"renderer","ids":ids,"pid":pid,"mb":monitor::process_mb(pid as u32),"cpu":monitor::process_cpu(pid as u32)}))}
  }}Ok(())
  })));
         }

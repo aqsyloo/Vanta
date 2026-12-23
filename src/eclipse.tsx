@@ -45,6 +45,7 @@ type Props = { db: Data; save: (d: Partial<Data>) => void; tr: Tr };
 type Nav = { go: (url: string) => void };
 type Bridge = (op: string, data?: any) => void;
 export type Job = {
+  cpu?: number;
   pid?: number;
   mb?: number;
   shared?: boolean;
@@ -679,6 +680,8 @@ export function ShieldPlus({
   );
 }
 export function Performance({
+  close,
+  last,
   db,
   save,
   tr,
@@ -691,6 +694,8 @@ export function Performance({
 }: Props & {
   rows: Tab[];
   jobs: Record<number, Job>;
+  close: (id: number) => void;
+  last: Map<number, number>;
   send: Bridge;
   select: (id: number) => void;
   tiles: number[];
@@ -728,17 +733,57 @@ export function Performance({
           "Renderer memory is shared by tabs with the same PID. Star a site to prevent sleep.",
         )}
       </p>
+      <label>
+        {tr(
+          "Глубокий сон · выгрузка после простоя",
+          "Deep sleep · unload after inactivity",
+        )}
+        <select
+          value={db.deepSleep}
+          onChange={(e) => save({ deepSleep: +e.target.value })}
+        >
+          {[0, 5, 15, 30, 60, 120].map((v) => (
+            <option key={v} value={v}>
+              {v ? v + " min" : tr("Выкл.", "Off")}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p>
+        {tr(
+          "Выгрузка может удалить несохранённые данные. CPU и память относятся ко всему процессу. Показания CPU появляются после двух замеров.",
+          "Unloading can discard unsaved edits. CPU and memory belong to the entire process. CPU needs two samples.",
+        )}
+      </p>
+      <h2>
+        {tr("Диспетчер вкладок", "Tab manager")} · {rows.length}
+      </h2>
       {rows.map((x) => {
         const j = jobs[x.id] || {},
           site = host(x.url) ? new URL(x.url).origin : "",
           keep = db.awake.includes(site);
         return (
-          <div key={x.id} className="entry job">
+          <div key={x.id} className="entry job taskA">
             <button onClick={() => select(x.id)}>
               <span>
                 {x.title || "VANTA"}
                 <small>
                   {host(x.url)}　{j.pid ? "PID " + j.pid : ""}
+                </small>
+                <small>
+                  {x.playing ? "♫ " : ""}
+                  {x.detached
+                    ? tr("Окно", "Window")
+                    : tiles.includes(x.id)
+                      ? tr("Активна", "Active")
+                      : x.pending
+                        ? tr("Ожидание", "Standby")
+                        : tr("Фон", "Background")}{" "}
+                  · {j.cpu != null ? j.cpu + "% CPU · " : ""}
+                  {last.has(x.id) && !tiles.includes(x.id)
+                    ? Math.floor((Date.now() - last.get(x.id)!) / 60000) +
+                      " min"
+                    : ""}
                 </small>
               </span>
             </button>
@@ -752,6 +797,13 @@ export function Performance({
                       ? j.mb + " MiB" + (j.shared ? " *" : "")
                       : "—")}
             </span>
+            <button
+              disabled={x.protected}
+              title={tr("Закрыть", "Close tab")}
+              onClick={() => close(x.id)}
+            >
+              ×
+            </button>
             {site && (
               <>
                 <button
@@ -769,7 +821,14 @@ export function Performance({
                 <button
                   disabled={
                     x.pending ||
-                    (!j.sleeping && (tiles.includes(x.id) || keep || x.playing))
+                    (!j.sleeping &&
+                      (tiles.includes(x.id) ||
+                        keep ||
+                        x.playing ||
+                        x.protected ||
+                        x.detached ||
+                        x.pin ||
+                        x.busy))
                   }
                   onClick={() =>
                     send(j.sleeping ? "resume" : "suspend", { id: x.id })

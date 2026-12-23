@@ -14,6 +14,7 @@ pub fn monitor(p: Proxy) {
         let mut prev = (0, 0);
         let _ = evolution::stats(&mut prev);
         let gpu = monitor::Gpu::start();
+        let network=monitor::Gpu::network();
         let mut startup = true;
         let mut last = String::new();
         loop {
@@ -25,6 +26,7 @@ pub fn monitor(p: Proxy) {
             startup = false;
             let mut data = evolution::stats(&mut prev);
             data["gpu"] = json!(gpu.as_ref().and_then(|g| g.sample()));
+            data["network"]=json!(network.as_ref().and_then(|n|n.sample()));
             data["idle"] = json!(monitor::idle());
             send(&p, data);
             let mut pid = 0;

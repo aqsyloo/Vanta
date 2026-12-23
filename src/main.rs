@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod link;
 mod eclipse;
 mod genesis;
 mod horizon;
@@ -56,7 +57,7 @@ fn area(win: &Window, left: f64, top: f64) -> Rect {
         size: LogicalSize::new((s.width - left).max(1.), (s.height - top).max(1.)).into(),
     }
 }
-fn shortcuts(w: &WebView, p: Proxy, page: bool) -> windows_core::Result<()> {
+fn shortcuts(w: &WebView, p: Proxy, page: bool,source:u64) -> windows_core::Result<()> {
     unsafe {
         w.controller().add_AcceleratorKeyPressed(
             &AcceleratorKeyPressedEventHandler::create(Box::new(move |_, arg| {
@@ -96,7 +97,7 @@ fn shortcuts(w: &WebView, p: Proxy, page: bool) -> windows_core::Result<()> {
                                 )))
                     {
                         a.SetHandled(true)?;
-                        send(&p, json!({"op":"key","key":key,"shift":GetKeyState(16)<0}));
+                        send(&p, json!({"op":"key","id":source,"key":key,"shift":GetKeyState(16)<0}));
                     }
                 }
                 Ok(())
@@ -152,7 +153,7 @@ fn site(
     }
     attach(&v, p.clone(), id, shield, deny, rules, private);
     let _ = infinity::attach(&v, id, p.clone());
-    let _ = shortcuts(&v, p, true);
+    let _ = shortcuts(&v, p, true,id);
     unsafe {
         let _=v.webview().add_NewWindowRequested(&webview2_com::NewWindowRequestedEventHandler::create(Box::new(move|sender,args|{
  if let (Some(c),Some(a))=(sender,args){a.SetHandled(true)?;let mut uri=windows_core::PWSTR::null();a.Uri(&mut uri)?;let url=webview2_com::take_pwstr(uri);
@@ -189,7 +190,7 @@ fn finish(file: &PathBuf) {
     }
 }
 fn main() {
-    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join("VantaBrowser");
+    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join("VantaBrowserAlpha");
     fs::create_dir_all(&root).expect("Vanta profile");
     let settings = root.join("library.json");
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
@@ -211,6 +212,8 @@ fn main() {
         .into();
     let rules = evolution::Rules::default();
     let mut full = false;
+    let mut detached=HashMap::<u64,Window>::new();
+    let mut link_state=None::<bool>;
     let mut hud: Option<ultimate::Hud> = None;
     let mut protected = std::collections::HashSet::<u64>::new();
     let mut low_memory = false;
@@ -263,7 +266,7 @@ fn main() {
         })
         .build_as_child(&win)
         .unwrap();
-    let _ = shortcuts(&ui, p.clone(), false);
+    let _ = shortcuts(&ui, p.clone(), false,0);
     let mut tabs: HashMap<u64, WebView> = HashMap::new();
     let mut active = 0;
     let left = 0.;
@@ -293,6 +296,17 @@ fn main() {
     ev.run(move |e, target, flow| {
         *flow = ControlFlow::Wait;
         match e {
+Event::WindowEvent{window_id,event,..} if detached.values().any(|w|w.id()==window_id)=>{
+ if let Some((&id,w))=detached.iter().find(|(_,w)|w.id()==window_id){
+ if let Some(v)=tabs.get(&id){
+ match event{
+ WindowEvent::CloseRequested=>send(&p,json!({"op":"dockTab","id":id})),
+ WindowEvent::Resized(_)|WindowEvent::ScaleFactorChanged{..}=>{let _=v.set_bounds(area(w,0.,0.));},
+ _=>{}
+ }
+ }
+ }
+}
 Event::WindowEvent{window_id,event:WindowEvent::CloseRequested,..} if hud.as_ref().is_some_and(|x|x.window.id()==window_id)=>{hud=None;notify(&ui,json!({"op":"hudState","value":false}));}
 Event::WindowEvent{window_id,..} if hud.as_ref().is_some_and(|x|x.window.id()==window_id)=>{}
 Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()==window_id)=>{
@@ -329,6 +343,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                 if closing{return;}
                 if op=="exit"{
                     closing=true;
+                    if link_state.is_some(){link::stop()}
                     for (_,v) in tabs.drain(){retire(v,&rules,&p,&mut retiring);}
                     if retiring.is_empty(){*flow=ControlFlow::Exit;}
                     return;
@@ -355,6 +370,9 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     "lock" => {
                         epoch += 1;
                         unlocked = false;
+                        if link_state.take().is_some(){link::stop()}
+                        for (key,w) in &detached{w.set_visible(false);if let Some(v)=tabs.get(key){ultimate::dock(&win,v);}}
+                        detached.clear();
                         lock = true;mini=None;hud=None;notify(&ui,json!({"op":"hudState","value":false}));
                         visible.clear();
                         floating = None;
@@ -460,6 +478,23 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                         }
                     }
                     "cancelDownload"=>if !features::cancel(msg["key"].as_u64().unwrap_or(0)){notify(&ui,json!({"op":"error"}))},
+                    "detachTab"=>{if !detached.contains_key(&id){
+                        if let Some(v)=tabs.get(&id){
+                            let _=command(v,"wake",&msg,p.clone());
+                            if let Some(w)=ultimate::detach(target,v,msg["ru"]==true){
+                                grid.ids.retain(|&k|k!=id);visible.remove(&id);detached.insert(id,w);
+                                notify(&ui,json!({"op":"tabDetached","id":id}));
+                            }else{notify(&ui,json!({"op":"error"}))}
+                        }
+                    }}
+                    "dockTab"=>{if detached.contains_key(&id)&&tabs.get(&id).is_some_and(|v|ultimate::dock(&win,v)){
+                        detached.remove(&id);win.set_focus();
+                        notify(&ui,json!({"op":"tabDocked","id":id}));
+                    }}
+                    "alphaLink"=>{if msg["enabled"]==true{link_state=Some(msg["boost"]==true)}
+                        else if link_state.take().is_some(){link::stop()}}
+                    "hudConfig"=>if let Some(x)=&hud{x.configure(&msg);},
+                    "hudMedia"=>notify(&ui,msg),
                     "hud"=>{if msg["value"]!=true{hud=None;}else if hud.is_none(){hud=ultimate::Hud::open(target,p.clone());if hud.is_none(){notify(&ui,json!({"op":"error"}));}}
                     notify(&ui,json!({"op":"hudState","value":hud.is_some()}));}
                     "hudDrag"=>if let Some(x)=&hud{let _=x.window.drag_window();},
@@ -467,7 +502,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                         let next:std::collections::HashSet<u64>=msg["ids"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect();
                         let low=msg["low"]==true;
                         for(k,v)in &tabs{
-                         if visible.contains(k){continue}
+                         if visible.contains(k)||detached.contains_key(k){continue}
                          if next.contains(k)&&!protected.contains(k){let _=command(v,"wake",&msg,p.clone());}
                          else if low!=low_memory||next.contains(k)!=protected.contains(k){
                            if sleep&&!next.contains(k)&&!rules.keep(v){let _=command(v,"sleep",&msg,p.clone());}
@@ -552,7 +587,8 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     "renderPdf"=>eclipse::render(msg,p.clone()),
                     "permission"=>if let Some(v)=tabs.get(&id){if eclipse::permission(v,&msg,p.clone()).is_err(){notify(&ui,json!({"op":"error"}))}},
                     "suspend"|"resume"=>if let Some(v)=tabs.get(&id){if op=="resume"||(!grid.ids.contains(&id)&&!protected.contains(&id)&&!rules.keep(v)){let _=command(v,if op=="resume"{"wake"}else{"sleep"},&msg,p.clone());}},
-                    "stats" => {msg["battery"]=json!(eclipse::battery());
+                    "stats" => {if let Some(request)=link_state{msg["nexus"]=json!(link::exchange(request));}
+                        msg["battery"]=json!(eclipse::battery());
                         use tao::platform::windows::WindowExtWindows;
                         msg["active"] = json!(unsafe { GetForegroundWindow() == win.hwnd() });
                         msg["mb"] = json!(monitor::private_mb(
@@ -748,6 +784,11 @@ notify(&ui, msg)
                         seen_link.clear();
                         let before:Vec<_> = visible.iter().copied().collect();
                         grid.set(&msg);
+                        for k in &grid.ids {
+                            if detached.contains_key(k)&&tabs.get(k).is_some_and(|v|ultimate::dock(&win,v)){
+                                detached.remove(k);notify(&ui,json!({"op":"tabDocked","id":k,"quiet":true}));
+                            }
+                        }
                         active = id;
                         for k in before {
                             if !grid.ids.contains(&k) {
@@ -780,7 +821,7 @@ notify(&ui, msg)
                         deny.set(msg["deny"] == true);
                         sleep = msg["sleep"] == true;
                         for (k, v) in &tabs {
-                            if !grid.ids.contains(k) {
+                            if !grid.ids.contains(k)&&!detached.contains_key(k) {
                                 let _ =
                                     command(v, if sleep&&!protected.contains(k)&&!rules.keep(v) { "sleep" } else { "wake" }, &msg, p.clone());
                                     if low_memory&&!sleep&&!protected.contains(k)&&!rules.keep(v){ultimate::priority(v,true);}
@@ -843,7 +884,7 @@ notify(&ui, msg)
                     }
                     "drop" => {
                         visible.remove(&id);
-                        if let Some(v)=tabs.remove(&id){retire(v,&rules,&p,&mut retiring);}
+                        if let Some(v)=tabs.remove(&id){if detached.contains_key(&id){ultimate::dock(&win,&v);detached.remove(&id);}retire(v,&rules,&p,&mut retiring);}
                     }
                     "back" | "forward" | "reload" | "stop" => {
                         if let Some(v) = tabs.get(&id) {

@@ -1,0 +1,580 @@
+.app.eclipse {
+  --base: #0d0e11;
+  --panel: #1a1c21;
+  --shine: #c0d8ff11;
+  --stroke: #ecf0ff1c;
+}
+.app.obsidian {
+  --base: #0b0a0c;
+  --panel: #19181b;
+  --shine: #f5e1ff0b;
+}
+.app.midnight {
+  --base: #090f21;
+  --panel: #151e37;
+  --shine: #84aaff1e;
+}
+.app.custom {
+  --base: var(--customBase);
+  --panel: var(--customPanel);
+  --shine: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.app:not(.light) aside {
+  background: linear-gradient(180deg, var(--shine), transparent);
+}
+.app .row.on {
+  background: linear-gradient(120deg, var(--shine), transparent), var(--panel);
+  box-shadow:
+    inset 0 0 0 1px var(--stroke),
+    0 3px 8px #0001;
+}
+.app .row.on:before {
+  content: "";
+  position: absolute;
+  inset: auto 25% 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.7;
+}
+.app header .address {
+  transition:
+    box-shadow var(--speed),
+    border-color var(--speed),
+    transform var(--speed) var(--curve);
+}
+.app header .address:focus-within {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 54%, transparent);
+  box-shadow:
+    0 6px 20px #0003,
+    0 0 0 3px var(--shine);
+}
+.app button:not(:disabled) {
+  transition:
+    background-color var(--speed) var(--curve),
+    color var(--speed),
+    box-shadow var(--speed),
+    scale var(--speed);
+}
+.app:not(.instant) button:active:not(:disabled) {
+  scale: 0.96;
+}
+.app .context {
+  overflow: auto;
+  max-height: calc(100% - 24px);
+  width: 330px;
+}
+.app .context,
+.app .suggest,
+.app .islandBody {
+  border: 1px solid var(--stroke);
+  border-radius: calc(var(--r) + 6px);
+  background:
+    linear-gradient(140deg, var(--shine), transparent),
+    color-mix(in srgb, var(--panel) 95%, transparent);
+  box-shadow: 0 18px 65px #0005;
+}
+.app .cover {
+  backdrop-filter: blur(min(12px, var(--blur)));
+}
+.app:not(.instant) .cover,
+.app:not(.instant) .wall,
+.app:not(.instant) .island button:first-child > * {
+  animation: aFade var(--speed) var(--curve);
+}
+@keyframes aFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes aRise {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.alphaHome {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: clamp(22px, 6vh, 60px) 25px 86px;
+  --card: color-mix(in srgb, var(--panel) var(--tile), transparent);
+  --muted: color-mix(in srgb, currentColor 65%, transparent);
+}
+.alphaHome.minimalA {
+  justify-content: center;
+  padding-bottom: 10vh;
+}
+.homeCore {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(600px, 88%);
+  flex: none;
+}
+.app:not(.instant) .homeCore,
+.app:not(.instant) .boardA,
+.app:not(.instant) .boardEdit {
+  animation: aRise calc(var(--speed) * 1.3) var(--curve);
+}
+.emblemA {
+  width: clamp(56px, 8vh, 85px);
+  height: clamp(56px, 8vh, 85px);
+  object-fit: contain;
+  filter: drop-shadow(0 5px 25px #e9f4ff24);
+}
+.wordA {
+  width: clamp(128px, 20vh, 188px);
+  margin: 10px 0 clamp(23px, 4vh, 42px);
+}
+.light :is(.wordA, .emblemA) {
+  filter: invert(1);
+}
+.searchA {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 7px 8px 7px 20px;
+  gap: 15px;
+  background:
+    linear-gradient(130deg, var(--shine), transparent),
+    color-mix(in srgb, var(--panel) 84%, transparent);
+  border: 1px solid #ffffff26;
+  border-radius: 32px;
+  backdrop-filter: blur(var(--blur));
+  box-shadow:
+    0 12px 40px #0002,
+    inset 0 1px #ffffff08;
+  transition: box-shadow var(--speed);
+}
+.searchA:focus-within {
+  box-shadow:
+    0 0 0 3px var(--shine),
+    0 10px 50px #0003;
+  border-color: var(--accent);
+}
+.searchA input {
+  font-size: 15px;
+}
+.searchA > svg {
+  opacity: 0.7;
+}
+.app .searchA button,
+.app .confirmA {
+  background: #f0f3f8;
+  color: #121419;
+  border-radius: 32px;
+}
+.app .searchA button:hover {
+  background: #fff;
+  box-shadow: 0 0 20px #fff3;
+}
+.actionsA,
+.aLinks,
+.themeA,
+.boardEdit > div,
+.tileTop,
+.tileIn form,
+.tileIn > div,
+.gameA,
+.timeA {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.actionsA {
+  margin-top: 16px;
+}
+.actionsA button,
+.boardEdit button,
+.themeA button {
+  border: 1px solid var(--stroke);
+  border-radius: 24px;
+  padding: 8px 14px;
+  font-size: 12px;
+  gap: 7px;
+  background: var(--shine);
+}
+.actionsA svg.lucide,
+.themeA svg.lucide,
+.boardEdit button svg.lucide,
+.tileA svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+.actionsA button:hover,
+.app button[aria-pressed="true"],
+.boardEdit button:hover,
+.themeA button:hover {
+  border-color: color-mix(in srgb, var(--accent) 39%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.aLinks {
+  gap: 7px;
+  margin-top: clamp(15px, 4vh, 42px);
+}
+.aLinks button {
+  flex-direction: column;
+  font-size: 12px;
+  gap: 10px;
+  width: 78px;
+  border-radius: var(--r);
+}
+.aLinks span {
+  max-width: 76px;
+}
+.aLinks i,
+.boardEdit,
+.tileA {
+  background: linear-gradient(135deg, var(--shine), transparent), var(--card);
+  border: 1px solid var(--stroke);
+  backdrop-filter: blur(var(--blur));
+  box-shadow:
+    0 6px 24px #0002,
+    inset 0 1px #ffffff08;
+}
+.aLinks i {
+  display: grid;
+  place-items: center;
+  font: 600 19px "Segoe UI";
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r);
+}
+.timeA {
+  position: absolute;
+  bottom: 30px;
+  left: 34px;
+  gap: 17px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.timeA b {
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: -0.7px;
+}
+.timeA span {
+  color: var(--muted);
+  border-left: 1px solid var(--stroke);
+  padding-left: 17px;
+}
+.app .bottom {
+  left: auto;
+  gap: 6px;
+  right: 26px;
+  bottom: 21px;
+}
+.app .bottom button {
+  margin: 0;
+  border: 1px solid var(--stroke);
+  border-radius: 50%;
+  background: var(--shine);
+}
+.app .bottom button:hover {
+  background: #8883;
+}
+.boardA,
+.boardEdit {
+  width: min(980px, 96%);
+  flex: none;
+  margin-top: 26px;
+}
+.boardA {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+}
+.tileA,
+.boardEdit {
+  border-radius: calc(var(--r) + 5px);
+  padding: 16px;
+}
+.tileA {
+  min-width: 0;
+  height: 154px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tileTop {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  flex: none;
+}
+.tileTop span {
+  flex: 1;
+}
+.editingA .tileTop {
+  cursor: grab;
+}
+.tileIn {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.tileIn > button {
+  width: 100%;
+  justify-content: space-between;
+}
+.tileIn strong {
+  display: block;
+  font-weight: 400;
+  font-size: 32px;
+  letter-spacing: -1px;
+}
+.tileIn small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.tileIn textarea {
+  background: none;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+  font: inherit;
+  outline: 0;
+  resize: none;
+  border: none;
+}
+.tileA button {
+  padding: 5px;
+  gap: 6px;
+  min-width: 0;
+}
+.tileIn img {
+  width: 34px;
+  border-radius: 8px;
+}
+.wideA {
+  grid-column: span 2;
+}
+.tileIn .metersA {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+  padding-top: 10px;
+  text-align: left;
+}
+.metersA b {
+  display: block;
+  margin: 6px 0;
+  font-weight: 500;
+  font-size: 16px;
+}
+.metersA progress {
+  width: 100%;
+  height: 5px;
+  accent-color: var(--accent);
+}
+.boardEdit > div,
+.themeA {
+  flex-wrap: wrap;
+}
+.boardEdit > div + div {
+  margin-top: 14px;
+}
+.boardEdit label {
+  font-size: 12px;
+  display: flex;
+  gap: 8px;
+}
+.boardEdit b {
+  margin-right: auto;
+}
+.boardEdit {
+  background-color: var(--panel);
+}
+.themeA {
+  margin: 14px 0;
+}
+.themeA i {
+  border-radius: 50%;
+  width: 17px;
+  height: 17px;
+  border: 1px solid #ffffff36;
+}
+.gamePrefs {
+  margin: 12px 0;
+  padding: 8px 15px;
+  border-radius: var(--r);
+  background: var(--shine);
+}
+.taskA small {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.taskA button {
+  padding: 7px;
+}
+.taskA span {
+  min-width: 0;
+}
+.barsA {
+  display: flex;
+  gap: 3px;
+  height: 36px;
+  margin: 12px 0;
+  align-items: center;
+}
+.barsA i {
+  flex: 1;
+  background: var(--accent);
+  border-radius: 10px;
+  transform: scaleY(var(--level, 0.2));
+  transition: transform 0.12s;
+}
+.app .islandBody {
+  right: clamp(8px, 11vw, 200px);
+}
+.app .island {
+  font-variant-numeric: tabular-nums;
+}
+.app .island:hover {
+  box-shadow:
+    0 0 0 3px var(--shine),
+    0 4px 12px #0003;
+}
+@media (max-width: 980px) {
+  .boardA {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-height: 650px) {
+  .aLinks {
+    margin-top: 7px;
+  }
+  .aLinks i {
+    width: 36px;
+    height: 36px;
+  }
+  .alphaHome {
+    padding-top: 18px;
+  }
+  .wordA {
+    margin: 7px 0 15px;
+  }
+  .actionsA {
+    margin-top: 10px;
+  }
+}
+.app :is(.miniPreview, .peek) {
+  pointer-events: auto;
+}
+.app .miniPreview button:first-child {
+  min-width: 0;
+  flex: 1;
+}
+.app .miniPreview button,
+.app .peek button {
+  padding: 3px;
+}
+.app .peek button,
+.app .peek img {
+  width: 100%;
+}
+.app .miniPreview button:last-child {
+  padding: 7px;
+}
+.app .calendarA {
+  display: grid;
+  text-align: left;
+  gap: 12px;
+  padding: 4px;
+  width: 100%;
+}
+.calendarA b {
+  font-size: 17px;
+  font-weight: 500;
+}
+.calendarA span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.app.midnight .cosmos {
+  background: linear-gradient(150deg, #060814, #132956) !important;
+}
+.app.obsidian .cosmos,
+.app.oled .cosmos {
+  background: #000 !important;
+}
+.app.oled .orbit,
+.app.oled .cosmos canvas {
+  display: none;
+}
+.app.custom .cosmos {
+  background: linear-gradient(
+    135deg,
+    var(--customBase),
+    var(--customPanel)
+  ) !important;
+}
+.app.frost .cosmos {
+  background: linear-gradient(140deg, #18334c, #456376) !important;
+}
+.app.custom .row.on {
+  border-bottom-color: var(--accent);
+}
+.app .alphaHome.editingA {
+  padding-top: 18px;
+}
+.app .alphaHome.editingA .boardEdit {
+  margin-top: 16px;
+}
+.app .taskA > span {
+  font-variant-numeric: tabular-nums;
+}
+.app .taskA button:first-child {
+  text-align: left;
+}
+.app .tileIn textarea {
+  resize: none;
+  display: block;
+  padding: 4px;
+  line-height: 1.55;
+}
+.app .tileIn .calendarA span {
+  max-width: 100%;
+}
+.app .boardEdit label {
+  align-items: center;
+}
+.app .boardEdit label input {
+  width: 100px;
+}
+.app .tileTop svg.lucide {
+  width: 14px;
+}
+.app .tileTop {
+  gap: 4px;
+}
+.app .tileTop > svg {
+  cursor: grab;
+}
+.app .tileA:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.app .aLinks svg {
+  width: 22px;
+  height: 22px;
+}
+.app .aLinks i {
+  color: inherit;
+}
+.app .homeCore .wordA {
+  pointer-events: none;
+}
+.app .islandBody {
+  right: clamp(12px, 14vw, 200px);
+}

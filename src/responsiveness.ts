@@ -50,6 +50,7 @@ export function restoreTabs(raw: unknown): Tab[] {
         space: x.space,
         url: x.url,
         title: typeof x.title === "string" ? x.title : url.hostname,
+        ...(x.protected===true?{protected:true}:{}),
         ...(x.pin === true ? { pin: true } : {}),
         ...(typeof x.folder === "string" ? { folder: x.folder } : {}),
         ...(Number.isInteger(x.group) && x.group >= 0 && x.group <= 3

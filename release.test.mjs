@@ -1,7 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { build, newer, releaseTags, site, repository } from "./src/release.ts";
+import {
+  published as build,
+  build as preview,
+  newer,
+  releaseTags,
+  site,
+  repository,
+} from "./src/release.ts";
 const text = (file) => readFileSync(file, "utf8");
 const html = text("docs/index.html");
 
@@ -16,12 +23,13 @@ test("Release checks distinguish latest and stable versions", () => {
     stable: "",
   });
   assert.equal(newer("v" + build), false);
+  assert.equal(newer("v1.0.0"), true);
   assert.equal(newer("v0.10.0", "0.9.9"), true);
   assert.equal(newer("v0.9.5", "1.0.0"), false);
   assert.equal(newer("v1.0.0-beta"), false);
 });
-test("Browser, installer, updater and public site use the same release", () => {
-  assert.ok(text("Cargo.toml").includes('version = "' + build + '"'));
+test("Alpha is isolated from published installer, updater and website", () => {
+  assert.ok(text("Cargo.toml").includes('version = "' + preview + '"'));
   assert.ok(text("Setup.cs").includes('AssemblyVersion("' + build + '.0")'));
   assert.ok(text("src/update.ps1").includes("[version]'" + build + "'"));
   assert.ok(html.includes('href="' + site + '"'));
@@ -56,10 +64,15 @@ test("Both languages offer the same release, checksums and roadmap", () => {
     const link = repository + "/releases/download/v" + build + "/" + file;
     assert.equal(ru.split(link).length - 1, 2);
   }
-  for (const [page, map] of [[html, "roadmap.html"], [ru, "roadmap-ru.html"]]) {
+  for (const [page, map] of [
+    [html, "roadmap.html"],
+    [ru, "roadmap-ru.html"],
+  ]) {
     assert.ok(page.includes('href="' + map + '"'));
     assert.equal(text("docs/" + map).match(/<article\b/g)?.length, 3);
     assert.ok(page.includes("live.js"));
-    assert.ok(page.includes('class="latest99" href="' + repository + '/releases"'));
+    assert.ok(
+      page.includes('class="latest99" href="' + repository + '/releases"'),
+    );
   }
 });

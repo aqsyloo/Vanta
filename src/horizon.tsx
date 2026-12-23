@@ -83,7 +83,16 @@ export const horizon = {
   notes: {} as Record<string, string>,
   readSize: 19,
   readPaper: 0,
-  gameProfiles: {} as Record<string, { limit: number; quiet: boolean }>,
+  gameProfiles: {} as Record<
+    string,
+    {
+      limit: number;
+      quiet: boolean;
+      pause?: boolean;
+      silent?: boolean;
+      hud?: boolean;
+    }
+  >,
 };
 type DataStyle = {
   accent: string;
@@ -104,13 +113,20 @@ export function nav7(tr: Tr) {
     engine: "Wallpaper Engine 2.0",
     journal: tr("Блокнот", "Notebook"),
     custom: tr("Персонализация", "Customize"),
-    gaming: "Gaming 3.0",
+    gaming: "Gaming 4.0",
     sync: "VANTA Sync",
     import7: tr("Перенос данных", "Import"),
     studioAudio: tr("Медиацентр", "Media Center"),
   };
 }
 type Props = {
+  nexus: {
+    down: number;
+    up: number;
+    mode: string;
+    count: number;
+    boost: boolean;
+  } | null;
   db: Data;
   tr: Tr;
   save: (v: Partial<Data>) => void;
@@ -196,6 +212,9 @@ export function Horizon(p: Props) {
   const [a, A] = useState(""),
     [date, D] = useState(""),
     [limit, L] = useState(4),
+    [pause, pauseSet] = useState(db.gamePause),
+    [silent, silentSet] = useState(db.gameSilent),
+    [hudGame, setHudGame] = useState(db.gameHud),
     [quiet, Q] = useState(true),
     [site, S] = useState(false),
     [bands, B] = useState([0, 0, 0, 0, 0]),
@@ -554,7 +573,7 @@ export function Horizon(p: Props) {
           {meters}
           <div className="hud99">
             <div>
-              <b>VANTA HUD</b>
+              <b>Gaming HUD 2.0</b>
               <p>
                 {tr(
                   "CPU, GPU и память поверх окон. Перетаскивайте за свободную область.",
@@ -602,6 +621,81 @@ export function Horizon(p: Props) {
               "Streamer obscures the address, tab titles and shortcuts. Page content remains visible.",
             )}
           </p>
+          <div className="gamePrefs">
+            <label>
+              {tr("Масштаб HUD", "HUD scale")} · {db.hudScale}%
+              <input
+                type="range"
+                min={75}
+                max={150}
+                step={5}
+                value={db.hudScale}
+                onChange={(e) => save({ hudScale: +e.target.value })}
+              />
+            </label>
+            <label>
+              {tr("Непрозрачность HUD", "HUD opacity")} · {db.hudAlpha}%
+              <input
+                type="range"
+                min={45}
+                max={100}
+                value={db.hudAlpha}
+                onChange={(e) => save({ hudAlpha: +e.target.value })}
+              />
+            </label>
+            <label>
+              {tr(
+                "Приостанавливать загрузки во время игры",
+                "Pause downloads while gaming",
+              )}
+              <input
+                type="checkbox"
+                checked={db.gamePause}
+                onChange={() => save({ gamePause: !db.gamePause })}
+              />
+            </label>
+            <label>
+              {tr("Скрывать уведомления VANTA", "Silence VANTA notices")}
+              <input
+                type="checkbox"
+                checked={db.gameSilent}
+                onChange={() => save({ gameSilent: !db.gameSilent })}
+              />
+            </label>
+            <label>
+              Nexus Link
+              <input
+                type="checkbox"
+                checked={db.linkNexus}
+                onChange={() => save({ linkNexus: !db.linkNexus })}
+              />
+            </label>
+            {db.linkNexus && (
+              <p>
+                {p.nexus
+                  ? "Nexus · " +
+                    p.nexus.mode +
+                    " · " +
+                    p.nexus.count +
+                    tr(" процессов", " processes") +
+                    " · ↓ " +
+                    (p.nexus.down / 1e6).toFixed(2) +
+                    " MB/s · ↑ " +
+                    (p.nexus.up / 1e6).toFixed(2) +
+                    " MB/s"
+                  : tr(
+                      "Включите связь с VANTA в Game Boost совместимой сборки Nexus.",
+                      "Enable VANTA link in Game Boost in a compatible Nexus build.",
+                    )}
+              </p>
+            )}
+            <p>
+              {tr(
+                "Локальная связь передаёт состояние игрового режима, профиль, число процессов и скорость сети. При выходе из режима возобновляются только автоматически остановленные загрузки.",
+                "The local link shares game mode, profile, process count and network rates. Only automatically paused transfers resume on exit.",
+              )}
+            </p>
+          </div>
           <h2>{tr("Профили полноэкранных игр", "Fullscreen profiles")}</h2>
           <p>{game || "—"}</p>
           <div className="hline">
@@ -624,7 +718,10 @@ export function Horizon(p: Props) {
               disabled={!/^[^\\/:]+\.exe$/i.test(a)}
               onClick={() => {
                 save({
-                  gameProfiles: { ...db.gameProfiles, [a]: { limit, quiet } },
+                  gameProfiles: {
+                    ...db.gameProfiles,
+                    [a]: { limit, quiet, pause, silent, hud: hudGame },
+                  },
                 });
                 A("");
               }}
@@ -638,17 +735,42 @@ export function Horizon(p: Props) {
               "Limits can discard unsaved edits. Pinned, visible and audible tabs stay loaded.",
             )}
           </p>
-          {Object.entries(db.gameProfiles).map(([k, v]) => (
-            <button
-              key={k}
-              onClick={() => {
-                let x = { ...db.gameProfiles };
-                delete x[k];
-                save({ gameProfiles: x });
-              }}
-            >
-              {k} · {v.limit || "∞"} {v.quiet ? "◌" : "♫"} ×
+          <div className="hline">
+            <button aria-pressed={pause} onClick={() => pauseSet(!pause)}>
+              {tr("Пауза загрузок", "Pause downloads")}
             </button>
+            <button aria-pressed={silent} onClick={() => silentSet(!silent)}>
+              {tr("Без уведомлений", "No notices")}
+            </button>
+            <button aria-pressed={hudGame} onClick={() => setHudGame(!hudGame)}>
+              HUD
+            </button>
+          </div>
+          {Object.entries(db.gameProfiles).map(([k, v]) => (
+            <div className="hline" key={k}>
+              <button
+                onClick={() => {
+                  A(k);
+                  L(v.limit);
+                  Q(v.quiet);
+                  pauseSet(v.pause ?? db.gamePause);
+                  silentSet(v.silent ?? db.gameSilent);
+                  setHudGame(v.hud ?? db.gameHud);
+                }}
+              >
+                {tr("Изменить", "Edit")} · {k}
+              </button>
+              <button
+                key={k}
+                onClick={() => {
+                  let x = { ...db.gameProfiles };
+                  delete x[k];
+                  save({ gameProfiles: x });
+                }}
+              >
+                {k} · {v.limit || "∞"} {v.quiet ? "◌" : "♫"} ×
+              </button>
+            </div>
           ))}
           <h2>Nexus · .nexusprofile</h2>
           <input
