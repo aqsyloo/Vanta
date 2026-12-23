@@ -125,6 +125,18 @@ public final class BrowserActivity extends Activity {
         strip=row(false);
         rail.addView(strip,WRAP,FILL);
         top.addView(rail,flex());
+        counter=new FrameLayout(this);
+        tally=text("1",13,MINT);
+        tally.setTypeface(Typeface.DEFAULT_BOLD);
+        tally.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        GradientDrawable edge=pill(0x00000000,7);
+        edge.setStroke(Math.max(2,Math.round(dp(3)/2f)),MINT);
+        tally.setBackground(edge);
+        counter.addView(tally,new FrameLayout.LayoutParams(dp(25),dp(25),Gravity.CENTER));
+        counter.setFocusable(true);
+        counter.setBackgroundResource(android.R.drawable.list_selector_background);
+        counter.setOnClickListener(v->overview());
+        top.addView(counter,dp(48),dp(48));
         ImageButton plus=button(R.drawable.add,tr("New tab","Новая вкладка"),this::open);
         plus.setColorFilter(MINT);
         top.addView(plus);
@@ -208,9 +220,138 @@ public final class BrowserActivity extends Activity {
         if(!tab.url.isEmpty()) return Uri.parse(tab.url).getHost();
         return tr("New tab","Новая вкладка");
     }
+    private TextView tally;
+    private FrameLayout counter;
+    private ArrayList<Tab> visibleTabs(){
+        ArrayList<Tab> visible=new ArrayList<>();
+        for(Tab t:tabs)if(t.secret==active.secret)visible.add(t);
+        return visible;
+    }
+    private void updateCount(int count){
+        tally.setText(count>99?"99+":Integer.toString(count));
+        tally.setTextSize(count>99?11:13);
+        counter.setContentDescription(tr("All tabs","Все вкладки")+", "+count);
+    }
+    private void overview(){
+        unfocus();
+        final boolean secret=active.secret;
+        Dialog dialog=new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        Window window=dialog.getWindow();
+        if(secret)window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        window.setBackgroundDrawable(pill(0xff111418,26));
+        window.setDimAmount(.65f);
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
+        LinearLayout sheet=row(true);
+        sheet.setPadding(dp(14),dp(10),dp(14),dp(18));
+        sheet.setFocusableInTouchMode(true);
+        LinearLayout head=row(false);
+        TextView done=text(tr("Done","Готово"),15,MINT);
+        done.setOnClickListener(v->dialog.dismiss());
+        head.addView(done,dp(70),dp(48));
+        TextView title=text("",17,WHITE);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        head.addView(title,flex());
+        ImageButton add=button(R.drawable.add,tr("New tab","Новая вкладка"),()->{dialog.dismiss();open();});
+        add.setColorFilter(MINT);
+        head.addView(add);
+        sheet.addView(head,FILL,dp(52));
+
+        EditText query=new EditText(this);
+        query.setHint(tr("Title, address or group","Название, адрес или группа"));
+        query.setHintTextColor(FAINT);query.setTextColor(WHITE);
+        query.setSingleLine(true);query.setTextSize(15);
+        query.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        query.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        query.setImeOptions(EditorInfo.IME_ACTION_DONE|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        query.setPadding(dp(16),0,dp(16),0);
+        query.setBackground(pill(PANEL,18));
+        sheet.addView(query,FILL,dp(48));
+        ListView list=new ListView(this);
+        list.setDivider(null);
+        list.setPadding(0,dp(12),0,0);
+        list.setClipToPadding(false);
+        list.setItemsCanFocus(true);
+        TextView empty=text(tr("No matching tabs","Вкладок не найдено"),15,FAINT);
+        sheet.addView(list,new LinearLayout.LayoutParams(FILL,0,1f));
+        sheet.addView(empty,new LinearLayout.LayoutParams(FILL,0,1f));
+        list.setEmptyView(empty);
+
+        class TabAdapter extends BaseAdapter {
+            final ArrayList<Tab> found=new ArrayList<>();
+            void filter(){
+                String q=query.getText().toString().trim().toLowerCase(Locale.ROOT);
+                found.clear();
+                ArrayList<Tab> visible=visibleTabs();
+                title.setText((secret?tr("Private","Приватные"):tr("All tabs","Все вкладки"))+" · "+visible.size());
+                for(Tab tab:visible){
+                    if((caption(tab)+" "+tab.url).toLowerCase(Locale.ROOT).contains(q))found.add(tab);
+                }
+                notifyDataSetChanged();
+            }
+            public int getCount(){return found.size();}
+            public Tab getItem(int position){return found.get(position);}
+            public long getItemId(int position){return position;}
+            public View getView(int position,View convert,ViewGroup parent){
+                Tab tab=getItem(position);
+                LinearLayout item;
+                if(convert==null){
+                    item=row(false);
+                    item.setPadding(dp(10),0,0,0);
+                    ImageView icon=new ImageView(BrowserActivity.this);
+                    item.addView(icon,dp(24),dp(24));
+                    LinearLayout stack=row(true);
+                    stack.setPadding(dp(12),0,dp(4),0);
+                    TextView name=text("",16,WHITE),host=text("",12,FAINT);
+                    name.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                    host.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                    stack.addView(name,FILL,dp(26));stack.addView(host,FILL,dp(20));
+                    item.addView(stack,new LinearLayout.LayoutParams(0,dp(68),1f));
+                    item.addView(button(R.drawable.close,"",()->{}));
+                }else item=(LinearLayout)convert;
+                boolean selected=tab==active;
+                item.setBackground(pill(selected?0xff163332:0xff16191e,16));
+                ImageView icon=(ImageView)item.getChildAt(0);
+                icon.setImageResource(selected?R.drawable.current_tab:R.drawable.mark);
+                icon.setColorFilter(selected?MINT:FAINT);
+                LinearLayout stack=(LinearLayout)item.getChildAt(1);
+                TextView name=(TextView)stack.getChildAt(0),host=(TextView)stack.getChildAt(1);
+                String caption=tabTitle(tab);
+                name.setText(caption);name.setTextColor(selected?MINT:WHITE);
+                host.setText((tab.group.isEmpty()?"":tab.group+"  ·  ")+(tab.url.isEmpty()?"VANTA":Uri.parse(tab.url).getHost()));
+                item.setOnClickListener(v->{dialog.dismiss();switchTo(tab);});
+                item.setContentDescription(tr("Switch to ","Перейти на ")+caption);
+                ImageButton close=(ImageButton)item.getChildAt(2);
+                close.setContentDescription(tr("Close tab, ","Закрыть вкладку, ")+caption);
+                close.setOnClickListener(v->{
+                    boolean last=visibleTabs().size()==1;
+                    if(last)dialog.dismiss();
+                    BrowserActivity.this.close(tab);
+                    if(!last)filter();
+                });
+                return item;
+            }
+        }
+        TabAdapter adapter=new TabAdapter();
+        list.setAdapter(adapter);
+        adapter.filter();
+        list.setSelection(Math.max(0,adapter.found.indexOf(active)-2));
+        query.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+            public void onTextChanged(CharSequence s,int a,int b,int c){adapter.filter();}
+            public void afterTextChanged(Editable s){}
+        });
+        dialog.setContentView(sheet);
+        sheet.requestFocus();
+        dialog.show();
+        int w=getResources().getDisplayMetrics().widthPixels,h=getResources().getDisplayMetrics().heightPixels;
+        window.setLayout(Math.min(dp(560),w-dp(24)),Math.min(dp(680),(int)(h*.77)));
+    }
     private void tabsView() {
         strip.removeAllViews();
-        for(Tab tab:tabs) {
+        ArrayList<Tab> visible=visibleTabs();
+        updateCount(visible.size());
+        for(Tab tab:visible) {
             LinearLayout chip=row(false);
             tab.caption=text(caption(tab),14,tab==active?WHITE:FAINT);
             tab.caption.setGravity(Gravity.CENTER_VERTICAL);
@@ -236,7 +377,7 @@ public final class BrowserActivity extends Activity {
             strip.addView(wrap,WRAP,FILL);
         }
         rail.post(()->{
-            int i=tabs.indexOf(active);
+            int i=visible.indexOf(active);
             View chip=strip.getChildAt(i);
             if(chip!=null) rail.smoothScrollTo(chip.getLeft()+(chip.getWidth()-rail.getWidth())/2,0);
         });
@@ -268,7 +409,12 @@ public final class BrowserActivity extends Activity {
         dispose(tab);
         clearProfiles();
         if(tabs.isEmpty()){Tab blank=new Tab();tabs.add(blank);switchTo(blank);}
-        else if(tab==active) switchTo(tabs.get(Math.min(i,tabs.size()-1)));
+        else if(tab==active){
+            ArrayList<Tab> same=visibleTabs();
+            Tab next=tabs.get(Math.min(i,tabs.size()-1));
+            if(!same.isEmpty() && next.secret!=tab.secret)next=same.get(same.size()-1);
+            switchTo(next);
+        }
         else tabsView();
         save();
     }
@@ -393,7 +539,7 @@ public final class BrowserActivity extends Activity {
                 tab.failed=false;
                 tab.loading=true;
                 tab.title="";
-                tab.caption.setText(caption(tab));
+                if(tab.caption!=null)tab.caption.setText(caption(tab));
                 if(active==tab) sync();
             }
             @Override public void onPageFinished(WebView w,String url) {
@@ -420,7 +566,7 @@ public final class BrowserActivity extends Activity {
             @Override public void onReceivedTitle(WebView w,String title) {
                 if(w!=tab.page || title==null) return;
                 tab.title=title;
-                tab.caption.setText(caption(tab));
+                if(tab.caption!=null)tab.caption.setText(caption(tab));
             }
         });
         return web;
@@ -520,7 +666,7 @@ public final class BrowserActivity extends Activity {
     }
     private void flash(String message){Toast.makeText(this,message,Toast.LENGTH_SHORT).show();}
     private void menu(){
-        String[] common={active.secret?tr("Normal tab","Обычная вкладка"):tr("Private tab","Приватная вкладка"),
+        String[] common={active.secret?tr("Normal tabs","Обычные вкладки"):tr("Private tabs","Приватные вкладки"),
                 tr("Tab groups","Группы вкладок"),tr("Wallpaper","Обои"),tr("Search","Поиск")+" · "+engines[prefs.getInt("engine",0)],
                 tr("Ad and tracker filter","Фильтр рекламы и трекеров")+"  "+(shield?"✓":"–")};
         ArrayList<String> entries=new ArrayList<>(java.util.Arrays.asList(common));
@@ -529,6 +675,9 @@ public final class BrowserActivity extends Activity {
             switch(i){
                 case 0:
                     if(!active.secret && !profiles){flash(tr("Private profiles require a newer WebView","Для приватных вкладок обновите WebView"));break;}
+                    for(int n=tabs.size()-1;n>=0;n--){
+                        if(tabs.get(n).secret!=active.secret){switchTo(tabs.get(n));return;}
+                    }
                     Tab tab=new Tab();tab.secret=!active.secret;
                     tabs.add(tab);switchTo(tab);break;
                 case 1: groups();break;

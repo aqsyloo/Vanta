@@ -39,10 +39,10 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/apksigner" verify --verbose --print-certs "$apk"
           "$tools/aapt" dump badging "$apk" > badging.txt
-          grep -F "package: name='io.github.aqsyloo.vanta.preview' versionCode='10500' versionName='1.5.0'" badging.txt
+          grep -F "package: name='io.github.aqsyloo.vanta.preview' versionCode='10501' versionName='1.5.0'" badging.txt
           grep -F "sdkVersion:'26'" badging.txt
           "$tools/aapt" dump badging app/build/outputs/apk/release/app-release-unsigned.apk > release-badging.txt
-          grep -F "package: name='io.github.aqsyloo.vanta' versionCode='10500' versionName='1.5.0'" release-badging.txt
+          grep -F "package: name='io.github.aqsyloo.vanta' versionCode='10501' versionName='1.5.0'" release-badging.txt
           sha256sum "$apk" > SHA256SUMS-Android.txt
       - uses: actions/upload-artifact@v4
         with:

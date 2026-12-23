@@ -46,7 +46,8 @@ screen() {
 tap() {
   python3 - "$1" "$2" <<'PY'
 import re,sys,subprocess,xml.etree.ElementTree as ET
-for el in ET.parse("capture/"+sys.argv[1]+".xml").iter("node"):
+nodes=list(ET.parse("capture/"+sys.argv[1]+".xml").iter("node"))
+for el in sorted(nodes,key=lambda node:node.get("content-desc")!=sys.argv[2]):
     if sys.argv[2] in (el.get("content-desc"),el.get("text")):
         x,y,r,b=map(int,re.findall(r'\d+',el.get("bounds")))
         subprocess.run(["adb","shell","input","tap",str((x+r)//2),str((y+b)//2)],check=True)
@@ -86,12 +87,36 @@ adb shell input keyevent 4
 sleep 1
 tap phone 'New tab'
 screen tabs
-test "$(grep -o 'content-desc="Close tab"' capture/tabs.xml | wc -l)" -eq 2
+grep -q 'content-desc="All tabs, 2"' capture/tabs.xml
 tap tabs 'Search'
 adb shell input text example.org
 adb shell input keyevent 66
 sleep 5
 screen page
+grep -q 'https://example.org' capture/page.xml
+tap page 'All tabs, 2'
+screen overview
+grep -q 'Title, address or group' capture/overview.xml
+tap overview 'Title, address or group'
+adb shell input text example
+sleep 1
+screen filtered
+grep -q 'example.org' capture/filtered.xml
+if grep -q 'Switch to New tab' capture/filtered.xml; then exit 1; fi
+tap filtered Done
+screen returned
+tap returned 'All tabs, 2'
+screen overview2
+tap overview2 'Switch to New tab'
+screen blank
+grep -q 'Search the web' capture/blank.xml
+tap blank 'All tabs, 2'
+screen overview3
+tap overview3 'Close tab, New tab'
+screen single
+tap single Done
+screen page
+grep -q 'content-desc="All tabs, 1"' capture/page.xml
 grep -q 'https://example.org' capture/page.xml
 tap page Bookmark
 tap page Bookmarks
