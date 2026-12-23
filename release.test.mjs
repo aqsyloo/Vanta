@@ -60,5 +60,6 @@ test("Both languages offer the same release, checksums and roadmap", () => {
     assert.ok(page.includes('href="' + map + '"'));
     assert.equal(text("docs/" + map).match(/<article\b/g)?.length, 3);
     assert.ok(page.includes("live.js"));
+    assert.ok(page.includes('class="latest99" href="' + repository + '/releases"'));
   }
 });

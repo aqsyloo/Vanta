@@ -99,15 +99,14 @@
     if (!release) return;
     const tag = release.tag_name,
       repo = "https://github.com/aqsyloo/Vanta/releases/";
-    const row = document.createElement("a");
-    row.className = "latest99";
+    const row = document.querySelector("#releases .latest99");
+    if (!row) return;
     row.href = repo + "tag/" + tag;
     row.textContent =
       (ru ? "Свежий выпуск на GitHub · " : "Latest on GitHub · ") +
       tag +
       (release.prerelease ? (ru ? " · предварительный" : " · preview") : "") +
       " ↗";
-    document.querySelector("#releases h2").after(row);
   }
   releases().catch(() => {});
 })();
