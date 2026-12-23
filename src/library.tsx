@@ -644,7 +644,7 @@ export function Hub({
       <div className="hubHero hub95">
         <img src={logo} alt="" />
         <div>
-          <small>WINDOWS x64　/　VELOCITY · BETA</small>
+          <small>WINDOWS x64　/　VELOCITY · RC</small>
           <h1>VANTA {build}</h1>
           <button onClick={() => go(site)}>
             <Globe />
@@ -673,8 +673,8 @@ export function Hub({
                       ) + version}
           <small>
             {tr(
-              "Обновления беты устанавливаются вручную.",
-              "Install beta updates manually.",
+              "Обновления RC устанавливаются вручную.",
+              "Install RC updates manually.",
             )}
           </small>
         </div>
@@ -696,7 +696,7 @@ export function Hub({
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
       <p>
-        1.3.0 Beta 2　·　
+        1.3.0 RC　·　
         {tr(
           "Новое меню, единые настройки, компактная панель и предпросмотр по Shift.",
           "Unified navigation, simpler settings, a compact toolbar and on-demand link previews.",

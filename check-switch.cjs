@@ -42,7 +42,7 @@ async function measure(size, guards = false) {
     );
   });
   const dir = mkdtempSync(path.join(os.tmpdir(), "vanta-switch-"));
-  const profile = path.join(dir, "VantaVelocityBeta");
+  const profile = path.join(dir, "VantaVelocityRC");
   mkdirSync(profile);
   const url = "http://127.0.0.1:" + (await listen(server)) + "/";
   server.unref();

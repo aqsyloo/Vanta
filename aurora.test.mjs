@@ -28,7 +28,7 @@ test("Preview cache stays bounded through replacement and tab churn", () => {
   let data = {};
   for (let id = 1; id <= 500; id++) data = recentPreviews(data, id, "a");
   data = recentPreviews(data, 499, "b");
-  assert.equal(Object.keys(data).length, 16);
+  assert.equal(Object.keys(data).length, 8);
   assert.equal(data[499], "b");
   assert.equal(data[1], undefined);
 });

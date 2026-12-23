@@ -487,7 +487,11 @@ function App() {
   const [hud, hudOn] = useState(false),
     [background, offscreen] = useState(document.hidden);
   useEffect(() => {
-    const visibility = () => offscreen(document.hidden);
+    const visibility = () => {
+      offscreen(document.hidden);
+      if (document.hidden)
+        thumb((cache) => (Object.keys(cache).length ? {} : cache));
+    };
     document.addEventListener("visibilitychange", visibility);
     return () => document.removeEventListener("visibilitychange", visibility);
   }, []);
@@ -1135,10 +1139,11 @@ function App() {
     db.hours && time.getMinutes(),
   ]);
   useEffect(() => {
-    if (!ready || locked || !(focusMode || (island && fast))) return;
+    if (background || !ready || locked || !(focusMode || (island && fast)))
+      return;
     const t = setInterval(() => now(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [db.focusEnd, focusMode, ready, locked, island, fast]);
+  }, [background, db.focusEnd, focusMode, ready, locked, island, fast]);
   useEffect(() => {
     if (!focusMode) return;
     const ids = tabs
@@ -2434,6 +2439,15 @@ function App() {
     if (m.op === "sourceResult" && m.id === id && panel === "bench" && !locked)
       sourceSet(m.text);
 
+    if (m.op === "backupError") {
+      window.alert(
+        m.ru
+          ? "Не удалось создать резервную копию. Проверьте свободное место и доступ к папке VantaBackups, затем запустите VANTA снова."
+          : "Could not back up your profile. Check free disk space and access to VantaBackups, then reopen VANTA.",
+      );
+      send("exit");
+      return;
+    }
     if (m.op === "init") {
       sentRecovery.current = null;
       const d: Data = { ...defaults, ...m.data, autoInstall: false };
@@ -2796,6 +2810,7 @@ function App() {
     }
     if (
       m.op === "thumbnail" &&
+      !document.hidden &&
       !db.streamer &&
       tabs.some((x) => x.id === m.id && x.space !== 3)
     ) {

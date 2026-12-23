@@ -217,6 +217,7 @@ fn finish(file: &PathBuf) {
         }
     }
 }
+mod upgrade;
 fn load_profile(settings: &std::path::Path, recovery: &std::path::Path) -> (Option<Value>,Option<Value>) {
     let read = |file: &std::path::Path| fs::read(file).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok());
     (read(settings), read(recovery))
@@ -225,17 +226,29 @@ fn main() {
     let launched=std::time::Instant::now();
     let mut measured=false;
     let safe = std::env::args_os().nth(1).is_some_and(|v|v=="--safe-mode");
-    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join(if safe {"VantaVelocityBeta-Safe"}else{"VantaVelocityBeta"});
+    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join(if safe {"VantaVelocityRC-Safe"}else{"VantaVelocityRC"});
     fs::create_dir_all(&root).expect("Vanta profile");
     let settings = root.join("library.json");
-    // Parse the beta profile while Windows initializes the first WebView.
+    // Parse the profile while Windows initializes the first WebView.
     let initial_settings = settings.clone();
     let initial_recovery = root.join("recovery.json");
-    let mut initial = Some(std::thread::spawn(move ||load_profile(&initial_settings,&initial_recovery)));
+    let mut initial = Some(std::thread::spawn(move || {
+        let loaded = load_profile(&initial_settings, &initial_recovery);
+        let version = env!("CARGO_PKG_VERSION");
+        if !safe && loaded.0.as_ref().is_some_and(|db| {
+            db["clear"] != true && db["seenBuild"].as_str().is_some_and(|v| v != version)
+        }) {
+            let folder = if version.contains('-') { "VantaRCBackups" } else { "VantaBackups" };
+            let profile = initial_settings.parent().unwrap();
+            let backups = profile.with_file_name(folder);
+            upgrade::snapshot(profile, &backups, version)?;
+        }
+        Ok::<_,std::io::Error>(loaded)
+    }));
     let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA Beta · Safe Mode"}else{"VANTA · Velocity Beta"})
+        .with_title(if safe {"VANTA RC · Safe Mode"}else{"VANTA · Velocity RC"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
@@ -394,6 +407,12 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     minimized = win.is_minimized();
                     let _ = ui.set_visible(!minimized);
                     ultimate::priority(&ui,minimized);
+                    // Only hide docked content. Detached windows, calls and audio keep running.
+                    for k in &visible {
+                        if !detached.contains_key(k) {
+                            if let Some(v)=tabs.get(k) { let _=v.set_visible(!minimized); }
+                        }
+                    }
                 }
                 layout_pending = !minimized;
             }
@@ -859,7 +878,14 @@ notify(&ui, msg)
                     }
                     "ready" => {
                         let (data,recovered) = if let Some(task) = initial.take() {
-                            task.join().unwrap_or_else(|_|load_profile(&settings,&recovery))
+                            match task.join() {
+                                Ok(Ok(loaded)) => loaded,
+                                _ => {
+                                    preserve_recovery = true;
+                                    notify(&ui,json!({"op":"backupError","ru":fs::read_to_string(settings.with_file_name("language.txt")).ok().is_some_and(|s|s.trim()=="ru")}));
+                                    return;
+                                }
+                            }
                         } else {
                             if !writer.flush(){notify(&ui,json!({"op":"saveError"}));}
                             load_profile(&settings,&recovery)
@@ -936,9 +962,10 @@ notify(&ui, msg)
                             if visible.contains(k) {continue;}
                             if let Some(v) = tabs.get(k) {
                                 let _ = command(v, "wake", &msg, p.clone());
-                                if v.set_visible(true).is_ok(){ visible.insert(*k); }
+                                if v.set_visible(!minimized).is_ok(){ visible.insert(*k); }
                             }
                         }
+                        if minimized {return;}
                         if msg["finding"]!=true && (id > 0 || !grid.ids.is_empty()) {
                             let _ = tabs.get(&id).unwrap_or(&ui).focus();
                         } else {

@@ -46,6 +46,6 @@ export function recentPreviews(
   const keys = Object.keys(cache)
     .map(Number)
     .filter((n) => n !== id)
-    .slice(-15);
+    .slice(-7);
   return { ...Object.fromEntries(keys.map((k) => [k, cache[k]])), [id]: data };
 }

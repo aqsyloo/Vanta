@@ -184,3 +184,41 @@
   font-weight: 600;
   margin: 22px 0 8px;
 }
+
+.app :is(.context, .palette13, .sub13, .routes13) button {
+  font-variant-numeric: tabular-nums;
+  border-radius: 9px;
+  min-height: 30px;
+}
+.app :is(.context, .palette13, .routes13) button svg {
+  flex-shrink: 0;
+  stroke-width: 1.65;
+}
+.app .context {
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  border-radius: 14px;
+}
+@keyframes enterVelocity {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app:not(.instant, .boosted, .idle13, .fastDrag13)
+    :is(.context, .routes13, .settings7 > [data-category]:not([hidden])) {
+    animation: enterVelocity 145ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .app:not(.instant, .boosted, .idle13)
+    :is(.context, .routes13, .sub13)
+    button {
+    transition:
+      background-color 115ms ease-out,
+      color 115ms ease-out;
+  }
+}

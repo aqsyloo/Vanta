@@ -1,4 +1,4 @@
-# Privacy in VANTA 1.3.0 Velocity Beta
+# Privacy in VANTA 1.3.0 Velocity RC
 
 VANTA runs without a VANTA account or a dedicated backend. This page describes the Windows build. The website and downloads are hosted on GitHub.
 
@@ -6,7 +6,7 @@ The website reads public GitHub release metadata to show download counts. The in
 
 ## Local files
 
-The installer and ZIP use the same Windows account profile at `%LOCALAPPDATA%\VantaVelocityBeta`. Safe Mode uses `VantaVelocityBeta-Safe`. The stable version uses a separate profile.
+The installer and ZIP use the same Windows account profile at `%LOCALAPPDATA%\VantaVelocityRC`. Safe Mode uses `VantaVelocityRC-Safe`. The stable version uses a separate profile.
 
 - Snoozed tabs store the address, title, space and wake time. Time Machine snapshots store non-private pages and layout. Clearing history removes the reading positions and snooze queue. Review saved snapshots separately.
 - Site rules and game exceptions can contain site names. When reading progress is enabled for a site, VANTA stores up to 200 page addresses and relative scroll positions in the library. Private tabs skip these features.
@@ -15,8 +15,8 @@ The installer and ZIP use the same Windows account profile at `%LOCALAPPDATA%\Va
 - Tab previews keep up to 16 thumbnails in memory. Recent pages can also display thumbnails during the session. Dynamic Island shows up to five recent messages. Private tabs and Streamer Mode skip automatic preview capture.
 - Private tabs use WebView2 InPrivate and stay out of automatic VANTA history and recovery. Downloads, data you deliberately save and activity visible to websites or the network can persist.
 - VANTA Vault uses Windows DPAPI for its local file. Keep your Windows account protected. A profile backup is intended for use under the same Windows account.
-- Setup saves snapshots under `%LOCALAPPDATA%\VantaBetaBackups` before upgrades. These files can include readable history, bookmarks, recovery data and an encrypted vault. They exclude WebView2 cookies and caches. Deleting browser history or uninstalling does not remove snapshots. After checking your migration, remove unneeded copies from that folder yourself.
-- Uninstall offers to move the beta profile to the Recycle Bin. Safe Mode and external downloads are separate.
+- Setup saves snapshots under `%LOCALAPPDATA%\VantaRCBackups` before upgrades. On a version change the browser also saves a one-time profile snapshot for ZIP upgrades, except in Safe Mode or with clear-on-exit enabled. These files can include readable history, bookmarks, recovery data and an encrypted vault. They exclude WebView2 cookies and caches. Deleting browser history or uninstalling does not remove snapshots. After checking your migration, remove unneeded copies from that folder yourself.
+- Uninstall offers to move the RC profile to the Recycle Bin. Safe Mode and external downloads are separate.
 - Performance Lab keeps up to an hour of resource samples and a short series of tab switch timings in memory. Gaming can show the detected game name, session times, Nexus connection state, tab counts and resource usage for up to eight sessions. Turn on Streamer Mode to clear this list and suppress game names in new reports.
 - The automatic sleep guard uses two flags for edits and active media capture in the top-level document. The toolbar also uses the document language tag to offer translation. The link preview listens for a Shift press. When enabled, it can open the hovered link in a temporary private view, which contacts the destination. The Mini window shortcut is registered with Windows only after you choose a combination. The sleep guard does not collect typed text, field names, audio or video. Embedded frames and custom editors may escape detection. Save work before closing or unloading a tab.
 
@@ -24,6 +24,6 @@ The installer and ZIP use the same Windows account profile at `%LOCALAPPDATA%\Va
 
 Web pages, searches and links contact their destinations. Translation sends selected text or a page address to Google when requested. Weather uses the configured city with wttr.in. Exchange rate tools can contact open.er-api.com. GitHub hosts updates, releases and repository data. Optional services and the WebView2 runtime have their own data practices.
 
-Shield can refresh domain lists from easylist.to. It supports a subset of EasyList and EasyPrivacy rules. Site exceptions and list refresh controls are available in the browser. Startup release checks can be disabled. Automatic installation is disabled in this beta. The Windows binaries are unsigned.
+Shield can refresh domain lists from easylist.to. It supports a subset of EasyList and EasyPrivacy rules. Site exceptions and list refresh controls are available in the browser. Startup release checks can be disabled. Automatic installation is disabled in this preview. The Windows binaries are unsigned.
 
 For support, redact addresses and personal details before posting to [GitHub Issues](https://github.com/aqsyloo/Vanta/issues). Never attach your profile or vault.

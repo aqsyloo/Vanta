@@ -308,7 +308,7 @@ export function Diagnostics({
         )}
       </p>
       <label className="rcFile">
-        RC 1 / RC 2　→　Velocity Beta
+        RC 1 / RC 2　→　Velocity RC
         <input
           type="file"
           accept=".json"

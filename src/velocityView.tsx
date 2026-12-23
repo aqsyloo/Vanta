@@ -133,7 +133,7 @@ export function PerformanceLab({
     >
       <div className="mast13">
         <span>
-          <Activity size={15} /> VELOCITY　/　BETA
+          <Activity size={15} /> VELOCITY　/　RC
         </span>
         <button onClick={reset}>
           {tr("Сбросить замеры", "Clear samples")}
