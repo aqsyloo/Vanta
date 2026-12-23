@@ -21,12 +21,12 @@ import androidx.webkit.WebViewFeature;
 
 public final class BrowserActivity extends Activity {
     private static final int INK=0xff0c0d10, PANEL=0xff202126, WHITE=0xfffafafa,
-            FAINT=0xff999aa1, MINT=0xff42e8d0, FILL=-1, WRAP=-2;
+            FAINT=0xff999aa1, MINT=0xffbddcff, FILL=-1, WRAP=-2;
     private static final class Tab {
         String url="", title="";
         WebView page;
         boolean failed, loading, secret, pinned;
-        int scrollY;
+        int scrollY,accent=MINT; volatile boolean except;
         long idleSince;
         String group="";
         TextView caption;
@@ -110,11 +110,11 @@ public final class BrowserActivity extends Activity {
         super.onConfigurationChanged(c);
         if(wide!=(c.screenWidthDp>=600)) layout();
     }
-    private void layout() {
+    private void layout() {clearMini();
         if(content!=null) content.removeAllViews();
         wide=getResources().getConfiguration().screenWidthDp>=600;
         root=row(true);
-        root.setBackgroundColor(INK);
+        root.setBackgroundColor(prefs.getBoolean("oled",false)?Color.BLACK:INK);
         root.setFocusableInTouchMode(true);
         if(Build.VERSION.SDK_INT>=30) root.setOnApplyWindowInsetsListener((v,i)->{
             Insets safe=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
@@ -165,7 +165,7 @@ public final class BrowserActivity extends Activity {
         });
         nav.addView(language,dp(48),FILL);
         if(wide) bar.addView(nav,WRAP,FILL);
-        GradientDrawable glass=pill(0xee20272c,26);
+        GradientDrawable glass=addressGlass=pill(0xee20272c,26);
         glass.setStroke(dp(1),0x27ffffff);field.setBackground(glass);field.setElevation(dp(6));
         ImageButton find=button(R.drawable.find,tr("Search","Поиск"),this::focusAddress);
         find.setColorFilter(FAINT);
@@ -197,7 +197,7 @@ public final class BrowserActivity extends Activity {
                     startX=event.getRawX();startY=event.getRawY();listening=!address.hasFocus();
                 }
                 if(listening && event.getActionMasked()==MotionEvent.ACTION_UP){
-                    float dx=event.getRawX()-startX;
+                    float dx=event.getRawX()-startX; if(startY-event.getRawY()>Math.max(dp(44),Math.abs(dx)*1.3f)){unfocus();overview();return true;}
                     if(Math.abs(dx)>Math.max(dp(54),1.5f*Math.abs(event.getRawY()-startY))){
                         unfocus();switchBy(dx<0?1:-1);return true;
                     }
@@ -215,6 +215,8 @@ public final class BrowserActivity extends Activity {
         bar.addView(field,flex());
 
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        island=text("",13,MINT);island.setBackground(pill(PANEL,18));island.setPadding(dp(18),0,dp(18),0);
+        island.setVisibility(View.GONE);root.addView(island,WRAP,dp(36));
         root.addView(progress,FILL,dp(2));
         content=new FrameLayout(this);
         root.addView(content,new LinearLayout.LayoutParams(FILL,0,1f));
@@ -369,7 +371,7 @@ public final class BrowserActivity extends Activity {
     }
     private boolean isStopped;
     @Override protected void onStop(){
-        isStopped=true;
+        isStopped=true;if(vault!=null)vault.lock();
         if(active.secret && prefs.getBoolean("bio",false)){
             if(overviewWindow!=null)overviewWindow.dismiss();
             if(privatePopup!=null)privatePopup.dismiss();
@@ -384,7 +386,10 @@ public final class BrowserActivity extends Activity {
             dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             privatePopup=dialog;
         }
+        if(Build.VERSION.SDK_INT>=31){dialog.getWindow().setBackgroundBlurRadius(42);}
         dialog.show();
+        View pane=dialog.getWindow().getDecorView();
+        pane.setAlpha(.1f);pane.setTranslationY(dp(12));pane.animate().alpha(1).translationY(0).setDuration(190).start();
     }
     private void reader(){
         Tab tab=active;
@@ -446,12 +451,133 @@ public final class BrowserActivity extends Activity {
                 prefs.edit().putString("blocked",TextUtils.join("\n",valid)).apply();
             }).show();
     }
+    private EclipseVault vault;
+    private GradientDrawable addressGlass;
+    private TextView island;
+    private long gameEnd,lastDownload;
+    private WebView mini;
+    private final java.util.concurrent.atomic.AtomicInteger hits=new java.util.concurrent.atomic.AtomicInteger();
+    private WebResourceResponse intercept(Tab tab){
+        if(!tab.secret)hits.incrementAndGet();
+        return new WebResourceResponse("text/plain","utf-8",new java.io.ByteArrayInputStream(new byte[0]));
+    }
+    private void updateGlass(){
+        int accent=active.accent;
+        addressGlass.setColor(Color.argb(255-prefs.getInt("glass",44)*2,24+Color.red(accent)/13,26+Color.green(accent)/13,33+Color.blue(accent)/12));
+        addressGlass.setStroke(dp(1),(accent&0xffffff)|0x62000000);
+    }
+    private void advanced(){
+        String site=EclipseVault.site(active.url),key="except:"+site;
+        String[] items={tr("Transparency","Прозрачность"),"OLED  "+(prefs.getBoolean("oled",false)?"✓":""),
+            tr("Reject optional cookies","Отклонять необязательные cookies")+(prefs.getBoolean("cookies",false)?"  ✓":""),
+            gameEnd>0?tr("Stop timer","Сбросить таймер"):tr("Game timer · 25 min","Игровой таймер · 25 мин"),
+            tr("Preferences","Настройки"),"Vault","Flow · "+tr("Preview","Мини-окно"),"Shield · "+site+(prefs.getBoolean(key,false)?"":"  ✓")};
+        showMenu(new AlertDialog.Builder(this).setTitle("Eclipse X  /  "+hits.get()+tr(" blocked"," заблокировано"))
+            .setItems(java.util.Arrays.copyOf(items,active.secret||site.isEmpty()?5:8),(dlg,i)->{
+                if(i==0){
+                    SeekBar slider=new SeekBar(this);slider.setMax(95);slider.setProgress(prefs.getInt("glass",44));
+                    new AlertDialog.Builder(this).setTitle(items[0]).setView(slider).setPositiveButton(android.R.string.ok,(d,n)->{
+                        prefs.edit().putInt("glass",slider.getProgress()).apply();updateGlass();
+                    }).show();
+                }else if(i==1||i==2||i==7){
+                    String k=i==1?"oled":i==2?"cookies":key;
+                    prefs.edit().putBoolean(k,!prefs.getBoolean(k,false)).apply();
+                    if(i==1){root.setBackgroundColor(prefs.getBoolean(k,false)?Color.BLACK:INK);display();}
+                    else if(active.page!=null)active.page.reload();
+                }else if(i==3){gameEnd=gameEnd==0?SystemClock.elapsedRealtime()+1500000:0;restartIsland();}
+                else if(i==4)preferences();
+                else if(i==5 && active.page!=null){vault=new EclipseVault(this,ru,active.page);vault.open();}
+                else if(i==6)preview(active.url);
+            }));
+    }
+    private void clearMini(){
+        if(mini==null)return;
+        LinearLayout parent=(LinearLayout)mini.getParent();
+        parent.removeView(mini);content.removeView(parent);
+        mini.stopLoading();mini.destroy();mini=null;
+    }
+    private void preview(String url){
+        if(!allowed(url)||active.secret)return;
+        clearMini();
+        LinearLayout box=row(true);box.setBackground(pill(PANEL,24));box.setClipToOutline(true);box.setElevation(dp(14));
+        LinearLayout header=row(false);
+        TextView handle=text("≡   "+Uri.parse(url).getHost(),14,MINT);
+        handle.setOnTouchListener(new View.OnTouchListener(){
+            float dx,dy;
+            public boolean onTouch(View v,MotionEvent e){
+                if(e.getActionMasked()==MotionEvent.ACTION_DOWN){dx=box.getX()-e.getRawX();dy=box.getY()-e.getRawY();}
+                if(e.getActionMasked()==MotionEvent.ACTION_MOVE){
+                    box.setX(Math.max(0,Math.min(content.getWidth()-box.getWidth(),dx+e.getRawX())));
+                    box.setY(Math.max(0,Math.min(content.getHeight()-box.getHeight(),dy+e.getRawY())));
+                }
+                return true;
+            }
+        });
+        header.addView(handle,flex());
+        TextView expand=text("↗",20,WHITE),close=text("×",24,WHITE);
+        expand.setOnClickListener(v->{String target=mini.getUrl();clearMini();open();visit(target);});
+        close.setOnClickListener(v->clearMini());
+        header.addView(expand,dp(46),FILL);header.addView(close,dp(46),FILL);
+        box.addView(header,FILL,dp(46));
+        mini=new WebView(this);
+        if(profiles)WebViewCompat.setProfile(mini,"eclipse-preview");
+        mini.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+        mini.getSettings().setAllowFileAccess(false);mini.getSettings().setAllowContentAccess(false);
+        mini.setWebViewClient(new WebViewClient(){
+            public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return !allowed(r.getUrl().toString());}
+            public void onPageStarted(WebView w,String target,Bitmap b){handle.setText("≡   "+Uri.parse(target).getHost());}
+            public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
+                String h=r.getUrl().getHost();
+                if(shield && h!=null && !r.isForMainFrame())for(String d:blocked)if(h.equals(d)||h.endsWith("."+d))return intercept(active);
+                return null;
+            }
+        });
+        box.addView(mini,FILL,FILL);
+        content.addView(box,new FrameLayout.LayoutParams(Math.min(dp(370),content.getWidth()*4/5),content.getHeight()*3/5,Gravity.TOP|Gravity.END));
+        mini.loadUrl(url);box.setAlpha(0f);box.setScaleX(.91f);box.setScaleY(.91f);box.animate().alpha(1).scaleX(1).scaleY(1).setDuration(235).start();
+    }
+    private void restartIsland(){timer.removeCallbacks(poll);timer.post(poll);}
+    private final Runnable poll=new Runnable(){
+        public void run(){
+            if(isStopped||isDestroyed()||active==null)return;
+            timer.postDelayed(this,gameEnd!=0||lastDownload!=0?900:2600);
+            if(lastDownload!=0){
+                long job=lastDownload;
+                java.util.concurrent.CompletableFuture.supplyAsync(()->{
+                    try(android.database.Cursor c=getSystemService(DownloadManager.class).query(new DownloadManager.Query().setFilterById(job))){
+                        if(c!=null&&c.moveToFirst()){
+                            if(c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))>=DownloadManager.STATUS_SUCCESSFUL)return -1;
+                            long size=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                            return size<=0?0:(int)(100*c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))/size);
+                        }
+                    }catch(Exception ignored){}
+                    return -1;
+                }).thenAccept(n->timer.post(()->{if(lastDownload==job){if(n<0)lastDownload=0;else badge("↓   "+n+"%",()->{try{startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));}catch(Exception ignored){}});}}));
+            }else if(gameEnd>0){
+                long left=Math.max(0,(gameEnd-SystemClock.elapsedRealtime()+999)/1000);
+                badge(left==0?tr("Time!   ×","Время!   ×"):String.format(Locale.ROOT,"◷    %02d:%02d    ×",left/60,left%60),()->{gameEnd=0;restartIsland();});
+            }else if(active.page!=null&&!active.secret&&!active.loading){
+                Tab tab=active;
+                tab.page.evaluateJavascript("(()=>{const e=document.querySelector('audio,video');return !e||e.ended||(e.paused&&!e.currentTime)?0:e.paused?1:2})()",v->{
+                    if(active!=tab||gameEnd!=0||lastDownload!=0)return;
+                    if("2".equals(v)||"1".equals(v))badge(("2".equals(v)?"Ⅱ   ▂▅▇▃    ":"▶    ")+tab.title,()->{
+                        if(tab==active&&tab.page!=null)tab.page.evaluateJavascript("(()=>{const e=document.querySelector('audio,video');if(e)e.paused?e.play():e.pause()})()",null);
+                        restartIsland();
+                    });else island.setVisibility(View.GONE);
+                });
+            }else island.setVisibility(View.GONE);
+        }
+    };
+    private void badge(String label,Runnable action){
+        island.setText(label);island.setVisibility(View.VISIBLE);island.setOnClickListener(v->action.run());
+    }
+
     private void preferences(){
         String[] labels={tr("Energy saver","Энергосбережение"),tr("Haptics","Тактильная отдача"),
             tr("Favorites on Home","Избранное на главной"),tr("Biometric lock for private tabs","Биометрия для приватных вкладок")};
         String[] keys={"eco","touch","tiles","bio"};
         boolean[] checked={eco(),prefs.getBoolean("touch",true),prefs.getBoolean("tiles",true),prefs.getBoolean("bio",false)};
-        new AlertDialog.Builder(this).setTitle(tr("Pulse settings","Параметры Pulse"))
+        new AlertDialog.Builder(this).setTitle(tr("Eclipse X","Eclipse X"))
             .setMultiChoiceItems(labels,checked,(d,i,on)->{
                 if(i==3){
                     d.dismiss();
@@ -543,7 +669,7 @@ public final class BrowserActivity extends Activity {
         }else{
             Sky sky=new Sky();sky.still=true;
             preview.addView(sky,FILL,FILL);
-            LinearLayout home=row(true);
+            LinearLayout home=row(true);home.setPadding(0,dp(12),0,dp(wide?172:122));
             home.setPadding(0,0,0,width/5);
             ImageView mark=new ImageView(this);
             mark.setImageResource(R.drawable.mark);
@@ -788,7 +914,7 @@ public final class BrowserActivity extends Activity {
         }
         active=tab;save();
         if(active.page!=null) active.page.onResume();
-        display();
+        display();content.setAlpha(.65f);content.setScaleY(.987f);content.setScaleX(.987f);content.animate().alpha(1).scaleX(1).scaleY(1).setDuration(180).start();
     }
     private void dispose(Tab tab) {
         previews.remove(tab);
@@ -826,7 +952,7 @@ public final class BrowserActivity extends Activity {
         for(Tab t:tabs) if(t.secret==active.secret && t.url.isEmpty()) { switchTo(t);return; }
         open();
     }
-    private void display() {
+    private void display() {clearMini();updateGlass();island.setVisibility(View.GONE);
         compact(false);
         if(active.secret)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -848,11 +974,11 @@ public final class BrowserActivity extends Activity {
             word.setTypeface(Typeface.DEFAULT_BOLD);
             word.setLetterSpacing(.18f);
             home.addView(word,WRAP,dp(64));
-            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ"):"PULSE"),12,MINT);
+            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"ECLIPSE X"),12,MINT);
             if(!active.failed)subtitle.setLetterSpacing(.34f);
             home.addView(subtitle,WRAP,dp(28));
             TextView action=text(active.failed?tr("Try again","Повторить"):tr("Search the web","Начать поиск"),16,MINT);
-            action.setBackground(pill(0xaa163e3c,24));
+            action.setBackground(pill(0xb3324054,24));
             action.setPadding(dp(18),0,dp(18),0);
             action.setOnClickListener(v->{if(active.failed) visit(active.url);else focusAddress();});
             LinearLayout.LayoutParams button=new LinearLayout.LayoutParams(WRAP,dp(48));
@@ -925,6 +1051,11 @@ public final class BrowserActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        web.setOnLongClickListener(v->{
+            WebView.HitTestResult hit=web.getHitTestResult();
+            if(tab!=active||tab.secret||hit==null||!allowed(hit.getExtra())||(hit.getType()!=WebView.HitTestResult.SRC_ANCHOR_TYPE&&hit.getType()!=WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE))return false;
+            preview(hit.getExtra());return true;
+        });
         web.setOnScrollChangeListener((v,x,y,oldX,oldY)->{
             if(tab!=active || !web.isShown())return;
             if(y<dp(28) || oldY-y>dp(2))compact(false);
@@ -933,12 +1064,12 @@ public final class BrowserActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest request){
                 String h=request.getUrl().getHost();
-                if(!shield || request.isForMainFrame() || h==null)return null;
+                if(!shield || tab.except || request.isForMainFrame() || h==null)return null;
                 h=h.toLowerCase(Locale.ROOT);
                 for(String domain:extraHosts)if(!domain.isEmpty() && (h.equals(domain)||h.endsWith("."+domain)))
-                    return new WebResourceResponse("text/plain","utf-8",new java.io.ByteArrayInputStream(new byte[0]));
+                    return intercept(tab);
                 for(String domain:blocked)if(h.equals(domain)||h.endsWith("."+domain))
-                    return new WebResourceResponse("text/plain","utf-8",new java.io.ByteArrayInputStream(new byte[0]));
+                    return intercept(tab);
                 return null;
             }
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r) {
@@ -946,7 +1077,7 @@ public final class BrowserActivity extends Activity {
             }
             @Override public void onPageStarted(WebView w,String url,Bitmap favicon) {
                 if(w!=tab.page || !allowed(url)) return;
-                previews.remove(tab);
+                tab.except=!tab.secret&&prefs.getBoolean("except:"+EclipseVault.site(url),false);previews.remove(tab);
                 tab.url=url;
                 tab.failed=false;
                 tab.loading=true;
@@ -957,6 +1088,12 @@ public final class BrowserActivity extends Activity {
             @Override public void onPageFinished(WebView w,String url) {
                 if(w!=tab.page) return;
                 tab.loading=false;record(tab,url);
+                if(!tab.secret&&!tab.except&&prefs.getBoolean("cookies",false))w.evaluateJavascript("(()=>{const e=document.querySelector('#onetrust-reject-all-handler,#CybotCookiebotDialogBodyButtonDecline,#didomi-notice-disagree-button');if(e?.tagName==='BUTTON'&&e.offsetWidth&&e.offsetHeight&&!e.disabled&&!e.form)e.click()})()",null);
+                w.evaluateJavascript("document.querySelector('meta[name=theme-color]')?.content",raw->{
+                    if(tab.page!=w||!url.equals(w.getUrl()))return;
+                    tab.accent=raw!=null&&raw.matches(".#[a-fA-F0-9]{6}.")?Color.parseColor(raw.substring(1,8)):MINT;
+                    if(active==tab)updateGlass();
+                });
                 if(tab.scrollY>0){int y=tab.scrollY;tab.scrollY=0;w.post(()->{if(tab.page==w)w.scrollTo(0,y);});}
                 if(active==tab) sync();
             }
@@ -1010,13 +1147,13 @@ public final class BrowserActivity extends Activity {
     @Override public void onBackPressed() { goBack(); }
     @Override protected void onPause() {
         if(active!=null && active.page!=null) active.page.onPause();
-        timer.removeCallbacks(cleanup);save();super.onPause();
+        timer.removeCallbacks(poll);timer.removeCallbacks(cleanup);save();super.onPause();
     }
     @Override protected void onResume() {
-        super.onResume();isStopped=false;rate();timer.removeCallbacks(cleanup);timer.postDelayed(cleanup,30000);
+        super.onResume();isStopped=false;rate();restartIsland();timer.removeCallbacks(cleanup);timer.postDelayed(cleanup,30000);
         if(active!=null && active.page!=null) active.page.onResume();
     }
-    @Override protected void onDestroy() {
+    @Override protected void onDestroy() {clearMini();timer.removeCallbacks(poll);
         timer.removeCallbacks(cleanup);
         for(Tab tab:tabs) dispose(tab);
         super.onDestroy();
@@ -1086,17 +1223,17 @@ public final class BrowserActivity extends Activity {
         ArrayList<String> entries=new ArrayList<>(java.util.Arrays.asList(common));
         if(!active.secret)java.util.Collections.addAll(entries,"VANTA Connect",tr("History","История"),tr("Downloads","Загрузки"),tr("Translate page","Перевести страницу"));
         int more=entries.size();
-        entries.add(tr("Pulse settings","Параметры Pulse"));
+        entries.add(tr("Eclipse X","Eclipse X"));
         entries.add(tr("Reader","Чтение"));
         if(!active.secret)entries.add(tr("Offline reading","Без интернета"));
-        showMenu(new AlertDialog.Builder(this).setTitle("VANTA   /   PULSE").setItems(entries.toArray(new String[0]),(d,i)->{
-            if(i==more){preferences();return;}
+        showMenu(new AlertDialog.Builder(this).setTitle("VANTA   /   ECLIPSE X").setItems(entries.toArray(new String[0]),(d,i)->{
+            if(i==more){advanced();return;}
             if(i==more+1){reader();return;}
             if(i==more+2){offline();return;}
             switch(i){
                 case 0:switchMode();break;
                 case 1: groups();break;
-                case 2: choose("sky",entries.get(i),new String[]{"Pulse","Nebula","Solar",tr("Still","Статика")});break;
+                case 2: choose("sky",entries.get(i),new String[]{"Pulse","Nebula","Solar",tr("Still","Статика"),"Event Horizon","Lunar Surface","Deep Ocean","Cyber Tokyo","Solar Storm","Frost","Interstellar"});break;
                 case 3: choose("engine",tr("Search","Поиск"),engines);break;
                 case 4: shield=!shield;prefs.edit().putBoolean("shield",shield).apply();menu();break;
                 case 5: connect.show();break;
@@ -1122,7 +1259,7 @@ public final class BrowserActivity extends Activity {
         }));
     }
     private void choose(String key,String title,String[] options){
-        new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(options,prefs.getInt(key,0),(d,i)->{
+        new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(options,prefs.getInt(key,key.equals("sky")?4:0),(d,i)->{
             prefs.edit().putInt(key,i).apply();d.dismiss();display();
         }).show();
     }
@@ -1147,7 +1284,7 @@ public final class BrowserActivity extends Activity {
                     DownloadManager.Request r=new DownloadManager.Request(Uri.parse(url));
                     r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,System.currentTimeMillis()+"-"+filename);
                     r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                    getSystemService(DownloadManager.class).enqueue(r);
+                    lastDownload=getSystemService(DownloadManager.class).enqueue(r);restartIsland();
                 }catch(Exception e){flash(tr("Download failed","Ошибка загрузки"));}
             }).show();
     }
@@ -1159,7 +1296,7 @@ public final class BrowserActivity extends Activity {
             String host=Uri.parse(url).getHost().replaceFirst("^www\\.","");
             LinearLayout col=row(true);
             TextView letter=text(host.substring(0,1).toUpperCase(Locale.ROOT),18,WHITE);
-            letter.setBackground(pill(0x362a5157,15));
+            letter.setBackground(pill(0x66242e47,15));
             col.addView(letter,dp(46),dp(46));
             col.addView(text(host.split("\\.")[0],12,WHITE),dp(76),dp(32));
             col.setOnClickListener(v->visit(url));
@@ -1170,8 +1307,62 @@ public final class BrowserActivity extends Activity {
     private class Sky extends View{
         boolean still;
         final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-        final int sky=prefs.getInt("sky",0);
-        final int tint=new int[]{0x4271ffda,0x596f76e6,0x58ff813f,0x227e7e7e}[sky];
+        final int sky=prefs.getInt("sky",4);
+        final int tint=new int[]{0x4271ffda,0x596f76e6,0x58ff813f,0x227e7e7e,0x55aaceff,0x55dcdfff,0x550393bd,0x55e55ab5,0x55ff8f33,0x5599ffef,0x55b989ff}[sky];
+        final Path line=new Path();
+        Shader light,disc;
+        @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
+            if(w<=0||h<=0)return;
+            float a=Math.min(w,h)*(sky==5?.67f:sky==10?.135f:.205f);
+            light=new RadialGradient(0,0,a*1.72f,new int[]{Color.BLACK,Color.WHITE,tint|0xff000000,tint,0},new float[]{0,.58f,.61f,.72f,1},Shader.TileMode.CLAMP);
+            disc=new LinearGradient(0,-a,0,-a*.5f,sky==8?0xffffca65:sky==5?0xffacb7bd:0xff11141a,Color.BLACK,Shader.TileMode.CLAMP);
+        }
+        void eclipse(Canvas c,float r,double t){
+            float a=r*(sky==5?.67f:sky==10?.135f:.205f);
+            c.translate(getWidth()*.54f,getHeight()*.81f);
+            c.rotate(sky==7?0:-14+3*(float)Math.sin(t));
+            if(sky==7){
+                for(int i=0;i<42;i++){
+                    float x=(i/36f-.6f)*getWidth(),y=(float)Math.sin(i*17)*r*.17f;
+                    paint.setColor(0xff171325);c.drawRect(x,y,x+getWidth()/34f,getHeight(),paint);
+                    for(int j=0;j<12;j++)if((j+i)%3!=0){
+                        paint.setColor(i%3==0?0xaa64f6ff:0x99ff56a1);
+                        c.drawRect(x+3,y+8+j*dp(8),x+dp(6),y+9+j*dp(8)+dp(1),paint);
+                    }
+                }
+                paint.setColor(0x66ffffff);
+                for(int i=0;i<104;i++){
+                    float y=(float)((i*159+t*dp(560))%getHeight())-getHeight()*.8f,x=i*113%getWidth()-getWidth()*.54f;
+                    c.drawLine(x,y,x-5,y+dp(14),paint);
+                }
+            }else if(sky==6||sky==9){
+                paint.setStyle(Paint.Style.STROKE);paint.setColor(tint);paint.setStrokeWidth(1);
+                for(int i=0;i<40;i++){
+                    line.reset();line.moveTo(-r,i*dp(2));
+                    for(int j=-32;j<=32;j++)line.lineTo(j*r/28,i*dp(2)+(float)(r*.1*Math.sin(t*4+j*.18+i*.06)+(sky==9?Math.cos(j*16)*dp(28):0)));
+                    c.drawPath(line,paint);
+                }
+            }else{
+                if(sky==5)c.translate(0,a*.75f);
+                paint.setShader(light);c.drawCircle(0,0,a*1.72f,paint);
+                paint.setShader(disc);c.drawCircle(0,0,a,paint);paint.setShader(null);
+                if(sky==5){
+                    paint.setColor(0x33101826);
+                    for(int i=0;i<250;i++){
+                        float x=(float)Math.sin(i*33)*a,y=(float)Math.cos(i*47)*a;
+                        if(x*x+y*y<a*a*.96f)c.drawCircle(x,y,i%14+1,paint);
+                    }
+                }else{
+                    paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1f);
+                    for(int i=0;i<20;i++){
+                        float w=r*(.61f+i*.009f);
+                        paint.setColor(i==0?Color.WHITE:tint);
+                        line.reset();line.moveTo(-w,0);line.quadTo(0,w*(.16f+.02f*(float)Math.sin(t)) ,w,0);c.drawPath(line,paint);
+                    }
+                }
+            }
+            paint.setStyle(Paint.Style.FILL);
+        }
         Sky(){super(BrowserActivity.this);}
         @Override protected void onDraw(Canvas c){
             float w=getWidth(),h=getHeight(),r=Math.min(w,h);
@@ -1182,6 +1373,7 @@ public final class BrowserActivity extends Activity {
             if(sky==3)return;
             paint.setColor(0x80ffffff);
             for(int i=0;i<146;i++)c.drawCircle(w*(i*.618f%1),h*((i*i+1)*.381f%1),dp(1)*(.23f+i%3*.23f),paint);
+            if(sky>=4){eclipse(c,r,t);if(t>0&&hasWindowFocus()&&isShown())postInvalidateDelayed(40);return;}
             c.translate(x,y);c.rotate(-19);
             paint.setColor(tint);paint.setStyle(Paint.Style.STROKE);
             for(int i=0;i<26;i++){float a=r*(.76f+i*.02f);c.drawOval(-a,-a*.15f,a,a*.15f,paint);}

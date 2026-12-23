@@ -25,7 +25,7 @@ for i in {1..120}; do
 done
 sleep 12
 adb shell input keyevent 82
-adb install -t Vanta-Pulse-1.5.0-Android.apk
+adb install -t Vanta-Eclipse-X-1.6.0-Android.apk
 pkg=io.github.aqsyloo.vanta.preview
 start() {
   adb shell am start -W -n "$pkg/io.github.aqsyloo.vanta.BrowserActivity"
