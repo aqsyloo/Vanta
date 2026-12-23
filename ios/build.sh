@@ -15,7 +15,7 @@ mkdir "$work/Payload"
 app="$work/Payload/Vanta.app"
 ditto "$output/products/Release-iphoneos/Vanta.app" "$app"
 plutil -lint "$app/Info.plist"
-test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "1.4.0"
+test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "1.5.0"
 test "$(plutil -extract UIDeviceFamily.0 raw "$app/Info.plist")" = 1
 test "$(plutil -extract UIDeviceFamily.1 raw "$app/Info.plist")" = 2
 lipo "$app/Vanta" -verify_arch arm64
