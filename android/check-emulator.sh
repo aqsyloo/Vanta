@@ -48,7 +48,7 @@ tap() {
 import re,sys,subprocess,xml.etree.ElementTree as ET
 nodes=list(ET.parse("capture/"+sys.argv[1]+".xml").iter("node"))
 for el in sorted(nodes,key=lambda node:node.get("content-desc")!=sys.argv[2]):
-    if sys.argv[2] in (el.get("content-desc"),el.get("text")):
+    if sys.argv[2]==el.get("content-desc") or sys.argv[2].casefold()==el.get("text","").casefold():
         x,y,r,b=map(int,re.findall(r'\d+',el.get("bounds")))
         subprocess.run(["adb","shell","input","tap",str((x+r)//2),str((y+b)//2)],check=True)
         break
@@ -166,6 +166,15 @@ screen actions
 tap actions Reader
 screen reader
 tap reader 'Save offline'
+screen savedArticle
+tap savedArticle Menu
+screen savedMenu
+tap savedMenu 'Offline reading'
+screen shelf
+tap shelf 'Example Domain'
+screen article
+grep -q 'documentation examples' capture/article.xml
+tap article 'Done'
 screen page
 grep -q 'content-desc="All tabs, 1"' capture/page.xml
 grep -q 'https://example.org' capture/page.xml
