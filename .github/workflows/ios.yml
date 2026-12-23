@@ -9,7 +9,8 @@ permissions:
   contents: read
 jobs:
   apple:
-    runs-on: macos-15
+    # Retry on the other hosted Mac pool when capacity is exhausted.
+    runs-on: ${{ github.run_attempt == 1 && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
