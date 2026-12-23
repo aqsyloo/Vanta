@@ -1,6 +1,6 @@
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const tag = process.argv[2] || "v0.8.0",
-  variant = Number(process.argv[3] || 2) % 3;
+const tag = process.argv[2] || "v0.9.0",
+  variant = Number(process.argv[3] || 1) % 3;
 (async () => {
   let canvas = createCanvas(1440, 900),
     g = canvas.getContext("2d");
@@ -16,7 +16,7 @@ const tag = process.argv[2] || "v0.8.0",
             Math.abs(750 - x) * 0.28 +
             (i - 47) * 7
           : variant === 1
-            ? 960 - Math.sqrt(Math.max(0, (850-i*3.1)**2 - (x-570)**2))
+            ? 110 + i * 7.3 + Math.sin(x/112 + i*.027)*35 + Math.cos(x/268-i*.021)*90
             : 810 - i * 7.8 - Math.sin(x/280 + i*.012)*95 - x*.14;
       g.lineTo(x, y);
     }
@@ -51,7 +51,7 @@ const tag = process.argv[2] || "v0.8.0",
   g.drawImage(await loadImage("wordmark.svg"), 1044, 444, 344, 62);
   g.font = "19px Segoe UI";
   g.fillStyle = "#cecece";
-  g.fillText("I   N   F   I   N   I   T   Y", 1216, 558);
+  g.fillText("G   E   N   E   S   I   S", 1216, 558);
   g.textAlign = "left";
   g.font = "24px Segoe UI";
   g.fillStyle = "#bbbbbb";
@@ -61,7 +61,7 @@ const tag = process.argv[2] || "v0.8.0",
   g.textAlign = "center";
   g.fillStyle = "white";
   g.font = "500 33px Segoe UI";
-  g.fillText(process.argv[4] || "Tab search     /     Site zoom     /     Offline reading", 720, 799);
+  g.fillText(process.argv[4] || "Tab response     /     Background saves     /     Session recovery", 720, 799);
   g.fillStyle = "#9b9b9b";
   g.font = "22px Segoe UI";
   g.fillText("github.com/aqsyloo/Vanta", 720, 856);

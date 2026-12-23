@@ -1,12 +1,12 @@
 <p align="center"><img width="220" src="brand.jpg" alt="VANTA"></p>
 
-# VANTA 0.8.0 for Windows
+# VANTA 0.9.0 for Windows
 
 A desktop browser preview built with Rust, Wry, Microsoft WebView2 and React. The interface and backgrounds run locally without a VANTA account or server.
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.8.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.8.0/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.9.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.9.0/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
 
-![VANTA Infinity — offline reading with sample articles](preview.png)
+![VANTA Genesis — the Performance panel in a test profile](preview.png)
 
 ## Start here
 
@@ -21,7 +21,18 @@ Use Windows x64 with the Microsoft Edge WebView2 Runtime. Close any running copy
 
 ![Aurora](aurora.png)
 
+## Genesis
+
+Press **Ctrl + Space**, then choose **Performance**. The Genesis chart shows up to 32 recent tab switches in the current space. The median describes a typical switch. P95 is the time at or below which 95% of the samples fall. The timer runs from selecting an existing tab to the tab strip's layout update. It excludes site loading, network time and the final screen paint. Measurements stay in memory and can be reset.
+
+- Address suggestions run only while you type and stop at six unique matches. Duplicate bookmark checks run in Clean.
+- Tab animations follow the motion setting. The browser skips redundant visibility updates for pages that stay on screen.
+- Enable **Restore tabs** to return to the last active regular page on startup. Other tabs start on standby and can load when selected or preloaded. Recovery skips invalid entries, duplicate IDs and Private tabs. Existing recovery files are supported.
+- Settings and recovery writes run on a background thread. Changes are grouped over 120 ms and flushed on normal exit. An abrupt shutdown can lose recent changes. Avoid opening multiple instances with the same profile.
+
 ## Infinity
+
+![VANTA Infinity — offline reading with sample articles](docs/read8.png)
 
 Open **∞** in the address bar or press **Ctrl + Shift + A**. Search the current space by tab title, address or group. Use ↑ and ↓ to select, then Enter to switch.
 
@@ -110,6 +121,6 @@ Search uses the selected provider. Translation sends text or the page URL to Goo
 
 ## Build
 
-Use Node.js 24, Rust stable for Windows x64 GNU and MinGW with windres. Run npm install, npm run build, node --test horizon.test.mjs infinity.test.mjs instruments.test.mjs, cargo test --locked and cargo build --locked --release. Run package.ps1 with the .NET Framework 4 compiler installed to bundle the x64 WebView2 loader and generate the installer and portable ZIP.
+Use Node.js 24, Rust stable for Windows x64 GNU and MinGW with windres. Run npm install, npm run build, node --test genesis.test.mjs horizon.test.mjs infinity.test.mjs instruments.test.mjs, cargo test --locked and cargo build --locked --release. Run package.ps1 with the .NET Framework 4 compiler installed to bundle the x64 WebView2 loader and generate the installer and portable ZIP.
 
 Generate a monochrome release card with node art.cjs followed by the version tag, layout number (0, 1 or 2) and a quoted English headline.

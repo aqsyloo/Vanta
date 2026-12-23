@@ -1,12 +1,9 @@
-VANTA Infinity brings search, zoom and offline reading to the address bar.
+VANTA Genesis makes a large bookmark collection easier to work with.
 
-Open ∞ or press Ctrl + Shift + A. Type part of a title, address or group, pick a tab with the arrow keys and press Enter.
-
-• Find words on a page with Ctrl + F. Match case or whole words and jump between highlights.
-• Zoom from 30% to 300%. VANTA remembers your setting for each site.
-• Save article text, search it offline and pick up where you stopped. Adjust the paper and font or export a TXT file.
-
-Offline copies stay on this device. Private tabs cannot save articles.
+• Switch tabs without searching your whole library on every click. Address suggestions now run while you type.
+• Press Ctrl + Space and open Performance to see the response of the tab strip over your last 32 switches.
+• Enable Restore tabs to pick up on the last active page after a restart. Private tabs stay out of recovery.
+• Adjust sliders while VANTA groups changes and saves them in the background.
 
 Windows x64 · WebView2 required · Unsigned preview. Use test credentials only in Vault.
 

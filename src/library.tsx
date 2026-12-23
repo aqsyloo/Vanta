@@ -602,7 +602,7 @@ export function Hub({
         <img src={logo} />
         <div>
           <h1>Eclipse</h1>
-          <small>VANTA　/　0.8.0　·　Windows x64 Preview</small>
+          <small>VANTA　/　0.9.0　·　Windows x64 Preview</small>
         </div>
       </div>
       <div className="tools">
@@ -614,6 +614,13 @@ export function Hub({
         </button>
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
+      <p>
+        0.9.0　·　Genesis,{" "}
+        {tr(
+          "отклик вкладок, фоновое сохранение и восстановление активной вкладки",
+          "tab response, background saves and active tab recovery",
+        )}
+      </p>
       <p>
         0.8.0　·　Infinity,{" "}
         {tr(

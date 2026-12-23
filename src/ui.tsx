@@ -1,3 +1,5 @@
+import { Genesis } from "./genesis";
+import { suggest, restoreTabs } from "./responsiveness";
 import { InfinityPanel, FindBar, keep } from "./infinity";
 import { nextZoom } from "./reading";
 import { Infinity as InfinityIcon } from "lucide-react";
@@ -205,6 +207,7 @@ export type Data = { magnify: Record<string, number> } & typeof horizon &
     radius: number;
     restore: boolean;
     session: Tab[];
+    sessionActive?: number;
     sleep: boolean;
     auto: boolean;
     block: boolean;
@@ -327,6 +330,12 @@ function App() {
     [previews, thumb] = useState<Record<number, string>>({}),
     [progress, transfer] = useState<any>(null),
     [folder, path] = useState("");
+  const sentProfile = useRef(false),
+    switchStart = useRef<{ at: number; id: number; space: number } | null>(
+      null,
+    ),
+    samples = useRef<number[][]>([[], [], [], []]),
+    [, refreshSamples] = useState(0);
   const counter = useRef(1),
     field = useRef<HTMLInputElement>(null),
     closed = useRef<Tab[]>([]),
@@ -376,7 +385,7 @@ function App() {
     multi = tiles.length > 1;
   function pair(k: number) {
     setSecond(k);
-    if (!k) more([]);
+    if (!k && extra.length) more([]);
   }
   function arrange(ids: number[]) {
     if (!ids.length) return;
@@ -466,9 +475,13 @@ function App() {
     tr("Игры", "Gaming"),
     tr("Инкогнито", "Private"),
   ];
-  const rows = tabs
-    .filter((x) => x.space === space)
-    .sort((a, b) => Number(!!b.pin) - Number(!!a.pin));
+  const rows = React.useMemo(
+    () =>
+      tabs
+        .filter((x) => x.space === space)
+        .sort((a, b) => Number(!!b.pin) - Number(!!a.pin)),
+    [tabs, space],
+  );
   const site = (k: "allow" | "denySites") =>
     save({
       [k]: db[k].includes(origin)
@@ -614,17 +627,23 @@ function App() {
     arrange(ids.length ? ids : [next[0].id]);
   }
   const seenUrls = new Set<string>();
-  const dupes = [tab, ...rows.filter((t) => t !== tab)].filter((t) => {
-    if (!t.url) return false;
-    if (seenUrls.has(t.url)) return !t.pin;
-    seenUrls.add(t.url);
-    return false;
-  });
-  const uniqueStars = Array.from(
-    new Map(
-      [...db.stars].reverse().map((x) => [normalize(x.url) || x.url, x]),
-    ).values(),
-  ).reverse();
+  const dupes =
+    panel !== "clean"
+      ? []
+      : [tab, ...rows.filter((t) => t !== tab)].filter((t) => {
+          if (!t.url) return false;
+          if (seenUrls.has(t.url)) return !t.pin;
+          seenUrls.add(t.url);
+          return false;
+        });
+  const uniqueStars =
+    panel !== "clean"
+      ? []
+      : Array.from(
+          new Map(
+            [...db.stars].reverse().map((x) => [normalize(x.url) || x.url, x]),
+          ).values(),
+        ).reverse();
   function setVolume(k: number, v: number) {
     vol((old) => ({ ...old, [k]: v }));
     send("media", { id: k, action: "volume", volume: v / 100 });
@@ -824,7 +843,11 @@ function App() {
     const data = { ...last.current, ...change };
     last.current = data;
     set(data);
-    send("save", { data });
+    send("save", {
+      data: sentProfile.current ? change : data,
+      replace: !sentProfile.current,
+    });
+    sentProfile.current = true;
   }
   function message(s: string) {
     warn(s);
@@ -832,7 +855,19 @@ function App() {
     timer.current = window.setTimeout(() => warn(""), 3200);
   }
   function patch(k: number, obj: Partial<Tab>) {
-    update((ts) => ts.map((x) => (x.id === k ? { ...x, ...obj } : x)));
+    update((ts) => {
+      const idx = ts.findIndex((x) => x.id === k);
+      if (
+        idx < 0 ||
+        Object.keys(obj).every((key) =>
+          Object.is(ts[idx][key as keyof Tab], obj[key as keyof Tab]),
+        )
+      )
+        return ts;
+      const next = ts.slice();
+      next[idx] = { ...ts[idx], ...obj };
+      return next;
+    });
   }
   function openPanel(q = "") {
     clearTimeout(hoverTimer.current);
@@ -852,7 +887,17 @@ function App() {
     if (x.mute) send("mute", { id: x.id, value: true });
     patch(x.id, { pending: false, busy: true });
   }
+  React.useLayoutEffect(() => {
+    const entry = switchStart.current;
+    switchStart.current = null;
+    if (!entry || entry.id !== id || entry.space !== space) return;
+    const series = samples.current[space];
+    series.push(performance.now() - entry.at);
+    if (series.length > 32) series.shift();
+  }, [id, space]);
   function select(k: number) {
+    if (k !== id && rows.some((x) => x.id === k))
+      switchStart.current = { at: performance.now(), id: k, space };
     if (!fast && id !== k) {
       let i = tabs.find((x) => x.id === k)?.space !== space ? 3 : 2;
       chime(db.pack, db.alerts[i], i);
@@ -860,7 +905,7 @@ function App() {
     clearTimeout(hoverTimer.current);
     over(0);
     design(false);
-    markTabs([]);
+    if (picked.length) markTabs([]);
     translate("");
     field.current?.blur();
     edit(false);
@@ -883,7 +928,7 @@ function App() {
   }
   function close(k: number) {
     if (!fast) chime(db.pack, db.alerts[1], 1);
-    if (!fast && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!reduced && db.tempo) {
       const el = document.querySelector<HTMLElement>(
         '.row[data-id="' + k + '"]',
       );
@@ -1126,9 +1171,6 @@ function App() {
       second: visible ? second : 0,
       ratio,
     });
-    document
-      .querySelector(".row.on")
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [
     id,
     second,
@@ -1151,6 +1193,11 @@ function App() {
     ratio,
     ready,
   ]);
+  useEffect(() => {
+    document
+      .querySelector(".row.on")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [id, locked, ready]);
 
   useEffect(() => {
     if (ready) send("glass", { mode: db.glass });
@@ -1191,17 +1238,20 @@ function App() {
   }, [tab.icon, db.adaptive]);
   const order = shown.map((x) => x.id).join(",");
   React.useLayoutEffect(() => {
+    if (reduced || !db.tempo) {
+      coords.current.clear();
+      return;
+    }
     const pos = new Map<string, number>();
-    document.querySelectorAll<HTMLElement>(".row").forEach((el) => {
+    const rects = Array.from(
+      document.querySelectorAll<HTMLElement>(".tabs .row"),
+      (el) => ({ el, left: el.offsetLeft }),
+    );
+    rects.forEach(({ el, left }) => {
       let k = el.dataset.id!,
-        left = el.offsetLeft,
         prev = coords.current.get(k);
       pos.set(k, left);
-      if (
-        prev != null &&
-        prev !== left &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches
-      )
+      if (prev != null && prev !== left && !reduced)
         el.animate(
           [
             { transform: "translateX(" + (prev - left) + "px)" },
@@ -1209,16 +1259,22 @@ function App() {
           ],
           {
             duration: reduced ? 0 : db.tempo * 1.35,
-            easing: "cubic-bezier(.24,1.3,.32,1)",
+            easing: "cubic-bezier(.2,.8,.25,1)",
           },
         );
     });
     coords.current = pos;
   }, [order]);
   useEffect(() => {
+    const living = new Set(tabs.map((x) => x.id));
+    for (const k of idle.current.keys())
+      if (!living.has(k)) {
+        idle.current.delete(k);
+        slept.current.delete(k);
+      }
     recent.current = [
       id,
-      ...recent.current.filter((k) => k !== id && tabs.some((x) => x.id === k)),
+      ...recent.current.filter((k) => k !== id && living.has(k)),
     ];
   }, [id, tabs.length]);
   useEffect(() => {
@@ -1262,30 +1318,40 @@ function App() {
     if (fast || saving || panel) v.pause();
     else void v.play().catch(() => {});
   }, [fast, saving, panel, video, !!tab.url]);
-  const session = JSON.stringify(
-    tabs
-      .filter((x) => x.space !== 3 && x.url)
-      .map(({ id, space, url, title, pin, group, folder }) => ({
-        id,
-        space,
-        url,
-        title,
-        pin,
-        group,
-        folder,
-      })),
+  const session = React.useMemo(
+    () =>
+      JSON.stringify(
+        tabs
+          .filter((x) => x.space !== 3 && x.url)
+          .map(({ id, space, url, title, pin, group, folder }) => ({
+            id,
+            space,
+            url,
+            title,
+            pin,
+            group,
+            folder,
+          })),
+      ),
+    [tabs],
   );
+  const activeSession = privateTab || !tab.url ? 0 : id;
   useEffect(() => {
-    if (ready && !locked)
-      send("recovery", { items: db.clear ? [] : JSON.parse(session) });
-    if (
-      ready &&
-      !locked &&
-      db.restore &&
-      session !== JSON.stringify(last.current.session)
-    )
-      save({ session: JSON.parse(session) });
-  }, [session, ready, db.restore, db.clear, locked]);
+    if (!ready || locked) return;
+    const items: Tab[] = JSON.parse(session);
+    const active =
+      activeSession ||
+      items.find((x) => x.id === last.current.sessionActive)?.id ||
+      items[0]?.id ||
+      0;
+    send("recovery", { items: db.clear ? [] : { tabs: items, active } });
+    if (db.restore) {
+      if (session !== JSON.stringify(last.current.session))
+        save({ session: items, sessionActive: active });
+      else if (active !== last.current.sessionActive)
+        save({ sessionActive: active });
+    }
+  }, [session, activeSession, ready, db.restore, db.clear, locked]);
   const [noise, setNoise] = useState(0),
     [source, sourceSet] = useState(""),
     [speedCap, cap] = useState<Record<number, number>>({});
@@ -1414,6 +1480,15 @@ function App() {
     }
   }, [ready, time, locked, db.events]);
   (window as any).receive = (m: any) => {
+    if (m.op === "saveError") {
+      sentProfile.current = false;
+      message(
+        tr(
+          "Не удалось сохранить данные. Проверьте свободное место и доступ к папке.",
+          "Could not save your data. Check free space and folder access.",
+        ),
+      );
+    }
     if (m.op === "miniReady") message(tr("Mini открыто", "Mini ready"));
     if (m.op === "found" && id === m.id && finding) found(m);
     if (m.op === "snapshotIO") {
@@ -1434,24 +1509,27 @@ function App() {
       last.current = d;
       set(d);
       lock(!!m.locked);
-      const restored: Tab[] =
-        m.recovered?.length && !d.clear
-          ? m.recovered
-          : d.restore
-            ? d.session
-            : [];
-      if (m.recovered?.length && !d.clear) {
+      sentProfile.current = false;
+      const previous = d.clear
+        ? []
+        : restoreTabs(m.recovered?.tabs ?? m.recovered);
+      const restored = previous.length
+        ? previous
+        : d.restore
+          ? restoreTabs(d.session)
+          : [];
+      if (previous.length)
         message(tr("Сеанс восстановлен", "Session recovered"));
-      }
       if (restored.length) {
-        let ts = restored
-          .filter((x) => x.space < 3)
-          .map((x) => ({ ...x, pending: true }));
-        if (ts.length) {
-          counter.current = Math.max(...ts.map((x) => x.id));
-          update(ts);
-          pick(ts[0].id);
-        }
+        const selected = previous.length
+          ? m.recovered?.active
+          : d.sessionActive;
+        counter.current = restored.reduce(
+          (n, x) => Math.max(n, x.id),
+          counter.current,
+        );
+        update(restored);
+        pick(restored.find((x) => x.id === selected)?.id ?? restored[0].id);
       }
       if (m.arg) {
         const x = {
@@ -1683,6 +1761,13 @@ function App() {
     if (m.op === "thumbnail" && tabs.some((x) => x.id === m.id)) {
       const image = new Image();
       image.onload = () => {
+        if (
+          !latestTabs.current.some(
+            (t) =>
+              t.id === m.id && t.url === tabs.find((x) => x.id === m.id)?.url,
+          )
+        )
+          return;
         let c = document.createElement("canvas");
         c.width = 400;
         c.height = Math.max(
@@ -1762,7 +1847,7 @@ function App() {
         m.value
           .slice(1)
           .split(".")
-          .reduce((n: number, v: string) => n * 1000 + Number(v), 0) > 8000
+          .reduce((n: number, v: string) => n * 1000 + Number(v), 0) > 9000
       ) {
         message("GitHub · " + m.value);
         if (db.autoInstall) send("update", { auto: true });
@@ -1860,14 +1945,13 @@ function App() {
         });
     }
   };
-  const suggestions = [...rows, ...db.stars, ...(privateTab ? [] : db.log)]
-    .filter(
-      (x, i, all) =>
-        all.findIndex((v) => v.url === x.url) === i &&
-        x.url &&
-        (x.url + x.title).toLowerCase().includes(bar.toLowerCase()),
-    )
-    .slice(0, 6);
+  const suggestions = React.useMemo(
+    () =>
+      focus && bar
+        ? suggest<Entry>(bar, rows, db.stars, privateTab ? [] : db.log)
+        : [],
+    [focus, bar, rows, db.stars, db.log, privateTab],
+  );
   const action = (q: string, ico: React.ReactNode, fn = () => openPanel(q)) => (
     <button
       style={{ order: db.toolbar.indexOf(q) + 1 }}
@@ -2053,13 +2137,16 @@ function App() {
     }, 500);
     return () => clearInterval(t);
   }, [end]);
-  const commands = Object.keys(names).filter(
-    (k) =>
-      k !== "command" &&
-      k !== "reader" &&
-      !(privateTab && k === "log") &&
-      (names[k] + " " + k).toLowerCase().includes(cmd.toLowerCase()),
-  );
+  const commands =
+    panel !== "command"
+      ? []
+      : Object.keys(names).filter(
+          (k) =>
+            k !== "command" &&
+            k !== "reader" &&
+            !(privateTab && ["log", "offline"].includes(k)) &&
+            (names[k] + " " + k).toLowerCase().includes(cmd.toLowerCase()),
+        );
   function resize(e: React.PointerEvent, axis: boolean) {
     const div = e.currentTarget as HTMLElement;
     if (!div.hasPointerCapture(e.pointerId)) return;
@@ -3328,9 +3415,30 @@ function App() {
               />
             )}
             {panel === "performance" && (
-              <Performance
-                {...{ db, tr, save, rows, jobs, send, select, tiles, battery }}
-              />
+              <>
+                <Genesis
+                  rows={rows}
+                  tr={tr}
+                  samples={samples.current[space]}
+                  reset={() => {
+                    samples.current[space] = [];
+                    refreshSamples((n) => n + 1);
+                  }}
+                />
+                <Performance
+                  {...{
+                    db,
+                    tr,
+                    save,
+                    rows,
+                    jobs,
+                    send,
+                    select,
+                    tiles,
+                    battery,
+                  }}
+                />
+              </>
             )}
             {panel === "drop" && <Drop {...{ tr, stash, put, go, send }} />}
             {panel === "focusMode" && <Focus {...{ db, tr, save }} />}
@@ -3849,7 +3957,7 @@ function App() {
                   Horizon · {names.control}　↗
                 </button>
                 <div className="settingsNav">
-                  <small>VANTA　/　08</small>
+                  <small>VANTA　/　09</small>
                   {[
                     tr("Общие", "General"),
                     tr("Дизайн", "Design"),
@@ -4204,7 +4312,7 @@ function App() {
                       create("https://github.com/aqsyloo/Vanta/releases")
                     }
                   >
-                    VANTA 0.8.0　{version || "GitHub Releases"} <ArrowRight />
+                    VANTA 0.9.0　{version || "GitHub Releases"} <ArrowRight />
                   </button>
                   <button onClick={() => openPanel("hub")}>VANTA Hub</button>
                 </div>

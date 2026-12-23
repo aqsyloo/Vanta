@@ -1,0 +1,126 @@
+.genesis9 {
+  padding: 18px 22px 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 18px;
+  background: linear-gradient(120deg, #8881, transparent), var(--surface);
+  margin: 8px 0 20px;
+}
+.ghead9,
+.gstats9,
+.gchart9 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ghead9 > b {
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+.ghead9 > button {
+  margin-left: auto;
+  padding: 7px;
+}
+.gstats9 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 16px 0;
+}
+.gstats9 > div {
+  display: grid;
+  gap: 6px;
+  border-left: 1px solid var(--stroke);
+  padding-left: 16px;
+}
+.gstats9 > div:first-child {
+  border: 0;
+  padding: 0;
+}
+.gstats9 strong {
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+}
+.gstats9 small,
+.genesis9 p {
+  font-size: 12px;
+  opacity: 0.76;
+  line-height: 1.55;
+}
+.gchart9 {
+  align-items: flex-end;
+  gap: 5px;
+  height: 53px;
+  background: repeating-linear-gradient(
+    0deg,
+    #8882 0px,
+    transparent 1px,
+    transparent 17px
+  );
+}
+.gchart9 i {
+  background: linear-gradient(
+    var(--space),
+    color-mix(in srgb, var(--space) 38%, transparent)
+  );
+  border-radius: 3px;
+  flex: 1;
+}
+@media (max-width: 780px) {
+  .gstats9 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .gstats9 > div:nth-child(3) {
+    padding: 0;
+    border: 0;
+  }
+}
+@keyframes enter9 {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tab9 {
+  from {
+    opacity: 0.3;
+    transform: scaleX(0.45);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+.app:not(.instant) article {
+  animation: enter9 min(var(--speed), 280ms) var(--curve);
+}
+.app:not(.instant) .row.on {
+  position: relative;
+  box-shadow: inset 0 1px #fff2;
+}
+.app:not(.instant) .row.on::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  pointer-events: none;
+  background: var(--space);
+  border-radius: 4px;
+  animation: tab9 min(var(--speed), 220ms) var(--curve);
+}
+.app .row {
+  animation-duration: min(var(--speed), 280ms);
+  transition-property: background-color, box-shadow, color;
+}
+.app.instant *,
+.app.instant *::before,
+.app.instant *::after {
+  animation-delay: 0s !important;
+  transition-delay: 0s !important;
+}

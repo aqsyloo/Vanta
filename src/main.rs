@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod eclipse;
+mod genesis;
 mod horizon;
 mod infinity;
 mod phantom;
@@ -181,7 +182,7 @@ fn finish(file: &PathBuf) {
         if let Ok(mut d) = serde_json::from_slice::<Value>(&bytes) {
             if d["clear"] == true {
                 d["log"] = json!([]);
-                let _ = fs::write(file, d.to_string());
+                let _ = genesis::replace_file(file, &d);
             }
         }
     }
@@ -227,6 +228,8 @@ fn main() {
     let mut seen_link = String::new();
 
     let recovery = root.join("recovery.json");
+    let writer = genesis::Writer::start(settings.clone(), recovery.clone(), p.clone());
+    let mut visible = std::collections::HashSet::<u64>::new();
 
     let mut sleep = false;
     let first = std::cell::Cell::new(true);
@@ -347,6 +350,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                         epoch += 1;
                         unlocked = false;
                         lock = true;mini=None;
+                        visible.clear();
                         floating = None;
                         peek = None;
                         audio.store(false, std::sync::atomic::Ordering::Relaxed);
@@ -405,10 +409,11 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                         }
                     }
                     "recovery" => {
-                        let tmp = recovery.with_extension("tmp");
-                        let _ = fs::write(&tmp, msg["items"].to_string())
-                            .and_then(|_| fs::rename(tmp, &recovery));
+                        if !writer.recovery(msg["items"].take()) {
+                            notify(&ui,json!({"op":"saveError"}));
+                        }
                     }
+                    "saveError"=> notify(&ui,msg),
                     "archive"=>horizon::sync(msg,p.clone()),"snapshotIO"=>notify(&ui,msg),
 "audioMeter" => {
                         audio.store(msg["value"] == true, std::sync::atomic::Ordering::Relaxed)
@@ -664,6 +669,7 @@ notify(&ui, msg)
                     ),
                     "weather-result" | "updates-result" | "auto" => notify(&ui, msg),
                     "ready" => {
+                        if !writer.flush(){notify(&ui,json!({"op":"saveError"}));}
                         let data = fs::read(&settings)
                             .ok()
                             .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
@@ -678,12 +684,8 @@ notify(&ui, msg)
                         );
                     }
                     "save" => {
-                        let tmp = settings.with_extension("tmp");
-                        if fs::write(&tmp, msg["data"].to_string())
-                            .and_then(|_| fs::rename(tmp, &settings))
-                            .is_err()
-                        {
-                            notify(&ui, json!({"op":"error"}))
+                        if !writer.save(msg["data"].take(), msg["replace"]==true) {
+                            notify(&ui, json!({"op":"saveError"}))
                         }
                     }
                     "go" => {
@@ -720,11 +722,12 @@ notify(&ui, msg)
                     "show" => {
                         peek = None;
                         seen_link.clear();
-                        let before = grid.ids.clone();
+                        let before:Vec<_> = visible.iter().copied().collect();
                         grid.set(&msg);
                         active = id;
                         for k in before {
                             if !grid.ids.contains(&k) {
+                                visible.remove(&k);
                                 if let Some(v) = tabs.get(&k) {
                                     let _ = v.set_visible(false);
                                     if sleep&&!rules.keep(v) {
@@ -735,9 +738,10 @@ notify(&ui, msg)
                         }
                         grid.layout(&win, &tabs);
                         for k in &grid.ids {
+                            if visible.contains(k) {continue;}
                             if let Some(v) = tabs.get(k) {
                                 let _ = command(v, "wake", &msg, p.clone());
-                                let _ = v.set_visible(true);
+                                if v.set_visible(true).is_ok(){ visible.insert(*k); }
                             }
                         }
                         if msg["finding"]!=true && (id > 0 || !grid.ids.is_empty()) {
@@ -812,6 +816,7 @@ notify(&ui, msg)
                         notify(&ui, json!({"op":"select"}));
                     }
                     "drop" => {
+                        visible.remove(&id);
                         if let Some(v)=tabs.remove(&id){retire(v,&rules,&p,&mut retiring);}
                     }
                     "back" | "forward" | "reload" | "stop" => {
@@ -847,8 +852,10 @@ notify(&ui, msg)
                 }
             }
             Event::LoopDestroyed => {
-                let _ = fs::remove_file(&recovery);
-                finish(&settings)
+                if writer.flush(){
+                    let _=fs::remove_file(&recovery);
+                    finish(&settings)
+                }
             }
             _ => (),
         }

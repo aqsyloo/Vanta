@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>VANTA — Infinity for Windows</title>
+    <title>VANTA — Genesis for Windows</title>
     <meta
       name="description"
-      content="Find tabs and words on a page, save articles offline and customize site zoom in VANTA for Windows."
+      content="Explore VANTA Genesis for Windows with tab response measurements, faster address suggestions and session recovery."
     />
     <link rel="icon" href="mark.svg" />
     <style>
@@ -337,18 +337,18 @@
     </header>
     <main>
       <section class="hero">
-        <small><i class="dot"></i>Infinity　/　0.8.0 preview</small>
-        <h1>Pick up where you left off.</h1>
+        <small><i class="dot"></i>Genesis　/　0.9.0 preview</small>
+        <h1>Stay in your flow.</h1>
         <p>
-          Find the tab you need. Save a long read for the train. Come back to
-          the same paragraph, even without Wi-Fi.
+          Switch between tabs, check how quickly they respond and return to your
+          last page after a restart.
         </p>
         <div class="actions">
           <a
-            href="https://github.com/aqsyloo/Vanta/releases/download/v0.8.0/Vanta-Setup-x64.exe"
+            href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.0/Vanta-Setup-x64.exe"
             >↓　Download for Windows</a
           ><a
-            href="https://github.com/aqsyloo/Vanta/releases/download/v0.8.0/Vanta-Windows-x64.zip"
+            href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.0/Vanta-Windows-x64.zip"
             >Portable ZIP　↗</a
           >
         </div>
@@ -359,47 +359,46 @@
           <img
             id="shot"
             class="in"
-            src="read8.png"
-            alt="VANTA offline reading with sample articles"
+            src="genesis9.png"
+            alt="Tab response measurements in VANTA Genesis"
           />
         </div>
         <div class="switch" aria-label="Browser views">
-          <button aria-pressed="true">Offline</button
+          <button aria-pressed="true">Performance</button
           ><button aria-pressed="false">Control Center</button
           ><button aria-pressed="false">Wallpapers</button
           ><button aria-pressed="false">Settings</button>
         </div>
         <p aria-live="polite" id="detail">
-          Save article text to this device, search your collection and resume
-          reading.
+          Check your last 32 tab switches and see how many pages are loaded.
         </p>
       </section>
       <section class="more">
-        <small>Inside Infinity</small>
-        <h2>One shortcut away.</h2>
+        <small>Inside Genesis</small>
+        <h2>A closer look.</h2>
         <div class="features">
           <article>
-            <small>01　/　Ctrl + Shift + A</small>
-            <h3>Quick tab search</h3>
+            <small>01　/　Performance</small>
+            <h3>Measure tab response</h3>
             <p>
-              Type part of a title, address or group. Select a match with the
-              arrow keys and press Enter.
+              Press Ctrl + Space and choose Performance to check the median and
+              P95 times for updating your tab strip.
             </p>
           </article>
           <article>
-            <small>02　/　Ctrl + F</small>
-            <h3>Find in page</h3>
+            <small>02　/　Library</small>
+            <h3>Search as you type</h3>
             <p>
-              Highlight matches, narrow them down by case or whole words and
-              press Enter for the next one.
+              The address bar stops after six unique matches. Duplicate checks
+              for your bookmarks run when you open Clean.
             </p>
           </article>
           <article>
-            <small>03　/　Ctrl + plus or minus</small>
-            <h3>Site zoom</h3>
+            <small>03　/　Settings</small>
+            <h3>Resume a session</h3>
             <p>
-              Set the size for each site from 30% to 300%. Press Ctrl + 0 to
-              return to 100%.
+              Enable Restore tabs to pick up on your last active page. Private
+              tabs stay out of saved sessions.
             </p>
           </article>
         </div>
@@ -407,6 +406,16 @@
       <section class="more" id="releases">
         <small>Release history</small>
         <h2>What's new</h2>
+        <a
+          class="release"
+          href="https://github.com/aqsyloo/Vanta/releases/tag/v0.9.0"
+        >
+          <span class="number">0.9.0</span><b>Genesis</b>
+          <p>
+            Tab response measurements, background saves and active tab recovery.
+          </p>
+          <span>↗</span></a
+        >
         <a
           class="release"
           href="https://github.com/aqsyloo/Vanta/releases/tag/v0.8.0"
@@ -445,7 +454,7 @@
       </nav>
     </footer>
     <script>
-      const shots = ["read8", "control7", "scenes7", "settings7"],
+      const shots = ["genesis9", "control7", "scenes7", "settings7"],
         details = [
           document.getElementById("detail").textContent,
           "Toggle Gaming mode or adjust brightness without leaving your workspace.",
