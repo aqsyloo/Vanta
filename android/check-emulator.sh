@@ -57,6 +57,18 @@ else:
 PY
   sleep 1
 }
+swipe_card() {
+  python3 - "$1" "$2" <<'PY'
+import re,sys,subprocess,xml.etree.ElementTree as ET
+nodes=ET.parse("capture/"+sys.argv[1]+".xml").iter("node")
+card=next(el for el in nodes if el.get("content-desc")=="Switch to New tab")
+x,y,r,b=map(int,re.findall(r'\d+',card.get("bounds")))
+cx,cy=(x+r)//2,(y+b)//2
+target=cx+int(float(sys.argv[2])*(r-x))
+subprocess.run(["adb","shell","input","swipe",str(cx),str(cy),str(target),str(cy),"310"],check=True)
+PY
+  sleep 1
+}
 start
 screen phone
 grep -q 'Search the web' capture/phone.xml
@@ -96,12 +108,14 @@ screen page
 grep -q 'https://example.org' capture/page.xml
 tap page 'All tabs, 2'
 screen overview
-grep -q 'Title, address or group' capture/overview.xml
-tap overview 'Title, address or group'
+tap overview 'Search tabs'
+screen searching
+grep -q 'Title, address or group' capture/searching.xml
+tap searching 'Title, address or group'
 adb shell input text example
 sleep 1
 screen filtered
-grep -q 'example.org' capture/filtered.xml
+grep -iq 'Switch to .*example' capture/filtered.xml
 if grep -q 'Switch to New tab' capture/filtered.xml; then exit 1; fi
 tap filtered Done
 screen returned
@@ -112,9 +126,28 @@ screen blank
 grep -q 'Search the web' capture/blank.xml
 tap blank 'All tabs, 2'
 screen overview3
-tap overview3 'Close tab, New tab'
+swipe_card overview3 0.18
+screen short
+grep -q 'Switch to New tab' capture/short.xml
+swipe_card short 0.85
 screen single
-tap single Done
+grep -q '1 tab' capture/single.xml
+if grep -q 'Switch to New tab' capture/single.xml; then exit 1; fi
+tap single 'New tab'
+screen second
+tap second 'All tabs, 2'
+screen pair
+swipe_card pair -0.85
+screen left
+grep -q '1 tab' capture/left.xml
+tap left 'New tab'
+screen added
+tap added 'All tabs, 2'
+screen close
+tap close 'Close tab, New tab'
+screen remaining
+grep -q '1 tab' capture/remaining.xml
+tap remaining Done
 screen page
 grep -q 'content-desc="All tabs, 1"' capture/page.xml
 grep -q 'https://example.org' capture/page.xml
@@ -138,4 +171,4 @@ grep -q 'Начать поиск' capture/tablet.xml
 tap tablet 'Закладки'
 screen saved
 grep -q 'https://example.org' capture/saved.xml
-echo 'Android app launch, tabs, URL entry, bookmarks, language persistence and tablet layout passed.'
+echo 'Android app launch, tab search, short drag, right and left swipes, close button, URL entry, bookmarks, language persistence and tablet layout passed.'

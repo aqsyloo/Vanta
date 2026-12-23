@@ -1,6 +1,6 @@
 # VANTA Pulse for Android
 
-VANTA 1.5.0 supports Android 8.0 and later. The phone and tablet layouts share a horizontal tab strip. Tap the numbered button beside + to search, switch or close tabs in the current mode. Long-press a tab or swipe down on its title to organize groups. The menu offers three search engines, four wallpaper options, an ad and tracker host filter and optional page translation through Google. Downloads use Android Download Manager.
+VANTA 1.5.0 supports Android 8.0 and later. The phone and tablet layouts share a horizontal tab strip. Tap the numbered button beside + to open the searchable tab grid. Tap a preview to switch. Swipe it left or right, or use ×, to close it. Normal previews stay in memory only. Private tabs show a lock. Long-press a tab or swipe down on its title to organize groups. The menu offers three search engines, four wallpaper options, an ad and tracker host filter and optional page translation through Google. Downloads use Android Download Manager.
 
 Normal browsing restores up to 24 pages and keeps the last 200 history entries. Private tabs require Android System WebView with multi-profile support. VANTA never falls back to the regular profile for a private tab. See [Privacy](../PRIVACY.md).
 
