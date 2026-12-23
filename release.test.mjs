@@ -140,3 +140,20 @@ test("The interactive preview, downloads and release archive stay connected", ()
   for (let i = 1; i <= 7; i++)
     assert.ok(existsSync("docs/thumb" + i + ".webp"));
 });
+
+test("Pulse comparison uses real start and detail screens for all platforms", () => {
+  for (const language of [html, text("docs/download-ru.html")]) {
+    assert.match(language, /id="pulse15"/);
+    assert.ok(language.includes("pulse.js"));
+    assert.ok(language.includes("pulse.css"));
+    assert.ok(language.includes("compare15"));
+    assert.ok(language.includes("Xcode"));
+  }
+  for(const file of ["pulse.js","live.js","aurora.js"]) new Script(text("docs/"+file));
+  for (const device of ["windows", "android", "iphone", "ipad"]) {
+    for (const state of ["","-detail"]) {
+      const file="docs/pulse/"+device+state+".png";
+      assert.equal(readFileSync(file).readUInt32BE(),0x89504e47,file);
+    }
+  }
+});

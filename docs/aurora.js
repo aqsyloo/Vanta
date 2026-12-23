@@ -250,7 +250,7 @@ async function releases() {
     for (const row of rows) {
       row.downloads = row.assets
         .filter((asset) =>
-          ["Vanta-Setup-x64.exe","Vanta-Windows-x64.zip","Vanta-Phantom-1.4.0-Android.apk","Vanta-unsigned.ipa"].includes(asset.name),
+          /^Vanta-.*\.(exe|zip|apk|ipa)$/i.test(asset.name),
         )
         .reduce((acc, a) => acc + a.download_count, 0);
       total += row.downloads;

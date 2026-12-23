@@ -64,23 +64,62 @@
     choose(list[(list.indexOf(selected) + step + list.length) % list.length]);
   };
   choose(0);
-  // Page downloads remain pinned until both binaries and their digests have been published.
+  // Keep the verified links and their hashes together when GitHub is offline.
   async function releases() {
     if (location.protocol !== "https:") return;
-    const api =
-      "https://api.github.com/repos/aqsyloo/Vanta/releases?per_page=10";
+    const api = "https://api.github.com/repos/aqsyloo/Vanta/releases/latest";
     const response = await fetch(api, {
       credentials: "omit",
       referrerPolicy: "no-referrer",
       signal: AbortSignal.timeout(6000),
     });
     if (!response.ok) return;
-    const data = await response.json();
-    const release = data.find(
-      (row) =>
-        !row.draft && !row.prerelease && /^v\d+\.\d+\.\d+$/.test(row.tag_name),
-    );
-    if (!release) return;
+    const release = await response.json();
+    if (
+      !release ||
+      release.draft ||
+      release.prerelease ||
+      !/^v\d+\.\d+\.\d+$/.test(release.tag_name)
+    )
+      return;
+    const counts = [0, 0, 0],
+      seen = new Set();
+    for (const asset of release.assets || []) {
+      const ext = asset.name?.split(".").pop()?.toLowerCase();
+      const bucket = ["exe", "zip"].includes(ext)
+        ? 0
+        : ext === "apk"
+          ? 1
+          : ext === "ipa"
+            ? 2
+            : -1;
+      if (
+        bucket < 0 ||
+        !/^Vanta-/i.test(asset.name) ||
+        !Number.isSafeInteger(asset.download_count) ||
+        asset.download_count < 0
+      )
+        continue;
+      if (bucket === 0 && !/-(Setup|Windows)-x64\.(exe|zip)$/i.test(asset.name))
+        continue;
+      counts[bucket] += asset.download_count;
+      seen.add(bucket);
+    }
+    const stats = document.querySelector(".release15");
+    if (stats && seen.size) {
+      const list = ["Windows", "Android", "iOS / iPadOS"].map(
+        (label, i) =>
+          label +
+          " " +
+          (seen.has(i) ? counts[i].toLocaleString(ru ? "ru" : "en") : "—"),
+      );
+      stats.textContent =
+        (ru ? "Загрузки " : "Downloads ") +
+        release.tag_name +
+        "　·　" +
+        list.join("　/　");
+      stats.hidden = false;
+    }
     const tag = release.tag_name,
       repo = "https://github.com/aqsyloo/Vanta/releases/";
     const row = document.querySelector("#releases .latest99");

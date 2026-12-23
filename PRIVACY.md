@@ -1,8 +1,12 @@
 # Privacy in VANTA 1.5.0 Pulse
 
-VANTA runs without a VANTA account or a dedicated backend. This page describes the Windows build. The website and downloads are hosted on GitHub.
+VANTA runs without a VANTA account or a dedicated backend. This page covers Windows and the mobile tab overview. The website and downloads are hosted on GitHub.
 
 The website reads public GitHub release metadata to show download counts. The interactive demo simulates a transfer locally.
+
+## Mobile tab overview
+
+On Android, iPhone and iPad, the tab grid keeps a limited set of page previews in memory. Closing a tab removes its preview from that cache. The grid does not save images to disk or send them to VANTA. Private tabs show a lock instead of a page image. Titles are still visible while viewing private tabs. Searching the grid checks titles, addresses and groups locally.
 
 ## Local files
 

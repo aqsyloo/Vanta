@@ -1,6 +1,18 @@
 <p align="center"><img width="112" src="mark.svg" alt="VANTA"></p>
 
-# VANTA 1.4.0 · Phantom
+# VANTA 1.5.0 · Pulse
+
+This branch is a development preview. Public downloads below still point to **1.4.0 Phantom**.
+
+![VANTA Pulse on Windows](docs/pulse/windows.png)
+
+- **Connect** transfers an HTTPS tab, text, bookmarks or one file up to 4 MiB on the same local network. Open Connect from the command menu, scan the one-time QR, compare device IDs and approve on Windows. Tap Refresh on the phone to receive an offer. The session ends when the desktop panel closes or after 15 minutes.
+- **Wallpaper Engine 7** adds Singularity, Asteroid Belt, Rain Glass, Mist and Nebula Drift. Choose Pulse under Match time of day to use these five scenes on a daily schedule.
+- **Dynamic Island 5** shows track art, artist, seek controls and download speed. The indicator shrinks when idle.
+- **Mobile** adds a numbered button beside + that opens a searchable grid. Tap a card to switch. Swipe left or right, or tap ×, to close it. Previews stay in memory and private pages show a lock. Pulse also includes tab groups, session restore, private browsing, a local host filter, downloads, wallpapers, search settings and opt-in translation. See [Android](android/README.md) and [iPhone and iPad](ios/README.md) for platform limitations and signing instructions.
+- **Windows** reuses session snapshots during media and progress updates and skips redundant tab grouping. The preview shares the normal Windows profile. Back up your profile before trying test builds.
+
+## Current public release · Phantom
 
 [**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.4.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.4.0/Vanta-Phantom-1.4.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.4.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
 
