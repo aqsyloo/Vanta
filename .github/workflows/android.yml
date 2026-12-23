@@ -1,0 +1,58 @@
+name: VANTA for Android
+on:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Build and verify preview
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"
+          gradle --no-daemon :app:assembleDebug
+          apk=Vanta-Phantom-1.4.0-Android.apk
+          cp app/build/outputs/apk/debug/app-debug.apk "$apk"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/aapt" dump badging "$apk" > badging.txt
+          grep -F "package: name='io.github.aqsyloo.vanta.preview' versionCode='10400' versionName='1.4.0'" badging.txt
+          grep -F "sdkVersion:'26'" badging.txt
+          sha256sum "$apk" > SHA256SUMS-Android.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vanta-Phantom-Android
+          path: |
+            android/Vanta-Phantom-1.4.0-Android.apk
+            android/SHA256SUMS-Android.txt
+            android/badging.txt
+          if-no-files-found: error
+      - name: Run on an Android virtual device
+        timeout-minutes: 12
+        run: bash check-emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Vanta-Android-Screens
+          path: android/capture/
+          if-no-files-found: warn

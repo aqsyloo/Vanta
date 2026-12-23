@@ -1,0 +1,73 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p capture
+image="system-images;android-35;google_apis;x86_64"
+sdkmanager "platform-tools" "emulator" "$image"
+echo no | avdmanager create avd --name phantom --package "$image" --device pixel_6
+if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+"$ANDROID_HOME/emulator/emulator" -avd phantom -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -no-metrics > emulator.log 2>&1 &
+emu=$!
+trap 'adb emu kill || true; tail -n 12 emulator.log' EXIT
+for i in {1..120}; do
+  kill -0 "$emu"
+  if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
+  sleep 3
+done
+adb shell input keyevent 82
+adb install -t Vanta-Phantom-1.4.0-Android.apk
+pkg=io.github.aqsyloo.vanta.preview
+start() {
+  adb shell am start -W -n "$pkg/io.github.aqsyloo.vanta.BrowserActivity"
+  sleep 3
+}
+screen() {
+  adb shell uiautomator dump /sdcard/vanta.xml
+  adb exec-out cat /sdcard/vanta.xml > "capture/$1.xml"
+  adb exec-out screencap -p > "capture/$1.png"
+  grep -q "$pkg" "capture/$1.xml"
+}
+tap() {
+  python3 - "$1" "$2" <<'PY'
+import re,sys,subprocess,xml.etree.ElementTree as ET
+for el in ET.parse("capture/"+sys.argv[1]+".xml").iter("node"):
+    if el.get("content-desc")==sys.argv[2]:
+        x,y,r,b=map(int,re.findall(r'\d+',el.get("bounds")))
+        subprocess.run(["adb","shell","input","tap",str((x+r)//2),str((y+b)//2)],check=True)
+        break
+else:
+    raise Exception("Missing "+sys.argv[2])
+PY
+  sleep 1
+}
+start
+screen phone
+grep -q 'Search the web' capture/phone.xml
+tap phone 'New tab'
+screen tabs
+test "$(grep -o 'content-desc="Close tab"' capture/tabs.xml | wc -l)" -eq 2
+tap tabs 'Search'
+adb shell input text example.org
+adb shell input keyevent 66
+sleep 5
+screen page
+grep -q 'https://example.org' capture/page.xml
+tap page Bookmark
+tap page Bookmarks
+screen bookmarks
+grep -q 'https://example.org' capture/bookmarks.xml
+adb shell input keyevent 4
+sleep 1
+screen before-language
+tap before-language 'Switch to Russian'
+adb shell am force-stop "$pkg"
+adb shell wm size 1600x2200
+adb shell wm density 300
+start
+screen tablet
+grep -q 'Начать поиск' capture/tablet.xml
+tap tablet 'Закладки'
+screen saved
+grep -q 'https://example.org' capture/saved.xml
+echo 'Android app launch, tabs, URL entry, bookmarks, language persistence and tablet layout passed.'

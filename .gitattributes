@@ -1,1 +1,2 @@
 ios/*.sh text eol=lf
+android/*.sh text eol=lf
