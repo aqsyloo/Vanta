@@ -47,7 +47,7 @@ tap() {
   python3 - "$1" "$2" <<'PY'
 import re,sys,subprocess,xml.etree.ElementTree as ET
 for el in ET.parse("capture/"+sys.argv[1]+".xml").iter("node"):
-    if el.get("content-desc")==sys.argv[2]:
+    if sys.argv[2] in (el.get("content-desc"),el.get("text")):
         x,y,r,b=map(int,re.findall(r'\d+',el.get("bounds")))
         subprocess.run(["adb","shell","input","tap",str((x+r)//2),str((y+b)//2)],check=True)
         break
@@ -62,6 +62,26 @@ grep -q 'Search the web' capture/phone.xml
 tap phone Menu
 screen menu
 grep -q 'VANTA Connect' capture/menu.xml
+tap menu 'VANTA Connect'
+screen connect
+grep -q 'vanta://pair' capture/connect.xml
+adb shell input keyevent 4
+sleep 1
+tap phone Menu
+tap menu Wallpaper
+screen wallpaper
+tap wallpaper Nebula
+screen nebula
+tap nebula Menu
+tap menu Wallpaper
+screen selected
+grep -q 'Nebula' capture/selected.xml
+tap selected Pulse
+sleep 1
+tap phone Menu
+tap menu History
+screen empty
+grep -q 'No history yet' capture/empty.xml
 adb shell input keyevent 4
 sleep 1
 tap phone 'New tab'

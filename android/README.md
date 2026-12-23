@@ -1,13 +1,19 @@
-# VANTA Phantom for Android
+# VANTA Pulse for Android
 
-This 1.4.0 preview uses the Android system WebView on Android 8.0 and up. It includes a horizontal tab strip, a compact phone toolbar, a wider layout for tablets, bookmarks and English and Russian controls. Enter an HTTPS address or search with DuckDuckGo. Tapping the VANTA mark returns to an empty tab.
+VANTA 1.5.0 supports Android 8.0 and later. The phone and tablet layouts share a horizontal tab strip. Long-press a tab or swipe down on its title to organize groups. The menu offers three search engines, four wallpaper options, an ad and tracker host filter and optional page translation through Google. Downloads use Android Download Manager.
 
-Tabs are held in memory. Bookmarks and language preferences stay on the device. WebView uses its standard persistent site data across tabs. Websites can run JavaScript. This preview does not include Windows Shield, private browsing, the Windows wallpaper renderer or Nexus Link.
+Normal browsing restores up to 24 pages and keeps the last 200 history entries. Private tabs require Android System WebView with multi-profile support. VANTA never falls back to the regular profile for a private tab. See [Privacy](../PRIVACY.md).
 
-## Build
+Use your system camera to scan a QR from VANTA Connect on Windows or paste the private pairing link in the menu. Check the device ID before approving, then tap Refresh to receive a pending item. Links must use HTTPS. Files are limited to 4 MiB.
 
-Open the android directory in Android Studio or use JDK 17, Android SDK 35 and Gradle 8.9. Run `gradle :app:assembleDebug` from this directory. The resulting APK is in app/build/outputs/apk/debug. The GitHub workflow verifies its signature and version and uploads the APK before the emulator test.
+## Build and verification
 
-The preview uses the package name `io.github.aqsyloo.vanta.preview` and a debug signature. Each clean CI job may use a different key. Upgrading in place requires the same signing key. Keep a release keystore outside the repository. Uninstalling clears the local bookmarks and site data.
+Use JDK 17, Android SDK 35 and Gradle 8.9. Run `gradle :app:assembleDebug :app:assembleRelease` from this directory. CI verifies the debug signature, exercises the preview on an Android 15 emulator and provides an unsigned release build.
 
-The emulator check runs only on a dedicated Linux test runner. It installs the preview, opens example.org, checks the two-tab layout, saves a bookmark and checks persistence on a wider screen.
+- The preview package `io.github.aqsyloo.vanta.preview` uses a temporary debug signature.
+- The release package `io.github.aqsyloo.vanta` installs alongside the preview. It does not import the preview profile.
+- The Windows helper `sign-local.ps1` takes the unsigned release APK, a destination, an Android SDK apksigner JAR and an optional Java path. Use `-Initialize` only for the first release of a new identity. Future builds must reuse the same certificate. The helper verifies the signed APK and reports its hash.
+
+## Protect the release identity
+
+The helper keeps the encrypted PKCS#12 file and Windows user-bound DPAPI password in `%LOCALAPPDATA%\VantaSigning`. A copy of the DPAPI file alone is insufficient to recover the password on another machine. While signed in as the original user, make a separately encrypted backup of the keystore with a recoverable password in a private password manager. Never commit signing material or attach it to a build artifact.
