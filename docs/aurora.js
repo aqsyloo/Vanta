@@ -148,10 +148,11 @@ function demo() {
 }
 async function releases() {
   $("#lead").textContent = t(
-    "Explore every Windows release. Counts include installer and ZIP downloads on GitHub, including previews.",
-    "Все выпуски для Windows. Считаем скачивания установщика и ZIP с GitHub, включая предварительные версии.",
+    "Download counts include Windows, APK and IPA packages on GitHub, including previews.",
+    "Учитываются скачивания версий для Windows, APK и IPA с GitHub, включая тестовые сборки.",
   );
   const archive = [
+    "1.4.0 Phantom",
     "1.3.0 Velocity",
     "1.2.0 Nebula",
     "1.1.0 Aurora",
@@ -169,6 +170,7 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t("Search tab content, control media and try the mobile previews.", "Поиск по содержимому вкладок, медиаплеер и мобильные версии."),
     t("Performance Lab, Memory Engine 2.0, Gaming 6.0 and a simpler toolbar.", "Performance Lab, управление памятью, игровой режим 6.0 и компактная панель."),
     t(
       "Solar System, 45 wallpapers, Tab Overview, Site Rules and Gaming 5.0.",
@@ -242,13 +244,13 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.3.0"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v1.4.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {
       row.downloads = row.assets
         .filter((asset) =>
-          ["Vanta-Setup-x64.exe", "Vanta-Windows-x64.zip"].includes(asset.name),
+          ["Vanta-Setup-x64.exe","Vanta-Windows-x64.zip","Vanta-Phantom-1.4.0-Android.apk","Vanta-unsigned.ipa"].includes(asset.name),
         )
         .reduce((acc, a) => acc + a.download_count, 0);
       total += row.downloads;

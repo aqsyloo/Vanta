@@ -26,13 +26,13 @@ $("#gallery p").textContent = t(
 );
 $("#speed h2").textContent = t("Switching tabs", "Переключение вкладок");
 $("#speed p").textContent = t(
-  "Velocity 1.3.0. Median and 95th percentile from click to next interface frame, in ms. 120 switches per size on one 165 Hz Windows PC with eight local pages loaded. Excludes network and page rendering.",
-  "Velocity 1.3.0. Медиана и 95-й процентиль от клика до следующего кадра интерфейса в мс. По 120 переключений на одном ПК с Windows и экраном 165 Гц. Загружено восемь локальных страниц. Без учёта сети и отрисовки сайта.",
+  "Phantom 1.4.0. Median and 95th percentile from click to next interface frame, in ms. 120 switches per size on one 165 Hz Windows PC with eight local pages loaded. Excludes network and page rendering.",
+  "Phantom 1.4.0. Медиана и 95-й процентиль от клика до следующего кадра интерфейса в мс. По 120 переключений на одном ПК с Windows и экраном 165 Гц. Загружено восемь локальных страниц. Без учёта сети и отрисовки сайта.",
 );
 for (const [size, a, b] of [
-  [100, 8.4, 13.8],
-  [500, 10.1, 14.2],
-  [1000, 8.7, 14.2],
+  [100, 9.6, 13.7],
+  [500, 7.8, 14.1],
+  [1000, 11.9, 20.3],
 ]) {
   const row = document.createElement("div");
   row.className = "series";
@@ -41,11 +41,11 @@ for (const [size, a, b] of [
     size +
     t(" tabs", " вкладок") +
     '</b><i style="width:' +
-    (a / 16) * 100 +
+    (a / 24) * 100 +
     '%"></i><span>' +
     a.toFixed(1) +
     ' ms</span><b>p95</b><i class="new" style="width:' +
-    (b / 16) * 100 +
+    (b / 24) * 100 +
     '%"></i><span>' +
     b.toFixed(1) +
     " ms</span>";

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.0 · Phantom (in development)
+## 1.4.0 · Phantom
 
 - Added adjustable glass, a minimal toolbar, wallpaper-based accents, tab transitions and larger previews.
 - Reworked automatic domain grouping and added duplicate detection, optional local page text search and undo for the last five tab groups.

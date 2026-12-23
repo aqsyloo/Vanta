@@ -2,7 +2,9 @@
 
 # VANTA 1.4.0 · Phantom
 
-This branch is a development build. The stable Windows downloads below still point to **1.3.0 Velocity**.
+[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.4.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.4.0/Vanta-Phantom-1.4.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.4.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
+
+Windows x64 is the stable desktop release. Android 8+ uses a debug signature. The iOS and iPadOS 16+ preview needs Apple signing before installation.
 
 - In Tabs, find a phrase inside loaded pages, save a set or bring back a recently closed group. Duplicate warnings help you switch to an existing tab.
 - In Media, choose a source, seek, adjust its volume or float a video above other windows. Site support varies.
@@ -23,28 +25,28 @@ The [Android project](android/README.md) runs on Android 8.0 and up with the sys
 
 ## VANTA for Windows
 
-**1.3.0 Velocity** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
+**1.4.0 Phantom** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
 
 A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separate work and gaming tabs, put idle pages to sleep and recover only the tabs you need. The start page works offline. No VANTA account is required.
 
-[Explore seven planets](https://aqsyloo.github.io/Vanta/) · [Solar System and 45 wallpapers](https://aqsyloo.github.io/Vanta/explore.html) · [Tab switching results](https://aqsyloo.github.io/Vanta/explore.html#speed) · [Try the demo](https://aqsyloo.github.io/Vanta/demo.html) · [Release history](https://aqsyloo.github.io/Vanta/history.html) · [Watch the film](https://aqsyloo.github.io/Vanta/velocity.mp4) · [Telegram](https://t.me/nexusaq) · [Changelog](CHANGELOG.md)
+[Explore seven planets](https://aqsyloo.github.io/Vanta/) · [Solar System and 45 wallpapers](https://aqsyloo.github.io/Vanta/explore.html) · [Tab switching results](https://aqsyloo.github.io/Vanta/explore.html#speed) · [Try the demo](https://aqsyloo.github.io/Vanta/demo.html) · [Release history](https://aqsyloo.github.io/Vanta/history.html) · [Watch the Velocity film](https://aqsyloo.github.io/Vanta/velocity.mp4) · [Telegram](https://t.me/nexusaq) · [Changelog](CHANGELOG.md)
 
-![VANTA Velocity start page](docs/home130.png)
+![VANTA for Windows](docs/home140.png)
 
-## Download 1.3.0 · Velocity
+## Download 1.4.0 · Phantom
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.3.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.3.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.4.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.4.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
 
 Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These binaries are unsigned. Compare the output of `Get-FileHash .\Vanta-Setup-x64.exe -Algorithm SHA256` with the published checksum. Close VANTA before installing or replacing files. For the ZIP, extract all files together and launch vanta.exe.
 
-## Velocity upgrade and privacy
+## Phantom upgrade and privacy
 
-- The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with versions 1.0 through 1.2. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
-- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Velocity privacy](https://github.com/aqsyloo/Vanta/blob/v1.3.0/PRIVACY.md).
-- Preview builds have separate profiles. Use Diagnostics to import bookmarks from a preview library.json.
+- The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with versions 1.0 through 1.3. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
+- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Phantom privacy](https://github.com/aqsyloo/Vanta/blob/v1.4.0/PRIVACY.md).
+- Legacy Windows beta builds have separate profiles. Use Diagnostics to import bookmarks from a preview library.json.
 - Check for updates in About. In General settings, opt into automatic installation on exit at the standard install location. Use manual downloads for custom paths or portable copies.
 
-## Explore Velocity
+## Explore Phantom
 
 - Memory Engine 2.0 adjusts to system pressure. Edited forms, calls and playing media are protected from automatic unloading.
 - Review [benchmark results and test limits](VALIDATION.md) before comparing machines.

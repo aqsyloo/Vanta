@@ -1,3 +1,4 @@
+import { Script } from "node:vm";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -24,7 +25,7 @@ test("Release checks distinguish latest and stable versions", () => {
   });
   assert.equal(newer("v" + build), false);
   assert.equal(newer("v1.0.0"), false);
-  assert.equal(newer("v1.3.1", build), true);
+  assert.equal(newer("v1.4.1", build), true);
   assert.equal(newer("v1.2.1", preview), false);
   assert.equal(newer("v1.4.0", preview), preview.includes("-"));
   assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
@@ -46,12 +47,19 @@ test("Windows installer follows the build while download links and updater remai
   );
   assert.ok(text("src/update.ps1").includes("[version]'" + preview + "'"));
   assert.ok(text("docs/index.html").includes('href="' + site + '"'));
-  for (const file of ["Vanta-Setup-x64.exe", "Vanta-Windows-x64.zip"]) {
+  for (const file of [
+    "Vanta-Setup-x64.exe",
+    "Vanta-Windows-x64.zip",
+    "Vanta-Phantom-1.4.0-Android.apk",
+    "Vanta-unsigned.ipa",
+  ]) {
     const link = repository + "/releases/download/v" + build + "/" + file;
     assert.equal(html.split(link).length - 1, 2);
     assert.ok(text("README.md").includes(link));
+    assert.ok(text("docs/index.html").includes(link));
+    assert.equal(text("docs/download-ru.html").split(link).length - 1, 2);
   }
-  assert.equal(html.match(/[A-F0-9]{64}/g)?.length, 2);
+  assert.equal(html.match(/[A-F0-9]{64}/g)?.length, 4);
   assert.deepEqual(
     html.match(/[A-F0-9]{64}/g),
     text("SHA256SUMS.txt").match(/[A-F0-9]{64}/g),
@@ -97,6 +105,7 @@ test("Both languages offer the same release, checksums and roadmap", () => {
 test("The flight keeps fonts and feature screens in a single document", () => {
   const page = text("docs/index.html");
   assert.equal(page.match(/<script>/g)?.length, 1);
+  new Script(page.split("<script>")[1].split("</script>")[0]);
   assert.equal(page.match(/<style>/g)?.length, 1);
   for (const name of [
     "spaces",
@@ -127,7 +136,7 @@ test("The interactive preview, downloads and release archive stay connected", ()
       assert.ok(g.includes(file));
   }
   assert.ok(text("docs/demo.html").includes("velocity.mp4"));
-  assert.ok(text("docs/aurora.js").includes(build + " Velocity"));
+  assert.ok(text("docs/aurora.js").includes(build + " Phantom"));
   for (let i = 1; i <= 7; i++)
     assert.ok(existsSync("docs/thumb" + i + ".webp"));
 });

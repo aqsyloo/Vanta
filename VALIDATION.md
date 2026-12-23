@@ -1,14 +1,14 @@
-# VANTA 1.4.0 Phantom preview
+# VANTA 1.4.0 Phantom validation
 
 ## Windows x64
 
-The tested vanta.exe has SHA-256 `C87496360A679B819629A7758373E587A608A643BF2F3A2DC326FB4F3C24C2B0`. The preview uses the normal VantaBrowser profile. The tests used isolated profiles.
+The tested vanta.exe has SHA-256 `C87496360A679B819629A7758373E587A608A643BF2F3A2DC326FB4F3C24C2B0`. The Windows release uses the normal VantaBrowser profile. The tests used isolated profiles.
 
 - The production UI, TypeScript check, locked Rust release build, 14 Rust tests and 69 Node tests passed.
 - Compared the installer and portable ZIP payloads to the release files. Tested installation, locked files, rollback, migration, upgrade and removal with profile preservation. Tested the 1.3.0 to 1.4.0 ZIP upgrade and verified the backup bytes, bookmarks, notes, language, toolbar choices and update preferences.
 - Exercised English at 100% and Russian at 175%. Checked a page body match, exclusion of editable text, duplicate handling, group recovery, MP4 and WebM decoding, wallpaper pause, stardust, two media sources, volume, seeking and picture-in-picture.
 - Checked form protection, background sleep, the active tab and the Nexus bridge with a separate Nexus profile. A local paddle game ran during the test. The fullscreen event was simulated. Automatic foreground detection with a third-party game remains unverified.
-- Run `node check-soak.cjs` to sample private memory during four hours of local reloads. A successful exit checks duration, process exit, request count and sample count. Inspect memory trends separately.
+- The four-hour memory test was stopped early and is not included in the passed tests. Run `node check-soak.cjs` to sample private memory during four hours of local reloads. A successful exit checks duration, process exit, request count and sample count. Inspect memory trends separately.
 
 ## Switching measurements
 

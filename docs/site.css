@@ -903,3 +903,8 @@ footer {
   }
 }
 @media (max-width: 600px) { .planet { top: 555px; } }
+.mobileHint { display:block; margin:5px auto 0; color:#b8c5cc; }
+.hero .actions .phone14 { border-color:#a6eee84d; color:#befff4; background:#142424e6; }
+.hero .actions .phone14:hover { background:#20403c; }
+.files .mobile14 a {color:#81e7d2;}
+@media (max-width:660px){.hero .actions {max-width:400px;margin-inline:auto;}.hero .actions a.phone14{flex:1 1 43%;padding:12px 4px;gap:4px;font-size:13px;white-space:nowrap}.hero .phone14 svg{display:none}.mobileHint{max-width:32ch}}
