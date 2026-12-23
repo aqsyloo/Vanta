@@ -13,6 +13,7 @@ const INTERVAL: Duration = Duration::from_millis(120);
 enum Task {
     Settings(Value, bool),
     Session(Value),
+    Select(u64),
     Flush(Sender<bool>),
 }
 
@@ -34,6 +35,9 @@ impl Writer {
     pub fn recovery(&self, data: Value) -> bool {
         self.0.send(Task::Session(data)).is_ok()
     }
+    pub fn select(&self, id: u64) -> bool {
+        self.0.send(Task::Select(id)).is_ok()
+    }
     pub fn flush(&self) -> bool {
         let (tx, rx) = mpsc::channel();
         self.0.send(Task::Flush(tx)).is_ok() && rx.recv().unwrap_or(false)
@@ -51,6 +55,7 @@ struct Pending {
     profile: Option<Value>,
     dirty: bool,
     recovery: Option<Value>,
+    recovery_dirty: bool,
 }
 
 impl Pending {
@@ -76,12 +81,12 @@ impl Pending {
                 self.dirty = replace_file(profile, data).is_err();
             }
         }
-        if let Some(value) = &self.recovery {
-            if replace_file(session, value).is_ok() {
-                self.recovery = None;
+        if self.recovery_dirty {
+            if let Some(value) = &self.recovery {
+                self.recovery_dirty = replace_file(session, value).is_err();
             }
         }
-        !self.dirty && self.recovery.is_none()
+        !self.dirty && !self.recovery_dirty
     }
 }
 fn run(rx: Receiver<Task>, profile: PathBuf, recovery: PathBuf, on_error: impl Fn()) {
@@ -99,7 +104,16 @@ fn run(rx: Receiver<Task>, profile: PathBuf, recovery: PathBuf, on_error: impl F
                     on_error();
                 }
             }
-            Ok(Task::Session(data)) => batch.recovery = Some(data),
+            Ok(Task::Session(data)) => {
+                batch.recovery = Some(data);
+                batch.recovery_dirty = true;
+            }
+            Ok(Task::Select(id)) => {
+                if let Some(Value::Object(session)) = &mut batch.recovery {
+                    session.insert("active".into(), json!(id));
+                    batch.recovery_dirty = true;
+                }
+            }
             other => {
                 let ok = batch.persist(&profile, &recovery);
                 if !ok {
@@ -160,6 +174,18 @@ mod tests {
             json!({"tempo":49,"lang":"ru"})
         );
         assert_eq!(fs::read_to_string(&recovery).unwrap(), "[49]");
+        let snapshot = json!({"active":1, "tabs":[{"id":1},{"id":2}]});
+        assert!(writer.recovery(snapshot.clone()));
+        assert!(writer.flush());
+        assert!(writer.select(2));
+        assert!(writer.flush());
+        let saved: Value = serde_json::from_slice(&fs::read(&recovery).unwrap()).unwrap();
+        assert_eq!(saved["tabs"], snapshot["tabs"]);
+        assert_eq!(saved["active"], 2);
+        assert!(writer.recovery(json!([])));
+        assert!(writer.select(1));
+        assert!(writer.flush());
+        assert_eq!(fs::read_to_string(&recovery).unwrap(), "[]");
         drop(writer);
         worker.join().unwrap();
         fs::remove_file(settings).unwrap();

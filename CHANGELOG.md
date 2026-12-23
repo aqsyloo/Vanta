@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 · Nebula
+
+- The tab strip and address bar now have a continuous background. This fixes a rectangular patch and duplicate window controls showing through on Windows.
+- Right-click a tab and open Tab Overview to search across pages, spot duplicates and idle tabs, snooze a URL or reopen a page from Time Machine. Snoozing saves the URL only. Save your work first.
+- In Tab Overview → Site rules, choose a color, request dark styling, keep a site awake or opt into local reading progress. Use Continue when you return to a saved page.
+- Explore eight planets in Solar System and choose from 45 wallpapers. New scenes include Jupiter, a black hole, an eclipse, polar lights, a galaxy flight and the orbital map. Set a daily schedule or choose a frame rate up to 240 fps where supported.
+- Try floating tabs, Liquid Glass effects, a quieter launch and adaptive colors. Use Dynamic Island 4.0 for media, timers, transfers and quick actions.
+- Gaming 5.0 adds per-game settings, background bandwidth controls and a resource comparison. WebView2 applies network limits per supported background tab. CPU and GPU readings describe the system.
+- Calculate expressions with parentheses, powers and percentages in the address bar. Tab switches now update the active recovery entry without rewriting the full session on every switch.
+- The website now includes a planet map, a live wallpaper gallery, a comparison with Aurora and a new 1080p film.
+
 ## 1.1.0 · Aurora
 
 - Explore seven rotating planets in Wallpaper Engine 4.0. The gallery now has 39 scenes with a static fallback for the planets.

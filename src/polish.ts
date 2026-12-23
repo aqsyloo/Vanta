@@ -69,7 +69,7 @@ export function preferenceReset(
     "autoDomains",
     "compactURL",
     "homeTools",
-    "quietStart",
+    "quietStart","floatingTabs","dayOrbit","gameKeep",
     "sleep",
     "deepSleep",
     "limit",

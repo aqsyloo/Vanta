@@ -24,7 +24,7 @@ test("Release checks distinguish latest and stable versions", () => {
   });
   assert.equal(newer("v" + build), false);
   assert.equal(newer("v1.0.0"), false);
-  assert.equal(newer("v1.1.1"), true);
+  assert.equal(newer("v1.2.1"), true);
   assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
   assert.equal(newer("v0.10.0", "0.9.9"), true);
   assert.equal(newer("v0.9.5", "1.0.0"), false);
@@ -49,7 +49,7 @@ test("Stable version matches installer, updater and website", () => {
     html.match(/[A-F0-9]{64}/g),
     text("SHA256SUMS.txt").match(/[A-F0-9]{64}/g),
   );
-  assert.ok(existsSync("docs/aurora.mp4"));
+  assert.ok(existsSync("docs/nebula.mp4"));
 });
 test("Gallery and navigation are self-contained", () => {
   const images = Array.from(html.matchAll(/data-src="([^"]+)"/g), (v) => v[1]);
@@ -99,7 +99,7 @@ test("The flight keeps fonts and feature screens in a single document", () => {
     "performance",
     "shield",
     "downloads",
-    "aurora.mp4",
+    "nebula.mp4",
     "prefers-reduced-motion",
     "download-ru.html",
     "download.html",
@@ -119,8 +119,8 @@ test("The interactive preview, downloads and release archive stay connected", ()
     for (const g of [html, text("docs/download-ru.html")])
       assert.ok(g.includes(file));
   }
-  assert.ok(text("docs/demo.html").includes("aurora.mp4"));
-  assert.ok(text("docs/aurora.js").includes(build + " Aurora"));
+  assert.ok(text("docs/demo.html").includes("nebula.mp4"));
+  assert.ok(text("docs/aurora.js").includes(build + " Nebula"));
   for (let i = 1; i <= 7; i++)
     assert.ok(existsSync("docs/thumb" + i + ".webp"));
 });

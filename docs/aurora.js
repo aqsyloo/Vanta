@@ -18,6 +18,12 @@ $("h1").textContent = historyPage
   : t("Try VANTA", "Попробуйте VANTA");
 document.title = "VANTA · " + $("h1").textContent;
 
+const explore = $("#explore");
+explore.href = "explore.html" + suffix;
+explore.textContent = t(
+  "Explore all 45 wallpapers ↗",
+  "Открыть все 45 обоев ↗",
+);
 function demo() {
   $("#lead").textContent = t(
     "Choose a planet, pause the sample download or open the Film tab and dim the lights.",
@@ -146,6 +152,7 @@ async function releases() {
     "Все выпуски для Windows. Считаем скачивания установщика и ZIP с GitHub, включая предварительные версии.",
   );
   const archive = [
+    "1.2.0 Nebula",
     "1.1.0 Aurora",
     "1.0.0 Eclipse",
     "0.9.9 Ultimate",
@@ -161,6 +168,10 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t(
+      "Solar System, 45 wallpapers, Tab Overview, Site Rules and Gaming 5.0.",
+      "Карта планет, 45 обоев, обзор вкладок, правила сайтов и игровой режим 5.0.",
+    ),
     t(
       "Seven 3D planets, Dynamic Island 3.0 and Cinema Mode.",
       "Семь 3D-планет, Dynamic Island 3.0 и кинорежим.",
@@ -229,7 +240,7 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.1.0"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v1.2.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {

@@ -134,11 +134,11 @@ export function mountPlanet(
     const render = (now: number) => {
       if (dead || gl.isContextLost()) return;
       if (!paused) frame = requestAnimationFrame(render);
-      if (now < due) return;
-      const step = 1000 / Math.max(1, Math.min(60, fps || 30));
+      if (now + 0.8 < due) return;
+      const step = 1000 / Math.max(1, Math.min(240, fps || 30));
       due = due && now - due < step ? due + step : now + step;
-      x += (tx - x) * 0.075;
-      y += (ty - y) * 0.075;
+      x += (tx - x) * (1 - Math.exp(-step * 0.0047));
+      y += (ty - y) * (1 - Math.exp(-step * 0.0047));
       const w = canvas.width,
         h = canvas.height;
       gl.viewport(0, 0, w, h);

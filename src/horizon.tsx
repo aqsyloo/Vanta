@@ -91,6 +91,8 @@ export const horizon = {
       pause?: boolean;
       silent?: boolean;
       hud?: boolean;
+      cap?: number;
+      keep?: string[];
     }
   >,
 };
@@ -110,10 +112,10 @@ type DataStyle = {
 export function nav7(tr: Tr) {
   return {
     control: tr("Центр управления", "Control Center"),
-    engine: "Wallpaper Engine 4.0",
+    engine: "Wallpaper Engine 5.0",
     journal: tr("Блокнот", "Notebook"),
     custom: tr("Персонализация", "Customize"),
-    gaming: "Gaming 4.0",
+    gaming: "Gaming 5.0",
     sync: "VANTA Sync",
     import7: tr("Перенос данных", "Import"),
     studioAudio: tr("Медиацентр", "Media Center"),
@@ -188,6 +190,16 @@ function Markdown({ text }: { text: string }) {
     </div>
   );
 }
+function keepList(raw: string) {
+  return [
+    ...new Set(
+      raw
+        .toLowerCase()
+        .split(/[,\s]+/)
+        .filter((h) => /^[a-z0-9.-]+$/.test(h) && h.includes(".")),
+    ),
+  ].slice(0, 40);
+}
 export function Horizon(p: Props) {
   const {
     db,
@@ -212,6 +224,8 @@ export function Horizon(p: Props) {
   const [a, A] = useState(""),
     [date, D] = useState(""),
     [limit, L] = useState(4),
+    [kb, setKb] = useState(0),
+    [hosts, setHosts] = useState(db.gameKeep.join(", ")),
     [pause, pauseSet] = useState(db.gamePause),
     [silent, silentSet] = useState(db.gameSilent),
     [hudGame, setHudGame] = useState(db.gameHud),
@@ -698,6 +712,32 @@ export function Horizon(p: Props) {
           </div>
           <h2>{tr("Профили полноэкранных игр", "Fullscreen profiles")}</h2>
           <p>{game || "—"}</p>
+          <div className="nline">
+            <label>
+              {tr("Ограничение на фоновую вкладку", "Per background tab")}{" "}
+              <select value={kb} onChange={(e) => setKb(+e.target.value)}>
+                {[0, 64, 256, 512, 1024, 2048].map((n) => (
+                  <option key={n} value={n}>
+                    {n ? n + " KiB/s" : "∞"}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <input
+              placeholder="discord.com, open.spotify.com"
+              value={hosts}
+              onChange={(e) => setHosts(e.target.value)}
+            />
+            <button onClick={() => save({ gameKeep: keepList(hosts) })}>
+              {tr("Для всех игр", "Use list for all games")}
+            </button>
+          </div>
+          <p>
+            {tr(
+              "Укажите домены через запятую. Они останутся активными, со звуком и без ограничения скорости. Кнопка ＋ сохраняет профиль игры.",
+              "Enter comma-separated domains to keep active, audible and uncapped. Press ＋ to save a game profile.",
+            )}
+          </p>
           <div className="hline">
             <input
               placeholder="game.exe"
@@ -720,7 +760,15 @@ export function Horizon(p: Props) {
                 save({
                   gameProfiles: {
                     ...db.gameProfiles,
-                    [a]: { limit, quiet, pause, silent, hud: hudGame },
+                    [a]: {
+                      limit,
+                      quiet,
+                      pause,
+                      silent,
+                      hud: hudGame,
+                      cap: kb,
+                      keep: keepList(hosts),
+                    },
                   },
                 });
                 A("");
@@ -752,6 +800,8 @@ export function Horizon(p: Props) {
                 onClick={() => {
                   A(k);
                   L(v.limit);
+                  setKb(v.cap || 0);
+                  setHosts((v.keep ?? db.gameKeep).join(", "));
                   Q(v.quiet);
                   pauseSet(v.pause ?? db.gamePause);
                   silentSet(v.silent ?? db.gameSilent);
@@ -790,7 +840,10 @@ export function Horizon(p: Props) {
                   let exe = path.split(/[\\/]/).pop()!.toLowerCase();
                   if (!/^[^:]+\.exe$/.test(exe)) continue;
                   next[exe] = {
-                    limit: 0,
+                    limit: mode === "eco" ? 2 : mode === "boost" ? 4 : 0,
+                    cap: mode === "eco" ? 256 : mode === "boost" ? 512 : 0,
+                    pause: mode === "boost",
+                    hud: mode === "boost",
                     quiet: mode === "boost" || mode === "eco",
                   };
                   n++;

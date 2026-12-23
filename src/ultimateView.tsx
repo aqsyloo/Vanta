@@ -32,13 +32,13 @@ export function Ultimate({
   return (
     <div className="u99">
       <div className="banner99">
-        <small>VANTA　/　1.1.0 Aurora</small>
+        <small>VANTA　/　1.2.0 Nebula</small>
         <h1>Ultimate</h1>
         <p>{tr("Настройте браузер под себя.", "Make this browser yours.")}</p>
       </div>
       <div className="launch99">
         {[
-          ["gaming", "Gaming 4.0", Gamepad2],
+          ["gaming", "Gaming 5.0", Gamepad2],
           ["pdf", "PDF", FileText],
           ["import7", tr("Импорт", "Import"), Download],
           ["translate", tr("Перевод", "Translate"), Languages],

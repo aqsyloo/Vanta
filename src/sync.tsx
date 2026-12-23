@@ -43,7 +43,7 @@ function prefs(d: Partial<Data>) {
     ["glassBlur", 0, 55],
     ["radius", 0, 30],
     ["opacity", 35, 100],
-    ["scene", 0, 39],
+    ["scene", 0, 45],
     ["tempo", 0, 800],
     ["fontChoice", 0, 4],
   ] as const) {

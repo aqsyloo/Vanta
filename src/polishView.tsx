@@ -222,7 +222,7 @@ export function Support({
     <>
       <div className="hero2">
         <img src={logo} alt="" />
-        <small>VANTA　 /　 AURORA</small>
+        <small>VANTA　 /　 NEBULA</small>
         <h2>{tr("Что нового", "What’s new")}</h2>
         <p>{build}　·　Windows x64</p>
       </div>
@@ -231,13 +231,13 @@ export function Support({
           <Activity />,
           tr("Планеты на стартовой странице", "A new view from home"),
           tr(
-            "Откройте Wallpaper Engine 4.0 и выберите одну из семи планет.",
-            "Choose any of seven planets in Wallpaper Engine 4.0.",
+            "Исследуйте Солнечную систему и выберите одни из 45 обоев в Wallpaper Engine 5.0.",
+            "Explore the Solar System and choose from 45 wallpapers in Wallpaper Engine 5.0.",
           ),
         ],
         [
           <ShieldCheck />,
-          "Dynamic Island 3.0",
+          "Dynamic Island 4.0",
           tr(
             "Управляйте музыкой, загрузками и уведомлениями в верхней панели.",
             "Use the top bar to control music, transfers and recent notices.",
@@ -324,7 +324,7 @@ export function Diagnostics({
   );
   return (
     <div className="support2">
-      <small>AURORA　/　{build}</small>
+      <small>NEBULA　/　{build}</small>
       <div className="metrics2">
         {[
           [tr("Вкладки", "Tabs"), data.regularTabs],
@@ -385,7 +385,7 @@ export function Diagnostics({
         )}
       </p>
       <label className="rcFile">
-        RC 1 / RC 2　→　Aurora 1.1.0
+        RC 1 / RC 2　→　Nebula 1.2.0
         <input
           type="file"
           accept=".json"

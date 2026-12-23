@@ -1,4 +1,4 @@
-# Privacy in VANTA 1.1.0
+# Privacy in VANTA 1.2.0
 
 VANTA runs without a VANTA account or a dedicated backend. This page describes the Windows build. The website and downloads are hosted on GitHub.
 
@@ -8,6 +8,8 @@ The website reads public GitHub release metadata to show download counts. The in
 
 The installer and ZIP use the same Windows account profile at `%LOCALAPPDATA%\VantaBrowser`. Safe Mode uses `VantaBrowser-Safe`. The test releases used `VantaBrowserRC`.
 
+- Snoozed tabs store the address, title, space and wake time. Time Machine snapshots store non-private pages and layout. Clearing history removes the reading positions and snooze queue. Review saved snapshots separately.
+- Site rules and game exceptions can contain site names. When reading progress is enabled for a site, VANTA stores up to 200 page addresses and relative scroll positions in the library. Private tabs skip these features.
 - Library data is readable JSON. It can include recent addresses, bookmarks, saved articles, preferences, notes, download records and sessions. The recovery file can contain non-private URLs after a crash. Treat exports and reports as personal data.
 - WebView2 manages site storage, cookies and caches per browsing space. Clearing VANTA history leaves saved bookmarks, sessions, downloads and site data in place. Use the site data controls in the relevant space.
 - Tab previews keep up to 16 thumbnails in memory. Recent pages can also display thumbnails during the session. Dynamic Island shows up to five recent messages. Private tabs and Streamer Mode skip automatic preview capture.

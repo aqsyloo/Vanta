@@ -1,3 +1,6 @@
+import { universe } from "../docs/space.js";
+import { loadBody } from "./nebulaView";
+import { localScene } from "./nebula";
 import { orbitNames } from "./aurora";
 import { mountPlanet } from "./orbit";
 import { palette, rcScenes, readPreset } from "./candidate";
@@ -30,6 +33,12 @@ export const scenes = [
   "Meteor",
   ...rcScenes,
   ...orbitNames,
+  "Solar System",
+  "Accretion",
+  "Solar Eclipse",
+  "Polar Lights",
+  "Galaxy Flight",
+  "Jupiter",
 ];
 const colors = [
   "#9facce",
@@ -60,6 +69,12 @@ const colors = [
   "#c9c6c5",
   "#f3c679",
   "#96dfeb",
+  "#c1cfff",
+  "#ffb673",
+  "#c6e5ff",
+  "#89f1cc",
+  "#b9a2ff",
+  "#f0b887",
 ];
 const fract = (x: number) => x - Math.floor(x);
 const rand = (i: number) => fract(Math.sin(i * 42.54 + 2) * 2364.43);
@@ -274,6 +289,16 @@ export function Scenery({
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current!;
+    if (db.scene >= 40) {
+      const app = universe(c, {
+        scene: db.scene,
+        paused: paused || !!preview,
+        pace: db.pace,
+        fps: db.fps,
+        load: loadBody,
+      });
+      return () => app.dispose();
+    }
     if (db.scene >= 33) {
       if (!preview)
         return mountPlanet(
@@ -344,6 +369,14 @@ export function Scenery({
     paused,
     preview,
   ]);
+  if (db.scene >= 40)
+    return (
+      <canvas
+        className={preview ? "sample7" : "scene7"}
+        ref={ref}
+        style={{ opacity: 0.25 + (0.75 * db.intensity) / 100 }}
+      />
+    );
   if (db.scene >= 33)
     return (
       <div
@@ -393,7 +426,11 @@ export function SceneLab({
   tr,
   load,
   msg,
+  openPanel,
+  fast,
 }: {
+  openPanel: (s: string) => void;
+  fast: boolean;
   db: Data;
   save: (d: Partial<Data>) => void;
   tr: Tr;
@@ -403,29 +440,47 @@ export function SceneLab({
 }) {
   const spaceWall = db.spaceWall.map((x, i) => (i === tab.space ? -1 : x));
   const [hover, show] = useState(0);
-  const scene = hover || db.scene || 36;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const active = db.dayOrbit ? localScene(new Date().getHours()) : db.scene;
+  const scene = hover || active || 36;
+  const reduced =
+    fast || matchMedia("(prefers-reduced-motion: reduce)").matches;
   return (
     <div className="hz">
       <div className="rcStage">
         <Scenery
-          db={{ ...db, scene, ink: scene === db.scene ? db.ink : "" }}
+          db={{ ...db, scene, ink: scene === active ? db.ink : "" }}
           paused={reduced}
         />
         <div>
-          <small>VANTA　/　WALLPAPER ENGINE 4.0</small>
+          <small>VANTA　/　WALLPAPER ENGINE 5.0</small>
           <strong>{scenes[scene - 1]}</strong>
         </div>
         <button
           className="primary"
           onClick={() =>
-            save({ scene, ink: scene === db.scene ? db.ink : "", depth: false })
+            save({ scene, ink: scene === active ? db.ink : "", depth: false })
           }
         >
-          {scene === db.scene
+          {scene === active
             ? "✓ " + tr("Активно", "Active")
             : tr("Применить", "Apply")}
         </button>
+      </div>
+      <div className="nline">
+        <button onClick={() => openPanel("solar")}>
+          ◎ {tr("Карта планет", "Planet map")}
+        </button>
+        <button
+          aria-pressed={db.dayOrbit}
+          onClick={() =>
+            save({ dayOrbit: !db.dayOrbit, rotateEvery: 0, depth: false })
+          }
+        >
+          {tr("По времени суток", "Match time of day")}
+        </button>
+        <span>
+          {tr("Утро · день · вечер · ночь", "Dawn · day · evening · night")}
+        </span>
       </div>
       <div className="hline">
         <button
@@ -509,6 +564,7 @@ export function SceneLab({
           value={db.rotateEvery}
           onChange={(e) =>
             save({
+              dayOrbit: false,
               rotateEvery: +e.target.value,
               ...(!db.scene && +e.target.value ? { scene: 21 } : {}),
             })
@@ -583,7 +639,7 @@ export function SceneLab({
           className={db.cycle ? "on" : ""}
           onClick={() => save({ cycle: !db.cycle })}
         >
-          {tr("По времени суток", "Day cycle")}
+          {tr("Цвета по времени суток", "Daylight colors")}
         </button>
         <button
           className={db.reactive ? "on" : ""}
@@ -596,6 +652,7 @@ export function SceneLab({
         {[...scenes.keys()]
           .sort(
             (a, b) =>
+              Number(b >= 39) - Number(a >= 39) ||
               Number(b >= 32) - Number(a >= 32) ||
               Number(b >= 20) - Number(a >= 20),
           )
@@ -606,7 +663,7 @@ export function SceneLab({
               onMouseLeave={() => show(0)}
               onFocus={() => show(i + 1)}
               onBlur={() => show(0)}
-              className={i + 1 === db.scene ? "on" : ""}
+              className={i + 1 === active ? "on" : ""}
               onClick={() => save({ scene: i + 1, ink: "", depth: false })}
             >
               <Scenery db={{ ...db, scene: i + 1, ink: "" }} paused preview />

@@ -197,10 +197,10 @@ fn main() {
     fs::create_dir_all(&root).expect("Vanta profile");
     let settings = root.join("library.json");
     // Portable upgrades share the stable profile. Keep the original data once.
-    let snapshot = root.with_file_name("VantaBackups").join("before-1.1.0");
+    let snapshot = root.with_file_name("VantaBackups").join("before-1.2.0");
     if !safe && !snapshot.exists() && fs::read(&settings).ok()
         .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-        .is_some_and(|db| db["seenBuild"] != "1.1.0") {
+        .is_some_and(|db| db["seenBuild"] != "1.2.0") {
         if fs::create_dir_all(&snapshot).is_ok() {
             for name in ["library.json", "vault.bin", "recovery.json"] {
                 let src = root.join(name);
@@ -466,6 +466,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                             }
                         }
                     }
+                    "recoveryActive" => { if !writer.select(id){notify(&ui,json!({"op":"saveError"}))} }
                     "recovery" => {
                         preserve_recovery=false;
                         if !writer.recovery(msg["items"].take()) {
@@ -710,6 +711,35 @@ notify(&ui, msg)
                             evolution::query(v, p.clone(), id, msg["op"].as_str().unwrap().into())
                         }
                     }
+                    "read12Result"=>notify(&ui,msg),
+                    "read12" | "resume12" | "siteStyle" => {
+                        if let Some(v)=tabs.get(&id){
+                            let address=msg["url"].as_str().unwrap_or_default();
+                            if !valid(address)||v.url().ok().as_deref()!=Some(address){return;}
+                            let expected=msg["url"].to_string();
+                            if op=="read12" {
+                                let next=p.clone();
+                                let page=address.to_string();
+                                let code=format!("location.href==={expected} ? scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight) : -1");
+                                let _=v.evaluate_script_with_callback(&code,move|s|{
+                                    if let Ok(value)=s.parse::<f64>(){
+                                        if (0.0..=1.0).contains(&value){
+                                            send(&next,json!({"op":"read12Result","id":id,"address":page,"fraction":value}));
+                                        }
+                                    }
+                                });
+                            } else if op=="resume12" {
+                                if let Some(value)=msg["value"].as_f64(){
+                                    let _=v.evaluate_script(&format!("if(location.href==={expected})scrollTo(0,{}*(document.documentElement.scrollHeight-innerHeight))",value.clamp(0.,1.)));
+                                }
+                            } else {
+                                let css=if msg["flag"]==true {
+                                    r#"let s=document.createElement('style');s.id='vanta-theme-12';s.textContent=':root{color-scheme:light!important;filter:invert(.91) hue-rotate(180deg)!important;background:white}img,video,canvas,iframe,svg{filter:invert(1) hue-rotate(180deg)}';document.head?.appendChild(s)"#
+                                } else {""};
+                                let _=v.evaluate_script(&format!("if(location.href==={expected}){{document.querySelector('style#vanta-theme-12')?.remove();{css}}}"));
+                            }
+                        }
+                    }
                     "preview" => {
                         if let Some(v) = tabs.get(&id) {
                             let _ = features::capture(v, p.clone(), id);
@@ -903,7 +933,7 @@ notify(&ui, msg)
                             {
                                 return obsidian::media(v, action);
                             }
-                            let js=match msg["action"].as_str(){Some("pip")=>"document.querySelector('video')?.requestPictureInPicture()",Some("volume")=>return set_volume(v,msg["volume"].as_f64().unwrap_or(1.)),_=>"document.querySelectorAll('audio,video').forEach(m=>m.paused?m.play():m.pause())"};
+                            let js=match msg["action"].as_str(){Some("pip")=>"(document.pictureInPictureElement?document.exitPictureInPicture():[...document.querySelectorAll('video')].filter(v=>v.readyState>0&&!v.disablePictureInPicture).sort((a,b)=>Number(a.paused)-Number(b.paused)||b.clientWidth-a.clientWidth)[0]?.requestPictureInPicture())?.catch(()=>{})",Some("volume")=>return set_volume(v,msg["volume"].as_f64().unwrap_or(1.)),_=>"document.querySelectorAll('audio,video').forEach(m=>m.paused?m.play():m.pause())"};
                             let _ = v.evaluate_script(js);
                         }
                     }

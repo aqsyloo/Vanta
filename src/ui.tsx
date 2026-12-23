@@ -1,3 +1,12 @@
+import { Atlas, Overview } from "./nebulaView";
+import {
+  nebula,
+  exempt,
+  calculate,
+  localScene,
+  safeLater,
+  rememberAt,
+} from "./nebula";
 import { smartColor, recentPreviews } from "./aurora";
 import {
   Diagnostics,
@@ -215,7 +224,9 @@ export type Tab = Entry & {
   back?: boolean;
   next?: boolean;
 };
-export type Data = { magnify: Record<string, number> } & typeof candidate &
+export type Data = typeof nebula & {
+  magnify: Record<string, number>;
+} & typeof candidate &
   typeof alpha &
   typeof ultimate &
   typeof horizon &
@@ -263,9 +274,11 @@ const defaults: Data = {
   ...eclipse,
   ...horizon,
   ...ultimate,
-  quietStart: true,
+  quietStart: false,
   ...alpha,
   ...candidate,
+  ...nebula,
+  scene: 40,
 
   magnify: {},
   ...phantom,
@@ -418,6 +431,32 @@ function App() {
       !!(db.linkNexus && nexus && (nexus.boost || nexus.mode === "eco"));
   const problem = tab.pending || !tab.url ? "" : problems[id];
   const profile7 = fast && game ? db.gameProfiles[game] : undefined;
+  const beforeGame = useRef<{ mb?: number; cpu: number; gpu?: number } | null>(
+    null,
+  );
+  const [gameReport, setGameReport] = useState<{
+    mb?: number;
+    cpu: number;
+    gpu?: number;
+  } | null>(null);
+  const gameHosts = profile7?.keep ?? db.gameKeep;
+  const keep12 = React.useMemo(() => {
+    const hosts = new Set(db.awake);
+    for (const [key, value] of Object.entries(db.rules12))
+      if (value.keep) hosts.add(key);
+    if (fast)
+      for (const t of tabs)
+        if (t.url && exempt(t.url, gameHosts)) hosts.add(new URL(t.url).origin);
+    return [...hosts];
+  }, [fast ? tabs : null, db.awake, db.rules12, fast, gameHosts]);
+  const keepTab = (t: Tab) => {
+    if (!keep12.length || !t.url) return false;
+    try {
+      return keep12.includes(new URL(t.url).origin);
+    } catch {
+      return false;
+    }
+  };
   const quietGame = fast && (profile7?.silent ?? db.gameSilent),
     pauseGame = fast && (profile7?.pause ?? db.gamePause);
   const [stats, meter] = useState<{
@@ -494,6 +533,25 @@ function App() {
     [revision, rev] = useState(0),
     [privateZoom, pz] = useState<Record<number, number>>({}),
     requested = useRef<{ id: number; url: string } | null>(null);
+  const currentRule =
+    !privateTab && !db.clear && origin ? db.rules12[origin] : undefined;
+  const activeScene =
+    db.dayOrbit && !safe ? localScene(time.getHours()) : db.scene;
+  const homeAccent = [
+    "#accfff",
+    "#ffb285",
+    "#ffd299",
+    "#82baff",
+    "#c2ccdf",
+    "#ffc884",
+    "#9ee8ff",
+    "#c1cfff",
+    "#ffb673",
+    "#c6e5ff",
+    "#89f1cc",
+    "#b9a2ff",
+    "#f0b887",
+  ][activeScene - 33];
   const zoom = privateTab ? privateZoom[id] || 100 : db.magnify[origin] || 100;
   function changeZoom(dir: number) {
     if (!origin) return;
@@ -566,13 +624,15 @@ function App() {
     [rows, db.autoDomains],
   );
   const stripWindow = pageWindow(
-      grouped.filter(
-        (x) =>
-          !x.folder ||
-          !folded.includes(space + x.folder) ||
-          x.id === id ||
-          x.pin,
-      ),
+      !folded.length
+        ? grouped
+        : grouped.filter(
+            (x) =>
+              !x.folder ||
+              !folded.includes(space + x.folder) ||
+              x.id === id ||
+              x.pin,
+          ),
       id,
     ),
     shown = stripWindow.shown;
@@ -664,6 +724,7 @@ function App() {
     clearTimeout(islandDelay.current);
   }, [id, panel, locked, context]);
   useEffect(() => {
+    if (!fast) setGameReport(null);
     startGame(fast ? Date.now() : 0);
   }, [fast, game]);
   useEffect(() => {
@@ -815,6 +876,7 @@ function App() {
             t.url &&
             !t.pending &&
             (t.busy ||
+              keepTab(t) ||
               t.protected ||
               t.detached ||
               t.pin ||
@@ -823,7 +885,7 @@ function App() {
         )
         .map((t) => t.id)
         .join(","),
-    [tabs, transfers],
+    [tabs, transfers, keep12],
   );
   useEffect(() => {
     if (ready && !locked)
@@ -851,7 +913,7 @@ function App() {
         miners: db.miners,
         blockedHosts: db.blockedHosts,
         strict: db.strict,
-        awake: db.awake,
+        awake: keep12,
         wipe: db.wipe,
         hosts: db.focusList,
         until: db.focusEnd,
@@ -872,7 +934,7 @@ function App() {
     db.miners,
     db.blockedHosts,
     db.strict,
-    db.awake,
+    keep12,
     db.wipe,
     db.focusList,
     db.focusEnd,
@@ -945,7 +1007,7 @@ function App() {
       const current = Date.now();
       for (let x of latestTabs.current) {
         if (!x.url || x.pending) continue;
-        const protect = !canSleep(x, tiles, db.awake, transfers);
+        const protect = !canSleep(x, tiles, keep12, transfers);
         if (
           !protect &&
           db.deepSleep &&
@@ -977,7 +1039,7 @@ function App() {
     id,
     second,
     extra,
-    db.awake,
+    keep12,
     saving,
     db.sleepAfter,
     db.deepSleep,
@@ -989,7 +1051,7 @@ function App() {
   function discard(list: Tab[]) {
     const ids = new Set(
       list
-        .filter((x) => canSleep(x, tiles, db.awake, transfers))
+        .filter((x) => canSleep(x, tiles, keep12, transfers))
         .map((x) => x.id),
     );
     if (!ids.size) return;
@@ -1010,6 +1072,8 @@ function App() {
     favorite = db.stars.some((x) => x.url === tab.url),
     search = tr("Поиск или адрес сайта", "Search or enter an address");
   const names: Record<string, string> = {
+    overview: tr("Обзор вкладок", "Tab Overview"),
+    solar: tr("Солнечная система", "Solar System"),
     ultimate: "VANTA Ultimate",
     pdf: tr("Чтение PDF", "PDF Reader"),
     infinity: "VANTA Infinity",
@@ -1113,7 +1177,11 @@ function App() {
   }
   const ctx = tabs.find((x) => x.id === context);
   function save(change: Partial<Data>) {
+    if (change.scene !== undefined && change.dayOrbit === undefined)
+      change = { ...change, dayOrbit: false };
     if (change.streamer || change.clear || change.log?.length === 0) {
+      if (change.clear || change.log?.length === 0)
+        change = { ...change, places: {}, later: [] };
       setAlerts([]);
       thumb({});
       visit([]);
@@ -1445,12 +1513,20 @@ function App() {
       .catch(() => {});
   }, [ready, safe, locked, !!tab.url, db.scene]);
   useEffect(() => {
-    if (background && !db.hours) return;
-    if (tab.url && !panel && !db.hours) return;
+    if (background && !db.hours && !db.later.length) return;
+    if (tab.url && !panel && !db.hours && !db.checkpoints && !db.later.length)
+      return;
     clock(new Date());
     const i = setInterval(() => clock(new Date()), 10000);
     return () => clearInterval(i);
-  }, [background, !!tab.url, !!panel, db.hours]);
+  }, [
+    background,
+    !!tab.url,
+    !!panel,
+    db.hours,
+    db.later.length,
+    db.checkpoints,
+  ]);
   useEffect(() => {
     if (!focus) input(tab.url);
   }, [id, tab.url, focus]);
@@ -1582,6 +1658,8 @@ function App() {
   }, [order]);
   useEffect(() => {
     const living = new Set(tabs.map((x) => x.id));
+    for (const k of stylesApplied.current)
+      if (!living.has(k)) stylesApplied.current.delete(k);
     for (const k of idle.current.keys())
       if (!living.has(k)) {
         idle.current.delete(k);
@@ -1601,6 +1679,8 @@ function App() {
         ? Math.min(db.limit || 4, 4)
         : db.limit);
     if (!limit || locked) return;
+    if (tabs.reduce((n, t) => n + Number(!!t.url && !t.pending), 0) <= limit)
+      return;
     const byId = new Map(tabs.map((x) => [x.id, x]));
     const ordered = new Set([
       ...recent.current,
@@ -1612,7 +1692,7 @@ function App() {
     if (loaded.length > limit)
       discard(
         loaded
-          .filter((t) => canSleep(t, tiles, db.awake, transfers))
+          .filter((t) => canSleep(t, tiles, keep12, transfers))
           .reverse()
           .slice(0, loaded.length - limit),
       );
@@ -1673,9 +1753,31 @@ function App() {
     [tabs],
   );
   const lastRegular = useRef<number>(0);
+  const sentRecovery = useRef<{
+    session: string;
+    restore: boolean;
+    clear: boolean;
+  } | null>(null);
   const activeSession = privateTab || !tab.url ? 0 : id;
   useEffect(() => {
     if (!ready || locked || recover) return;
+    // Send only the selected ID while the ordered writer holds the same snapshot.
+    const prior = sentRecovery.current;
+    if (
+      prior &&
+      prior.session === session &&
+      prior.restore === db.restore &&
+      prior.clear === db.clear
+    ) {
+      if (activeSession && !db.clear && activeSession !== lastRegular.current) {
+        lastRegular.current = activeSession;
+        send("recoveryActive", { id: activeSession });
+        if (db.restore && activeSession !== last.current.sessionActive)
+          save({ sessionActive: activeSession });
+      }
+      return;
+    }
+    sentRecovery.current = { session, restore: db.restore, clear: db.clear };
     const items: Tab[] = JSON.parse(session);
     const active =
       activeSession ||
@@ -1715,7 +1817,7 @@ function App() {
           .toLowerCase()
           .includes(s.slice(1).trim().toLowerCase()),
     );
-  const answer = (s: string) => convert(s, db.rates) || calc(s);
+  const answer = (s: string) => convert(s, db.rates) || calculate(s) || calc(s);
   const wall = db.spaceWall[space];
   function bulk(urls: string[], set: boolean) {
     const pages = urls.map((url) => ({
@@ -1822,6 +1924,7 @@ function App() {
       !ready ||
       locked ||
       !db.rotateEvery ||
+      db.dayOrbit ||
       !db.scene ||
       background ||
       fast ||
@@ -1839,6 +1942,7 @@ function App() {
     ready,
     locked,
     db.rotateEvery,
+    db.dayOrbit,
     db.scene,
     background,
     fast,
@@ -1941,6 +2045,25 @@ function App() {
       );
     }
     if (m.op === "miniReady") message(tr("Mini открыто", "Mini ready"));
+    if (
+      m.op === "read12Result" &&
+      m.id === id &&
+      m.address === tab.url &&
+      currentRule?.remember &&
+      !privateTab &&
+      !db.clear &&
+      !locked &&
+      !db.streamer
+    ) {
+      const key = space + "|" + tab.url;
+      if (
+        Number.isFinite(m.fraction) &&
+        m.fraction > 0.01 &&
+        Math.abs((db.places[key] || 0) - m.fraction) > 0.006
+      ) {
+        save({ places: rememberAt(db.places, key, m.fraction) });
+      }
+    }
     if (m.op === "found" && id === m.id && finding) found(m);
     if (m.op === "snapshotIO") {
       sync7.receive(m);
@@ -1956,7 +2079,14 @@ function App() {
       sourceSet(m.text);
 
     if (m.op === "init") {
+      sentRecovery.current = null;
       const d: Data = { ...defaults, ...m.data };
+      d.later = safeLater(d.later);
+      if (d.clear || m.safe) {
+        d.places = {};
+        d.later = [];
+      }
+      if (m.data && m.data.scene === undefined) d.scene = 0;
       safeSet(!!m.safe);
       if (m.safe)
         Object.assign(d, {
@@ -2207,6 +2337,8 @@ function App() {
         return;
     }
     if (m.op === "stats") {
+      if (!fast) beforeGame.current = { mb: m.mb, cpu: m.cpu, gpu: m.gpu };
+      else setGameReport({ mb: m.mb, cpu: m.cpu, gpu: m.gpu });
       power(m.battery);
       meter(m);
       if (db.linkNexus && !locked) setNexus(m.nexus || null);
@@ -2657,7 +2789,7 @@ function App() {
   }, [panel]);
   useEffect(() => {
     if (!ready || locked) return;
-    const t = setTimeout(() => intro(false), reduced ? 0 : 430);
+    const t = setTimeout(() => intro(false), reduced ? 0 : 840);
     return () => clearTimeout(t);
   }, [ready, locked]);
   useEffect(() => {
@@ -2685,17 +2817,98 @@ function App() {
     return () => clearInterval(n);
   }, [db.pulse, db.clear, privateTab, origin, locked, panel]);
   useEffect(() => {
-    let after = new Set<number>();
+    if (!fast && !gameMuted.current.size) return;
+    const after = new Set<number>();
     for (const t of tabs) {
       if (!t.url || t.pending) continue;
       const silent =
-        fast && (profile7?.quiet ?? db.quiet) && !tiles.includes(t.id);
+        fast &&
+        (profile7?.quiet ?? db.quiet) &&
+        !tiles.includes(t.id) &&
+        !keepTab(t);
       if (silent) after.add(t.id);
       if (gameMuted.current.has(t.id) !== silent)
         send("mute", { id: t.id, value: silent || !!t.mute });
     }
     gameMuted.current = after;
-  }, [fast, db.quiet, profile7, id, second, extra, tabs]);
+  }, [fast, db.quiet, profile7, id, second, extra, tabs, keep12]);
+  function wakeLater(index = -1) {
+    const queued = last.current.later;
+    const due = queued.filter((v, i) =>
+      index >= 0 ? index === i : v.wake <= Date.now(),
+    );
+    if (!due.length || locked || db.clear || safe || recover) return;
+    const restored = due.map((t) => ({
+      ...blank(++counter.current),
+      space: t.space,
+      title: t.title,
+      url: t.url,
+      pending: true,
+    }));
+    update((old) => [...old, ...restored]);
+    save({ later: queued.filter((v) => !due.includes(v)) });
+    if (index >= 0) select(restored[0].id);
+    else if (!privateTab && !db.streamer)
+      message(tr("Вкладки вернулись", "Tabs restored") + " · " + due.length);
+  }
+  useEffect(() => {
+    if (ready && db.later.length) wakeLater();
+  }, [time, ready, locked, recover, db.later]);
+  const stylesApplied = useRef(new Set<number>());
+  useEffect(() => {
+    if (locked || !ready || !tab.url || tab.pending || tab.busy) return;
+    const flag = !!currentRule?.dark;
+    if (flag || stylesApplied.current.has(id)) {
+      send("siteStyle", { id, flag, url: tab.url });
+      if (flag) stylesApplied.current.add(id);
+      else stylesApplied.current.delete(id);
+    }
+    if (!currentRule?.remember || background || db.streamer || panel || fast)
+      return;
+    const timer = setInterval(() => send("read12", { id, url: tab.url }), 2500);
+    return () => clearInterval(timer);
+  }, [
+    id,
+    tab.url,
+    tab.pending,
+    tab.busy,
+    ready,
+    locked,
+    currentRule,
+    background,
+    db.streamer,
+    !!panel,
+    fast,
+  ]);
+  const throttled = useRef(new Map<number, number>());
+  useEffect(() => {
+    if (locked || !ready) return;
+    if (!throttled.current.size && (!fast || !profile7?.cap)) return;
+    const live = new Map<number, number>();
+    for (const t of tabs) {
+      if (!t.url || t.pending) continue;
+      const prior = throttled.current.get(t.id);
+      const kb =
+        fast && !tiles.includes(t.id) && !keepTab(t) && !t.playing
+          ? profile7?.cap || 0
+          : 0;
+      if (kb) live.set(t.id, kb);
+      if ((prior || 0) !== kb)
+        send("speed", { id: t.id, kb: kb || speedCap[t.id] || 0 });
+    }
+    throttled.current = live;
+  }, [
+    tabs,
+    profile7,
+    keep12,
+    id,
+    second,
+    extra,
+    locked,
+    ready,
+    fast,
+    speedCap,
+  ]);
   function showChrome() {
     hide(false);
     clearTimeout(hideTimer.current);
@@ -2782,6 +2995,7 @@ function App() {
       />
     );
   }
+  if (!ready) return <div style={{ height: "100vh", background: "#0d0e11" }} />;
   if (locked)
     return (
       <div className="locked">
@@ -2837,6 +3051,7 @@ function App() {
         if (e.clientY <= (hidden ? 6 : 106)) showChrome();
       }}
       className={
+        (db.floatingTabs ? "floats12 " : "") +
         (db.streamer ? "stream7 " : "") +
         (db.liquidGlass && !safe && !reduced ? "liquid110 " : "") +
         (tint ? "smart110 " : "") +
@@ -2870,7 +3085,11 @@ function App() {
           "--iconw": db.iconWeight,
           "--brightness": db.brightness + "%",
           "--opacity": db.opacity + "%",
-          "--accent": tint || db.accent,
+          "--accent":
+            (!db.streamer && currentRule?.accent) ||
+            (!tab.url && db.adaptive && (db.ink || homeAccent)) ||
+            tint ||
+            db.accent,
           "--r": db.radius + "px",
         } as React.CSSProperties
       }
@@ -2897,6 +3116,24 @@ function App() {
           {tr("Безопасный режим", "Safe Mode")}
         </button>
       )}
+      {!tab.url &&
+        !panel &&
+        !studio &&
+        !safe &&
+        !privateTab &&
+        !locked &&
+        !recover &&
+        !island &&
+        !focus &&
+        !context && (
+          <button
+            className="planet12"
+            onClick={() => openPanel("solar")}
+            title={names.solar}
+          >
+            ◎ <span>{names.solar}</span>
+          </button>
+        )}
       {splash && ready && !db.quietStart && !reduced && (
         <div className="splash">
           <img src={mark} />
@@ -3581,10 +3818,32 @@ function App() {
               onMouseLeave={islandLeave}
             >
               <div className="tools">
-                <b>Dynamic Island</b>
-                <small>{fast ? "GAMING 4.0" : "03"}</small>
+                <b>Dynamic Island 4.0</b>
+                <small>{fast ? "GAMING 5.0" : "04"}</small>
                 <button onClick={() => inflate(false)}>
                   <X />
+                </button>
+              </div>
+              <div className="nline quick12">
+                <button onClick={() => openPanel("overview")}>
+                  <LayoutGrid />
+                  {names.overview}
+                </button>
+                <button onClick={() => openPanel("solar")}>◎</button>
+                <button
+                  onClick={() => {
+                    inflate(false);
+                    detach("music");
+                  }}
+                  disabled={!current || db.streamer || privateTab}
+                >
+                  <Music />
+                </button>
+                <button
+                  aria-pressed={db.autoHide}
+                  onClick={() => save({ autoHide: !db.autoHide })}
+                >
+                  {tr("Минимализм", "Minimal")}
                 </button>
               </div>
               <div className="islandStats">
@@ -3640,6 +3899,15 @@ function App() {
                     >
                       <SkipBack />
                     </button>
+                    <button
+                      title={tr("Поверх окон", "Floating player")}
+                      onClick={() => {
+                        inflate(false);
+                        send("media", { id: t.id, action: "pip" });
+                      }}
+                    >
+                      <AppWindow />
+                    </button>
                     <button onClick={() => send("media", { id: t.id })}>
                       {t.playing ? <Pause /> : <Play />}
                     </button>
@@ -3692,6 +3960,16 @@ function App() {
                   {String(remain % 60).padStart(2, "0")}
                   {end ? <Pause /> : <Play />}
                 </button>
+                {!end &&
+                  [5, 15, 25].map((v) => (
+                    <button
+                      key={v}
+                      title={tr("Минуты", "Minutes")}
+                      onClick={() => tick(v * 60)}
+                    >
+                      {v}′
+                    </button>
+                  ))}
                 <button onClick={() => openPanel("media")}>
                   <Music />
                   {names.media}
@@ -3748,7 +4026,7 @@ function App() {
                   ")",
               }}
             >
-              {db.scene ? null : video && wall < 0 ? (
+              {activeScene ? null : video && wall < 0 ? (
                 video.startsWith("video") ? (
                   <video src={video.slice(5)} muted loop autoPlay={!fast} />
                 ) : (
@@ -3769,7 +4047,7 @@ function App() {
                 />
               )}
             </div>
-            {!db.scene && (!video || wall >= 0) && (
+            {!activeScene && (!video || wall >= 0) && (
               <Background
                 look={{
                   ...db.look,
@@ -3778,14 +4056,18 @@ function App() {
                 paused={fast || saving || !!panel || background}
               />
             )}
-            {(db.scene > 0 || db.particles > 0) && (
+            {(activeScene > 0 || db.particles > 0) && (
               <Scenery
-                db={db}
+                db={
+                  activeScene === db.scene ? db : { ...db, scene: activeScene }
+                }
                 paused={reduced || !!panel || background}
                 level={level7}
               />
             )}
-            {db.depth && <Depth paused={reduced || !!panel || background} />}
+            {db.depth && !db.dayOrbit && (
+              <Depth paused={reduced || !!panel || background} />
+            )}
             {!boardEnabled && db.portal && !studio && !privateTab && (
               <div className="portalstrip">
                 <button onClick={() => openPanel("portal")}>
@@ -4257,6 +4539,9 @@ function App() {
               >
                 {tr("Закрыть справа", "Close to right")}
               </button>
+              <button onClick={() => openPanel("overview")}>
+                {names.overview}
+              </button>
               <button onClick={() => close(ctx.id)}>
                 {tr("Закрыть", "Close")}
               </button>
@@ -4266,7 +4551,15 @@ function App() {
         {panel && (
           <article
             key={panel}
-            className={panel === "settings" ? "settings7" : ""}
+            className={
+              panel === "settings"
+                ? "settings7"
+                : panel === "solar"
+                  ? "solarPanel12"
+                  : panel === "overview"
+                    ? "overview12"
+                    : ""
+            }
           >
             <div className="head">
               <h1>{names[panel]}</h1>
@@ -4274,6 +4567,65 @@ function App() {
                 <X />
               </button>
             </div>
+            {panel === "solar" && (
+              <Atlas
+                db={db}
+                tr={tr}
+                paused={reduced || background}
+                apply={(scene) => {
+                  save({
+                    scene,
+                    ink: "",
+                    dayOrbit: false,
+                    depth: false,
+                    rotateEvery: 0,
+                  });
+                  pane("");
+                  if (tab.url) create();
+                }}
+              />
+            )}
+            {panel === "overview" && (
+              <Overview
+                key={space}
+                {...{ db, tr, save, rows, tab, previews, select, close, batch }}
+                open={openPanel}
+                restore={restoreSnap}
+                capture={() => captureAll()}
+                can={(t) =>
+                  canSleep({ ...t, pending: false }, tiles, keep12, transfers)
+                }
+                idle={idle.current}
+                wake={wakeLater}
+                scroll={(value) => {
+                  pane("");
+                  send("resume12", { id, url: tab.url, value });
+                }}
+              />
+            )}
+            {panel === "gaming" && (
+              <div className="nline gameReport12">
+                <b>{tr("До игры → сейчас", "Before → now")}</b>
+                {(["mb", "cpu", "gpu"] as const).map((k) => (
+                  <span key={k}>
+                    {k === "mb" ? "VANTA MiB" : k.toUpperCase() + " %"}　
+                    {beforeGame.current?.[k] ?? "—"} → {gameReport?.[k] ?? "—"}
+                  </span>
+                ))}
+                {nexus && db.linkNexus && (
+                  <small>
+                    Nexus · {nexus.mode} · {nexus.count} · ↓
+                    {(nexus.down / 1e6).toFixed(2)} MB/s
+                  </small>
+                )}
+                <button
+                  disabled={!current || privateTab || db.streamer}
+                  onClick={() => detach("music")}
+                >
+                  ♫ {tr("Мини-плеер", "Mini player")}
+                </button>
+              </div>
+            )}
             {panel === "diagnostics" && (
               <Diagnostics
                 {...{ tr, db, tabs, send, save, safe }}
@@ -4738,6 +5090,16 @@ function App() {
             {panel === "media" && (
               <>
                 <button
+                  disabled={!tab.url}
+                  onClick={() => {
+                    pane("");
+                    send("media", { id, action: "pip" });
+                  }}
+                >
+                  <AppWindow />
+                  {tr("Видео поверх окон", "Floating player")}
+                </button>
+                <button
                   className="phLink"
                   onClick={() => openPanel("studioAudio")}
                 >
@@ -4841,6 +5203,8 @@ function App() {
                     <button key={k} onClick={() => openPanel(k)}>
                       {(
                         {
+                          overview: <LayoutGrid />,
+                          solar: <Globe />,
                           infinity: <InfinityIcon />,
                           ultimate: <SlidersHorizontal />,
                           pdf: <BookOpen />,
@@ -4943,7 +5307,7 @@ function App() {
             {panel === "gallery" && (
               <>
                 <button className="phLink" onClick={() => openPanel("engine")}>
-                  Wallpaper Engine 4.0 ↗
+                  Wallpaper Engine 5.0 ↗
                 </button>
                 {!privateTab && (
                   <StudioPlus
@@ -4998,7 +5362,7 @@ function App() {
                   Horizon · {names.control}　↗
                 </button>
                 <div className="settingsNav">
-                  <small>VANTA　/　1.1.0 Aurora</small>
+                  <small>VANTA　/　1.2.0 Nebula</small>
                   {[
                     tr("Общие", "General"),
                     tr("Дизайн", "Design"),
@@ -5162,7 +5526,24 @@ function App() {
                       <option value="3">Acrylic</option>
                     </select>
                   </label>
-                  {flag("liquidGlass", tr("Жидкое стекло", "Liquid Glass"))}
+                  {flag("liquidGlass", "Liquid Glass 2.0")}
+                  <button
+                    className="phLink"
+                    aria-pressed={db.floatingTabs}
+                    onClick={() => save({ floatingTabs: !db.floatingTabs })}
+                  >
+                    {tr("Парящие вкладки", "Floating tabs")}
+                  </button>
+                  <button
+                    className="phLink"
+                    aria-pressed={db.autoHide}
+                    onClick={() => save({ autoHide: !db.autoHide })}
+                  >
+                    {tr(
+                      "Минимализм · скрывать панели",
+                      "Minimal mode · hide toolbar",
+                    )}
+                  </button>
                   {flag(
                     "adaptive",
                     tr(
@@ -5350,7 +5731,7 @@ function App() {
                       create("https://github.com/aqsyloo/Vanta/releases")
                     }
                   >
-                    VANTA {build} Aurora　{version || "GitHub Releases"}{" "}
+                    VANTA {build} Nebula　{version || "GitHub Releases"}{" "}
                     <ArrowRight />
                   </button>
                   <button onClick={() => openPanel("ultimate")}>
@@ -5714,6 +6095,14 @@ function App() {
             )}
             {["tabs", "split", "media"].includes(panel) && (
               <>
+                {panel === "tabs" && (
+                  <button
+                    className="phLink"
+                    onClick={() => openPanel("overview")}
+                  >
+                    <LayoutGrid /> {names.overview}
+                  </button>
+                )}
                 {panel === "tabs" && (
                   <div className="tools">
                     <button

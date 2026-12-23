@@ -1,0 +1,332 @@
+.app.floats12 .tabs .row {
+  border-radius: 16px;
+  margin-block: 3px;
+  height: 34px;
+  transition:
+    box-shadow var(--speed),
+    background var(--speed),
+    border-color var(--speed);
+}
+.app.floats12 .row.on {
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--accent) 12%, var(--panel)),
+    var(--panel)
+  );
+  box-shadow:
+    inset 0 1px 0 #ffffff24,
+    0 3px 10px #0004;
+}
+.app.floats12 .row.on:before {
+  inset: auto 26% 0;
+}
+.app.liquid110 :is(.islandBody, article, .siteMenu, .context) {
+  background:
+    radial-gradient(
+      ellipse at var(--light-x, 22%) -28%,
+      color-mix(in srgb, var(--accent) 13%, transparent),
+      transparent 59%
+    ),
+    linear-gradient(125deg, #ffffff06, transparent),
+    color-mix(in srgb, var(--panel) 91%, transparent);
+  backdrop-filter: blur(24px) saturate(132%);
+  box-shadow:
+    0 25px 80px #0006,
+    inset 0 1px 1px #ffffff20,
+    inset 0 -1px 1px #ffffff09;
+}
+.app:not(.instant) :is(.nline, .grid12, .choose12, .islandBody, .hz) button {
+  transition:
+    background 0.19s,
+    color 0.19s,
+    scale 0.19s,
+    box-shadow 0.19s;
+}
+.app:not(.instant)
+  :is(.nline, .grid12, .choose12, .islandBody, .hz)
+  button:active {
+  scale: 0.96;
+}
+.app:not(.instant) .island.live img,
+.app:not(.instant) .islandBody .entry img {
+  animation: cover12 7s infinite ease-in-out;
+  border-radius: 32%;
+}
+.app .islandBody {
+  max-height: calc(100vh - 74px);
+  overflow: auto;
+  width: min(444px, 92vw);
+}
+.app:not(.instant) .islandCover .islandBody {
+  transform-origin: 75% 0;
+  animation: open12 0.28s cubic-bezier(0.16, 0.76, 0.21, 1);
+}
+.app:not(.instant) .island {
+  transition:
+    background 0.2s,
+    box-shadow 0.25s,
+    border-radius 0.35s;
+}
+.app .island.expanded {
+  border-radius: 12px;
+}
+.app .splash {
+  animation: fadeOut 0.28s 0.54s both;
+  background: radial-gradient(ellipse at 50% 43%, #252937, #08090d 63%);
+}
+.app .splash img {
+  animation: reveal12 0.58s cubic-bezier(0.17, 0.8, 0.23, 1) both;
+}
+.app .splash img + img {
+  animation-delay: 0.1s;
+}
+@keyframes reveal12 {
+  from {
+    filter: blur(9px);
+    opacity: 0;
+    transform: translateY(14px) scale(0.93);
+  }
+}
+@keyframes cover12 {
+  50% {
+    scale: 1.07;
+    box-shadow: 0 0 13px color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+}
+@keyframes open12 {
+  from {
+    opacity: 0;
+    border-radius: 48px;
+    transform: translateY(-13px) scale(0.79, 0.62);
+  }
+}
+.app .planet12 {
+  position: absolute;
+  top: 125px;
+  right: 24px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  background: #13151db3;
+  backdrop-filter: blur(14px);
+  border: 1px solid #ffffff23;
+  border-radius: 30px;
+  font-size: 17px;
+  padding: 8px 15px;
+}
+.planet12 span {
+  font-size: 12px;
+}
+.app .planet12:hover {
+  background: #282b36;
+}
+.app article:is(.solarPanel12, .overview12) {
+  width: min(1070px, 95vw);
+  max-width: 95vw;
+}
+.app .nline,
+.app .choose12 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 9px 0;
+}
+.app .nline span {
+  flex: 1;
+  min-width: 105px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  opacity: 0.82;
+}
+.app .nline button,
+.app .choose12 button,
+.app .neb12 details button,
+.app .zoom12 button {
+  border: 1px solid var(--stroke);
+  border-radius: 22px;
+  background: #8881;
+  padding: 9px 13px;
+  gap: 6px;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.app
+  :is(.nline, .choose12, .neb12 details, .zoom12)
+  button:is(:hover, [aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 52%, transparent);
+}
+.app .nline button.primary {
+  background: var(--accent);
+  color: #111;
+}
+.app .nline input:not([type="color"]) {
+  flex: 1;
+  min-width: 150px;
+}
+.app .nline input[type="color"] {
+  width: 56px;
+  padding: 3px;
+}
+.app .atlas12 {
+  position: relative;
+}
+.app .atlas12 canvas {
+  width: 100%;
+  height: clamp(240px, calc(100vh - 362px), 545px);
+  cursor: grab;
+  touch-action: none;
+  border-radius: 23px;
+  border: 1px solid var(--stroke);
+  background: #050508;
+}
+.atlas12 canvas:active {
+  cursor: grabbing;
+}
+.app .atlas12 .zoom12 {
+  position: absolute;
+  right: 14px;
+  top: 12px;
+  display: flex;
+  gap: 4px;
+}
+.app .zoom12 button {
+  background: #141519ce;
+  color: white;
+}
+.app .choose12 {
+  justify-content: center;
+  gap: 5px;
+}
+.app .choose12 button {
+  font-size: 12px;
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+}
+.choose12 i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.app .grid12 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(192px, 1fr));
+  gap: 13px;
+  margin: 18px 0;
+}
+.grid12 > div {
+  background: #838da210;
+  border-radius: 18px;
+  padding: 8px;
+  min-width: 0;
+  border: 1px solid var(--stroke);
+}
+.app .grid12 .active12 {
+  border-color: var(--accent);
+}
+.app .grid12 > div > button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0;
+  border-radius: 12px;
+}
+.grid12 > div > button span {
+  display: block;
+  padding: 9px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app .grid12 .nline {
+  justify-content: space-between;
+  margin: 0;
+}
+.app .grid12 .nline button {
+  font-size: 12px;
+  padding: 5px 10px;
+}
+.app .grid12 img,
+.app .grid12 b {
+  display: grid;
+  place-items: center;
+  object-fit: cover;
+  object-position: top;
+  width: 100%;
+  height: 112px;
+  background: radial-gradient(ellipse at 80% 130%, #384961, #11151f 78%);
+  color: white;
+  border-radius: 11px;
+  font-size: 34px;
+  font-weight: 300;
+}
+.app .neb12 details {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.app .neb12 summary {
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.app .gameReport12 {
+  padding: 14px;
+  border: 1px solid var(--stroke);
+  border-radius: 19px;
+}
+.app .quick12 button {
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .splash {
+    display: none;
+  }
+}
+/* Back the entire chrome with one opaque surface. DWM's maximized frame
+   must never bleed through the tab strip or the address bar. */
+#root > .app {
+  --chrome-height: 106px;
+  background-image: linear-gradient(var(--base), var(--base));
+  background-size: 100% var(--chrome-height);
+  background-repeat: no-repeat;
+}
+#root > .app.hiddenChrome {
+  --chrome-height: 6px;
+}
+.app article:is(.solarPanel12, .overview12) {
+  width: 100%;
+  max-width: none;
+  padding: 18px max(4%, (100% - 1020px)/2);
+}
+.app .atlas12 canvas {
+  position: relative;
+  display: block;
+  z-index: auto;
+  height: clamp(210px, calc(100vh - 376px), 590px);
+}
+.app .atlas12 .zoom12 {
+  z-index: 1;
+}
+.neb12 {
+  width: 100%;
+}
+.app .atlas12 .nline span {
+  white-space: normal;
+}
+.app .planet12 {
+  z-index: 2;
+}
+.app:has(.islandCover, .suggest, .context) .planet12 {
+  display: none;
+}
+.app .grid12 button {
+  min-width: 0;
+}
+.app .atlas12 .nline .primary {
+  max-width: 60%;
+}
