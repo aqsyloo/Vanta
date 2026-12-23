@@ -30,7 +30,7 @@ export function useCapture(
     timer: 0,
     at: 0,
   });
-  function stop(discard = false) {
+  function stop(discard = false, resetState = true) {
     let j = job.current;
     clearTimeout(j.timer);
     j.key++;
@@ -40,13 +40,16 @@ export function useCapture(
       j.rec.stream.getTracks().forEach((x) => x.stop());
       j.rec = null;
     }
-    status(false);
-    wait(false);
+    if (resetState) {
+      status(false);
+      wait(false);
+    }
   }
   useEffect(() => {
-    stop(true);
-    set("");
-    save("");
+    // Always invalidate asynchronous captures, even when the controls are idle.
+    stop(true, live || waiting);
+    if (image) set("");
+    if (clip) save("");
   }, [url, id, locked]);
   useEffect(
     () => () => {

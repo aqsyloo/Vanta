@@ -57,4 +57,8 @@ cargo build --release --locked
 
 With Microsoft Edge and playwright-core installed, run `node check-tour.cjs`, `node check-tour.cjs motion` and `node check-nebula.cjs` to validate the website.
 
+On Windows, run `node check-switch.cjs` after building the release executable and placing WebView2Loader.dll beside it. The check creates temporary profiles with 100, 500 and 1,000 session entries. Run `node check-switch.cjs 100` for one size. Eight local tabs are warmed up before 120 measured switches. The output shows tab selection and next animation frame timings in milliseconds. It excludes network latency and page rendering. Temporary profile paths are printed at exit.
+
+The desktop app and website share a pre-rendered Jupiter texture. Run `node build-jupiter.mjs` to regenerate the PNG if you change the projection.
+
 [Third-party notices](THIRD-PARTY-NOTICES.txt) · [Support](https://github.com/aqsyloo/Vanta/issues)

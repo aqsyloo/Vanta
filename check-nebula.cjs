@@ -11,6 +11,7 @@ const server = http.createServer((req, res) => {
     ".css": "text/css",
     ".svg": "image/svg+xml",
     ".webp": "image/webp",
+    ".png": "image/png",
   }[path.extname(file)];
   if (
     !type ||
@@ -74,8 +75,9 @@ const server = http.createServer((req, res) => {
             ]) {
           button.click();
           // Allow the ResizeObserver callback and the image decode to paint.
-          await new Promise(resolve=>setTimeout(resolve,135))
-          for(let frame=0;frame<4;frame++)await new Promise(resolve=>requestAnimationFrame(resolve));
+          await new Promise((resolve) => setTimeout(resolve, 135));
+          for (let frame = 0; frame < 4; frame++)
+            await new Promise((resolve) => requestAnimationFrame(resolve));
           const c = document.querySelector("#space canvas");
           const g = c.getContext("2d");
           const data = g.getImageData(0, 0, c.width, c.height).data;
@@ -96,6 +98,46 @@ const server = http.createServer((req, res) => {
       );
       console.log(width, stats);
       if (process.argv[2]) break;
+    }
+    if (!process.argv[2]) {
+      // The desktop wallpaper uses the same engine as the gallery. Count real
+      // canvas draws rather than relying on timer thresholds on a busy PC.
+      const checks = await p.evaluate(async () => {
+        const { universe } = await import("./space.js");
+        const canvas = document.createElement("canvas");
+        canvas.style.cssText = "width:400px;height:250px;position:fixed;top:0";
+        document.body.append(canvas);
+        const context = canvas.getContext("2d");
+        const draw = context.drawImage.bind(context);
+        let draws = 0;
+        context.drawImage = (...args) => {
+          draws++;
+          draw(...args);
+        };
+        const frame = () =>
+          new Promise((resolve) => requestAnimationFrame(resolve));
+        const app = universe(canvas, {
+          scene: 40,
+          fps: 240,
+          load: (k) => (k === 8 ? "jupiter.png" : "thumb" + k + ".webp"),
+        });
+        for (let i = 0; i < 10; i++) await frame();
+        app.setPaused(true);
+        await frame();
+        const frozen = draws;
+        for (let i = 0; i < 5; i++) await frame();
+        const stopped = draws === frozen;
+        app.setPaused(false);
+        for (let i = 0; i < 4; i++) await frame();
+        const resumed = draws > frozen;
+        app.dispose();
+        const end = draws;
+        await frame();
+        await frame();
+        canvas.remove();
+        return [frozen > 0, stopped, resumed, draws === end];
+      });
+      assert.deepEqual(checks, [true, true, true, true]);
     }
     assert.deepEqual(errors, []);
   } finally {

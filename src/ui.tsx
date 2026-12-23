@@ -337,6 +337,60 @@ function hostname(url: string) {
 
 const mark = "__MARK__",
   word = "__WORD__";
+// Reuse the unchanged icon trees. Event handlers stay on the live row so
+// close, drag and selection always see the current space and split layout.
+const TabContent = React.memo(function TabContent({
+  x,
+  start,
+}: {
+  x: Tab;
+  start: string;
+}) {
+  return (
+    <>
+      {x.detached ? (
+        <PanelsTopLeft />
+      ) : x.protected ? (
+        <Padlock />
+      ) : x.busy ? (
+        <LoaderCircle className="spin" />
+      ) : x.mute ? (
+        <VolumeX />
+      ) : x.icon ? (
+        <img width="17" src={x.icon} />
+      ) : x.url ? (
+        <Globe />
+      ) : (
+        <House />
+      )}
+      {!x.pin && (
+        <>
+          <span>
+            {x.folder ? x.folder + " / " : ""}
+            {x.title || start}
+          </span>
+          <button data-tab-close aria-label="Close">
+            <X />
+          </button>
+        </>
+      )}
+    </>
+  );
+});
+const toolbarIcons = {
+  stars: <Star />,
+  log: <History />,
+  settings: <Settings />,
+  control: <SlidersHorizontal />,
+  translate: <Languages />,
+  downloads: <Download />,
+  media: <Music />,
+  split: <Columns2 />,
+  command: <Command />,
+  tools: <Ellipsis />,
+  tabs: <Layers />,
+};
+
 function App() {
   const [receipts, received] = useState<Receipt[]>([]),
     [clips, storeClips] = useState<string[]>([]),
@@ -372,7 +426,7 @@ function App() {
     [tabs, update] = useState<Tab[]>([blank(1)]),
     [id, pick] = useState(1),
     [panel, pane] = useState(""),
-    [bar, input] = useState(""),
+    [draftAddress, input] = useState(""),
     [time, clock] = useState(new Date()),
     [warning, warn] = useState(""),
     [second, setSecond] = useState(0),
@@ -478,7 +532,21 @@ function App() {
     [draft, change] = useState(layout),
     [chosen, choose] = useState(0),
     [qr, code] = useState(false),
-    [tint, color] = useState("");
+    [accentSample, color] = useState<{
+      icon: string;
+      light: boolean;
+      value: string;
+    } | null>(null);
+  const icon =
+    db.adaptive && !privateTab && !db.streamer && !safe ? tab.icon : "";
+  const light = db.theme === "light";
+  const accentCache = useRef(
+    new Map<string, { icon: string; light: boolean; value: string }>(),
+  );
+  const tint =
+    icon && accentSample?.icon === icon && accentSample.light === light
+      ? accentSample.value
+      : "";
   const seal = () => {
     vault(null);
     send("seal");
@@ -585,7 +653,7 @@ function App() {
     );
   }
   useEffect(() => {
-    findOpen(false);
+    if (finding) findOpen(false);
     requested.current = null;
   }, [id, tab.url, locked]);
   useEffect(() => {
@@ -636,11 +704,14 @@ function App() {
       id,
     ),
     shown = stripWindow.shown;
-  const mediaRows = rows.filter((x) => x.track || x.playing);
+  const mediaRows = React.useMemo(
+    () => rows.filter((x) => x.track || x.playing),
+    [rows],
+  );
   const shortcut = useRef(-1);
   const current =
-    (tab.playing ? tab : rows.find((x) => x.playing)) ||
-    (tab.track ? tab : rows.find((x) => x.track));
+    (tab.playing ? tab : mediaRows.find((x) => x.playing)) ||
+    (tab.track ? tab : mediaRows.find((x) => x.track));
   const l = studio ? draft : db.layout;
   function bg(f?: File) {
     media((prev) => {
@@ -719,7 +790,7 @@ function App() {
   }
   useEffect(() => () => clearTimeout(islandDelay.current), []);
   useEffect(() => {
-    editBoard(false);
+    if (editingBoard) editBoard(false);
     hoverIsland.current = false;
     clearTimeout(islandDelay.current);
   }, [id, panel, locked, context]);
@@ -991,8 +1062,8 @@ function App() {
     if (multi && sidebar) dismissSide();
   }, [space, multi, sidebar]);
   useEffect(() => {
-    webMenu(null);
-    inflate(false);
+    if (web) webMenu(null);
+    if (island) inflate(false);
   }, [panel, id, locked, context]);
   useEffect(() => {
     if (locked || !ready || panel !== "performance") return;
@@ -1182,6 +1253,7 @@ function App() {
     if (change.streamer || change.clear || change.log?.length === 0) {
       if (change.clear || change.log?.length === 0)
         change = { ...change, places: {}, later: [] };
+      accentCache.current.clear();
       setAlerts([]);
       thumb({});
       visit([]);
@@ -1204,9 +1276,13 @@ function App() {
       change = { ...change, files: [] };
     }
     if (change.restore === true) change = { ...change, clear: false };
+    persist(change);
+    set(last.current);
+  }
+  // Recovery-only writes need no second render of the entire browser.
+  function persist(change: Partial<Data>) {
     const data = { ...last.current, ...change };
     last.current = data;
-    set(data);
     send("save", {
       data: sentProfile.current ? change : data,
       replace: !sentProfile.current,
@@ -1390,7 +1466,6 @@ function App() {
     }
     field.current?.blur();
     edit(false);
-    input(url);
     pane("");
     menu(0);
     patch(k, {
@@ -1527,9 +1602,8 @@ function App() {
     db.later.length,
     db.checkpoints,
   ]);
-  useEffect(() => {
-    if (!focus) input(tab.url);
-  }, [id, tab.url, focus]);
+  // Only edits need state. Navigation and tab changes already carry the URL.
+  const bar = focus ? draftAddress : tab.url;
   useEffect(() => {
     if (!ready) return;
     send("prefs", {
@@ -1554,8 +1628,10 @@ function App() {
       barred(tab.url)
     );
     if (visible) {
-      for (let x of tabs)
-        if (tiles.includes(x.id) && x.pending && !barred(x.url)) launch(x);
+      for (const key of tiles) {
+        const x = key === id ? tab : tabs.find((entry) => entry.id === key);
+        if (x?.pending && !barred(x.url)) launch(x);
+      }
     }
     send(resizing.current ? "resizeGrid" : "show", {
       finding,
@@ -1593,11 +1669,22 @@ function App() {
     ratio,
     ready,
   ]);
+  // Wait for layout before revealing an off-screen tab. Unconditional
+  // scrollIntoView forced a synchronous layout even for a visible row.
   useEffect(() => {
-    document
-      .querySelector(".row.on")
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [id, locked, ready]);
+    const row = document.querySelector<HTMLElement>(".tabs .row.on");
+    if (!row) return;
+    const visibility = new IntersectionObserver(
+      ([entry]) => {
+        visibility.disconnect();
+        if (entry.intersectionRatio < 0.999 && row.matches(".tabs .row.on"))
+          row.scrollIntoView({ block: "nearest", inline: "nearest" });
+      },
+      { root: row.parentElement, threshold: 0.999 },
+    );
+    visibility.observe(row);
+    return () => visibility.disconnect();
+  }, [id, locked, ready, !!recover]);
 
   useEffect(() => {
     if (ready) send("glass", { mode: db.glass });
@@ -1610,23 +1697,32 @@ function App() {
     return () => clearInterval(t);
   }, [db.filters, db.block, ready]);
   useEffect(() => {
-    color("");
-    if (!db.adaptive || !tab.icon || privateTab || db.streamer || safe) return;
+    if (!icon) return;
+    const cache = accentCache.current;
+    const cached = cache.get(icon);
+    if (cached?.light === light) {
+      color(cached);
+      return;
+    }
     const a = new Image();
     a.onload = () => {
       const canvas = document.createElement("canvas");
       canvas.width = canvas.height = 16;
       const c = canvas.getContext("2d")!;
       c.drawImage(a, 0, 0, 16, 16);
-      color(
-        smartColor(c.getImageData(0, 0, 16, 16).data, db.theme === "light"),
-      );
+      const value = smartColor(c.getImageData(0, 0, 16, 16).data, light);
+      const sample = { icon, light, value };
+      if (icon.length <= 32768) {
+        cache.set(icon, sample);
+        if (cache.size > 32) cache.delete(cache.keys().next().value!);
+      }
+      color(sample);
     };
-    a.src = tab.icon;
+    a.src = icon;
     return () => {
       a.onload = null;
     };
-  }, [tab.icon, db.adaptive, db.theme, privateTab, db.streamer]);
+  }, [icon, light]);
   const order = shown.map((x) => x.id).join(",");
   React.useLayoutEffect(() => {
     if (reduced || !db.tempo) {
@@ -1665,11 +1761,15 @@ function App() {
         idle.current.delete(k);
         slept.current.delete(k);
       }
-    recent.current = [
-      id,
-      ...recent.current.filter((k) => k !== id && living.has(k)),
-    ];
-  }, [id, tabs.length]);
+    recent.current = recent.current.filter((k) => living.has(k));
+  }, [tabs]);
+  useEffect(() => {
+    recent.current = [id, ...recent.current.filter((k) => k !== id)];
+  }, [id]);
+  const loadedTabs = React.useMemo(
+    () => tabs.filter((t) => t.url && !t.pending),
+    [tabs],
+  );
   useEffect(() => {
     const limit =
       profile7?.limit ||
@@ -1679,13 +1779,9 @@ function App() {
         ? Math.min(db.limit || 4, 4)
         : db.limit);
     if (!limit || locked) return;
-    if (tabs.reduce((n, t) => n + Number(!!t.url && !t.pending), 0) <= limit)
-      return;
-    const byId = new Map(tabs.map((x) => [x.id, x]));
-    const ordered = new Set([
-      ...recent.current,
-      ...tabs.filter((t) => !t.pending && t.url).map((t) => t.id),
-    ]);
+    if (loadedTabs.length <= limit) return;
+    const byId = new Map(loadedTabs.map((x) => [x.id, x]));
+    const ordered = new Set([...recent.current, ...byId.keys()]);
     const loaded = Array.from(ordered)
       .map((k) => byId.get(k))
       .filter((x): x is Tab => !!x && !!x.url && !x.pending);
@@ -1773,7 +1869,7 @@ function App() {
         lastRegular.current = activeSession;
         send("recoveryActive", { id: activeSession });
         if (db.restore && activeSession !== last.current.sessionActive)
-          save({ sessionActive: activeSession });
+          persist({ sessionActive: activeSession });
       }
       return;
     }
@@ -1792,7 +1888,7 @@ function App() {
       if (session !== JSON.stringify(last.current.session))
         save({ session: items, sessionActive: active });
       else if (active !== last.current.sessionActive)
-        save({ sessionActive: active });
+        persist({ sessionActive: active });
     }
   }, [session, activeSession, ready, recover, db.restore, db.clear, locked]);
   const [noise, setNoise] = useState(0),
@@ -1841,7 +1937,7 @@ function App() {
     if (ready && !locked) send("miniPrefs", { ru, hide: db.miniHide });
   }, [ready, locked, ru, db.miniHide]);
   useEffect(() => {
-    sourceSet("");
+    if (source) sourceSet("");
   }, [tab.url, id, locked, panel]);
   useEffect(() => {
     if (!ready || locked) return;
@@ -2910,7 +3006,7 @@ function App() {
     speedCap,
   ]);
   function showChrome() {
-    hide(false);
+    if (hidden) hide(false);
     clearTimeout(hideTimer.current);
     if (
       !finding &&
@@ -2965,6 +3061,20 @@ function App() {
             !(privateTab && ["log", "offline"].includes(k)) &&
             (names[k] + " " + k).toLowerCase().includes(cmd.toLowerCase()),
         );
+  const lightFrame = useRef(0);
+  const reflection = useRef<{ element: HTMLElement; x: number } | null>(null);
+  useEffect(() => () => cancelAnimationFrame(lightFrame.current), []);
+  function reflect(element: HTMLElement, x: number) {
+    reflection.current = { element, x };
+    if (lightFrame.current) return;
+    lightFrame.current = requestAnimationFrame(() => {
+      lightFrame.current = 0;
+      const point = reflection.current;
+      reflection.current = null;
+      if (point?.element.isConnected)
+        point.element.style.setProperty("--light-x", point.x + "px");
+    });
+  }
   function resize(e: React.PointerEvent, axis: boolean) {
     const div = e.currentTarget as HTMLElement;
     if (!div.hasPointerCapture(e.pointerId)) return;
@@ -3046,9 +3156,13 @@ function App() {
       onMouseMove={(e) => {
         if (db.reflections && !reduced && e.target instanceof Element) {
           let el = e.target.closest<HTMLElement>("article,header,aside");
-          if (el) el.style.setProperty("--light-x", e.clientX + "px");
+          if (el) reflect(el, e.clientX);
         }
-        if (e.clientY <= (hidden ? 6 : 106)) showChrome();
+        if (
+          (hidden || db.autoHide || immersed) &&
+          e.clientY <= (hidden ? 6 : 106)
+        )
+          showChrome();
       }}
       className={
         (db.floatingTabs ? "floats12 " : "") +
@@ -3293,7 +3407,10 @@ function App() {
                   .forEach((el) => el.style.removeProperty("translate"));
               }}
               onClick={(e) => {
-                if (e.ctrlKey) {
+                if ((e.target as Element).closest("[data-tab-close]")) {
+                  e.stopPropagation();
+                  close(x.id);
+                } else if (e.ctrlKey) {
                   markTabs(
                     picked.includes(x.id)
                       ? picked.filter((y) => y !== x.id)
@@ -3314,38 +3431,7 @@ function App() {
                 pane("");
               }}
             >
-              {x.detached ? (
-                <PanelsTopLeft />
-              ) : x.protected ? (
-                <Padlock />
-              ) : x.busy ? (
-                <LoaderCircle className="spin" />
-              ) : x.mute ? (
-                <VolumeX />
-              ) : x.icon ? (
-                <img width="17" src={x.icon} />
-              ) : x.url ? (
-                <Globe />
-              ) : (
-                <House />
-              )}
-              {!x.pin && (
-                <>
-                  <span>
-                    {x.folder ? x.folder + " / " : ""}
-                    {x.title || start}
-                  </span>
-                  <button
-                    aria-label="Close"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      close(x.id);
-                    }}
-                  >
-                    <X />
-                  </button>
-                </>
-              )}
+              <TabContent x={x} start={start} />
             </div>
           ))}
         </div>
@@ -3478,9 +3564,9 @@ function App() {
               ● REC
             </button>
           )}
-          {action("stars", <Star />)}
-          {action("log", <History />)}
-          {action("settings", <Settings />)}
+          {action("stars", toolbarIcons.stars)}
+          {action("log", toolbarIcons.log)}
+          {action("settings", toolbarIcons.settings)}
         </footer>
         <div className="win">
           <button onClick={() => send("min")}>
@@ -3539,6 +3625,7 @@ function App() {
                 placeholder={search}
                 value={db.streamer && !focus ? "" : bar}
                 onFocus={(e) => {
+                  input(tab.url);
                   edit(true);
                   e.target.select();
                 }}
@@ -3586,10 +3673,10 @@ function App() {
             >
               <PanelRight />
             </button>
-            {action("control", <SlidersHorizontal />)}
+            {action("control", toolbarIcons.control)}
             {action("privacy", <Shield className={db.block ? "accent" : ""} />)}
-            {action("translate", <Languages />)}
-            {action("downloads", <Download />, downloads)}
+            {action("translate", toolbarIcons.translate)}
+            {action("downloads", toolbarIcons.downloads, downloads)}
             {tab.theater && (
               <button
                 className="exitTheater"
@@ -3599,12 +3686,12 @@ function App() {
                 <Clapperboard />
               </button>
             )}
-            {action("media", <Music />)}
-            {action("split", <Columns2 />, () => openPanel("split"))}
+            {action("media", toolbarIcons.media)}
+            {action("split", toolbarIcons.split, () => openPanel("split"))}
             {action("boost", <Gamepad2 className={fast ? "green" : ""} />)}
-            {action("command", <Command />)}
-            {action("tools", <Ellipsis />)}
-            {action("tabs", <Layers />)}
+            {action("command", toolbarIcons.command)}
+            {action("tools", toolbarIcons.tools)}
+            {action("tabs", toolbarIcons.tabs)}
           </>
         )}
         {db.loading && tab.busy && <i className="loading" />}

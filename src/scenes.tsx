@@ -287,6 +287,9 @@ export function Scenery({
   preview?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const spaceScene = useRef<ReturnType<typeof universe> | null>(null);
+  // Keep the solar system alive behind panels without drawing or restarting its clock.
+  const rebuildOnPause = db.scene < 40 && paused;
   useEffect(() => {
     const c = ref.current!;
     if (db.scene >= 40) {
@@ -297,7 +300,11 @@ export function Scenery({
         fps: db.fps,
         load: loadBody,
       });
-      return () => app.dispose();
+      spaceScene.current = app;
+      return () => {
+        app.dispose();
+        spaceScene.current = null;
+      };
     }
     if (db.scene >= 33) {
       if (!preview)
@@ -366,9 +373,12 @@ export function Scenery({
     db.fps,
     db.intensity,
     db.cursorFx,
-    paused,
+    rebuildOnPause,
     preview,
   ]);
+  useEffect(() => {
+    spaceScene.current?.setPaused(paused || preview);
+  }, [paused, preview]);
   if (db.scene >= 40)
     return (
       <canvas

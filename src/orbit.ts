@@ -160,7 +160,7 @@ export function mountPlanet(
       );
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.disable(gl.SCISSOR_TEST);
-      canvas.dataset.live = "true";
+      if (!canvas.dataset.live) canvas.dataset.live = "true";
     };
     function size() {
       const d = Math.min(
@@ -168,8 +168,16 @@ export function mountPlanet(
         devicePixelRatio,
         1800 / Math.max(1, canvas.clientWidth),
       );
-      canvas.width = Math.max(1, Math.round(canvas.clientWidth * d));
-      canvas.height = Math.max(1, Math.round(canvas.clientHeight * d));
+      const width = Math.max(1, Math.round(canvas.clientWidth * d));
+      const height = Math.max(1, Math.round(canvas.clientHeight * d));
+      if (
+        canvas.dataset.live &&
+        canvas.width === width &&
+        canvas.height === height
+      )
+        return;
+      canvas.width = width;
+      canvas.height = height;
       due = 0;
       cancelAnimationFrame(frame);
       render(performance.now());

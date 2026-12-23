@@ -19,6 +19,7 @@ pub fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
         "/orbit/15" => ("image/webp",include_bytes!("orbit/thumb5.webp")),
         "/orbit/16" => ("image/webp",include_bytes!("orbit/thumb6.webp")),
         "/orbit/17" => ("image/webp",include_bytes!("orbit/thumb7.webp")),
+        "/orbit/18" => ("image/png",include_bytes!("../docs/jupiter.png")),
         _=>return None,
     };
     Some((mime,bytes))

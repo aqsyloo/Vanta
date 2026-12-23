@@ -62,47 +62,6 @@ function sky(w, h) {
   }
   return c;
 }
-// Banded sphere projected onto a circular disc with a displaced storm.
-function jovian() {
-  const c = surface(800, 800),
-    g = c.getContext("2d"),
-    data = g.createImageData(800, 800);
-  for (let j = 0; j < 800; j++)
-    for (let i = 0; i < 800; i++) {
-      const x = i / 400 - 1,
-        y = j / 400 - 1,
-        z = Math.sqrt(1 - x * x - y * y);
-      if (!z) continue;
-      const lon = Math.atan2(x, z),
-        lat = Math.asin(y),
-        dx = (lon + 0.32) * 0.45,
-        dy = lat - 0.32,
-        d = Math.hypot(dx, dy);
-      const v =
-        lat +
-        0.012 * Math.sin(13 * lon + 5 * lat) +
-        0.005 * Math.sin(lon * 32 + 8 * Math.sin(8 * lat)) +
-        0.003 * Math.sin(55 * lon + lat * 92) +
-        0.14 * Math.exp(-d * d * 30) * Math.sin(38 * d);
-      const band =
-        0.5 +
-        0.22 * Math.sin(32 * v) +
-        0.14 * Math.cos(88 * v) +
-        0.075 * Math.sin(283 * v + Math.sin(lon * 8)) +
-        0.09 * Math.sin(15 * v);
-      const f = clamp(band - 0.57 * Math.exp(-d * d * 107), 0, 1),
-        light =
-          0.055 + 0.96 * Math.max(0, 0.54 * z - 0.75 * x - 0.39 * y) ** 0.58;
-      const k = 4 * (i + 800 * j);
-      data.data[k] = (151 + 111 * f) * light;
-      data.data[k + 1] = (80 + 165 * f) * light;
-      data.data[k + 2] = (52 + 184 * f) * light;
-      data.data[k + 3] = 255;
-    }
-  g.putImageData(data, 0, 0);
-  return c;
-}
-let giant;
 export function universe(
   canvas,
   {
@@ -145,13 +104,12 @@ export function universe(
       ? []
       : planets.map((p, i) => {
           if (scene === 45 && i !== 4) return null;
-          if (i === 4) return giant ?? (giant = jovian());
           const im = new Image();
           im.onload = () => {
             dirty = true;
             wake();
           };
-          im.src = load(p[2] - 32);
+          im.src = load(i === 4 ? 8 : p[2] - 32);
           return im;
         });
   let cameraX = 0,
@@ -162,6 +120,27 @@ export function universe(
       size = r * (i === 5 ? 4.95 : i === 6 ? 3.7 : i === 4 ? 2 : 2.86);
     if (img.width) g.drawImage(img, x - size / 2, y - size / 2, size, size);
     else haze(g, x, y, r, planets[i][4]);
+  }
+  function drawOrbits(g, unit, scale) {
+    g.lineWidth = 1 / scale;
+    planets.forEach((p, i) => {
+      const a = (0.185 + 0.116 * i) * unit;
+      g.strokeStyle = i === selected ? p[4] + "77" : "#c3d7ff32";
+      g.beginPath();
+      g.ellipse(0, 0, a, a * tilt, 0, 0, TAU);
+      g.stroke();
+    });
+    const sun = 0.091 * unit;
+    haze(g, 0, 0, 6 * sun, "#ff812c", 0.4);
+    haze(g, 0, 0, 2.6 * sun, "#ffbf6f");
+    const grad = g.createRadialGradient(0, 0, 0, 0, 0, sun);
+    grad.addColorStop(0, "#ffffff");
+    grad.addColorStop(0.8, "#ffedb9");
+    grad.addColorStop(1, "#ff9b37");
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(0, 0, sun, 0, TAU);
+    g.fill();
   }
   function atlas(t, dt) {
     const unit = Math.min(w * 0.426, h * 0.609);
@@ -186,33 +165,19 @@ export function universe(
     g.save();
     g.translate(ox, oy);
     g.scale(scale, scale);
-    g.lineWidth = 1 / scale;
     items = planets
       .map((p, i) => {
-        const a = (0.185 + 0.116 * i) * unit;
-        g.strokeStyle = i === selected ? p[4] + "77" : "#c3d7ff32";
-        g.beginPath();
-        g.ellipse(0, 0, a, a * tilt, 0, 0, TAU);
-        g.stroke();
         const [x, y, z] = point(i);
         return { i, x, y, z, r: p[3] * unit * (0.94 + 0.08 * z) };
       })
       .sort((a, b) => a.z - b.z);
     const sun = 0.091 * unit;
-    haze(g, 0, 0, 6 * sun, "#ff812c", 0.4);
-    haze(g, 0, 0, 2.6 * sun, "#ffbf6f");
-    const grad = g.createRadialGradient(0, 0, 0, 0, 0, sun);
-    grad.addColorStop(0, "#ffffff");
-    grad.addColorStop(0.8, "#ffedb9");
-    grad.addColorStop(1, "#ff9b37");
-    g.fillStyle = grad;
-    g.beginPath();
-    g.arc(0, 0, sun, 0, TAU);
-    g.fill();
+    if (interactive) drawOrbits(g, unit, scale);
     targets = [];
     for (const { i, x, y, r } of items) {
       world(i, x, y, r);
-      targets.push({ x: ox + x * scale, y: oy + y * scale, i, r: r * scale });
+      if (interactive)
+        targets.push({ x: ox + x * scale, y: oy + y * scale, i, r: r * scale });
     }
     g.restore();
     if (interactive) {
@@ -425,14 +390,17 @@ export function universe(
     if (!dirty && n + 0.8 < due) return;
     const step = 1000 / clamp(fps, 1, 240),
       dt = last ? Math.min(0.1, (n - last) / 1000) : 0;
-    due = !due || n - due > step ? n + step : due + step;
+    // Forced repaints (image decode, drag) must not push the next frame into the future.
+    if (!due || n - due > step) due = n + step;
+    else if (n + 0.8 >= due) due += step;
     last = n;
     if (!paused) time += dt * pace;
     paint(time, dt);
     dirty = false;
   }
   function wake() {
-    if (!frame && !dead) frame = requestAnimationFrame(tick);
+    if (!frame && !dead && !document.hidden && (!paused || dirty))
+      frame = requestAnimationFrame(tick);
   }
   function resize() {
     const ratio = Math.min(
@@ -440,9 +408,22 @@ export function universe(
       devicePixelRatio,
       (interactive ? 1800 : 1400) / Math.max(1, canvas.clientWidth),
     );
-    canvas.width = w = Math.max(1, Math.round(canvas.clientWidth * ratio));
-    canvas.height = h = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
+    const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    // The first ResizeObserver delivery often repeats the initial size.
+    if (w === width && h === height) return;
+    canvas.width = w = width;
+    canvas.height = h = height;
     back = sky(w, h);
+    // In wallpaper mode the camera never moves. Bake the stationary
+    // orbits and solar glow into the existing background once per size.
+    if (scene === 40 && !interactive) {
+      const backdrop = back.getContext("2d");
+      backdrop.save();
+      backdrop.translate(w * 0.5, h * 0.49);
+      drawOrbits(backdrop, Math.min(w * 0.426, h * 0.609), 1);
+      backdrop.restore();
+    }
     dirty = true;
     wake();
   }
@@ -465,7 +446,12 @@ export function universe(
     dirty = true;
     wake();
   }
-  listen(document, "visibilitychange", wake);
+  function syncMotion() {
+    cancelAnimationFrame(frame);
+    frame = last = due = 0;
+    wake();
+  }
+  listen(document, "visibilitychange", syncMotion);
   if (interactive) {
     listen(canvas, "pointerdown", (e) => {
       drag = { x: e.clientX, y: e.clientY, a: spin, b: tilt };
@@ -513,6 +499,11 @@ export function universe(
   return {
     choose,
     magnify,
+    setPaused(value) {
+      if (value === paused) return;
+      paused = value;
+      syncMotion();
+    },
     dispose() {
       dead = true;
       obs.disconnect();

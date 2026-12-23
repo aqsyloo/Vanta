@@ -18,7 +18,19 @@ export function Wallpaper({
       g = c.getContext("2d")!,
       frame = 0,
       paint: (t: number) => void;
+    let width = -1,
+      height = -1,
+      ratio = 0;
     function size() {
+      if (
+        width === c.clientWidth &&
+        height === c.clientHeight &&
+        ratio === devicePixelRatio
+      )
+        return;
+      width = c.clientWidth;
+      height = c.clientHeight;
+      ratio = devicePixelRatio;
       if (mode > 0) {
         paint = render(c, landscapes[mode - 1], false, false);
         paint(performance.now() / 1000);

@@ -155,7 +155,7 @@ function run(n, i = -1) {
       scene: n,
       interactive: n === 40,
       focus: i,
-      load: (k) => "thumb" + k + ".webp",
+      load: (k) => (k === 8 ? "jupiter.png" : "thumb" + k + ".webp"),
       pick: describe,
       ru,
       paused: stopped,
