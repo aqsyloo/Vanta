@@ -1,3 +1,6 @@
+import { palette, rcScenes, readPreset } from "./candidate";
+import { renderRC } from "./artwork";
+import { download } from "./capture";
 import React, { useEffect, useRef, useState } from "react";
 import { landscapes, nextFrame } from "./motion";
 import type { Data } from "./ui";
@@ -23,6 +26,7 @@ export const scenes = [
   "Comets",
   "Nebula",
   "Meteor",
+  ...rcScenes,
 ];
 const colors = [
   "#9facce",
@@ -45,6 +49,7 @@ const colors = [
   "#e795b1",
   "#9369e5",
   "#67dfed",
+  ...palette,
 ];
 const fract = (x: number) => x - Math.floor(x);
 const rand = (i: number) => fract(Math.sin(i * 42.54 + 2) * 2364.43);
@@ -55,6 +60,8 @@ function paint(
   t: number,
   pulse: number,
   preview = false,
+  mx = 0,
+  my = 0,
 ) {
   const w = c.width,
     h = c.height,
@@ -73,9 +80,21 @@ function paint(
     g.fillStyle = b;
     g.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
-  if (i >= 0) {
+  if (i >= 20) {
+    renderRC(
+      g,
+      i - 20,
+      t,
+      a,
+      Math.min(1, (d.intensity / 100) * (1 + pulse * 0.5)),
+      mx,
+      my,
+    );
+  } else if (i >= 0) {
+    g.save();
+    g.translate(mx * w * 0.015, my * h * 0.015);
     g.fillStyle = "#06070b";
-    g.fillRect(0, 0, w, h);
+    g.fillRect(-w * 0.03, -h * 0.03, w * 1.06, h * 1.06);
     const x = w * (0.71 + 0.1 * Math.sin(t * 0.09 + j)),
       y = h * (0.34 + 0.09 * Math.sin(t * 0.13));
     glow(x, y, w * 0.55, "60");
@@ -204,6 +223,7 @@ function paint(
       }
     }
     g.globalAlpha = 1;
+    g.restore();
   }
   if (preview || !d.particles) return;
   if (d.particles === 3) {
@@ -244,6 +264,15 @@ export function Scenery({
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current!;
+    let mx = 0,
+      my = 0,
+      x = 0,
+      y = 0;
+    function pointer(e: PointerEvent) {
+      const r = c.getBoundingClientRect();
+      mx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      my = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+    }
     let raf = 0,
       deadline = 0,
       power = 0;
@@ -252,7 +281,9 @@ export function Scenery({
       if (due !== null) {
         deadline = due;
         power = power * 0.78 + (db.reactive ? level?.current || 0 : 0) * 0.22;
-        paint(c, db, (now / 1000) * db.pace, power, preview);
+        x += (mx - x) * 0.065;
+        y += (my - y) * 0.065;
+        paint(c, db, (now / 1000) * db.pace, power, preview, x, y);
       }
       if (!paused && !preview) raf = requestAnimationFrame(draw);
     }
@@ -268,12 +299,14 @@ export function Scenery({
     }
     size();
     if (preview) return;
+    if (db.cursorFx && !paused) window.addEventListener("pointermove", pointer);
     let o = new ResizeObserver(size);
     o.observe(c);
     draw(performance.now());
     return () => {
       cancelAnimationFrame(raf);
       o.disconnect();
+      window.removeEventListener("pointermove", pointer);
     };
   }, [
     db.scene,
@@ -283,12 +316,33 @@ export function Scenery({
     db.pace,
     db.ink,
     db.fps,
+    db.intensity,
+    db.cursorFx,
     paused,
     preview,
   ]);
-  return <canvas className={preview ? "sample7" : "scene7"} ref={ref} />;
+  return (
+    <canvas
+      className={preview ? "sample7" : "scene7"}
+      style={
+        !preview
+          ? {
+              filter:
+                "brightness(" +
+                (1 - db.dim / 100) +
+                ") blur(" +
+                db.blur +
+                "px)",
+              opacity: db.scene <= 20 ? 0.25 + (0.75 * db.intensity) / 100 : 1,
+            }
+          : undefined
+      }
+      ref={ref}
+    />
+  );
 }
 export function SceneLab({
+  tab,
   db,
   save,
   tr,
@@ -300,9 +354,136 @@ export function SceneLab({
   tr: Tr;
   load: (file?: File) => void;
   msg: (v: string) => void;
+  tab: { space: number };
 }) {
+  const spaceWall = db.spaceWall.map((x, i) => (i === tab.space ? -1 : x));
+  const [hover, show] = useState(0);
+  const scene = hover || db.scene || 21;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   return (
     <div className="hz">
+      <div className="rcStage">
+        <Scenery
+          db={{ ...db, scene, ink: scene === db.scene ? db.ink : "" }}
+          paused={reduced}
+        />
+        <div>
+          <small>VANTA　/　WALLPAPER ENGINE 3.0</small>
+          <strong>{scenes[scene - 1]}</strong>
+        </div>
+        <button
+          className="primary"
+          onClick={() =>
+            save({ scene, ink: scene === db.scene ? db.ink : "", depth: false })
+          }
+        >
+          {scene === db.scene
+            ? "✓ " + tr("Активно", "Active")
+            : tr("Применить", "Apply")}
+        </button>
+      </div>
+      <div className="hline">
+        <button
+          disabled={!db.scene}
+          onClick={() => {
+            const payload = readPreset({ ...db, type: "vanta.wallpaper.1" });
+            const url = URL.createObjectURL(
+              new Blob(
+                [JSON.stringify({ type: "vanta.wallpaper.1", ...payload })],
+                { type: "application/json" },
+              ),
+            );
+            download(url, "VANTA.vantawall");
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+          }}
+        >
+          {tr("Экспорт пресета", "Export preset")}
+        </button>
+        <label className="rcFile">
+          {tr("Импорт пресета", "Import preset")}
+          <input
+            type="file"
+            accept=".vantawall,application/json"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!f) return;
+              try {
+                if (f.size > 10000) throw Error();
+                save({
+                  ...readPreset(JSON.parse(await f.text())),
+                  depth: false,
+                  rotateEvery: 0,
+                });
+                show(0);
+              } catch {
+                msg(tr("Неверный пресет", "Invalid preset"));
+              }
+            }}
+          />
+        </label>
+        <label className="rcFile">
+          {tr("Фото или видео", "Image or video")}
+          <input
+            type="file"
+            accept="image/*,video/*"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (!f || !/^image\/|^video\//.test(f.type)) return;
+              load(f);
+              save({ scene: 0, depth: false, rotateEvery: 0, spaceWall });
+              show(0);
+            }}
+          />
+        </label>
+      </div>
+      <div className="rcSliders">
+        {(["intensity", "dim", "blur"] as const).map((k, i) => (
+          <label key={k}>
+            {
+              [
+                tr("Интенсивность", "Intensity"),
+                tr("Затемнение", "Dimming"),
+                tr("Размытие", "Blur"),
+              ][i]
+            }{" "}
+            · {db[k]}
+            <input
+              type="range"
+              min={0}
+              max={i === 2 ? 30 : 100}
+              value={db[k]}
+              onChange={(e) => save({ [k]: +e.target.value })}
+            />
+          </label>
+        ))}
+      </div>
+      <label>
+        {tr("Автосмена сцен", "Rotate scenes")}
+        <select
+          value={db.rotateEvery}
+          onChange={(e) =>
+            save({
+              rotateEvery: +e.target.value,
+              ...(!db.scene && +e.target.value ? { scene: 21 } : {}),
+            })
+          }
+        >
+          {[0, 1, 5, 15, 30, 60].map((n) => (
+            <option key={n} value={n}>
+              {n ? n + " min" : tr("Выкл.", "Off")}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {tr("Реакция на курсор", "Follow cursor")}
+        <input
+          type="checkbox"
+          checked={db.cursorFx}
+          onChange={() => save({ cursorFx: !db.cursorFx })}
+        />
+      </label>
       <div className="hline">
         <select
           value={db.particles}
@@ -330,6 +511,7 @@ export function SceneLab({
           onClick={() =>
             save({
               scene: 0,
+              rotateEvery: 0,
               ink: "",
               particles: 0,
               cycle: false,
@@ -366,16 +548,22 @@ export function SceneLab({
         </button>
       </div>
       <div className="sceneGrid">
-        {scenes.map((n, i) => (
-          <button
-            key={i}
-            className={i + 1 === db.scene ? "on" : ""}
-            onClick={() => save({ scene: i + 1, ink: "", depth: false })}
-          >
-            <Scenery db={{ ...db, scene: i + 1, ink: "" }} paused preview />
-            <span>{n}</span>
-          </button>
-        ))}
+        {[...scenes.keys()]
+          .sort((a, b) => Number(b >= 20) - Number(a >= 20))
+          .map((i) => (
+            <button
+              key={i}
+              onMouseEnter={() => show(i + 1)}
+              onMouseLeave={() => show(0)}
+              onFocus={() => show(i + 1)}
+              onBlur={() => show(0)}
+              className={i + 1 === db.scene ? "on" : ""}
+              onClick={() => save({ scene: i + 1, ink: "", depth: false })}
+            >
+              <Scenery db={{ ...db, scene: i + 1, ink: "" }} paused preview />
+              <span>{scenes[i]}</span>
+            </button>
+          ))}
       </div>
       <h2>Nexus · .nexuswall</h2>
       <input
@@ -406,7 +594,7 @@ export function SceneLab({
               depth: false,
               cycle: false,
               tone: n + 1,
-              spaceWall: [-1, -1, -1, -1],
+              spaceWall,
               daily: false,
               look: { ...db.look, gradient: false },
               particles:

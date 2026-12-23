@@ -190,7 +190,7 @@ fn finish(file: &PathBuf) {
     }
 }
 fn main() {
-    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join("VantaBrowserAlpha");
+    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join("VantaBrowserRC");
     fs::create_dir_all(&root).expect("Vanta profile");
     let settings = root.join("library.json");
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
@@ -352,6 +352,8 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     && !matches!(
                         op.as_str(),
                         "auth"
+                            | "ended"
+                            | "paused"
                             | "verified"
                             | "exit"
                             | "min"
@@ -368,6 +370,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                 }
                 match op.as_str() {
                     "lock" => {
+                        features::clear_finished();
                         epoch += 1;
                         unlocked = false;
                         if link_state.take().is_some(){link::stop()}
@@ -477,6 +480,10 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                             }
                         }
                     }
+                    "paused"|"holdFailed"|"receipt"=>notify(&ui,msg),
+                    "forgetRC"=>features::clear_finished(),
+                    "revealRC"=>if !features::reveal(msg["key"].as_u64().unwrap_or(0)){notify(&ui,json!({"op":"error"}))},
+                    "retryRC"=>if let Some(row)=features::retry(msg["key"].as_u64().unwrap_or(0)){notify(&ui,row)},
                     "cancelDownload"=>if !features::cancel(msg["key"].as_u64().unwrap_or(0)){notify(&ui,json!({"op":"error"}))},
                     "detachTab"=>{if !detached.contains_key(&id){
                         if let Some(v)=tabs.get(&id){
@@ -740,7 +747,7 @@ notify(&ui, msg)
                         let arg = std::env::args().nth(1).filter(|s| valid(s));
                         notify(
                             &ui,
-                            json!({"op":"init","data":data,"arg":arg,"recovered":recovered,"locked":lock}),
+                            json!({"op":"init","setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
                         );
                     }
                     "save" => {

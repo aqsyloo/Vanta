@@ -16,7 +16,21 @@ function prefs(d: Partial<Data>) {
   if (["ru", "en"].includes(d.lang!)) out.lang = d.lang;
   if (["DuckDuckGo", "Google", "Яндекс"].includes(d.engine!))
     out.engine = d.engine;
-  if (["light", "dark", "oled"].includes(d.theme!)) out.theme = d.theme;
+  if (
+    [
+      "light",
+      "dark",
+      "oled",
+      "eclipse",
+      "obsidian",
+      "frost",
+      "midnight",
+      "custom",
+      "titanium",
+      "carbon",
+    ].includes(d.theme!)
+  )
+    out.theme = d.theme;
   if (["compact", "regular", "roomy"].includes(d.density!))
     out.density = d.density;
   if (typeof d.accent === "string" && /^#[a-f0-9]{6}$/i.test(d.accent))
@@ -29,7 +43,7 @@ function prefs(d: Partial<Data>) {
     ["glassBlur", 0, 55],
     ["radius", 0, 30],
     ["opacity", 35, 100],
-    ["scene", 0, 20],
+    ["scene", 0, 32],
     ["tempo", 0, 800],
     ["fontChoice", 0, 4],
   ] as const) {

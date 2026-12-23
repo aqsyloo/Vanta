@@ -479,11 +479,13 @@ export function category(s: string, tr: Tr) {
           : tr("Прочее", "Other");
 }
 export function Transfers({
+  priority,
   items,
   files,
   send,
   tr,
 }: {
+  priority: number;
   items: Transfer[];
   files: string[];
   send: (op: string, data?: any) => void;
@@ -523,6 +525,12 @@ export function Transfers({
         ))}
       </div>
       {items
+        .slice()
+        .sort(
+          (a, b) =>
+            Number(b.key === priority) - Number(a.key === priority) ||
+            a.key - b.key,
+        )
         .filter((x) => matches(x.name))
         .map((x) => (
           <div className="transfer" key={x.key}>
@@ -536,6 +544,18 @@ export function Transfers({
                 </small>
               </span>
               <button
+                aria-pressed={x.key === priority}
+                title={tr("Первой в очереди", "Move to front")}
+                onClick={() => send("priorityRC", { key: x.key })}
+              >
+                ↑
+              </button>
+              <button
+                title={
+                  x.paused
+                    ? tr("Продолжить", "Resume")
+                    : tr("Приостановить", "Pause")
+                }
                 onClick={() =>
                   send("downloadAction", { key: x.key, resume: x.paused })
                 }

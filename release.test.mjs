@@ -28,9 +28,9 @@ test("Release checks distinguish latest and stable versions", () => {
   assert.equal(newer("v0.9.5", "1.0.0"), false);
   assert.equal(newer("v1.0.0-beta"), false);
 });
-test("Alpha is isolated from published installer, updater and website", () => {
+test("RC is isolated from published installer, updater and website", () => {
   assert.ok(text("Cargo.toml").includes('version = "' + preview + '"'));
-  assert.ok(text("Setup.cs").includes('AssemblyVersion("' + build + '.0")'));
+  assert.ok(text("Setup.cs").includes('AssemblyInformationalVersion("' + preview + '")'));
   assert.ok(text("src/update.ps1").includes("[version]'" + build + "'"));
   assert.ok(html.includes('href="' + site + '"'));
   for (const file of ["Vanta-Setup-x64.exe", "Vanta-Windows-x64.zip"]) {

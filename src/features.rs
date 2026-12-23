@@ -31,6 +31,19 @@ fn blocked(url: &str) -> bool {
                 "ads.twitter.com",
                 "analytics.tiktok.com",
                 "adfox.ru",
+                "adsrvr.org",
+                "criteo.com",
+                "criteo.net",
+                "pubmatic.com",
+                "rubiconproject.com",
+                "quantserve.com",
+                "moatads.com",
+                "openx.net",
+                "casalemedia.com",
+                "smartadserver.com",
+                "ads.linkedin.com",
+                "bat.bing.com",
+                "analytics.pinterest.com",
             ]
             .iter()
             .any(|d| host == *d || host.strip_suffix(d).is_some_and(|s| s.ends_with('.')))
@@ -54,7 +67,7 @@ pub fn attach(
         let _ = evolution::audio(&core, p.clone(), id);
         let permission = rules.clone();
         if id != u64::MAX {
-            downloads(&core, p.clone(), id, rules.clone());
+            downloads(&core, p.clone(), id, rules.clone(), private);
         }
         let ps = p.clone();
         let _ = core.AddWebResourceRequestedFilter(w!("*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
@@ -179,7 +192,71 @@ pub fn download_action(key: u64, resume: bool) -> bool {
         })
     })
 }
-fn downloads(c: &ICoreWebView2, p: Proxy, id: u64, rules: evolution::Rules) {
+struct Record {
+    file: PathBuf,
+    url: Option<String>,
+    id: u64,
+}
+thread_local! {static FINISHED:std::cell::RefCell<std::collections::BTreeMap<u64,Record>>=Default::default();}
+pub fn clear_finished() {
+    FINISHED.with(|f| f.borrow_mut().clear())
+}
+pub fn reveal(key: u64) -> bool {
+    FINISHED.with(|f| {
+        let rows = f.borrow();
+        let Some(row) = rows.get(&key) else {
+            return false;
+        };
+        if !row.file.is_absolute() || !row.file.is_file() {
+            return false;
+        }
+        let Some(root) = std::env::var_os("SystemRoot") else {
+            return false;
+        };
+        std::process::Command::new(PathBuf::from(root).join("explorer.exe"))
+            .arg("/select,")
+            .arg(&row.file)
+            .spawn()
+            .is_ok()
+    })
+}
+pub fn retry(key: u64) -> Option<Value> {
+    FINISHED.with(|f| {
+        let rows = f.borrow();
+        let row = rows.get(&key)?;
+        Some(json!({"op":"retryLink","key":key,"url":row.url.as_deref()?,"id":row.id}))
+    })
+}
+pub fn folder_name(s: &str) -> bool {
+    let v = s.to_ascii_lowercase();
+    !s.is_empty()
+        && s.trim() == s
+        && s.chars().count() <= 48
+        && s.chars().all(|c| c.is_alphanumeric() || " _-".contains(c))
+        && !matches!(v.as_str(), "con" | "nul" | "aux" | "prn")
+        && !((v.starts_with("com") || v.starts_with("lpt"))
+            && v.chars()
+                .nth(3)
+                .is_some_and(|c| c.is_ascii_digit() || "¹²³".contains(c))
+            && v.chars().count() == 4)
+}
+#[test]
+fn category_names_are_single_components() {
+    for name in [
+        "..",
+        "C:\\",
+        "demo/child",
+        "aux",
+        "COM2",
+        "NUL ",
+        "..\\hidden",
+        "lpt¹",
+    ] {
+        assert!(!folder_name(name))
+    }
+    assert!(folder_name("Игры 2"));
+}
+fn downloads(c: &ICoreWebView2, p: Proxy, id: u64, rules: evolution::Rules, private: bool) {
     unsafe {
         if let Ok(c) = c.cast::<ICoreWebView2_4>() {
             let _=c.add_DownloadStarting(&DownloadStartingEventHandler::create(Box::new(move|_,args|{
@@ -193,27 +270,42 @@ let original=PathBuf::from(take_pwstr(path));
 if rules.option("sortDownloads"){
  if let(Some(folder),Some(name))=(original.parent().filter(|x|x.is_absolute()),original.file_name()){
  let category=match original.extension().unwrap_or_default().to_string_lossy().to_ascii_lowercase().as_str(){
- "png"|"jpeg"|"jpg"|"webp"|"gif"=>"Images","mp3"|"mp4"|"webm"|"m4a"|"wav"=>"Media","zip"|"7z"|"rar"=>"Archives","pdf"|"docx"|"txt"|"xlsx"=>"Documents",_=>"Other"};
- let parent=folder.join(category);let dest=parent.join(name);
+ "png"|"jpeg"|"jpg"|"webp"|"gif"=>"Images","mp3"|"mp4"|"webm"|"m4a"|"wav"=>"Media","zip"|"7z"|"rar"|"gz"|"tar"=>"Archives","exe"|"msi"|"msix"=>"Apps","pdf"|"docx"|"txt"|"xlsx"=>"Documents",_=>"Other"};
+ let idx=match category{"Images"=>0,"Media"=>1,"Archives"=>2,"Documents"=>3,"Apps"=>4,_=>5};
+ let parent=folder.join(rules.directory(idx).unwrap_or_else(||category.to_string()));let dest=parent.join(name);
  if !dest.exists()&&fs::create_dir_all(&parent).is_ok(){let _=a.SetResultFilePath(&windows_core::HSTRING::from(dest.as_os_str()));}
  }}
 let name=original.file_name().unwrap_or_default().to_string_lossy().to_string();
 let started=std::time::Instant::now();
 let q=p.clone();let last=Cell::new((0u128,0i64));
-send(&p,json!({"op":"progress","key":key,"id":id,"name":name,"done":0,"total":total,"speed":0}));
+let rules_on_start=rules.option("holdDownloads");
+send(&p,json!({"heldRC":rules_on_start,"op":"progress","key":key,"id":id,"name":name,"done":0,"total":total,"speed":0}));
 item.add_BytesReceivedChanged(&BytesReceivedChangedEventHandler::create(Box::new(move|sender,_|{
 let ms=started.elapsed().as_millis();let (time,old)=last.get();if ms>time+350{
 if let Some(obj)=sender{let mut done=0;obj.BytesReceived(&mut done)?;last.set((ms,done));
 send(&q,json!({"op":"progress","key":key,"id":id,"name":name,"done":done,"total":total,"speed":(done-old)*1000/(ms-time) as i64}));}}
 Ok(())})),&mut 0)?;
-let q=p.clone();item.add_StateChanged(&StateChangedEventHandler::create(Box::new(move|sender,_|{
+let q=p.clone();let rules=rules.clone();item.add_StateChanged(&StateChangedEventHandler::create(Box::new(move|sender,_|{
 if let Some(x)=sender{let mut state=COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS;x.State(&mut state)?;
 let mut reason=COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON::default();
 let mut resume=windows_core::BOOL(0);
 if state==COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED{x.InterruptReason(&mut reason)?;x.CanResume(&mut resume)?;}
 if state==COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS||reason==COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_PAUSED||resume.as_bool(){send(&q,json!({"op":"paused","key":key,"paused":state!=COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS}));}
-else{ITEMS.with(|items|items.borrow_mut().remove(&key));send(&q,json!({"op":"ended","key":key,"id":id,"cancelled":reason==COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED}));}}
+else{
+let completed=state==COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED;
+if !private &&reason!=COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED && rules.option("receipts"){
+ let mut u=PWSTR::null();let mut file=PWSTR::null();
+ if x.ResultFilePath(&mut file).is_ok(){
+ let path=PathBuf::from(take_pwstr(file));
+ let url=if x.Uri(&mut u).is_ok(){Some(take_pwstr(u)).filter(|s|valid(s))}else{None};
+ let name=path.file_name().unwrap_or_default().to_string_lossy().to_string();
+ let retry=url.is_some();
+ FINISHED.with(|f|{let mut items=f.borrow_mut();items.insert(key,Record{file:path,url,id});if items.len()>50{items.pop_first();}});
+ send(&q,json!({"op":"receipt","key":key,"id":id,"retry":retry,"complete":completed,"name":name}));
+ }}
+ITEMS.with(|items|items.borrow_mut().remove(&key));send(&q,json!({"op":"ended","key":key,"id":id,"cancelled":reason==COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED}));}}
 Ok(())})),&mut 0)?;
+if rules_on_start && item.Pause().is_err(){send(&p,json!({"op":"holdFailed","key":key}));}
 ITEMS.with(|items|items.borrow_mut().insert(key,item));
 }Ok(())})),&mut 0);
         }

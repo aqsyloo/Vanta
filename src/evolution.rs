@@ -52,6 +52,13 @@ fn path_rules(raw: &str) -> HashMap<String, Vec<String>> {
     out
 }
 impl Rules {
+    pub fn directory(&self, idx: usize) -> Option<String> {
+        self.sites.borrow()["directories"]
+            .get(idx)?
+            .as_str()
+            .filter(|v| features::folder_name(v))
+            .map(str::to_owned)
+    }
     pub fn set(&self, v: Value) {
         *self.sites.borrow_mut() = v
     }

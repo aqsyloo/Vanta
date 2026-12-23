@@ -1,0 +1,276 @@
+.rcIntro,
+.rcFoot,
+.rcChips,
+.rcReceipt,
+.rcProgress,
+.rcStage,
+.rcFile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rcIntro {
+  padding: 17px 19px;
+  margin: 14px 0;
+  background: linear-gradient(112deg, var(--shine), transparent);
+  border-radius: var(--r);
+  border: 1px solid var(--stroke);
+}
+.rcIntro > svg.lucide {
+  width: 26px;
+  height: 26px;
+  margin-right: 4px;
+}
+.rcIntro p {
+  font-size: 13px;
+  margin: 6px 0 0;
+  color: var(--dim);
+}
+.rcBox {
+  border: 1px solid var(--stroke);
+  border-radius: var(--r);
+  padding: 0 16px;
+  margin: 9px 0;
+  background: var(--shine);
+}
+.rcBox[open] {
+  padding-bottom: 14px;
+}
+.rcBox summary {
+  cursor: pointer;
+  padding: 15px 0;
+  font-weight: 500;
+}
+.rcBox summary::marker {
+  color: var(--dim);
+}
+.rcBox p,
+.rcWelcome p {
+  color: var(--dim);
+  line-height: 1.55;
+}
+.rcBox input[type="url"],
+.rcBox > input,
+.rcBox code {
+  width: 100%;
+  margin: 7px 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+  display: block;
+}
+.rcBox input[aria-invalid="true"] {
+  outline: 1px solid #ee7e77;
+}
+.rcBox label input:not([type="checkbox"]) {
+  max-width: 60%;
+}
+.rcBox code {
+  padding: 8px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.rcBox video {
+  width: 100%;
+  max-height: 300px;
+}
+.rcChips {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.rcChips button,
+.app .rcFile,
+.rcWelcome .rcFoot button:not(.primary),
+.rcBox button,
+.rcReceipt button {
+  padding: 10px 14px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--r);
+  background: var(--shine);
+  font-size: 13px;
+}
+.app .rcFile {
+  display: inline-flex;
+  cursor: pointer;
+  gap: 8px;
+  position: relative;
+  overflow: hidden;
+}
+.app .rcFile input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.rcFile:focus-within {
+  outline: 2px solid var(--accent);
+}
+.rcFoot {
+  margin: 18px 0;
+}
+.rcFoot > :first-child {
+  margin-right: auto;
+}
+.rcReceipt {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.rcReceipt span {
+  flex: 1;
+}
+.rcReceipt small {
+  color: var(--dim);
+}
+.rcProgress {
+  gap: 7px;
+}
+.app .rcProgress button {
+  flex: 1;
+  padding: 0;
+  height: 5px;
+  border-radius: 4px;
+  background: var(--stroke);
+}
+.app .rcProgress button.active {
+  background: var(--accent);
+}
+.rcWelcome {
+  margin: 20px auto;
+  max-width: 640px;
+}
+.rcBanner {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  padding: 32px 12px 23px;
+  margin: 23px 0;
+  border: 1px solid #ffffff14;
+  border-radius: 24px;
+  background:
+    radial-gradient(
+      ellipse 75% 110% at 50% 160%,
+      #090a0f 88%,
+      #99a5c5 89%,
+      #303541 89.7%,
+      transparent 100%
+    ),
+    linear-gradient(120deg, #0d1016, #20232a);
+  color: #fff;
+}
+.rcBanner img {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 22px #ced8fb2a);
+}
+.rcBanner small,
+.rcStage small {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: #d3d9ea;
+}
+.app .rcBanner h2 {
+  color: white;
+  font-size: 29px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  margin: 0 0 12px;
+}
+.app:not(.instant) .rcBanner img {
+  animation: markRC 0.55s var(--curve) both;
+}
+@keyframes markRC {
+  from {
+    transform: translateY(7px) scale(0.91);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.rcChoices {
+  min-height: 110px;
+  text-align: center;
+}
+.rcChoices .rcChips,
+.rcChoices .themeA {
+  justify-content: center;
+}
+.app .rcStage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 195px;
+  align-items: flex-end;
+  justify-content: space-between;
+  border-radius: 20px;
+  margin-bottom: 15px;
+  background: #06080c;
+  padding: 20px;
+  color: #fff;
+}
+.rcStage strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+.rcStage .scene7 {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.rcStage:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent 35%, #040508ce);
+}
+.rcSliders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.rcSliders label {
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 12px;
+}
+.rcSliders input {
+  width: 100%;
+  flex: none;
+}
+.app:not(.instant) .scene7 {
+  animation: aFade var(--speed) var(--curve);
+}
+.app .rcBox button:hover,
+.app .rcChips button:hover,
+.app .rcFile:hover {
+  background: #8882;
+}
+.app .sceneGrid button:hover {
+  outline: 1px solid var(--accent);
+}
+.app .hz .rcStage button.primary {
+  background: #f5f6fc;
+  color: #14151a;
+  border: none;
+  padding: 11px 18px;
+  font-weight: 600;
+}
+.app .hz .rcStage button.primary:hover {
+  background: #d7ddef;
+}
+.app .rcPath input {
+  width: auto;
+  min-width: 0;
+  flex: 1;
+}
+.app .rcPath button {
+  flex-shrink: 0;
+}

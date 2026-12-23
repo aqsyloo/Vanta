@@ -1,3 +1,5 @@
+import { candidate, cleanTracking, inWindow } from "./candidate";
+import { DownloadRC, Extras, ShieldRC, type Receipt } from "./rcViews";
 import { alpha, canSleep, transferPlan, activityTime } from "./alpha";
 import { AlphaHome, PaletteAlpha } from "./alphaHome";
 import { Ultimate, Hosts, PdfReader, Translate99 } from "./ultimateView";
@@ -194,7 +196,8 @@ export type Tab = Entry & {
   back?: boolean;
   next?: boolean;
 };
-export type Data = { magnify: Record<string, number> } & typeof alpha &
+export type Data = { magnify: Record<string, number> } & typeof candidate &
+  typeof alpha &
   typeof ultimate &
   typeof horizon &
   typeof phantom &
@@ -242,6 +245,7 @@ const defaults: Data = {
   ...horizon,
   ...ultimate,
   ...alpha,
+  ...candidate,
   magnify: {},
   ...phantom,
   layout,
@@ -267,7 +271,7 @@ const defaults: Data = {
   block: true,
   deny: false,
   clear: false,
-  updates: true,
+  updates: false,
   daily: false,
   clock: true,
   dim: 15,
@@ -300,6 +304,9 @@ function hostname(url: string) {
 const mark = "__MARK__",
   word = "__WORD__";
 function App() {
+  const [receipts, received] = useState<Receipt[]>([]),
+    [clips, storeClips] = useState<string[]>([]),
+    [priority, prioritize] = useState(0);
   const [hud, hudOn] = useState(false),
     [background, offscreen] = useState(document.hidden);
   useEffect(() => {
@@ -668,7 +675,18 @@ function App() {
   const saving = battery && db.batterySaver,
     focusMode = db.focusEnd > moment;
   const barred = (url: string) => focusMode && matchHost(url, db.focusList);
+  function resetCounts() {
+    clearTimeout(blockTimer.current);
+    blockTimer.current = 0;
+    blockQueue.current = { total: 0, mining: 0 };
+    blocks(0);
+  }
+  function forgetReceipts() {
+    received([]);
+    send("forgetRC");
+  }
   function markBlocked(mining: boolean) {
+    if (last.current.clearShield) return;
     blockQueue.current.total++;
     if (mining) blockQueue.current.mining++;
     if (!blockTimer.current)
@@ -810,6 +828,10 @@ function App() {
         menus: db.customMenus,
         gaming: fast,
         sortDownloads: db.sortDownloads,
+        directories: db.directories,
+        receipts: db.keepDownloads && !db.clear,
+        holdDownloads:
+          pauseGame || (db.hours && !inWindow(db.from, db.untilHour, time)),
       },
     });
   }, [
@@ -827,6 +849,14 @@ function App() {
     db.customMenus,
     fast,
     db.sortDownloads,
+    db.directories,
+    db.keepDownloads,
+    db.clear,
+    pauseGame,
+    db.hours,
+    db.from,
+    db.untilHour,
+    db.hours && time.getMinutes(),
   ]);
   useEffect(() => {
     if (!ready || locked || !(focusMode || (island && fast))) return;
@@ -975,7 +1005,7 @@ function App() {
     settings: tr("Настройки", "Settings"),
     tabs: tr("Все вкладки", "All tabs"),
     media: tr("Медиа", "Media"),
-    privacy: "VANTA Shield",
+    privacy: "VANTA Shield 2.0",
     translate: tr("Перевод", "Translate"),
     downloads: tr("Загрузки", "Downloads"),
     split: tr("Второй сайт", "Second site"),
@@ -1000,6 +1030,14 @@ function App() {
         sessionActive: 0,
         restore: false,
       };
+    if (
+      change.keepDownloads === false ||
+      change.clear === true ||
+      change.clearFiles === true
+    ) {
+      forgetReceipts();
+      change = { ...change, files: [] };
+    }
     if (change.restore === true) change = { ...change, clear: false };
     const data = { ...last.current, ...change };
     last.current = data;
@@ -1164,7 +1202,8 @@ function App() {
         return;
       }
     }
-    const url = destination(s, db.engine);
+    const raw = destination(s, db.engine);
+    const url = raw && db.stripTracking ? cleanTracking(raw) : raw;
     if (k === id && url && at !== 3) {
       let route = db.routes[hostname(url)];
       if (typeof route === "number" && route !== at) {
@@ -1647,10 +1686,87 @@ function App() {
     db.limit,
   ]);
   useEffect(() => {
-    const plan = transferPlan(transfers, db.queue, pauseGame, queued.current);
+    if (locked) return;
+    const plan = transferPlan(
+      transfers,
+      db.queue,
+      pauseGame || (db.hours && !inWindow(db.from, db.untilHour, time)),
+      queued.current,
+      priority,
+    );
     queued.current = plan.next;
     plan.actions.forEach((action) => send("downloadAction", action));
-  }, [transfers.length, db.queue, pauseGame]);
+  }, [
+    locked,
+    transfers
+      .map((t) => t.key + ":" + t.paused)
+      .sort()
+      .join(","),
+    db.queue,
+    pauseGame,
+    priority,
+    db.hours,
+    db.from,
+    db.untilHour,
+    db.hours && time.getMinutes(),
+  ]);
+  useEffect(() => {
+    if (
+      !ready ||
+      locked ||
+      !db.rotateEvery ||
+      !db.scene ||
+      background ||
+      fast ||
+      saving ||
+      panel ||
+      tab.url
+    )
+      return;
+    const t = setTimeout(
+      () => save({ scene: (db.scene % 32) + 1, ink: "" }),
+      60000 * db.rotateEvery,
+    );
+    return () => clearTimeout(t);
+  }, [
+    ready,
+    locked,
+    db.rotateEvery,
+    db.scene,
+    background,
+    fast,
+    saving,
+    panel,
+    !!tab.url,
+  ]);
+  function downloadControl(op: string, data: any = {}) {
+    if (op === "priorityRC") {
+      prioritize(data.key);
+      save({ queue: true });
+      return;
+    }
+    if (op === "pop") {
+      detach("downloads");
+      return;
+    }
+    if (op === "downloadAction") {
+      if (
+        data.resume &&
+        (pauseGame || (db.hours && !inWindow(db.from, db.untilHour, time)))
+      ) {
+        message(
+          tr(
+            "Пауза по расписанию или игровому профилю",
+            "Paused by schedule or gaming profile",
+          ),
+        );
+        return;
+      }
+      if (data.resume && db.queue) prioritize(data.key);
+      if (!data.resume) queued.current.delete(data.key);
+    }
+    send(op, data);
+  }
   const sync7 = useSync({ db, tr, save, message, locked, send });
   useEffect(() => {
     if (locked || !ready) return;
@@ -1667,6 +1783,27 @@ function App() {
     }
   }, [ready, time, locked, db.events]);
   (window as any).receive = (m: any) => {
+    if (m.op === "receipt" && !locked && db.keepDownloads && !db.clear) {
+      received((old) => [{ ...m, at: Date.now() }, ...old].slice(0, 50));
+      return;
+    }
+    if (
+      m.op === "retryLink" &&
+      !locked &&
+      !privateTab &&
+      receipts.some((v) => v.key === m.key)
+    ) {
+      const source = tabs.find((x) => x.id === m.id);
+      if (
+        confirm(
+          tr("Открыть исходный адрес повторно?", "Reopen the original URL?") +
+            "\n" +
+            new URL(m.url).origin,
+        )
+      )
+        create(m.url, source?.space ?? space);
+      return;
+    }
     if (m.op === "tabDetached") {
       if (id === m.id) create();
       else if (tiles.includes(m.id)) pair(0);
@@ -1713,6 +1850,8 @@ function App() {
 
     if (m.op === "init") {
       const d: Data = { ...defaults, ...m.data };
+      if (!m.data && (m.setupLang === "en" || m.setupLang === "ru"))
+        d.lang = m.setupLang;
       if (d.clear) d.log = [];
       last.current = d;
       set(d);
@@ -1758,6 +1897,8 @@ function App() {
       init(true);
     }
     if (m.op === "locked") {
+      storeClips([]);
+      received([]);
       thumb({});
       visit([]);
       read("");
@@ -1812,7 +1953,10 @@ function App() {
     }
     if (m.op === "floatingAction") {
       if (["pause", "resume"].includes(m.action))
-        send("downloadAction", { key: m.key, resume: m.action === "resume" });
+        downloadControl("downloadAction", {
+          key: m.key,
+          resume: m.action === "resume",
+        });
       else if (current) {
         if (m.action === "volume") {
           vol((v) => ({ ...v, [current.id]: m.key }));
@@ -2023,7 +2167,15 @@ function App() {
       image.src = "data:image/jpeg;base64," + m.data;
     }
     if (m.op === "saved") message(tr("Папка сохранена", "Folder saved"));
+    if (m.op === "holdFailed") {
+      queued.current.delete(m.key);
+      message(
+        tr("Сервер не поддерживает паузу", "Unable to pause this download"),
+      );
+      return;
+    }
     if (m.op === "progress") {
+      if (m.heldRC) queued.current.add(m.key);
       if (
         db.downloadNotices &&
         !m.done &&
@@ -2044,7 +2196,7 @@ function App() {
       ]);
     }
     if (m.op === "ended") {
-      if (m.cancelled && db.downloadNotices)
+      if (!locked && m.cancelled && db.downloadNotices)
         message(tr("Загрузка отменена", "Download cancelled"));
       files((t) => t.filter((x) => x.key !== m.key));
       queued.current.delete(m.key);
@@ -2106,7 +2258,7 @@ function App() {
       message(tr("Данные удалены", "Data cleared"));
     }
     if (m.op === "file" && m.ok && m.name) {
-      if (db.keepDownloads && !db.clear)
+      if (db.keepDownloads && !db.clear && !db.clearFiles)
         save({
           files: [
             m.name,
@@ -3326,7 +3478,11 @@ function App() {
               />
             )}
             {(db.scene > 0 || db.particles > 0) && (
-              <Scenery db={db} paused={reduced || !!panel} level={level7} />
+              <Scenery
+                db={db}
+                paused={reduced || !!panel || background}
+                level={level7}
+              />
             )}
             {db.depth && <Depth paused={reduced || !!panel} />}
             {!boardEnabled && db.portal && !studio && !privateTab && (
@@ -4110,6 +4266,13 @@ function App() {
             )}
             {panel === "tools" && (
               <>
+                <Extras
+                  {...{ db, tr, save, clips }}
+                  store={storeClips}
+                  privateMode={privateTab || db.streamer}
+                  open={openPanel}
+                  go={(url) => create(url)}
+                />
                 <button
                   className="phLink"
                   onClick={() => openPanel("infinity")}
@@ -4452,7 +4615,7 @@ function App() {
             {panel === "gallery" && (
               <>
                 <button className="phLink" onClick={() => openPanel("engine")}>
-                  Wallpaper Engine 2.0 ↗
+                  Wallpaper Engine 3.0 ↗
                 </button>
                 {!privateTab && (
                   <StudioPlus
@@ -4506,7 +4669,7 @@ function App() {
                   Horizon · {names.control}　↗
                 </button>
                 <div className="settingsNav">
-                  <small>VANTA　/　1.0 Eclipse · Alpha 1–3</small>
+                  <small>VANTA　/　1.0 Eclipse · RC 1</small>
                   {[
                     tr("Общие", "General"),
                     tr("Дизайн", "Design"),
@@ -4863,6 +5026,11 @@ function App() {
             )}
             {panel === "privacy" && (
               <>
+                <ShieldRC
+                  {...{ db, save, tr }}
+                  reset={resetCounts}
+                  url={privateTab || db.streamer ? "" : tab.url}
+                />
                 <Hosts {...{ db, save, tr }} />
                 <ShieldPlus {...{ db, save, tr, origin, id, send }} />
                 <p>
@@ -5154,13 +5322,17 @@ function App() {
                     </label>
                   </div>
                 </div>
+                <DownloadRC
+                  {...{ db, tr, save, send }}
+                  receipts={privateTab || db.streamer ? [] : receipts}
+                  clear={forgetReceipts}
+                />
                 <Transfers
+                  priority={priority}
                   items={transfers}
-                  files={db.files}
+                  files={privateTab || db.streamer ? [] : db.files}
                   tr={tr}
-                  send={(op, data) =>
-                    op === "pop" ? detach("downloads") : send(op, data)
-                  }
+                  send={downloadControl}
                 />
                 <p>
                   {tr(
@@ -5168,7 +5340,7 @@ function App() {
                     "Open this panel from the downloading tab. WebView2 provides pause and resume controls.",
                   )}
                 </p>
-                <div className="tools">
+                <div className="tools rcPath">
                   <input
                     placeholder={tr("Путь к папке", "Folder path")}
                     value={folder}
@@ -5191,9 +5363,11 @@ function App() {
                   {tr("Открыть загрузки WebView2", "Open WebView2 downloads")}
                 </button>
 
-                <button onClick={() => save({ files: [] })}>
-                  {tr("Очистить список", "Clear list")}
-                </button>
+                {!privateTab && !db.streamer && db.files.length > 0 && (
+                  <button onClick={() => save({ files: [] })}>
+                    {tr("Очистить сохранённые имена", "Clear saved file names")}
+                  </button>
+                )}
               </>
             )}
             {panel === "translate" && (

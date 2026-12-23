@@ -1,3 +1,4 @@
+import { Welcome } from "./rcViews";
 import React, { useState, useEffect } from "react";
 import { bookmarks } from "./studio";
 import { clean, risk, exchange, convert, Bench, chime } from "./instruments";
@@ -221,109 +222,13 @@ export function Phantom({
         );
       case "welcome":
         return (
-          <>
-            <div className="phero">
-              <img src={logo} />
-              <small>VANTA　/　0{step + 1}　—　04</small>
-              <h1>
-                {
-                  [
-                    tr("Добро пожаловать", "Welcome to VANTA"),
-                    tr("Оформление", "Appearance"),
-                    tr("Ваше пространство", "Your space"),
-                    "Ctrl + Space",
-                  ][step]
-                }
-              </h1>
-            </div>
-            {step === 0 ? (
-              <div className="pgrid">
-                {["Русский", "English"].map((x, i) => (
-                  <button
-                    key={x}
-                    className={db.lang === (i ? "en" : "ru") ? "on" : ""}
-                    onClick={() => save({ lang: i ? "en" : "ru" })}
-                  >
-                    {x}
-                  </button>
-                ))}
-              </div>
-            ) : step === 1 ? (
-              look
-            ) : step === 2 ? (
-              <>
-                <div className="pgrid">
-                  {(["DuckDuckGo", "Google", "Яндекс"] as const).map(
-                    (engine) => (
-                      <button
-                        key={engine}
-                        className={engine === db.engine ? "on" : ""}
-                        onClick={() => save({ engine })}
-                      >
-                        {engine}
-                      </button>
-                    ),
-                  )}
-                </div>
-                <select value={index} onChange={(e) => I(+e.target.value)}>
-                  {spaces.slice(0, 3).map((s, i) => (
-                    <option key={i} value={i}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-                <h2>
-                  {tr("Импорт закладок из HTML", "Import HTML bookmarks")}
-                </h2>
-                <input
-                  type="file"
-                  accept=".htm,.html"
-                  onChange={async (e) => {
-                    try {
-                      const next = await bookmarks(e.target.files![0]);
-                      save({
-                        stars: [
-                          ...db.stars,
-                          ...next.filter(
-                            (x) => !db.stars.some((y) => y.url === x.url),
-                          ),
-                        ],
-                      });
-                      F("★ " + next.length);
-                    } catch {
-                      err();
-                    }
-                  }}
-                />
-              </>
-            ) : (
-              <p>
-                {tr(
-                  "Откройте палитру команд, чтобы найти любую функцию. Ctrl + Alt + V вызывает Mini.",
-                  "Open the command palette to find a feature. Ctrl + Alt + V toggles Mini.",
-                )}
-              </p>
-            )}
-            <div className="pgrid">
-              <button disabled={!step} onClick={() => S(step - 1)}>
-                ←
-              </button>
-              <button
-                className="primary"
-                onClick={() => {
-                  F("");
-                  if (step < 3) S(step + 1);
-                  else {
-                    save({ onboard: true });
-                    if (index !== tab.space) create("", index);
-                    else openPanel("phantom");
-                  }
-                }}
-              >
-                {step === 3 ? tr("Начать", "Explore") : tr("Далее", "Next")} →
-              </button>
-            </div>
-          </>
+          <Welcome
+            {...{ db, tr, save, logo }}
+            finish={(i) => {
+              if (i !== tab.space) create("", i);
+              else openPanel("");
+            }}
+          />
         );
       case "motion":
         return (

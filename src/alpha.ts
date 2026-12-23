@@ -70,12 +70,22 @@ export function transferPlan(
   queue: boolean,
   hold: boolean,
   owned: Set<number>,
+  priority = 0,
 ) {
-  const active = items.slice().sort((a, b) => a.key - b.key);
+  const active = items
+    .slice()
+    .sort(
+      (a, b) =>
+        Number(b.key === priority) - Number(a.key === priority) ||
+        a.key - b.key,
+    );
+  let running = false;
   const actions: { key: number; resume: boolean }[] = [];
   const next = new Set<number>();
-  active.forEach(({ key, paused }, i) => {
-    const shouldPause = hold || (queue && i > 0);
+  active.forEach(({ key, paused }) => {
+    if (paused && !owned.has(key)) return;
+    const shouldPause = hold || (queue && running);
+    if (!shouldPause) running = true;
     if (shouldPause) {
       if (owned.has(key) || !paused) next.add(key);
       if (!paused && !owned.has(key)) actions.push({ key, resume: false });
