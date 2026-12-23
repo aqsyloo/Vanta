@@ -342,6 +342,13 @@ struct TabIndex:View {
                 }
             }
         }.presentationDragIndicator(.visible)
+        #if targetEnvironment(simulator)
+        .onAppear {
+            guard ProcessInfo.processInfo.arguments.contains("-VantaTabsQA") else{return}
+            let signal=URL(fileURLWithPath:NSTemporaryDirectory()).appendingPathComponent("tabs-visible")
+            try? Data("ready".utf8).write(to:signal,options:.atomic)
+        }
+        #endif
     }
 }
 
@@ -387,8 +394,21 @@ struct Browser: View {
         .background(Color(red: 0.048, green: 0.052, blue: 0.064).ignoresSafeArea())
         .sheet(isPresented:$showTabs){TabIndex(session:session,ru:ru)}
         #if targetEnvironment(simulator)
-        .onAppear {
-            if ProcessInfo.processInfo.arguments.contains("-VantaTabsQA"){showTabs=true}
+        .task {
+            // The disposable simulator takes the start screenshot first.
+            // Keep the same process alive so a slow relaunch cannot capture SpringBoard.
+            guard ProcessInfo.processInfo.arguments.contains("-VantaTabsQA") else { return }
+            let signal=URL(fileURLWithPath:NSTemporaryDirectory()).appendingPathComponent("show-tabs")
+            for _ in 0..<480 {
+                if Task.isCancelled {return}
+                if FileManager.default.fileExists(atPath:signal.path) {
+                    try? FileManager.default.removeItem(at:signal)
+                    session.open()
+                    showTabs=true
+                    return
+                }
+                try? await Task.sleep(nanoseconds:500_000_000)
+            }
         }
         #endif
         .onOpenURL { url in

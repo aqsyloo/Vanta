@@ -32,18 +32,27 @@ for family in "${families[@]}"; do
   xcrun simctl boot "$device"
   xcrun simctl bootstatus "$device"
   xcrun simctl install "$device" "$app"
-  # Exercise both default localizations in the same CI job.
+  # Exercise both localizations on disposable simulators.
   lang=en
   if [ "$family" = iPad ]; then lang=ru; fi
-  launched=$(xcrun simctl launch "$device" "$bundle" -AppleLanguages "($lang)")
+  data=$(xcrun simctl get_app_container "$device" "$bundle" data)
+  test -n "$data" && test -d "$data/tmp"
+  launched=$(xcrun simctl launch "$device" "$bundle" -AppleLanguages "($lang)" -VantaTabsQA YES)
   pid=$(echo "$launched" | awk 'END {print $NF}')
   [[ "$pid" =~ ^[0-9]+$ ]]
   sleep 7
   kill -0 "$pid"
   xcrun simctl io "$device" screenshot "build/screens/$family.png"
   test -s "build/screens/$family.png"
-  xcrun simctl launch --terminate-running-process "$device" "$bundle" -AppleLanguages "($lang)" -VantaTabsQA
-  sleep 7
+  touch "$data/tmp/show-tabs"
+  for attempt in {1..90}; do
+    kill -0 "$pid"
+    if [[ -s "$data/tmp/tabs-visible" ]]; then break; fi
+    sleep 1
+  done
+  test -s "$data/tmp/tabs-visible"
+  sleep 4
+  kill -0 "$pid"
   xcrun simctl io "$device" screenshot "build/screens/$family-tabs.png"
   test -s "build/screens/$family-tabs.png"
   shutdown
