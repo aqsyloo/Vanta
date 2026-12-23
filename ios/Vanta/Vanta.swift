@@ -376,6 +376,7 @@ struct TabCard: View {
             }.contentShape(Rectangle())
         }.buttonStyle(.plain)
         .accessibilityLabel((ru ? "Перейти на вкладку, ":"Switch to ")+title)
+        .accessibilityIdentifier("tabCard")
         .overlay(alignment:.topTrailing) {
             Button(action:close) {
                 Image(systemName:"xmark").font(.system(size:12,weight:.bold))
@@ -532,7 +533,7 @@ struct Browser: View {
                 .keyboardShortcut("o",modifiers:[.command,.shift])
                 Button { session.open(secret:session.active.secret,group:session.active.group) } label: {
                     Image(systemName: "plus").frame(width: 44, height: 44)
-                }.accessibilityLabel(ru ? "Новая вкладка" : "New tab").keyboardShortcut("t")
+                }.accessibilityLabel(ru ? "Новая вкладка" : "New tab").accessibilityIdentifier("newTab").keyboardShortcut("t")
             }.padding(.top, 4)
             PageView(page: session.active, session: session, ru: $ru).id(session.active.id)
         }

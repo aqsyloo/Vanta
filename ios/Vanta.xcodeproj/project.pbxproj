@@ -15,14 +15,14 @@
      productRefGroup = A00000000000000000000003;
      projectDirPath = "";
      projectRoot = "";
-     targets = (A00000000000000000000004);
+     targets = (A00000000000000000000004, B00000000000000000000001);
    };
    A00000000000000000000002 = {
      isa = PBXGroup;
-     children = (A00000000000000000000005, A00000000000000000000006, A00000000000000000000003);
+     children = (B00000000000000000000002, A00000000000000000000005, A00000000000000000000006, A00000000000000000000003);
      sourceTree = "<group>";
    };
-   A00000000000000000000003 = {isa = PBXGroup; children = (A00000000000000000000009); name = Products; sourceTree = "<group>"; };
+   A00000000000000000000003 = {isa = PBXGroup; children = (A00000000000000000000009, B00000000000000000000003); name = Products; sourceTree = "<group>"; };
    A00000000000000000000004 = {
      isa = PBXNativeTarget;
      buildConfigurationList = A00000000000000000000008;
@@ -112,6 +112,46 @@ A00000000000000000000018 = {
        INFOPLIST_KEY_NSMicrophoneUsageDescription = "Allow audio on websites where you choose to use your microphone.";
      };
    };
+   B00000000000000000000001 = {
+     isa = PBXNativeTarget;
+     buildConfigurationList = B00000000000000000000006;
+     buildPhases = (B00000000000000000000005);
+     buildRules = ();
+     dependencies = (B00000000000000000000009);
+     name = VantaUITests;
+     productName = VantaUITests;
+     productReference = B00000000000000000000003;
+     productType = "com.apple.product-type.bundle.ui-testing";
+   };
+   B00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabGridUITests.swift; sourceTree = "<group>"; };
+   B00000000000000000000003 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = VantaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+   B00000000000000000000004 = {isa = PBXBuildFile; fileRef = B00000000000000000000002; };
+   B00000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000004); runOnlyForDeploymentPostprocessing = 0; };
+   B00000000000000000000006 = {isa = XCConfigurationList; buildConfigurations = (B00000000000000000000007, B00000000000000000000008); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+   B00000000000000000000007 = {
+     isa = XCBuildConfiguration;
+     name = Debug;
+     buildSettings = {
+       PRODUCT_BUNDLE_IDENTIFIER = io.github.aqsyloo.vanta.ui-tests;
+       PRODUCT_NAME = "$(TARGET_NAME)";
+       TARGETED_DEVICE_FAMILY = "1,2";
+       GENERATE_INFOPLIST_FILE = YES;
+       TEST_TARGET_NAME = Vanta;
+     };
+   };
+   B00000000000000000000008 = {
+     isa = XCBuildConfiguration;
+     name = Release;
+     buildSettings = {
+       PRODUCT_BUNDLE_IDENTIFIER = io.github.aqsyloo.vanta.ui-tests;
+       PRODUCT_NAME = "$(TARGET_NAME)";
+       TARGETED_DEVICE_FAMILY = "1,2";
+       GENERATE_INFOPLIST_FILE = YES;
+       TEST_TARGET_NAME = Vanta;
+     };
+   };
+   B00000000000000000000009 = {isa = PBXTargetDependency; target = A00000000000000000000004; targetProxy = B00000000000000000000010; };
+   B00000000000000000000010 = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001; proxyType = 1; remoteGlobalIDString = A00000000000000000000004; remoteInfo = Vanta; };
  };
  rootObject = A00000000000000000000001;
 }

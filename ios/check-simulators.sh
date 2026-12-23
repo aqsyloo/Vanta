@@ -55,5 +55,11 @@ for family in "${families[@]}"; do
   kill -0 "$pid"
   xcrun simctl io "$device" screenshot "build/screens/$family-tabs.png"
   test -s "build/screens/$family-tabs.png"
+  if [ "$family" = iPhone ]; then
+    xcrun simctl terminate "$device" "$bundle"
+    xcodebuild test -project Vanta.xcodeproj -scheme Vanta -configuration Debug \
+      -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO \
+      -only-testing:VantaUITests/TabGridUITests
+  fi
   shutdown
 done
