@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>VANTA — Horizon for Windows</title>
+    <title>VANTA — Infinity for Windows</title>
     <meta
       name="description"
-      content="Explore VANTA, a Windows browser with live backgrounds, separate spaces and portable encrypted backups."
+      content="Find tabs and words on a page, save articles offline and customize site zoom in VANTA for Windows."
     />
     <link rel="icon" href="mark.svg" />
     <style>
@@ -337,18 +337,18 @@
     </header>
     <main>
       <section class="hero">
-        <small><i class="dot"></i>Horizon　/　0.7.0 preview</small>
-        <h1>Make room for focus.</h1>
+        <small><i class="dot"></i>Infinity　/　0.8.0 preview</small>
+        <h1>Pick up where you left off.</h1>
         <p>
-          Separate work from play with a floating browser, personal spaces and a
-          start page that moves with your music.
+          Find the tab you need. Save a long read for the train. Come back to
+          the same paragraph, even without Wi-Fi.
         </p>
         <div class="actions">
           <a
-            href="https://github.com/aqsyloo/Vanta/releases/download/v0.7.0/Vanta-Setup-x64.exe"
+            href="https://github.com/aqsyloo/Vanta/releases/download/v0.8.0/Vanta-Setup-x64.exe"
             >↓　Download for Windows</a
           ><a
-            href="https://github.com/aqsyloo/Vanta/releases/download/v0.7.0/Vanta-Windows-x64.zip"
+            href="https://github.com/aqsyloo/Vanta/releases/download/v0.8.0/Vanta-Windows-x64.zip"
             >Portable ZIP　↗</a
           >
         </div>
@@ -359,46 +359,47 @@
           <img
             id="shot"
             class="in"
-            src="wall7.png"
-            alt="VANTA with the Umbra live wallpaper"
+            src="read8.png"
+            alt="VANTA offline reading with sample articles"
           />
         </div>
         <div class="switch" aria-label="Browser views">
-          <button aria-pressed="true">Start page</button
+          <button aria-pressed="true">Offline</button
           ><button aria-pressed="false">Control Center</button
           ><button aria-pressed="false">Wallpapers</button
           ><button aria-pressed="false">Settings</button>
         </div>
         <p aria-live="polite" id="detail">
-          Keep your favorite links, clock and resource meter in view.
+          Save article text to this device, search your collection and resume
+          reading.
         </p>
       </section>
       <section class="more">
-        <small>Inside Horizon</small>
+        <small>Inside Infinity</small>
         <h2>One shortcut away.</h2>
         <div class="features">
           <article>
-            <small>01　/　Ctrl + Shift + 1</small>
-            <h3>Control Center</h3>
+            <small>01　/　Ctrl + Shift + A</small>
+            <h3>Quick tab search</h3>
             <p>
-              Check CPU, RAM and GPU activity. Switch on Boost, change the
-              interface brightness or open your next tool.
+              Type part of a title, address or group. Select a match with the
+              arrow keys and press Enter.
             </p>
           </article>
           <article>
-            <small>02　/　Ctrl + Shift + 2</small>
-            <h3>Notebook</h3>
+            <small>02　/　Ctrl + F</small>
+            <h3>Find in page</h3>
             <p>
-              Pin Markdown notes to a site, keep reminders in your workspace and
-              turn selected text into a clipping.
+              Highlight matches, narrow them down by case or whole words and
+              press Enter for the next one.
             </p>
           </article>
           <article>
-            <small>03　/　Ctrl + Alt + V</small>
-            <h3>VANTA Mini</h3>
+            <small>03　/　Ctrl + plus or minus</small>
+            <h3>Site zoom</h3>
             <p>
-              Keep a guide or chat above a windowed game. Adjust opacity or hide
-              Mini when you switch away.
+              Set the size for each site from 30% to 300%. Press Ctrl + 0 to
+              return to 100%.
             </p>
           </article>
         </div>
@@ -406,6 +407,13 @@
       <section class="more" id="releases">
         <small>Release history</small>
         <h2>What's new</h2>
+        <a
+          class="release"
+          href="https://github.com/aqsyloo/Vanta/releases/tag/v0.8.0"
+          ><span class="number">0.8.0</span><b>Infinity</b>
+          <p>Tab search, page highlights, site zoom and offline reading.</p>
+          <span>↗</span></a
+        >
         <a
           class="release"
           href="https://github.com/aqsyloo/Vanta/releases/tag/v0.7.0"
@@ -437,7 +445,7 @@
       </nav>
     </footer>
     <script>
-      const shots = ["wall7", "control7", "scenes7", "settings7"],
+      const shots = ["read8", "control7", "scenes7", "settings7"],
         details = [
           document.getElementById("detail").textContent,
           "Toggle Gaming mode or adjust brightness without leaving your workspace.",

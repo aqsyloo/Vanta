@@ -1,12 +1,12 @@
 <p align="center"><img width="220" src="brand.jpg" alt="VANTA"></p>
 
-# VANTA 0.7.0 for Windows
+# VANTA 0.8.0 for Windows
 
 A desktop browser preview built with Rust, Wry, Microsoft WebView2 and React. The interface and backgrounds run locally without a VANTA account or server.
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.7.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.7.0/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.8.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.8.0/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
 
-![VANTA Horizon](preview.png)
+![VANTA Infinity — offline reading with sample articles](preview.png)
 
 ## Start here
 
@@ -20,6 +20,15 @@ Use Windows x64 with the Microsoft Edge WebView2 Runtime. Close any running copy
 - The 15 animated scenes use rendering code from [Nexus](https://github.com/aqsyloo/Nexus). Studio stores a local copy of your custom photo or video in the interface profile until you replace or remove it. The screenshot below shows Aurora.
 
 ![Aurora](aurora.png)
+
+## Infinity
+
+Open **∞** in the address bar or press **Ctrl + Shift + A**. Search the current space by tab title, address or group. Use ↑ and ↓ to select, then Enter to switch.
+
+- **Find in page** uses WebView2's native highlighting. Press **Ctrl + F** on a web page. Match case or whole words, use Enter and Shift + Enter to move between results and Esc to close. Older runtimes may need an update.
+- **Site zoom** ranges from 30% to 300%. Use **Ctrl + plus**, **Ctrl + minus** or **Ctrl + 0** on a page. Normal tabs share the setting for the same origin. Private tabs keep zoom in memory per tab.
+- **Offline** saves up to 180,000 characters of extracted text, the title and URL in the local interface profile. It does not archive media, layout or interactive content. Search the saved text, adjust the font and paper, resume reading or export TXT. Open the original and choose **Update copy** to replace the text and reset progress.
+- Copies stay in their space until you delete them with the trash button. They are separate from browsing history and portable backups. Avoid saving sensitive pages. Private tabs cannot open or create copies.
 
 ## Horizon
 
@@ -101,6 +110,6 @@ Search uses the selected provider. Translation sends text or the page URL to Goo
 
 ## Build
 
-Use Node.js 24, Rust stable for Windows x64 GNU and MinGW with windres. Run npm install, npm run build, node --test horizon.test.mjs instruments.test.mjs, cargo test --locked and cargo build --locked --release. Run package.ps1 with the .NET Framework 4 compiler installed to bundle the x64 WebView2 loader and generate the installer and portable ZIP.
+Use Node.js 24, Rust stable for Windows x64 GNU and MinGW with windres. Run npm install, npm run build, node --test horizon.test.mjs infinity.test.mjs instruments.test.mjs, cargo test --locked and cargo build --locked --release. Run package.ps1 with the .NET Framework 4 compiler installed to bundle the x64 WebView2 loader and generate the installer and portable ZIP.
 
 Generate a monochrome release card with node art.cjs followed by the version tag, layout number (0, 1 or 2) and a quoted English headline.

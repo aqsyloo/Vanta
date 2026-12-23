@@ -1,14 +1,13 @@
-Meet Horizon, a more personal VANTA for Windows.
+VANTA Infinity brings search, zoom and offline reading to the address bar.
 
-Ctrl + Shift + 1 opens Control Center. Check system load, control audio or jump into a workspace tool.
+Open ∞ or press Ctrl + Shift + A. Type part of a title, address or group, pick a tab with the arrow keys and press Enter.
 
-• Pick from 20 live scenes and make the landscape react to music.
-• Pin a note to a site, collect quotes and set reminders.
-• Choose a fullscreen game profile or mix audio with a five-band equalizer.
-• Carry bookmarks and workspace data in encrypted backups. Use a local folder or one already synced with OneDrive.
+• Find words on a page with Ctrl + F. Match case or whole words and jump between highlights.
+• Zoom from 30% to 300%. VANTA remembers your setting for each site.
+• Save article text, search it offline and pick up where you stopped. Adjust the paper and font or export a TXT file.
 
-Includes a new settings sidebar, a migration wizard and longer silent WebM recording.
+Offline copies stay on this device. Private tabs cannot save articles.
 
-Windows x64 · WebView2 required · Unsigned preview. Keep your backup passphrase safe. Use test credentials only in Vault.
+Windows x64 · WebView2 required · Unsigned preview. Use test credentials only in Vault.
 
 [Telegram](https://t.me/nexusaq)

@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 mod eclipse;
 mod horizon;
+mod infinity;
 mod phantom;
 use wry::WebViewBuilderExtWindows;
 mod evolution;
@@ -53,7 +54,7 @@ fn area(win: &Window, left: f64, top: f64) -> Rect {
         size: LogicalSize::new((s.width - left).max(1.), (s.height - top).max(1.)).into(),
     }
 }
-fn shortcuts(w: &WebView, p: Proxy) -> windows_core::Result<()> {
+fn shortcuts(w: &WebView, p: Proxy, page: bool) -> windows_core::Result<()> {
     unsafe {
         w.controller().add_AcceleratorKeyPressed(
             &AcceleratorKeyPressedEventHandler::create(Box::new(move |_, arg| {
@@ -63,14 +64,33 @@ fn shortcuts(w: &WebView, p: Proxy) -> windows_core::Result<()> {
                     a.VirtualKey(&mut key)?;
                     a.KeyEventKind(&mut kind)?;
                     if kind.0 == 0
-                        && (key != 190 || GetKeyState(16) < 0)
+                        && (!matches!(key, 190 | 65) || GetKeyState(16) < 0)
+                        && (!matches!(key, 187 | 189 | 48 | 96 | 107 | 109) || page)
                         && (key == 122
                             || (GetKeyState(17) < 0
                                 && GetKeyState(18) >= 0
                                 && matches!(
                                     key,
-                                    32 | 190 | 71 | 74 | 84 | 87 | 76 | 68 | 72 | 82 | 75 | 9 | 49
-                                        ..=57
+                                    32 | 65
+                                        | 70
+                                        | 187
+                                        | 189
+                                        | 48
+                                        | 96
+                                        | 107
+                                        | 109
+                                        | 190
+                                        | 71
+                                        | 74
+                                        | 84
+                                        | 87
+                                        | 76
+                                        | 68
+                                        | 72
+                                        | 82
+                                        | 75
+                                        | 9
+                                        | 49..=57
                                 )))
                     {
                         a.SetHandled(true)?;
@@ -129,7 +149,8 @@ fn site(
         )));
     }
     attach(&v, p.clone(), id, shield, deny, rules, private);
-    let _ = shortcuts(&v, p);
+    let _ = infinity::attach(&v, id, p.clone());
+    let _ = shortcuts(&v, p, true);
     unsafe {
         let _=v.webview().add_NewWindowRequested(&webview2_com::NewWindowRequestedEventHandler::create(Box::new(move|sender,args|{
  if let (Some(c),Some(a))=(sender,args){a.SetHandled(true)?;let mut uri=windows_core::PWSTR::null();a.Uri(&mut uri)?;let url=webview2_com::take_pwstr(uri);
@@ -235,7 +256,7 @@ fn main() {
         })
         .build_as_child(&win)
         .unwrap();
-    let _ = shortcuts(&ui, p.clone());
+    let _ = shortcuts(&ui, p.clone(), false);
     let mut tabs: HashMap<u64, WebView> = HashMap::new();
     let mut active = 0;
     let left = 0.;
@@ -572,7 +593,10 @@ notify(&ui, msg)
                             }
                         }
                     }
-                    "selection" | "reader" | "track" => {
+                    "found"=>notify(&ui,msg),
+ "find"=>if let Some(v)=tabs.get(&id){if infinity::search(v,id,p.clone(),&msg).is_err(){notify(&ui,json!({"op":"found","id":id,"error":true}))}},
+ "zoom"=>if let Some(v)=tabs.get(&id){if infinity::zoom(v,&msg).is_err(){notify(&ui,json!({"op":"error"}))}},
+ "selection" | "reader" | "track" => {
                         if let Some(v) = tabs.get(&id) {
                             evolution::query(v, p.clone(), id, msg["op"].as_str().unwrap().into())
                         }
@@ -716,7 +740,7 @@ notify(&ui, msg)
                                 let _ = v.set_visible(true);
                             }
                         }
-                        if id > 0 || !grid.ids.is_empty() {
+                        if msg["finding"]!=true && (id > 0 || !grid.ids.is_empty()) {
                             let _ = tabs.get(&id).unwrap_or(&ui).focus();
                         } else {
                             let _ = ui.focus();

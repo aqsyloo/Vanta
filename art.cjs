@@ -1,6 +1,6 @@
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const tag = process.argv[2] || "v0.7.0",
-  variant = Number(process.argv[3] || 0) % 3;
+const tag = process.argv[2] || "v0.8.0",
+  variant = Number(process.argv[3] || 2) % 3;
 (async () => {
   let canvas = createCanvas(1440, 900),
     g = canvas.getContext("2d");
@@ -51,7 +51,7 @@ const tag = process.argv[2] || "v0.7.0",
   g.drawImage(await loadImage("wordmark.svg"), 1044, 444, 344, 62);
   g.font = "19px Segoe UI";
   g.fillStyle = "#cecece";
-  g.fillText("H   O   R   I   Z   O   N", 1216, 558);
+  g.fillText("I   N   F   I   N   I   T   Y", 1216, 558);
   g.textAlign = "left";
   g.font = "24px Segoe UI";
   g.fillStyle = "#bbbbbb";
@@ -61,7 +61,7 @@ const tag = process.argv[2] || "v0.7.0",
   g.textAlign = "center";
   g.fillStyle = "white";
   g.font = "500 33px Segoe UI";
-  g.fillText(process.argv[4] || "Control Center     /     Live scenes     /     Sync", 720, 799);
+  g.fillText(process.argv[4] || "Tab search     /     Site zoom     /     Offline reading", 720, 799);
   g.fillStyle = "#9b9b9b";
   g.font = "22px Segoe UI";
   g.fillText("github.com/aqsyloo/Vanta", 720, 856);

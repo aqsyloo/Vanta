@@ -1,3 +1,6 @@
+import { InfinityPanel, FindBar, keep } from "./infinity";
+import { nextZoom } from "./reading";
+import { Infinity as InfinityIcon } from "lucide-react";
 import { Horizon, horizon, fonts, nav7 } from "./horizon";
 import { Scenery } from "./scenes";
 import { useSync } from "./sync";
@@ -182,7 +185,7 @@ export type Tab = Entry & {
   back?: boolean;
   next?: boolean;
 };
-export type Data = typeof horizon &
+export type Data = { magnify: Record<string, number> } & typeof horizon &
   typeof phantom &
   typeof eclipse &
   typeof settings & {
@@ -225,6 +228,7 @@ const defaults: Data = {
   ...settings,
   ...eclipse,
   ...horizon,
+  magnify: {},
   ...phantom,
   layout,
   glass: 2,
@@ -403,6 +407,55 @@ function App() {
     gameMuted = useRef(new Set<number>()),
     authTime = useRef(0);
   const origin = hostname(tab.url) ? new URL(tab.url).origin : "";
+  const [finding, findOpen] = useState(false),
+    [result, found] = useState({ index: 0, total: 0, error: false }),
+    [revision, rev] = useState(0),
+    [privateZoom, pz] = useState<Record<number, number>>({}),
+    requested = useRef<{ id: number; url: string } | null>(null);
+  const zoom = privateTab ? privateZoom[id] || 100 : db.magnify[origin] || 100;
+  function changeZoom(dir: number) {
+    if (!origin) return;
+    const value = nextZoom(zoom, dir);
+    if (privateTab) pz((old) => ({ ...old, [id]: value }));
+    else {
+      let magnify = { ...db.magnify };
+      if (value === 100) delete magnify[origin];
+      else magnify[origin] = value;
+      save({ magnify });
+    }
+    for (const x of tabs)
+      if (
+        x.id === id ||
+        (!privateTab &&
+          x.space !== 3 &&
+          x.url &&
+          !x.pending &&
+          new URL(x.url).origin === origin)
+      )
+        send("zoom", { id: x.id, value });
+  }
+  function findPage() {
+    if (!tab.url) return;
+    openPanel("");
+    hide(false);
+    if (!finding) found({ index: 0, total: 0, error: false });
+    findOpen(true);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLInputElement>(".find8 input")?.select(),
+    );
+  }
+  useEffect(() => {
+    findOpen(false);
+    requested.current = null;
+  }, [id, tab.url, locked]);
+  useEffect(() => {
+    if (panel) findOpen(false);
+  }, [panel]);
+  function offline() {
+    if (privateTab || !tab.url) return;
+    requested.current = { id, url: tab.url };
+    send("reader", { id });
+  }
   const recent = useRef<number[]>([]),
     coords = useRef(new Map<string, number>()),
     hoverTimer = useRef(0),
@@ -733,6 +786,8 @@ function App() {
     favorite = db.stars.some((x) => x.url === tab.url),
     search = tr("Поиск или адрес сайта", "Search or enter an address");
   const names: Record<string, string> = {
+    infinity: "VANTA Infinity",
+    offline: tr("Офлайн-чтение", "Offline reading"),
     ...nav7(tr),
     library: tr("Библиотека", "Library"),
     hub: "VANTA Hub",
@@ -764,7 +819,6 @@ function App() {
   };
   const preview = previews[context || hover];
   const ctx = tabs.find((x) => x.id === context);
-
   function save(change: Partial<Data>) {
     if (change.log?.length === 0 || change.clear === true) visit([]);
     const data = { ...last.current, ...change };
@@ -966,6 +1020,18 @@ function App() {
     return () => window.removeEventListener("keydown", shortcut);
   }, [locked, panel]);
   function key(k: number, shift: boolean) {
+    if (shift && k === 65) {
+      openPanel("infinity");
+      return;
+    }
+    if (k === 70) {
+      findPage();
+      return;
+    }
+    if ([187, 189, 48, 96, 107, 109].includes(k)) {
+      changeZoom(k === 48 || k === 96 ? 0 : k === 187 || k === 107 ? 1 : -1);
+      return;
+    }
     if (shift && k >= 49 && k <= 52) {
       openPanel(db.shortcuts[k - 49]);
       return;
@@ -1049,6 +1115,7 @@ function App() {
         if (tiles.includes(x.id) && x.pending && !barred(x.url)) launch(x);
     }
     send(resizing.current ? "resizeGrid" : "show", {
+      finding,
       side: visible && sidebar && !!sideUrl,
       tool: visible && sidebar && !sideUrl,
       third: visible ? extra[0] : 0,
@@ -1080,6 +1147,7 @@ function App() {
     context,
     focus,
     !!tab.url,
+    finding,
     ratio,
     ready,
   ]);
@@ -1234,7 +1302,7 @@ function App() {
     Object.keys(names).filter(
       (k) =>
         k !== "reader" &&
-        !(privateTab && k === "log") &&
+        !(privateTab && ["log", "offline"].includes(k)) &&
         (k + " " + names[k])
           .toLowerCase()
           .includes(s.slice(1).trim().toLowerCase()),
@@ -1347,6 +1415,7 @@ function App() {
   }, [ready, time, locked, db.events]);
   (window as any).receive = (m: any) => {
     if (m.op === "miniReady") message(tr("Mini открыто", "Mini ready"));
+    if (m.op === "found" && id === m.id && finding) found(m);
     if (m.op === "snapshotIO") {
       sync7.receive(m);
       return;
@@ -1590,7 +1659,25 @@ function App() {
           } else
             message(tr("Выделите текст на странице", "Select page text first"));
         } else if (m.kind === "selection") translate(m.data.slice(0, 1500));
-        if (m.kind === "reader") read(m.data.slice(0, 180000));
+        if (m.kind === "reader") {
+          let body = m.data.slice(0, 180000);
+          read(body);
+          if (
+            requested.current?.id === id &&
+            requested.current.url === tab.url &&
+            !privateTab
+          ) {
+            requested.current = null;
+            keep(tab, body)
+              .then(() => {
+                rev((i) => i + 1);
+                message(tr("Сохранено офлайн", "Saved offline"));
+              })
+              .catch(() =>
+                message(tr("Текст недоступен", "No text available")),
+              );
+          }
+        }
       }
     }
     if (m.op === "thumbnail" && tabs.some((x) => x.id === m.id)) {
@@ -1675,7 +1762,7 @@ function App() {
         m.value
           .slice(1)
           .split(".")
-          .reduce((n: number, v: string) => n * 1000 + Number(v), 0) > 7000
+          .reduce((n: number, v: string) => n * 1000 + Number(v), 0) > 8000
       ) {
         message("GitHub · " + m.value);
         if (db.autoInstall) send("update", { auto: true });
@@ -1704,7 +1791,7 @@ function App() {
     }
     if (m.op === "favicon")
       patch(m.id, { icon: "data:image/png;base64," + m.data });
-    if (m.op === "key") key(m.key, m.shift);
+    if (m.op === "key" && !locked) key(m.key, m.shift);
     if (m.op === "select") {
       field.current?.focus();
       field.current?.select();
@@ -1725,6 +1812,14 @@ function App() {
     if (m.op === "location" && /^https?:/.test(m.url)) {
       if (m.busy === false) {
         const located = tabs.find((x) => x.id === m.id);
+        if (located)
+          send("zoom", {
+            id: m.id,
+            value:
+              located.space === 3
+                ? privateZoom[m.id] || 100
+                : db.magnify[new URL(m.url).origin] || 100,
+          });
         if (located && located.space !== 3 && !db.clear)
           visit((prev) =>
             [
@@ -1916,6 +2011,7 @@ function App() {
     hide(false);
     clearTimeout(hideTimer.current);
     if (
+      !finding &&
       (db.autoHide || immersed) &&
       !sidebar &&
       !island &&
@@ -1933,6 +2029,7 @@ function App() {
     return () => clearTimeout(hideTimer.current);
   }, [
     db.autoHide,
+    finding,
     immersed,
     !!tab.url,
     panel,
@@ -2354,79 +2451,103 @@ function App() {
         </div>
       </aside>
       <header>
-        <button disabled={!tab.back} onClick={() => send("back", { id })}>
-          <ChevronLeft />
-        </button>
-        <button disabled={!tab.next} onClick={() => send("forward", { id })}>
-          <ChevronRight />
-        </button>
-        <button
-          disabled={!tab.url}
-          onClick={() => send(tab.busy ? "stop" : "reload", { id })}
-        >
-          {tab.busy ? <X /> : <RotateCw />}
-        </button>
-        <div className="address">
-          <span role="button" onClick={() => openPanel("site")}>
-            {tab.url ? (
-              db.safeLinks && risk(tab.url) ? (
-                <b style={{ color: "#f3b356" }}>⚠</b>
-              ) : (
-                <Padlock />
-              )
-            ) : (
-              <Search />
-            )}
-          </span>
-          <input
-            aria-label="URL"
-            spellCheck={false}
-            ref={field}
-            placeholder={search}
-            value={db.streamer && !focus ? "" : bar}
-            onFocus={(e) => {
-              edit(true);
-              e.target.select();
-            }}
-            onBlur={() => edit(false)}
-            onChange={(e) => input(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                if (answer(bar)) input(answer(bar));
-                else go(bar);
-              }
-            }}
-          />
-          <button
-            title={names.stars}
-            disabled={!tab.url || privateTab}
-            onClick={toggle}
-          >
-            <Star fill={favorite ? "currentColor" : "none"} />
-          </button>
-        </div>
-        <button
-          title="Sidebar"
-          className={sidebar ? "on" : ""}
-          onClick={() => {
-            pane("");
-            pair(0);
-            if (sidebar) dismissSide();
-            else slide(true);
-          }}
-        >
-          <PanelRight />
-        </button>
-        {action("control", <SlidersHorizontal />)}
-        {action("privacy", <Shield className={db.block ? "accent" : ""} />)}
-        {action("translate", <Languages />)}
-        {action("downloads", <Download />, downloads)}
-        {action("media", <Music />)}
-        {action("split", <Columns2 />, () => openPanel("split"))}
-        {action("boost", <Gamepad2 className={fast ? "green" : ""} />)}
-        {action("command", <Command />)}
-        {action("tools", <Ellipsis />)}
-        {action("tabs", <Layers />)}
+        {finding ? (
+          <FindBar {...{ id, send, tr, result }} end={() => findOpen(false)} />
+        ) : (
+          <>
+            <button disabled={!tab.back} onClick={() => send("back", { id })}>
+              <ChevronLeft />
+            </button>
+            <button
+              disabled={!tab.next}
+              onClick={() => send("forward", { id })}
+            >
+              <ChevronRight />
+            </button>
+            <button
+              disabled={!tab.url}
+              onClick={() => send(tab.busy ? "stop" : "reload", { id })}
+            >
+              {tab.busy ? <X /> : <RotateCw />}
+            </button>
+            <div className="address">
+              <span role="button" onClick={() => openPanel("site")}>
+                {tab.url ? (
+                  db.safeLinks && risk(tab.url) ? (
+                    <b style={{ color: "#f3b356" }}>⚠</b>
+                  ) : (
+                    <Padlock />
+                  )
+                ) : (
+                  <Search />
+                )}
+              </span>
+              <input
+                aria-label="URL"
+                spellCheck={false}
+                ref={field}
+                placeholder={search}
+                value={db.streamer && !focus ? "" : bar}
+                onFocus={(e) => {
+                  edit(true);
+                  e.target.select();
+                }}
+                onBlur={() => edit(false)}
+                onChange={(e) => input(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    if (answer(bar)) input(answer(bar));
+                    else go(bar);
+                  }
+                }}
+              />
+              {tab.url && zoom !== 100 && (
+                <button
+                  className="zoom8"
+                  title={tr("Сбросить масштаб", "Reset zoom")}
+                  onClick={() => changeZoom(0)}
+                >
+                  {zoom}%
+                </button>
+              )}
+              <button
+                title="VANTA Infinity"
+                onClick={() => openPanel("infinity")}
+              >
+                <InfinityIcon />
+              </button>
+              <button
+                title={names.stars}
+                disabled={!tab.url || privateTab}
+                onClick={toggle}
+              >
+                <Star fill={favorite ? "currentColor" : "none"} />
+              </button>
+            </div>
+            <button
+              title="Sidebar"
+              className={sidebar ? "on" : ""}
+              onClick={() => {
+                pane("");
+                pair(0);
+                if (sidebar) dismissSide();
+                else slide(true);
+              }}
+            >
+              <PanelRight />
+            </button>
+            {action("control", <SlidersHorizontal />)}
+            {action("privacy", <Shield className={db.block ? "accent" : ""} />)}
+            {action("translate", <Languages />)}
+            {action("downloads", <Download />, downloads)}
+            {action("media", <Music />)}
+            {action("split", <Columns2 />, () => openPanel("split"))}
+            {action("boost", <Gamepad2 className={fast ? "green" : ""} />)}
+            {action("command", <Command />)}
+            {action("tools", <Ellipsis />)}
+            {action("tabs", <Layers />)}
+          </>
+        )}
         {db.loading && tab.busy && <i className="loading" />}
         {hover !== 0 && !!tab.url && preview && !ctx && !panel && !focus && (
           <div
@@ -3075,6 +3196,29 @@ function App() {
                 <X />
               </button>
             </div>
+            {(panel === "infinity" || panel === "offline") && (
+              <InfinityPanel
+                key={panel + space}
+                {...{
+                  tab,
+                  tr,
+                  db,
+                  save,
+                  message,
+                  previews,
+                  select,
+                  openPanel,
+                  rows,
+                  go,
+                  zoom,
+                  revision,
+                }}
+                start={panel === "offline" && !privateTab ? "books" : "tabs"}
+                change={changeZoom}
+                find={findPage}
+                request={offline}
+              />
+            )}
             {Object.hasOwn(nav7(tr), panel) && (
               <Horizon
                 {...{
@@ -3172,6 +3316,12 @@ function App() {
                     </button>
                   </blockquote>
                 ))}
+            {panel === "library" && !privateTab && (
+              <button className="phLink" onClick={() => openPanel("offline")}>
+                <BookOpen />
+                {names.offline}
+              </button>
+            )}
             {panel === "library" && (
               <Collection
                 {...{ db, tr, save, go, message, visits, privateTab }}
@@ -3305,6 +3455,13 @@ function App() {
             )}
             {panel === "tools" && (
               <>
+                <button
+                  className="phLink"
+                  onClick={() => openPanel("infinity")}
+                >
+                  <InfinityIcon />
+                  VANTA Infinity　Ctrl + Shift + A
+                </button>
                 <button className="phLink" onClick={() => openPanel("phantom")}>
                   Phantom · Spectre　↗
                 </button>
@@ -3417,6 +3574,18 @@ function App() {
                     <Palette /> Aa
                   </button>
                 </div>
+                {!privateTab && (
+                  <button
+                    disabled={!reading}
+                    onClick={() => {
+                      offline();
+                      openPanel("offline");
+                    }}
+                  >
+                    <BookOpen />
+                    {tr("Сохранить текст", "Save offline")}
+                  </button>
+                )}
                 <small>{hostname(tab.url)}</small>
                 <h2>{tab.title}</h2>
                 {reading || tr("Нет текста", "No text")}
@@ -3526,6 +3695,8 @@ function App() {
                     <button key={k} onClick={() => openPanel(k)}>
                       {(
                         {
+                          infinity: <InfinityIcon />,
+                          offline: <BookOpen />,
                           control: <SlidersHorizontal />,
                           engine: <Palette />,
                           sync: <HardDrive />,
@@ -3678,7 +3849,7 @@ function App() {
                   Horizon · {names.control}　↗
                 </button>
                 <div className="settingsNav">
-                  <small>VANTA　/　07</small>
+                  <small>VANTA　/　08</small>
                   {[
                     tr("Общие", "General"),
                     tr("Дизайн", "Design"),
@@ -4033,7 +4204,7 @@ function App() {
                       create("https://github.com/aqsyloo/Vanta/releases")
                     }
                   >
-                    VANTA 0.7.0　{version || "GitHub Releases"} <ArrowRight />
+                    VANTA 0.8.0　{version || "GitHub Releases"} <ArrowRight />
                   </button>
                   <button onClick={() => openPanel("hub")}>VANTA Hub</button>
                 </div>
