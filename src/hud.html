@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;background:#101115;color:#f6f7fa;font:12px 'Segoe UI';user-select:none;display:flex;align-items:center;gap:12px;padding:12px 13px;border:1px solid #393b40;height:100vh;cursor:move;overflow:hidden}
+div{width:63px}small{display:block;color:#a6aebf;letter-spacing:1px}b{font-size:15px;font-variant-numeric:tabular-nums;font-weight:600}i{display:block;height:3px;margin-top:6px;border-radius:4px;background:linear-gradient(to right,#a7dcf6 var(--n,0%),#363943 var(--n,0%))}
+button{border:none;background:#24262c;border-radius:6px;color:#ddd;font-size:18px;cursor:pointer}button:hover{background:#953232}
+</style><svg width="26" viewBox="0 0 32 32"><path d="M2 5l8 3 6 10 5-10 9-3-14 23z" fill="#dfebff"/></svg>
+<div><small>CPU</small><b>—</b><i></i></div><div><small>GPU</small><b>—</b><i></i></div><div><small>RAM</small><b>—</b><i></i></div><button aria-label="Close">×</button>
+<script>document.onmousedown=e=>{if(e.button===0&&e.target.tagName!=="BUTTON")window.ipc.postMessage("drag")};document.querySelector("button").onclick=()=>window.ipc.postMessage("close")
+window.metrics=values=>document.querySelectorAll("div").forEach((el,i)=>{const v=values[i],ok=Number.isFinite(v)&&v>=0;el.querySelector("b").textContent=ok?Math.round(v)+"%":"—";el.style.setProperty("--n",(ok?Math.min(100,v):0)+"%")})</script>

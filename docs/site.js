@@ -1,4 +1,5 @@
-"use strict";
+const isRussian = document.documentElement.lang === "ru";
+("use strict");
 const views = Array.from(document.querySelectorAll(".switch button"));
 const shot = document.querySelector("#shot"),
   caption = document.querySelector("#detail");
@@ -11,8 +12,9 @@ async function switchView(button) {
     await next.decode();
   } catch {
     if (request === id)
-      caption.textContent =
-        "The screenshot could not load. Select a view to try again.";
+      caption.textContent = isRussian
+        ? "Не удалось загрузить снимок. Выберите экран ещё раз."
+        : "The screenshot could not load. Select a view to try again.";
     return;
   }
   if (request !== id) return;
@@ -60,16 +62,24 @@ document.querySelectorAll(".copy").forEach((button) => {
     clearTimeout(timeout);
     try {
       await navigator.clipboard.writeText(code.textContent.trim());
-      button.textContent = "Copied ✓";
+      button.textContent = isRussian ? "Скопировано ✓" : "Copied ✓";
     } catch {
       const range = document.createRange();
       range.selectNodeContents(code);
       const selection = getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      button.textContent = "Selected for copying";
+      button.textContent = isRussian
+        ? "Выделено для копирования"
+        : "Selected for copying";
     }
-    timeout = setTimeout(() => (button.textContent = "Copy checksum"), 2300);
+    timeout = setTimeout(
+      () =>
+        (button.textContent = isRussian
+          ? "Скопировать сумму"
+          : "Copy checksum"),
+      2300,
+    );
   };
 });
 const canvas = document.querySelector("canvas"),

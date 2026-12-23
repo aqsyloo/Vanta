@@ -96,11 +96,12 @@ pub fn attach(
                     a.Uri(&mut uri)?;
                     let mut kind = Default::default();
                     a.PermissionKind(&mut kind)?;
+                    let origin = take_pwstr(uri);
                     if private
                         || (permission.option("gaming")
                             && kind == COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS)
                         || deny.get()
-                        || permission.has("denySites", &take_pwstr(uri))
+                        || permission.has("denySites", &origin)
                     {
                         a.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)?;
                     }
@@ -160,6 +161,12 @@ fn suffix() {
     assert!(!blocked("https://example.com/doubleclick.net"))
 }
 thread_local! {static ITEMS:std::cell::RefCell<HashMap<u64,ICoreWebView2DownloadOperation>>=Default::default();}
+pub fn cancel(key: u64) -> bool {
+    ITEMS.with(|items| {
+        let v = items.borrow().get(&key).cloned();
+        v.is_some_and(|x| unsafe { x.Cancel().is_ok() })
+    })
+}
 pub fn download_action(key: u64, resume: bool) -> bool {
     ITEMS.with(|items| {
         let v = items.borrow().get(&key).cloned();
@@ -205,7 +212,7 @@ let mut reason=COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON::default();
 let mut resume=windows_core::BOOL(0);
 if state==COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED{x.InterruptReason(&mut reason)?;x.CanResume(&mut resume)?;}
 if state==COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS||reason==COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_PAUSED||resume.as_bool(){send(&q,json!({"op":"paused","key":key,"paused":state!=COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS}));}
-else{ITEMS.with(|items|items.borrow_mut().remove(&key));send(&q,json!({"op":"ended","key":key,"id":id}));}}
+else{ITEMS.with(|items|items.borrow_mut().remove(&key));send(&q,json!({"op":"ended","key":key,"id":id,"cancelled":reason==COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED}));}}
 Ok(())})),&mut 0)?;
 ITEMS.with(|items|items.borrow_mut().insert(key,item));
 }Ok(())})),&mut 0);

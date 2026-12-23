@@ -4,6 +4,7 @@ mod genesis;
 mod horizon;
 mod infinity;
 mod phantom;
+mod ultimate;
 use wry::WebViewBuilderExtWindows;
 mod evolution;
 mod features;
@@ -210,6 +211,9 @@ fn main() {
         .into();
     let rules = evolution::Rules::default();
     let mut full = false;
+    let mut hud: Option<ultimate::Hud> = None;
+    let mut protected = std::collections::HashSet::<u64>::new();
+    let mut low_memory = false;
     let mut mini: Option<phantom::Mini> = None;
     let mut mini_ru = false;
     let mut mini_hide = false;
@@ -289,6 +293,8 @@ fn main() {
     ev.run(move |e, target, flow| {
         *flow = ControlFlow::Wait;
         match e {
+Event::WindowEvent{window_id,event:WindowEvent::CloseRequested,..} if hud.as_ref().is_some_and(|x|x.window.id()==window_id)=>{hud=None;notify(&ui,json!({"op":"hudState","value":false}));}
+Event::WindowEvent{window_id,..} if hud.as_ref().is_some_and(|x|x.window.id()==window_id)=>{}
 Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()==window_id)=>{
  if let Some(x)=mini.as_ref(){match event{WindowEvent::CloseRequested=>mini=None,WindowEvent::Resized(_)=>x.resize(),WindowEvent::Focused(false) if x.hide=>x.w.set_visible(false),_=>{}}}
 }
@@ -349,7 +355,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     "lock" => {
                         epoch += 1;
                         unlocked = false;
-                        lock = true;mini=None;
+                        lock = true;mini=None;hud=None;notify(&ui,json!({"op":"hudState","value":false}));
                         visible.clear();
                         floating = None;
                         peek = None;
@@ -453,6 +459,23 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                             }
                         }
                     }
+                    "cancelDownload"=>if !features::cancel(msg["key"].as_u64().unwrap_or(0)){notify(&ui,json!({"op":"error"}))},
+                    "hud"=>{if msg["value"]!=true{hud=None;}else if hud.is_none(){hud=ultimate::Hud::open(target,p.clone());if hud.is_none(){notify(&ui,json!({"op":"error"}));}}
+                    notify(&ui,json!({"op":"hudState","value":hud.is_some()}));}
+                    "hudDrag"=>if let Some(x)=&hud{let _=x.window.drag_window();},
+                    "guardTabs"=>{
+                        let next:std::collections::HashSet<u64>=msg["ids"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect();
+                        let low=msg["low"]==true;
+                        for(k,v)in &tabs{
+                         if visible.contains(k){continue}
+                         if next.contains(k)&&!protected.contains(k){let _=command(v,"wake",&msg,p.clone());}
+                         else if low!=low_memory||next.contains(k)!=protected.contains(k){
+                           if sleep&&!next.contains(k)&&!rules.keep(v){let _=command(v,"sleep",&msg,p.clone());}
+                           else{ultimate::priority(v,low&&!next.contains(k)&&!rules.keep(v));}
+                         }
+                        }
+                        protected=next;low_memory=low;
+                    }
                     "downloadAction" => {
                         let resume = msg["resume"] == true;
                         if features::download_action(msg["key"].as_u64().unwrap_or(0), resume) {
@@ -528,14 +551,15 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     "status"|"renderer"|"failed"|"webMenu"|"pdfResult"|"permissionDone"|"focusBlock"=>notify(&ui,msg),
                     "renderPdf"=>eclipse::render(msg,p.clone()),
                     "permission"=>if let Some(v)=tabs.get(&id){if eclipse::permission(v,&msg,p.clone()).is_err(){notify(&ui,json!({"op":"error"}))}},
-                    "suspend"|"resume"=>if let Some(v)=tabs.get(&id){if op=="resume"||(!grid.ids.contains(&id)&&!rules.keep(v)){let _=command(v,if op=="resume"{"wake"}else{"sleep"},&msg,p.clone());}},
+                    "suspend"|"resume"=>if let Some(v)=tabs.get(&id){if op=="resume"||(!grid.ids.contains(&id)&&!protected.contains(&id)&&!rules.keep(v)){let _=command(v,if op=="resume"{"wake"}else{"sleep"},&msg,p.clone());}},
                     "stats" => {msg["battery"]=json!(eclipse::battery());
                         use tao::platform::windows::WindowExtWindows;
                         msg["active"] = json!(unsafe { GetForegroundWindow() == win.hwnd() });
                         msg["mb"] = json!(monitor::private_mb(
                             std::iter::once(&ui).chain(tabs.values())
                         ));
-                        if let Some(ref x)=mini{let _=x.bar.evaluate_script(&format!("window.metrics?.({})",json!([msg["cpu"],msg["ram"],msg["gpu"]])));}
+                        if let Some(x)=&hud{x.update(&msg);}
+if let Some(ref x)=mini{let _=x.bar.evaluate_script(&format!("window.metrics?.({})",json!([msg["cpu"],msg["ram"],msg["gpu"]])));}
 notify(&ui, msg)
                     }
                     "rules" | "answer" | "cookiesDone" => notify(&ui, msg),
@@ -730,8 +754,9 @@ notify(&ui, msg)
                                 visible.remove(&k);
                                 if let Some(v) = tabs.get(&k) {
                                     let _ = v.set_visible(false);
-                                    if sleep&&!rules.keep(v) {
-                                        let _ = command(v, "sleep", &msg, p.clone());
+                                    if !protected.contains(&k)&&!rules.keep(v){
+                                        if sleep {let _ = command(v, "sleep", &msg, p.clone());}
+                                        else if low_memory{ultimate::priority(v,true);}
                                     }
                                 }
                             }
@@ -757,7 +782,8 @@ notify(&ui, msg)
                         for (k, v) in &tabs {
                             if !grid.ids.contains(k) {
                                 let _ =
-                                    command(v, if sleep&&!rules.keep(v) { "sleep" } else { "wake" }, &msg, p.clone());
+                                    command(v, if sleep&&!protected.contains(k)&&!rules.keep(v) { "sleep" } else { "wake" }, &msg, p.clone());
+                                    if low_memory&&!sleep&&!protected.contains(k)&&!rules.keep(v){ultimate::priority(v,true);}
                             }
                         }
                     }

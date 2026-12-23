@@ -628,7 +628,14 @@ export function ShieldPlus({
           {origin.startsWith("https:") && (
             <details>
               <summary>{tr("Разрешения сайта", "Site permissions")}</summary>
-              {["camera", "mic", "geo", "notifications"].map((k, i) => (
+              {[
+                "camera",
+                "mic",
+                "geo",
+                "notifications",
+                "clipboard",
+                "fonts",
+              ].map((k, i) => (
                 <label key={k}>
                   {
                     [
@@ -636,6 +643,8 @@ export function ShieldPlus({
                       tr("Микрофон", "Microphone"),
                       tr("Местоположение", "Location"),
                       tr("Уведомления", "Notifications"),
+                      tr("Чтение буфера обмена", "Read clipboard"),
+                      tr("Локальные шрифты", "Local fonts"),
                     ][i]
                   }
                   <select

@@ -1,12 +1,14 @@
-VANTA 0.9.5 Release Candidate is ready for Windows.
+VANTA 0.9.9 Ultimate is ready for Windows x64.
 
-Explore the new website at https://aqsyloo.github.io/Vanta/
+Open Ultimate from the start page to customize your toolbar, group tabs by domain and set the preview delay.
 
-• Preview six browser views, from live wallpapers to offline reading.
-• Choose the installer or portable ZIP and check the download against its SHA-256 hash.
-• Open VANTA Hub to check releases and report an issue.
-• Return to your last regular page after switching to a Private tab.
+• Track CPU, GPU and RAM in a floating Gaming 3.0 HUD.
+• Read local PDFs, preview imported bookmarks and translate public pages with Google Translate.
+• Search downloads, pause transfers together and control file name history.
+• Try the interactive tab demo on the new English and Russian website.
 
-This is an unsigned preview for Windows x64. WebView2 is required. Preview updates are manual. Use test credentials only in Vault.
+https://aqsyloo.github.io/Vanta/
+
+Unsigned preview. WebView2 is required. Download updates manually and use test credentials only in Vault.
 
 [Telegram](https://t.me/nexusaq)

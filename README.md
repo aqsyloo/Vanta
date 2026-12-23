@@ -1,12 +1,12 @@
 <p align="center"><img width="220" src="brand.jpg" alt="VANTA"></p>
 
-# VANTA 0.9.5 Release Candidate for Windows
+# VANTA 0.9.9 Ultimate for Windows
 
 A desktop browser preview built with Rust, Wry, Microsoft WebView2 and React. The interface and backgrounds run locally without a VANTA account or server.
 
-[Official website](https://aqsyloo.github.io/Vanta/) · [Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.9.5/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.9.5/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
+[Official website](https://aqsyloo.github.io/Vanta/) · [Website in Russian](https://aqsyloo.github.io/Vanta/ru.html) · [Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.9.9/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.9.9/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
 
-![VANTA Hub with links to the website and releases](preview.png)
+![VANTA start page with Ultimate shortcuts](preview.png)
 
 ## Start here
 
@@ -21,13 +21,32 @@ Use Windows x64 with the Microsoft Edge WebView2 Runtime. Close any running copy
 
 ![Aurora](aurora.png)
 
-## Release Candidate
+## What's new in Ultimate
+
+Choose **Ultimate** on the start page or use **Ctrl + Space → VANTA Ultimate**. Change the shape of the address bar, hide extra actions, adjust the hover preview delay or disable previews.
+
+- **Tabs** display up to 16 at once. Use the arrows to move between sets or **Ctrl + Shift + A** to search the whole space. Optional domain grouping brings pages from the same host together while keeping manual groups and pinned tabs separate. Hidden pages can use a lower WebView2 memory target. Active playback, downloads and other protected pages can limit savings.
+- **Gaming 3.0** adds a draggable CPU, GPU and RAM display. It runs in its own always-on-top window and may be hidden by exclusive fullscreen games.
+- **PDF** opens local files up to 12 MiB using Windows rendering. Type a page number or change zoom. Preview your exported bookmarks before importing them.
+- **Translate** sends the selected text or current URL to Google Translate when you request it. Avoid private URLs and links with access tokens. Pages behind a login may be unavailable.
+- **Downloads** adds search, time estimates, bulk pause and resume, and controls for notifications and file name history.
+- **Shield** accepts up to 256 additional blocked domains. With clear-on-exit enabled, VANTA skips new history, Pulse samples and file name history. Private tabs stay out of the thumbnail cache. Explicit bookmarks and saved sessions remain separate.
+
+![Ultimate settings](docs/ultimate99.png)
+
+## Release checks
 
 Open **VANTA Hub** to check the latest release, visit the [download page](https://aqsyloo.github.io/Vanta/#install) or send feedback. Preview builds require a manual download. The automatic installer checks stable releases only.
 
 This build is unsigned. Compare the SHA-256 hash of your download with the one on the website. Both packages use the same local Windows profile. The portable ZIP needs both files in the same folder.
 
-The website is published from `main/docs` on GitHub Pages. Before releasing a new build, refresh the version and download links, then update the sizes and SHA-256 hashes in `docs/index.html` from the exact binaries you intend to publish.
+The website is published from `main/docs` on GitHub Pages. Before releasing a new build, refresh the version and download links, then update the sizes and SHA-256 hashes in both `docs/index.html` and `docs/ru.html` from the exact binaries you intend to publish.
+
+### Scope of the 0.9.9 checks
+
+On one Windows x64 test machine, a local session restored 100 tabs with 8 loaded and 92 on standby. Across 48 switches among the 8 warm tabs the median tab strip update was 4.3 ms and p95 was 9.2 ms. Site loading and screen paint were outside that measurement. Results vary by device.
+
+The installer smoke test uses isolated paths and a temporary registry key for installation, upgrade and removal. It checks that profile data survives removal. The interactive installation wizard and full system integration still need testing on more Windows configurations. These checks do not constitute an independent security audit.
 
 ## Genesis
 
@@ -122,13 +141,12 @@ The internal interface now uses an HTTPS-mapped local origin for clipboard and c
 ## Data and limitations
 
 Unsigned preview software. Avoid sensitive accounts. No security audit, extensions or cloud sync. Pop-ups, sign-in flows and media may behave differently from a full Chromium browser.
-
 Settings, bookmarks, up to 200 recent URLs, completed file names and optional session data live in plain JSON under %LOCALAPPDATA%\VantaBrowser. Notes, tasks, shortcut grids, saved layouts and Pulse totals also use this file. A separate local recovery file tracks non-private pages until normal shutdown unless clear-on-exit is enabled. Clearing history does not remove saved sessions, bookmarks or cookies. Saved sets and explicit site preferences also persist. The profile clearing command targets the space containing the current page. Private browsing excludes tabs from VANTA history and session restore. Downloaded files remain on disk.
 
 Search uses the selected provider. Translation sends text or the page URL to Google only upon request. Weather sends an optional city to wttr.in. Startup release checks contact GitHub and can be disabled. Stable installer updates check the GitHub asset digest. Installed copies can opt in to applying a newer stable installer on exit. Portable and preview-only updates require manual downloads. Shield starts with built-in domains and periodically contacts easylist.to to cache plain domain rules from [EasyList and EasyPrivacy](https://easylist.to/). Simple unconditional domain and literal path-prefix rules are supported. Cosmetic rules, options and list exceptions are not applied. Per-origin exceptions disable blocking for that page. Lists and updates can be controlled in Shield. It cannot stop all ads or tracking.
 
 ## Build
 
-Use Node.js 24, Rust stable for Windows x64 GNU and MinGW with windres. Run npm install, npm run build, node --test release.test.mjs genesis.test.mjs horizon.test.mjs infinity.test.mjs instruments.test.mjs, cargo test --locked and cargo build --locked --release. Run package.ps1 with the .NET Framework 4 compiler installed to bundle the x64 WebView2 loader and generate the installer and portable ZIP.
+Use Node.js 24, Rust stable for Windows x64 GNU and MinGW with windres. Run npm install, npm run build, node --test ultimate.test.mjs release.test.mjs genesis.test.mjs horizon.test.mjs infinity.test.mjs instruments.test.mjs, cargo test --locked and cargo build --locked --release. Run package.ps1 with the .NET Framework 4 compiler installed to bundle the x64 WebView2 loader and generate the installer and portable ZIP.
 
 Generate a monochrome release card with node art.cjs followed by the version tag, layout number (0, 1 or 2) and a quoted English headline.

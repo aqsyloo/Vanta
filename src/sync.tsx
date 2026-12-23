@@ -335,13 +335,30 @@ export function Importer({ db, tr, save, message }: Params) {
     tr("Настройки и поиск", "Settings & search"),
   ];
   const [selected, choose] = useState([true, true, true]);
-  const merge = (a: Entry[], b: Entry[]) =>
-    b.filter((v) => !a.some((x) => x.url === v.url));
+  const merge = (a: Entry[], b: Entry[]) => {
+    const seen = new Set(a.map((x) => x.url));
+    return b.filter((x) => {
+      if (seen.has(x.url)) return false;
+      seen.add(x.url);
+      return true;
+    });
+  };
   const stars = merge(db.stars, data.stars || []),
     log = merge(db.log, data.log || []);
   return (
     <div className="hz">
       <p>Chrome · Edge · Firefox · Opera · Brave</p>
+      <details className="hosts99">
+        <summary>
+          {tr("Как перенести закладки", "How to move bookmarks")}
+        </summary>
+        <p>
+          {tr(
+            "Выберите экспорт в HTML в менеджере закладок Chrome, Edge или Firefox. Откройте файл ниже. VANTA проверит адреса и покажет новые закладки до импорта.",
+            "Export an HTML file from the bookmarks manager in Chrome, Edge or Firefox. Choose it below to preview new bookmarks before importing.",
+          )}
+        </p>
+      </details>
       {names.map((n, i) => (
         <div className="hline" key={n}>
           <input
@@ -386,6 +403,19 @@ export function Importer({ db, tr, save, message }: Params) {
           .filter((x) => !["stars", "log"].includes(x))
           .join(" · ")}
       </p>
+      {!!stars.length && (
+        <details className="hosts99">
+          <summary>
+            {tr("Новые закладки", "New bookmarks")} · {stars.length}
+          </summary>
+          {stars.slice(0, 40).map((x) => (
+            <p key={x.url}>
+              {x.title} · {new URL(x.url).hostname}
+            </p>
+          ))}
+          {stars.length > 40 && <small>+{stars.length - 40}</small>}
+        </details>
+      )}
       <div className="hline">
         <button
           disabled={!Object.keys(data).length}

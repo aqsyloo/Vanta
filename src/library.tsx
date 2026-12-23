@@ -301,7 +301,7 @@ export function Collection({
     </>
   );
 }
-function QuickLook({
+export function QuickLook({
   file,
   tr,
   send,
@@ -313,6 +313,7 @@ function QuickLook({
   const [img, image] = useState(""),
     [text, write] = useState(""),
     [index, pick] = useState(0),
+    [zoom, scale] = useState(100),
     [pages, total] = useState(0);
   useEffect(() => {
     const token = crypto.randomUUID?.() || String(Math.random());
@@ -371,13 +372,48 @@ function QuickLook({
           <button disabled={!index} onClick={() => pick(index - 1)}>
             <ChevronLeft />
           </button>
-          {index + 1} / {pages}
+          <input
+            aria-label={tr("Страница", "Page")}
+            type="number"
+            style={{ maxWidth: 80 }}
+            value={index + 1}
+            min={1}
+            max={pages}
+            onChange={(e) =>
+              pick(
+                Math.min(
+                  pages - 1,
+                  Math.max(0, Math.floor(+e.target.value) - 1),
+                ),
+              )
+            }
+          />{" "}
+          / {pages}
           <button disabled={index >= pages - 1} onClick={() => pick(index + 1)}>
             <ChevronRight />
           </button>
         </div>
       )}
-      {img ? <img src={img} /> : <pre>{text || "…"}</pre>}
+      {pages > 0 && (
+        <div className="tools">
+          <button disabled={zoom <= 50} onClick={() => scale(zoom - 25)}>
+            −
+          </button>
+          <button onClick={() => scale(100)}>{zoom}%</button>
+          <button disabled={zoom >= 250} onClick={() => scale(zoom + 25)}>
+            ＋
+          </button>
+        </div>
+      )}
+      {img && pages ? (
+        <div className="paper99">
+          <img style={{ width: zoom + "%" }} src={img} />
+        </div>
+      ) : img ? (
+        <img src={img} />
+      ) : (
+        <pre>{text || "…"}</pre>
+      )}
     </div>
   );
 }
@@ -608,7 +644,7 @@ export function Hub({
       <div className="hubHero hub95">
         <img src={logo} alt="" />
         <div>
-          <small>WINDOWS x64　/　RELEASE CANDIDATE</small>
+          <small>WINDOWS x64　/　ULTIMATE</small>
           <h1>VANTA {build}</h1>
           <button onClick={() => go(site)}>
             <Globe />
@@ -659,6 +695,13 @@ export function Hub({
         ))}
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
+      <p>
+        0.9.9　·　Ultimate, Gaming 3.0, HUD,{" "}
+        {tr(
+          "группировка вкладок, PDF и переводы",
+          "domain groups, PDF and translations",
+        )}
+      </p>
       <p>
         0.9.5　·　
         {tr(

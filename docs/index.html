@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>VANTA Browser for Windows — Download 0.9.5 RC</title>
+    <title>VANTA Browser for Windows — Download 0.9.9 Ultimate</title>
     <meta
       name="description"
       content="A Windows browser with separate spaces for work and games, live wallpapers, offline reading and horizontal tabs. Download VANTA as an installer or portable ZIP."
@@ -14,7 +14,7 @@
     <meta property="og:title" content="VANTA Browser for Windows" />
     <meta
       property="og:description"
-      content="Explore VANTA 0.9.5 Release Candidate. Download the installer or portable ZIP for Windows x64."
+      content="Explore VANTA 0.9.9 Ultimate. Download the installer or portable ZIP for Windows x64."
     />
     <meta
       property="og:image"
@@ -23,7 +23,18 @@
     <meta property="og:url" content="https://aqsyloo.github.io/Vanta/" />
     <link rel="icon" href="mark.svg" />
     <link rel="stylesheet" href="site.css" />
+    <link
+      rel="alternate"
+      hreflang="ru"
+      href="https://aqsyloo.github.io/Vanta/ru.html"
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://aqsyloo.github.io/Vanta/"
+    />
     <script defer src="site.js"></script>
+    <script defer src="live.js"></script>
   </head>
   <body id="top">
     <header>
@@ -33,6 +44,9 @@
       <nav aria-label="Main">
         <a href="#tour">Explore</a><a href="#install">Install</a
         ><a href="#releases">Releases</a
+        ><a href="#support" class="supportNav">Support</a
+        ><a href="roadmap.html" class="roadmapNav">Roadmap</a
+        ><a class="lang99" href="ru.html" lang="ru" hreflang="ru">RU</a
         ><a class="git" href="https://github.com/aqsyloo/Vanta">GitHub ↗</a>
       </nav>
     </header>
@@ -44,8 +58,8 @@
         </div>
         <a
           class="badge"
-          href="https://github.com/aqsyloo/Vanta/releases/tag/v0.9.5"
-          ><i></i> VANTA 0.9.5　/　Release Candidate <span>↗</span></a
+          href="https://github.com/aqsyloo/Vanta/releases/tag/v0.9.9"
+          ><i></i> VANTA 0.9.9　/　Ultimate <span>↗</span></a
         >
         <h1>One browser.<br />Separate spaces.</h1>
         <p class="lead">
@@ -54,7 +68,7 @@
         </p>
         <div class="actions">
           <a
-            href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.5/Vanta-Setup-x64.exe"
+            href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.9/Vanta-Setup-x64.exe"
             ><svg
               aria-hidden="true"
               width="17"
@@ -66,7 +80,7 @@
             </svg>
             Download for Windows</a
           ><a
-            href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.5/Vanta-Windows-x64.zip"
+            href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.9/Vanta-Windows-x64.zip"
             ><svg
               aria-hidden="true"
               width="19"
@@ -93,7 +107,7 @@
             <button
               aria-pressed="true"
               aria-controls="shot"
-              data-src="start95.png"
+              data-src="home99.png"
               data-detail="Make the start page yours with live scenes, pinned links and a clock."
             >
               Start page</button
@@ -121,14 +135,14 @@
             ><button
               aria-pressed="false"
               aria-controls="shot"
-              data-src="scenes95.png"
-              data-detail="Choose from 20 animated scenes, including weather effects and audio response."
+              data-src="ultimate99.png"
+              data-detail="Customize the address bar, group tabs by domain and set the tab preview delay."
             >
-              Wallpapers</button
+              Ultimate</button
             ><button
               aria-pressed="false"
               aria-controls="shot"
-              data-src="hub95.png"
+              data-src="hub99.png"
               data-detail="Check for releases, open the download page or report a bug from the browser."
             >
               VANTA Hub
@@ -137,7 +151,7 @@
           <button class="demo" aria-label="Enlarge browser screenshot">
             <img
               id="shot"
-              src="start95.png"
+              src="home99.png"
               alt="VANTA — Start page"
               width="1250"
               height="810"
@@ -148,6 +162,35 @@
             Make the start page yours with live scenes, pinned links and a
             clock.
           </p>
+        </div>
+      </section>
+      <section class="block try99" id="try">
+        <small>Interactive demo</small>
+        <h2>Find a tab.</h2>
+        <p>
+          Search these sample tabs by name or address. Switch between them with
+          the arrow keys and press Enter.
+        </p>
+        <div class="sample99">
+          <div class="strip99">
+            <button data-host="music.example" data-page="Music">
+              Ambient radio</button
+            ><button data-host="docs.example" data-page="Work">
+              Project notes</button
+            ><button data-host="gaming.example" data-page="Play">
+              Game guide
+            </button>
+          </div>
+          <input
+            type="search"
+            autocomplete="off"
+            placeholder="Search sample tabs"
+            aria-label="Search sample tabs"
+          />
+          <div class="stage99" aria-live="polite">
+            <small></small><strong></strong>
+            <p></p>
+          </div>
         </div>
       </section>
       <section class="block split">
@@ -196,7 +239,7 @@
         <small>Get started　/　Windows x64</small>
         <h2>Install VANTA.</h2>
         <p class="intro">
-          Close any running copy before updating. This release candidate is
+          Close any running copy before updating. This preview build is
           unsigned. Windows may show a warning. Check the source and verify the
           file before running it.
         </p>
@@ -208,7 +251,7 @@
               Start menu when setup finishes.
             </p>
             <a
-              href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.5/Vanta-Setup-x64.exe"
+              href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.9/Vanta-Setup-x64.exe"
               ><svg
                 aria-hidden="true"
                 width="19"
@@ -221,10 +264,10 @@
                 stroke-linejoin="round"
               >
                 <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
-              >Vanta-Setup-x64.exe<span>6.54 MiB</span></a
+              >Vanta-Setup-x64.exe<span>6.59 MiB</span></a
             ><small>SHA-256</small
             ><code
-              >8393EA45ADB3D9619CE9F933D0E64E19CB1A511B63C18D7F4F31C0A9DD63328B</code
+              >A798D44BBC6FB6FD71305431AA44FBA091B731554F1D13F1DE38ED14BB3CA2C7</code
             ><button
               class="copy"
               aria-label="Copy Vanta-Setup-x64.exe checksum"
@@ -239,7 +282,7 @@
               vanta.exe and launch vanta.exe.
             </p>
             <a
-              href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.5/Vanta-Windows-x64.zip"
+              href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.9/Vanta-Windows-x64.zip"
               ><svg
                 aria-hidden="true"
                 width="19"
@@ -252,10 +295,10 @@
                 stroke-linejoin="round"
               >
                 <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
-              >Vanta-Windows-x64.zip<span>2.11 MiB</span></a
+              >Vanta-Windows-x64.zip<span>2.13 MiB</span></a
             ><small>SHA-256</small
             ><code
-              >F35E30227A3C6EF2C15946AEEC198A46438F81B7EF88D2CA9D90466AF1948FB2</code
+              >73CBE0AC4D5C52976727455F0CB93182BEDD5725AAB1922F82069392BF540FB0</code
             ><button
               class="copy"
               aria-label="Copy Vanta-Windows-x64.zip checksum"
@@ -275,7 +318,7 @@
           <p>
             If the values differ, do not run the file. Download a fresh copy
             from
-            <a href="https://github.com/aqsyloo/Vanta/releases/tag/v0.9.5"
+            <a href="https://github.com/aqsyloo/Vanta/releases/tag/v0.9.9"
               >the GitHub release ↗</a
             >.
           </p>
@@ -309,9 +352,31 @@
           </p>
         </details>
       </section>
+      <section class="block" id="support">
+        <small>Support</small>
+        <h2>Need help?</h2>
+        <p>
+          Include your VANTA version, Windows version and steps to reproduce the
+          issue. Remove personal data from screenshots and logs before sharing.
+        </p>
+        <div class="actions">
+          <a href="https://github.com/aqsyloo/Vanta/issues/new"
+            >Report an issue ↗</a
+          ><a href="roadmap.html">View roadmap →</a
+          ><a href="https://t.me/nexusaq">Telegram ↗</a>
+        </div>
+      </section>
       <section class="block" id="releases">
         <small>Release history</small>
         <h2>What's new.</h2>
+        <a
+          class="release"
+          href="https://github.com/aqsyloo/Vanta/releases/tag/v0.9.9"
+          ><small>0.9.9</small><b>Ultimate</b
+          ><span
+            >Gaming 3.0, live HUD, PDF reader and automatic tab groups.</span
+          ><em>↗</em></a
+        >
         <a
           class="release"
           href="https://github.com/aqsyloo/Vanta/releases/tag/v0.9.5"

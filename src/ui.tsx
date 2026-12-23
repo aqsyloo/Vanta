@@ -1,3 +1,5 @@
+import { Ultimate, Hosts, PdfReader, Translate99 } from "./ultimateView";
+import { ultimate, pageWindow, strip, domain } from "./ultimate";
 import { build, site as website, newer, releaseTags } from "./release";
 import { Genesis } from "./genesis";
 import { suggest, restoreTabs } from "./responsiveness";
@@ -188,7 +190,8 @@ export type Tab = Entry & {
   back?: boolean;
   next?: boolean;
 };
-export type Data = { magnify: Record<string, number> } & typeof horizon &
+export type Data = { magnify: Record<string, number> } & typeof ultimate &
+  typeof horizon &
   typeof phantom &
   typeof eclipse &
   typeof settings & {
@@ -232,6 +235,7 @@ const defaults: Data = {
   ...settings,
   ...eclipse,
   ...horizon,
+  ...ultimate,
   magnify: {},
   ...phantom,
   layout,
@@ -290,6 +294,13 @@ function hostname(url: string) {
 const mark = "__MARK__",
   word = "__WORD__";
 function App() {
+  const [hud, hudOn] = useState(false),
+    [background, offscreen] = useState(document.hidden);
+  useEffect(() => {
+    const visibility = () => offscreen(document.hidden);
+    document.addEventListener("visibilitychange", visibility);
+    return () => document.removeEventListener("visibilitychange", visibility);
+  }, []);
   const [game, gameName] = useState(""),
     [immersed, imm] = useState(false),
     level7 = useRef(0),
@@ -491,10 +502,21 @@ function App() {
         ? db[k].filter((y) => y !== origin)
         : [...db[k], origin],
     });
-  const shown = rows.filter(
-    (x) =>
-      !x.folder || !folded.includes(space + x.folder) || x.id === id || x.pin,
+  const grouped = React.useMemo(
+    () => strip(rows, db.autoDomains),
+    [rows, db.autoDomains],
   );
+  const stripWindow = pageWindow(
+      grouped.filter(
+        (x) =>
+          !x.folder ||
+          !folded.includes(space + x.folder) ||
+          x.id === id ||
+          x.pin,
+      ),
+      id,
+    ),
+    shown = stripWindow.shown;
   const mediaRows = rows.filter((x) => x.track || x.playing);
   const shortcut = useRef(-1);
   const current =
@@ -647,6 +669,35 @@ function App() {
             [...db.stars].reverse().map((x) => [normalize(x.url) || x.url, x]),
           ).values(),
         ).reverse();
+  const protectedTabs = React.useMemo(
+    () =>
+      tabs
+        .filter(
+          (t) =>
+            t.url &&
+            !t.pending &&
+            (t.busy ||
+              t.pin ||
+              t.playing ||
+              transfers.some((d) => d.id === t.id)),
+        )
+        .map((t) => t.id)
+        .join(","),
+    [tabs, transfers],
+  );
+  useEffect(() => {
+    if (ready && !locked)
+      send("guardTabs", {
+        ids: protectedTabs ? protectedTabs.split(",").map(Number) : [],
+        low: db.foregroundMemory || saving || fast,
+      });
+  }, [ready, locked, protectedTabs, db.foregroundMemory, saving, fast]);
+  useEffect(() => {
+    if (ready && !locked && fast && db.gameHud) {
+      send("hud", { value: true });
+      return () => send("hud", { value: false });
+    }
+  }, [ready, locked, fast, db.gameHud]);
   function setVolume(k: number, v: number) {
     vol((old) => ({ ...old, [k]: v }));
     send("media", { id: k, action: "volume", volume: v / 100 });
@@ -658,6 +709,7 @@ function App() {
         allow: db.allow,
         denySites: db.denySites,
         miners: db.miners,
+        blockedHosts: db.blockedHosts,
         strict: db.strict,
         awake: db.awake,
         wipe: db.wipe,
@@ -674,6 +726,7 @@ function App() {
     db.allow,
     db.denySites,
     db.miners,
+    db.blockedHosts,
     db.strict,
     db.awake,
     db.wipe,
@@ -808,6 +861,8 @@ function App() {
     favorite = db.stars.some((x) => x.url === tab.url),
     search = tr("Поиск или адрес сайта", "Search or enter an address");
   const names: Record<string, string> = {
+    ultimate: "VANTA Ultimate",
+    pdf: tr("Чтение PDF", "PDF Reader"),
     infinity: "VANTA Infinity",
     offline: tr("Офлайн-чтение", "Offline reading"),
     ...nav7(tr),
@@ -839,10 +894,12 @@ function App() {
     boost: "VANTA Boost",
     ...sections(tr),
   };
-  const preview = previews[context || hover];
+  const preview =
+    privateTab || db.streamer ? undefined : previews[context || hover];
   const ctx = tabs.find((x) => x.id === context);
   function save(change: Partial<Data>) {
     if (change.log?.length === 0 || change.clear === true) visit([]);
+    if (change.clear === true) change = { ...change, log: [] };
     const data = { ...last.current, ...change };
     last.current = data;
     set(data);
@@ -1318,9 +1375,9 @@ function App() {
   useEffect(() => {
     const v = document.querySelector<HTMLVideoElement>(".wall video");
     if (!v) return;
-    if (fast || saving || panel) v.pause();
+    if (fast || saving || panel || background) v.pause();
     else void v.play().catch(() => {});
-  }, [fast, saving, panel, video, !!tab.url]);
+  }, [fast, saving, panel, video, !!tab.url, background]);
   const session = React.useMemo(
     () =>
       JSON.stringify(
@@ -1430,6 +1487,7 @@ function App() {
   useEffect(() => {
     if (
       !db.preload ||
+      background ||
       locked ||
       !ready ||
       fast ||
@@ -1450,6 +1508,7 @@ function App() {
     ready,
     locked,
     db.preload,
+    background,
     fast,
     saving,
     tabs.length,
@@ -1487,6 +1546,10 @@ function App() {
     }
   }, [ready, time, locked, db.events]);
   (window as any).receive = (m: any) => {
+    if (m.op === "hudState") {
+      hudOn(m.value);
+      return;
+    }
     if (m.op === "saveError") {
       sentProfile.current = false;
       message(
@@ -1513,6 +1576,7 @@ function App() {
 
     if (m.op === "init") {
       const d: Data = { ...defaults, ...m.data };
+      if (d.clear) d.log = [];
       last.current = d;
       set(d);
       lock(!!m.locked);
@@ -1557,6 +1621,10 @@ function App() {
       init(true);
     }
     if (m.op === "locked") {
+      thumb({});
+      visit([]);
+      read("");
+      translate("");
       inflate(false);
       webMenu(null);
       place(false);
@@ -1768,7 +1836,11 @@ function App() {
         }
       }
     }
-    if (m.op === "thumbnail" && tabs.some((x) => x.id === m.id)) {
+    if (
+      m.op === "thumbnail" &&
+      !db.streamer &&
+      tabs.some((x) => x.id === m.id && x.space !== 3)
+    ) {
       const image = new Image();
       image.onload = () => {
         if (
@@ -1802,6 +1874,12 @@ function App() {
     }
     if (m.op === "saved") message(tr("Папка сохранена", "Folder saved"));
     if (m.op === "progress") {
+      if (
+        db.downloadNotices &&
+        !m.done &&
+        !transfers.some((t) => t.key === m.key)
+      )
+        message(tr("Загрузка началась", "Download started"));
       transfer(m);
       files((prev) => [
         {
@@ -1816,6 +1894,8 @@ function App() {
       ]);
     }
     if (m.op === "ended") {
+      if (m.cancelled && db.downloadNotices)
+        message(tr("Загрузка отменена", "Download cancelled"));
       files((t) => t.filter((x) => x.key !== m.key));
       queued.current.delete(m.key);
       transfer(transfers.find((t) => t.key !== m.key) || null);
@@ -1876,8 +1956,17 @@ function App() {
       message(tr("Данные удалены", "Data cleared"));
     }
     if (m.op === "file" && m.ok && m.name) {
-      save({ files: [m.name, ...last.current.files].slice(0, 100) });
-      message(m.name);
+      if (db.keepDownloads && !db.clear)
+        save({
+          files: [
+            m.name,
+            ...last.current.files.filter((f) => f !== m.name),
+          ].slice(0, 100),
+        });
+      if (db.downloadNotices)
+        message(
+          db.streamer ? tr("Загрузка завершена", "Download complete") : m.name,
+        );
     }
     if (m.op === "favicon")
       patch(m.id, { icon: "data:image/png;base64," + m.data });
@@ -1929,8 +2018,16 @@ function App() {
           });
         job((old) => ({ ...old, [m.id]: {} }));
       }
-      if (m.busy === false)
-        setTimeout(() => send("preview", { id: m.id }), 180);
+      if (m.busy === false && !fast && !saving && !db.streamer && db.tabPeek)
+        setTimeout(() => {
+          if (
+            latestTabs.current.some(
+              (x) =>
+                x.id === m.id && x.space !== 3 && x.url === m.url && !x.pending,
+            )
+          )
+            send("preview", { id: m.id });
+        }, 220);
       patch(m.id, {
         ...(m.busy === true
           ? { playing: false, track: undefined, hits: 0 }
@@ -1941,7 +2038,11 @@ function App() {
         next: m.next,
         ...(m.busy === undefined ? {} : { busy: m.busy }),
       });
-      if (m.busy === false && tabs.some((x) => x.id === m.id && x.space !== 3))
+      if (
+        m.busy === false &&
+        !last.current.clear &&
+        tabs.some((x) => x.id === m.id && x.space !== 3)
+      )
         save({
           log: [
             { url: m.url, title: hostname(m.url), time: Date.now() },
@@ -2074,7 +2175,8 @@ function App() {
     };
   }, [db.peek, !!tab.url, panel, focus, locked, id, multi]);
   useEffect(() => {
-    if (!db.pulse || privateTab || !origin || locked || panel) return;
+    if (!db.pulse || db.clear || privateTab || !origin || locked || panel)
+      return;
     let n = setInterval(() => {
       if (!document.hidden && statsActive.current) {
         let usage = last.current.usage,
@@ -2083,7 +2185,7 @@ function App() {
       }
     }, 15000);
     return () => clearInterval(n);
-  }, [db.pulse, privateTab, origin, locked, panel]);
+  }, [db.pulse, db.clear, privateTab, origin, locked, panel]);
   useEffect(() => {
     let after = new Set<number>();
     for (const t of tabs) {
@@ -2254,7 +2356,7 @@ function App() {
         }
       }}
     >
-      {splash && (
+      {splash && ready && !db.quietStart && (
         <div className="splash">
           <img src={mark} />
           <img src={word} />
@@ -2276,6 +2378,15 @@ function App() {
           <img width={29} src={mark} />
           {privateTab ? <EyeOff /> : <ChevronDown />}
         </button>
+        {stripWindow.previous != null && (
+          <button
+            className="pager99"
+            title={tr("Предыдущие вкладки", "Previous tabs")}
+            onClick={() => select(stripWindow.previous!)}
+          >
+            <ChevronLeft />
+          </button>
+        )}
         <div
           className="tabs"
           onDragOver={(e) => {
@@ -2344,6 +2455,23 @@ function App() {
                 "row " + (x.id === id ? "on " : "") + (x.pin ? "pinned" : "")
               }
               style={{
+                ...(db.autoDomains &&
+                !x.folder &&
+                !x.pin &&
+                x.url &&
+                [shown[shown.indexOf(x) - 1], shown[shown.indexOf(x) + 1]].some(
+                  (n) => n && domain(n.url) === domain(x.url),
+                )
+                  ? {
+                      borderTop:
+                        "2px solid hsl(" +
+                        [...domain(x.url)].reduce(
+                          (a, c) => (a * 31 + c.charCodeAt(0)) % 360,
+                          0,
+                        ) +
+                        " 48% 68%)",
+                    }
+                  : {}),
                 borderBottomColor: [
                   "transparent",
                   "#ac94ff",
@@ -2352,13 +2480,19 @@ function App() {
                 ][x.group || 0],
               }}
               onMouseEnter={(e) => {
-                if (x.url && !x.pending && !db.streamer) {
+                if (
+                  db.tabPeek &&
+                  !privateTab &&
+                  x.url &&
+                  !x.pending &&
+                  !db.streamer
+                ) {
                   mouse.current = e.currentTarget.getBoundingClientRect().left;
                   clearTimeout(hoverTimer.current);
                   hoverTimer.current = window.setTimeout(() => {
                     over(x.id);
                     if (!previews[x.id]) send("preview", { id: x.id });
-                  }, 360);
+                  }, db.tabPeek);
                 }
               }}
               onMouseLeave={() => {
@@ -2394,7 +2528,8 @@ function App() {
               onContextMenu={(e) => {
                 e.preventDefault();
                 over(0);
-                if (x.url && !x.pending) send("preview", { id: x.id });
+                if (!privateTab && !db.streamer && x.url && !x.pending)
+                  send("preview", { id: x.id });
                 menu(x.id);
                 pane("");
               }}
@@ -2430,6 +2565,25 @@ function App() {
             </div>
           ))}
         </div>
+        {stripWindow.next != null && (
+          <button
+            className="pager99"
+            title={tr("Следующие вкладки", "Next tabs")}
+            onClick={() => select(stripWindow.next!)}
+          >
+            <ChevronRight />
+          </button>
+        )}
+        {stripWindow.total > 16 && (
+          <button
+            className="pager99"
+            title={tr("Все вкладки", "All tabs")}
+            onClick={() => openPanel("infinity")}
+          >
+            {stripWindow.start + 1}–{stripWindow.start + shown.length} /{" "}
+            {stripWindow.total}
+          </button>
+        )}
         <button
           className="new"
           title={start + " Ctrl+T"}
@@ -2470,7 +2624,9 @@ function App() {
             {warning ? (
               <>
                 <Bell />
-                <span>{warning}</span>
+                <span key={warning} className="notice99">
+                  {warning}
+                </span>
               </>
             ) : progress ? (
               <>
@@ -2562,7 +2718,13 @@ function App() {
             >
               {tab.busy ? <X /> : <RotateCw />}
             </button>
-            <div className="address">
+            <div
+              className={
+                "address shape99-" +
+                db.barShape +
+                (db.compactURL ? " compact99" : "")
+              }
+            >
               <span role="button" onClick={() => openPanel("site")}>
                 {tab.url ? (
                   db.safeLinks && risk(tab.url) ? (
@@ -2911,7 +3073,7 @@ function App() {
                         ? 1 + (time.getDate() % landscapes.length)
                         : db.tone
                   }
-                  paused={fast || !!panel || saving}
+                  paused={fast || !!panel || saving || background}
                 />
               )}
             </div>
@@ -2921,7 +3083,7 @@ function App() {
                   ...db.look,
                   gradient: wall < 0 && db.look.gradient && !db.daily,
                 }}
-                paused={fast || saving || !!panel}
+                paused={fast || saving || !!panel || background}
               />
             )}
             {(db.scene > 0 || db.particles > 0) && (
@@ -3006,7 +3168,7 @@ function App() {
                 choose,
               }}
             >
-              <section>
+              <section className={db.homeTools && !studio ? "home99" : ""}>
                 <img className="symbol" src={mark} />
                 <img className="type" alt="VANTA" src={word} />
                 <div className="search">
@@ -3032,6 +3194,22 @@ function App() {
                     <ArrowRight />
                   </button>
                 </div>
+                {db.homeTools && !studio && (
+                  <div className="dock99">
+                    <button onClick={() => openPanel("infinity")}>
+                      <InfinityIcon /> Infinity
+                    </button>
+                    <button onClick={() => openPanel("pdf")}>
+                      <BookOpen /> PDF
+                    </button>
+                    <button onClick={() => openPanel("gaming")}>
+                      <Gamepad2 /> Gaming
+                    </button>
+                    <button onClick={() => openPanel("ultimate")}>
+                      <SlidersHorizontal /> Ultimate
+                    </button>
+                  </div>
+                )}
                 <div
                   className="links"
                   style={{
@@ -3221,7 +3399,18 @@ function App() {
           <div className="cover" onClick={() => menu(0)}>
             <div className="context">
               {preview && <img className="thumb" src={preview} />}
-              <b>{ctx.title || start}</b>
+              <b>{db.streamer ? "VANTA" : ctx.title || start}</b>
+              <small>{!db.streamer && domain(ctx.url)}</small>
+              <button
+                onClick={() => {
+                  save({ autoDomains: !db.autoDomains });
+                }}
+              >
+                <Layers />
+                {db.autoDomains
+                  ? tr("Убрать группировку", "Ungroup domains")
+                  : tr("По доменам", "Group by domain")}
+              </button>
               <button onClick={() => patch(ctx.id, { pin: !ctx.pin })}>
                 <Pin />
                 {ctx.pin ? tr("Открепить", "Unpin") : tr("Закрепить", "Pin")}
@@ -3288,6 +3477,10 @@ function App() {
                 <X />
               </button>
             </div>
+            {panel === "ultimate" && (
+              <Ultimate {...{ tr, db, save, openPanel, send }} />
+            )}
+            {panel === "pdf" && <PdfReader {...{ tr, send }} />}
             {(panel === "infinity" || panel === "offline") && (
               <InfinityPanel
                 key={panel + space}
@@ -3328,6 +3521,7 @@ function App() {
                   fast,
                   turbo,
                   stats,
+                  hud,
                   tabs,
                   send,
                   names,
@@ -3823,6 +4017,8 @@ function App() {
                       {(
                         {
                           infinity: <InfinityIcon />,
+                          ultimate: <SlidersHorizontal />,
+                          pdf: <BookOpen />,
                           offline: <BookOpen />,
                           control: <SlidersHorizontal />,
                           engine: <Palette />,
@@ -3976,7 +4172,7 @@ function App() {
                   Horizon · {names.control}　↗
                 </button>
                 <div className="settingsNav">
-                  <small>VANTA　/　0.9.5 RC</small>
+                  <small>VANTA　/　0.9.9 Ultimate</small>
                   {[
                     tr("Общие", "General"),
                     tr("Дизайн", "Design"),
@@ -4331,8 +4527,11 @@ function App() {
                       create("https://github.com/aqsyloo/Vanta/releases")
                     }
                   >
-                    VANTA {build} RC　{version || "GitHub Releases"}{" "}
+                    VANTA {build} Ultimate　{version || "GitHub Releases"}{" "}
                     <ArrowRight />
+                  </button>
+                  <button onClick={() => openPanel("ultimate")}>
+                    VANTA Ultimate
                   </button>
                   <button onClick={() => openPanel("hub")}>VANTA Hub</button>
                   <button onClick={() => create(website)}>
@@ -4343,6 +4542,7 @@ function App() {
             )}
             {panel === "privacy" && (
               <>
+                <Hosts {...{ db, save, tr }} />
                 <ShieldPlus {...{ db, save, tr, origin, id, send }} />
                 <p>
                   {tr("Заблокировано запросов", "Requests blocked")} · {count}
@@ -4584,6 +4784,15 @@ function App() {
             )}
             {panel === "downloads" && (
               <>
+                <div className="tools">
+                  <button onClick={() => openPanel("pdf")}>
+                    <BookOpen /> PDF
+                  </button>
+                  <button onClick={() => openPanel("ultimate")}>
+                    <SlidersHorizontal />
+                    {tr("Настроить", "Customize")}
+                  </button>
+                </div>
                 <div className="phantom">
                   <div className="pgrid">
                     <label>
@@ -4667,51 +4876,19 @@ function App() {
               </>
             )}
             {panel === "translate" && (
-              <>
-                <p>
-                  {tr(
-                    "Google Translate получит текст или адрес только после нажатия кнопки.",
-                    "Google Translate receives the text or URL only when you press a button.",
-                  )}
-                </p>
-                <textarea
-                  value={text}
-                  onChange={(e) => translate(e.target.value)}
-                  maxLength={1500}
-                />
-                {["ru", "en", "de", "es", "fr", "zh-CN"].map((lang) => (
-                  <label key={lang}>
-                    {lang.toUpperCase()}
-                    <button
-                      disabled={!text.trim() && !tab.url}
-                      onClick={() => {
-                        let s = text.trim()
-                          ? "https://translate.google.com/?sl=auto&tl=" +
-                            lang +
-                            "&text=" +
-                            encodeURIComponent(text.trim()) +
-                            "&op=translate"
-                          : "https://translate.google.com/translate?sl=auto&tl=" +
-                            lang +
-                            "&u=" +
-                            encodeURIComponent(tab.url);
-                        translate("");
-                        create(s);
-                      }}
-                    >
-                      {text.trim()
-                        ? tr("Перевести текст", "Translate text")
-                        : tr("Перевести сайт", "Translate page")}
-                      <ArrowRight />
-                    </button>
-                  </label>
-                ))}
-              </>
+              <Translate99 {...{ tab, tr, text, translate, create }} />
             )}
             {["tabs", "split", "media"].includes(panel) && (
               <>
                 {panel === "tabs" && (
                   <div className="tools">
+                    <button
+                      className={db.autoDomains ? "on" : ""}
+                      onClick={() => save({ autoDomains: !db.autoDomains })}
+                    >
+                      <Layers />
+                      {tr("По доменам", "Group by domain")}
+                    </button>
                     {spaces.map((s, i) => (
                       <button
                         key={i}

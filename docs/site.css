@@ -643,3 +643,149 @@ footer {
     transition: none !important;
   }
 }
+.lang99 {
+  border: 1px solid #fff3;
+  border-radius: 20px;
+  padding: 4px 11px;
+  color: #fff;
+}
+.try99 > p {
+  max-width: 65ch;
+}
+.sample99 {
+  max-width: 850px;
+  margin: 36px auto 0;
+  padding: 14px;
+  border: 1px solid #fff2;
+  background: linear-gradient(130deg, #23252a, #101115);
+  border-radius: 24px;
+  box-shadow: 0 24px 80px #0005;
+}
+.strip99 {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.strip99 button {
+  border-radius: 13px;
+  font-size: 14px;
+  padding: 10px 16px;
+}
+.strip99 button[aria-pressed="true"] {
+  background: #ffffff16;
+  box-shadow: inset 0 -2px #adccf7;
+}
+.strip99 button:disabled {
+  opacity: 0.45;
+}
+.sample99 input {
+  margin: 12px 0;
+  padding: 14px 20px;
+  border: 1px solid #ffffff20;
+  background: #101115;
+  color: #fff;
+  border-radius: 32px;
+  width: 100%;
+  font: inherit;
+}
+.stage99 {
+  border-radius: 13px;
+  min-height: 240px;
+  padding: 32px 16px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 30% 120%, #364961, transparent 72%), #0a0c11;
+}
+.stage99[data-screen="1"] {
+  background:
+    radial-gradient(ellipse at 50% 140%, #484461, transparent 75%), #0f0f15;
+}
+.stage99[data-screen="2"] {
+  background:
+    radial-gradient(ellipse at 75% 150%, #245e5e, transparent 70%), #0a0d13;
+}
+.stage99 strong {
+  font-size: clamp(28px, 4vw, 48px);
+  font-weight: 550;
+  letter-spacing: -0.04em;
+}
+#support .actions {
+  justify-content: flex-start;
+}
+.latest99 {
+  display: inline-block;
+  color: #c7d8f6;
+  margin-bottom: 26px;
+}
+.road99 h1 {
+  font-size: clamp(44px, 7vw, 88px);
+}
+.road99 article {
+  border-top: 1px solid var(--line);
+  padding: 36px 0;
+}
+.road99 h3 {
+  margin: 13px 0;
+}
+.road99 p {
+  max-width: 68ch;
+}
+.road99 .actions {
+  justify-content: flex-start;
+}
+@media (max-width: 980px) {
+  header nav {
+    gap: 15px;
+  }
+  .supportNav,
+  header .git {
+    display: none;
+  }
+}
+@media (max-width: 735px) {
+  .roadmapNav {
+    display: none;
+  }
+  header nav {
+    gap: 11px;
+  }
+}
+@media (max-width: 550px) {
+  header nav a[href="#releases"] {
+    display: none;
+  }
+  .strip99 button {
+    font-size: 13px;
+    padding: 9px;
+  }
+  .sample99 {
+    padding: 9px;
+  }
+  .lang99 {
+    padding: 3px 8px;
+  }
+  html[lang="ru"] .switch button {
+    font-size: 11px;
+  }
+  html[lang="ru"] .hint {
+    font-size: 11px;
+  }
+  html[lang="ru"] .planet {
+    top: 530px;
+  }
+  html[lang="ru"] .shortcuts article {
+    grid-template-columns: 1fr;
+  }
+  kbd {
+    width: fit-content;
+  }
+}
+@media (max-width: 370px) {
+  header nav a[href="#tour"] {
+    display: none;
+  }
+}

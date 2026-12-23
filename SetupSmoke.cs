@@ -1,0 +1,58 @@
+using System;
+using System.IO;
+using System.Reflection;
+using Microsoft.Win32;
+
+class SetupSmoke {
+ static Type setup;
+ static BindingFlags flags=BindingFlags.NonPublic | BindingFlags.Static;
+ static void Override(string field,string value){
+ var f=setup.GetField(field,flags);
+ f.SetValue(null,value);
+ if(!value.Equals(f.GetValue(null)))throw new InvalidOperationException(field);
+ }
+ static void Check(bool valid,string step){
+ if(!valid)throw new InvalidOperationException(step);
+ }
+ [STAThread] static void Main(){
+ var root=Path.GetFullPath(Environment.CurrentDirectory);
+ var run="qa-installer-"+Guid.NewGuid().ToString("N");
+ var dir=Path.Combine(root,run);
+ var key=@"Software\"+run;
+ var original=Path.Combine(root,"Vanta-Setup-x64.exe");
+ Check(File.Exists(original)&&!Directory.Exists(dir)&&Path.GetDirectoryName(dir)==root,"isolated paths");
+ using(var old=Registry.CurrentUser.OpenSubKey(key))Check(old==null,"isolated registry");
+ Directory.CreateDirectory(dir);
+ var test=Path.Combine(dir,"installer-test.exe");
+ File.Copy(original,test);
+ var app=Assembly.LoadFile(test);
+ setup=app.GetType("Setup",true);
+ var exe=Path.Combine(dir,"vanta.exe");var menu=Path.Combine(dir,"VANTA.lnk");
+ Override("dir",dir);Override("local",dir);Override("exe",exe);Override("menu",menu);
+ foreach(var field in new[]{"key","caps","cls","reg"})Override(field,key+@"\"+field);
+ var profile=Path.Combine(dir,"library.json");
+ File.WriteAllText(profile,"sample");
+ var apply=setup.GetMethod("Apply",flags);
+ try{
+ for(int i=0;i<2;i++){
+ apply.Invoke(null,new object[]{null});
+ Check(File.Exists(menu)&&File.Exists(Path.Combine(dir,"Setup.exe")),"shortcut");
+ foreach(var file in new[]{"vanta.exe","WebView2Loader.dll"}){
+ var path=Path.Combine(dir,file);
+ using(var src=app.GetManifestResourceStream(file))
+ using(var installed=File.OpenRead(path)){
+ Check(installed.Length==src.Length,"size");
+ using(var sha=System.Security.Cryptography.SHA256.Create()){
+ Check(Convert.ToBase64String(sha.ComputeHash(src))==Convert.ToBase64String(sha.ComputeHash(installed)),"payload");}
+ }}
+ using(var k=Registry.CurrentUser.OpenSubKey(key+@"\key"))Check((string)k.GetValue("DisplayIcon")==exe,"registration");
+ Console.WriteLine(i==0?"Install and payload OK":"Upgrade OK");
+ }
+ setup.GetMethod("RemoveRegistrationAndFiles",flags).Invoke(null,null);
+ Check(!File.Exists(menu)&&!File.Exists(exe)&&!File.Exists(Path.Combine(dir,"WebView2Loader.dll"))&&File.ReadAllText(profile)=="sample","uninstall");
+ foreach(var field in new[]{"key","caps","cls"})using(var k=Registry.CurrentUser.OpenSubKey(key+@"\"+field))Check(k==null,"unregistration");
+ using(var k=Registry.CurrentUser.OpenSubKey(key+@"\reg"))Check(k.GetValue("VANTA")==null,"association");
+ Console.WriteLine("Uninstall and profile preservation OK");
+ }finally{Registry.CurrentUser.DeleteSubKeyTree(key,false);}
+ }
+}

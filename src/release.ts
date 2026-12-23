@@ -1,4 +1,4 @@
-export const build = "0.9.5";
+export const build = "0.9.9";
 export const site = "https://aqsyloo.github.io/Vanta/";
 export const repository = "https://github.com/aqsyloo/Vanta";
 

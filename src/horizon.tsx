@@ -104,7 +104,7 @@ export function nav7(tr: Tr) {
     engine: "Wallpaper Engine 2.0",
     journal: tr("Блокнот", "Notebook"),
     custom: tr("Персонализация", "Customize"),
-    gaming: "Gaming 2.0",
+    gaming: "Gaming 3.0",
     sync: "VANTA Sync",
     import7: tr("Перенос данных", "Import"),
     studioAudio: tr("Медиацентр", "Media Center"),
@@ -122,6 +122,7 @@ type Props = {
   saveDesk: (s: Partial<Desk>) => void;
   game: string;
   fast: boolean;
+  hud: boolean;
   turbo: (b: boolean) => void;
   boost: boolean;
   stats: { cpu: number; ram: number; gpu?: number; mb?: number };
@@ -551,6 +552,41 @@ export function Horizon(p: Props) {
       return (
         <div className="hz">
           {meters}
+          <div className="hud99">
+            <div>
+              <b>VANTA HUD</b>
+              <p>
+                {tr(
+                  "CPU, GPU и память поверх окон. Перетаскивайте за свободную область.",
+                  "CPU, GPU and RAM above windows. Drag the background to move.",
+                )}
+              </p>
+            </div>
+            <button
+              className="primary"
+              onClick={() => send("hud", { value: !p.hud })}
+            >
+              {p.hud
+                ? tr("Скрыть HUD", "Hide HUD")
+                : tr("Показать HUD", "Show HUD")}
+            </button>
+          </div>
+          <label>
+            {tr("HUD в игровом режиме", "Show HUD in Gaming mode")}
+            <input
+              type="checkbox"
+              checked={db.gameHud}
+              onChange={() => save({ gameHud: !db.gameHud })}
+            />
+          </label>
+          <label>
+            {tr("Игровой режим вручную", "Manual Gaming mode")}
+            <input
+              type="checkbox"
+              checked={boost}
+              onChange={() => turbo(!boost)}
+            />
+          </label>
           <div className="hline">
             {toggle("auto", tr("Авто", "Auto"))}
             {toggle("quiet", tr("Тихий режим", "Quiet"))}

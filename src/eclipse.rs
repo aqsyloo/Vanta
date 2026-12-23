@@ -76,6 +76,8 @@ pub fn permission(v: &WebView, m: &Value, p: Proxy) -> windows_core::Result<()> 
         return Err(windows_core::Error::empty());
     }
     let kind = match m["kind"].as_str() {
+        Some("clipboard") => COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ,
+        Some("fonts") => COREWEBVIEW2_PERMISSION_KIND_LOCAL_FONTS,
         Some("camera") => COREWEBVIEW2_PERMISSION_KIND_CAMERA,
         Some("mic") => COREWEBVIEW2_PERMISSION_KIND_MICROPHONE,
         Some("geo") => COREWEBVIEW2_PERMISSION_KIND_GEOLOCATION,

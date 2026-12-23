@@ -47,3 +47,18 @@ test("Gallery and navigation are self-contained", () => {
   for (const [, anchor] of html.matchAll(/href="#([^"]+)"/g))
     assert.ok(html.includes('id="' + anchor + '"'));
 });
+
+test("Both languages offer the same release, checksums and roadmap", () => {
+  const ru = text("docs/ru.html");
+  assert.ok(ru.includes('lang="ru"'));
+  assert.deepEqual(ru.match(/[A-F0-9]{64}/g), html.match(/[A-F0-9]{64}/g));
+  for (const file of ["Vanta-Setup-x64.exe", "Vanta-Windows-x64.zip"]) {
+    const link = repository + "/releases/download/v" + build + "/" + file;
+    assert.equal(ru.split(link).length - 1, 2);
+  }
+  for (const [page, map] of [[html, "roadmap.html"], [ru, "roadmap-ru.html"]]) {
+    assert.ok(page.includes('href="' + map + '"'));
+    assert.equal(text("docs/" + map).match(/<article\b/g)?.length, 3);
+    assert.ok(page.includes("live.js"));
+  }
+});

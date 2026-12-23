@@ -1,3 +1,4 @@
+import { eta } from "./ultimate";
 import React, { useEffect, useRef, useState } from "react";
 import {
   FileImage,
@@ -488,48 +489,88 @@ export function Transfers({
   send: (op: string, data?: any) => void;
   tr: Tr;
 }) {
-  const [kind, pick] = useState("");
+  const [kind, pick] = useState(""),
+    [query, filter] = useState("");
+  const matches = (name: string) =>
+    name.toLowerCase().includes(query.trim().toLowerCase());
   return (
     <>
       <button className="primary" onClick={() => send("pop")}>
         <SquareArrowOutUpRight />
         {tr("Отдельное окно", "Open window")}
       </button>
-      {items.map((x) => (
-        <div className="transfer" key={x.key}>
-          <div className="tools">
-            <span>
-              {x.name}
-              <small>
-                {category(x.name, tr)} · {(x.speed / 1048576).toFixed(2)} MB/s ·{" "}
-                {(x.done / 1048576).toFixed(1)} MB
-              </small>
-            </span>
-            <button
-              onClick={() =>
-                send("downloadAction", { key: x.key, resume: x.paused })
-              }
-            >
-              {x.paused ? <Play /> : <Pause />}
-            </button>
-          </div>
-          <svg viewBox="0 0 300 44">
-            <polyline
-              points={x.graph
-                .map((v, i) =>
-                  [i * 5, 42 - (v * 40) / Math.max(1, ...x.graph)].join(","),
-                )
-                .join(" ")}
-              fill="none"
-              stroke="#9cdaca"
+      <div className="tools">
+        <input
+          type="search"
+          placeholder={tr("Поиск по загрузкам", "Search downloads")}
+          value={query}
+          onChange={(e) => filter(e.target.value)}
+        />
+        {[false, true].map((resume) => (
+          <button
+            key={String(resume)}
+            disabled={!items.some((t) => t.paused === resume)}
+            onClick={() =>
+              items
+                .filter((t) => t.paused === resume)
+                .forEach((t) => send("downloadAction", { key: t.key, resume }))
+            }
+          >
+            {resume
+              ? tr("Продолжить все", "Resume all")
+              : tr("Пауза для всех", "Pause all")}
+          </button>
+        ))}
+      </div>
+      {items
+        .filter((x) => matches(x.name))
+        .map((x) => (
+          <div className="transfer" key={x.key}>
+            <div className="tools">
+              <span>
+                {x.name}
+                <small>
+                  {category(x.name, tr)} · {(x.speed / 1048576).toFixed(2)} MB/s
+                  · {(x.done / 1048576).toFixed(1)} MB　
+                  {!x.paused && eta(x.total, x.done, x.speed)}
+                </small>
+              </span>
+              <button
+                onClick={() =>
+                  send("downloadAction", { key: x.key, resume: x.paused })
+                }
+              >
+                {x.paused ? <Play /> : <Pause />}
+              </button>
+              <button
+                title={tr("Отменить загрузку", "Cancel download")}
+                onClick={() => {
+                  if (
+                    confirm(tr("Отменить загрузку?", "Cancel this download?"))
+                  )
+                    send("cancelDownload", { key: x.key });
+                }}
+              >
+                <X />
+              </button>
+            </div>
+            <svg viewBox="0 0 300 44">
+              <polyline
+                points={x.graph
+                  .map((v, i) =>
+                    [i * 5, 42 - (v * 40) / Math.max(1, ...x.graph)].join(","),
+                  )
+                  .join(" ")}
+                fill="none"
+                stroke="#9cdaca"
+              />
+            </svg>
+            <progress
+              value={x.total > 0 ? x.done : undefined}
+              max={Math.max(1, x.total)}
             />
-          </svg>
-          <progress
-            value={x.total > 0 ? x.done : undefined}
-            max={Math.max(1, x.total)}
-          />
-        </div>
-      ))}
+          </div>
+        ))}
       <div className="chips">
         {Array.from(new Set(["", ...files.map((x) => category(x, tr))])).map(
           (k) => (
@@ -544,7 +585,7 @@ export function Transfers({
         )}
       </div>
       {files
-        .filter((x) => !kind || category(x, tr) === kind)
+        .filter((x) => matches(x) && (!kind || category(x, tr) === kind))
         .map((x, i) => (
           <label key={i}>
             <span>

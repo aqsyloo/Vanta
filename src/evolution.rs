@@ -67,12 +67,15 @@ impl Rules {
         let Some(mut h) = u.host_str().map(|s| s.trim_end_matches('.')) else {
             return false;
         };
+        let policy = self.sites.borrow();
+        let extra = policy["blockedHosts"].as_array();
         let Ok(list) = self.domains.read() else {
             return false;
         };
         let paths = self.paths.read().ok();
         loop {
-            if list.contains(h)
+            if extra.is_some_and(|items| items.iter().any(|d| d.as_str() == Some(h)))
+                || list.contains(h)
                 || paths.as_ref().and_then(|m| m.get(h)).is_some_and(|paths| {
                     let path = u.path().to_ascii_lowercase();
                     paths.iter().any(|prefix| path.starts_with(prefix))
@@ -261,4 +264,14 @@ fn filters() {
     r.set(json!({"allow":["https://example.org"]}));
     assert!(r.has("allow", "https://example.org/foo"));
     assert!(!r.has("allow", "http://example.org"));
+}
+#[test]
+fn custom_hosts_follow_domain_boundaries() {
+    let rules = Rules::default();
+    rules.set(json!({"blockedHosts":["ads.test"]}));
+    assert!(rules.matches("https://a.ads.test/script.js"));
+    assert!(rules.matches("https://ads.test"));
+    assert!(!rules.matches("https://notads.test"));
+    rules.set(json!({}));
+    assert!(!rules.matches("https://ads.test"));
 }
