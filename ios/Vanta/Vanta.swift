@@ -198,6 +198,7 @@ final class Session: ObservableObject {
         tabs.append(page)
         active = page
     }
+    var visibleTabs:[Page] { tabs.filter{$0.secret==active.secret} }
     func switchTo(_ page:Page) {
         active = page
         page.activate()
@@ -216,7 +217,10 @@ final class Session: ObservableObject {
         page.web.pauseAllMediaPlayback(completionHandler: nil)
         tabs.remove(at:index)
         if tabs.isEmpty { open() }
-        else if active === page { switchTo(tabs[min(index,tabs.count-1)]) }
+        else if active === page {
+            let neighbor=tabs.dropFirst(index).first(where:{$0.secret==page.secret}) ?? tabs.last(where:{$0.secret==page.secret})
+            switchTo(neighbor ?? tabs[min(index,tabs.count-1)])
+        }
         save()
     }
     func toggle(_ url: String) {
@@ -261,7 +265,88 @@ struct TabPill: View {
     }
 }
 
+struct TabIndexRow:View {
+    @ObservedObject var page:Page
+    let current:Bool
+    let ru:Bool
+    let choose:()->Void
+    let close:()->Void
+    var body:some View {
+        let host=URL(string:page.location)?.host ?? ""
+        let title=page.title.isEmpty ? (host.isEmpty ? (ru ? "Новая вкладка":"New tab") : host) : page.title
+        HStack(spacing:4) {
+            Button(action:choose) {
+                HStack(spacing:12) {
+                    Image(systemName:page.secret ? "lock.fill" : (host.isEmpty ? "house":"globe"))
+                        .frame(width:36,height:36)
+                        .foregroundStyle(current ? Color.mint : Color.secondary)
+                        .background(.white.opacity(0.06),in:RoundedRectangle(cornerRadius:11))
+                    VStack(alignment:.leading,spacing:4) {
+                        Text(verbatim:title).font(.body.weight(.medium)).lineLimit(1)
+                        let subtitle=[page.group,host].filter{!$0.isEmpty}.joined(separator:"  ·  ")
+                        Text(verbatim:subtitle.isEmpty ? "VANTA" : subtitle)
+                            .font(.caption).lineLimit(1).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength:0)
+                    if current { Image(systemName:"checkmark.circle.fill").foregroundStyle(.mint) }
+                }.frame(minHeight:52).contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            Button(action:close) {
+                Image(systemName:"xmark").font(.callout).frame(width:44,height:44)
+            }.buttonStyle(.borderless).foregroundStyle(.secondary)
+                .accessibilityLabel((ru ? "Закрыть вкладку, ":"Close tab, ")+title)
+        }.listRowBackground(current ? Color.mint.opacity(0.11) : Color.white.opacity(0.045))
+    }
+}
+
+struct TabIndex:View {
+    @ObservedObject var session:Session
+    let ru:Bool
+    @State private var query=""
+    @Environment(\.dismiss) var dismiss
+    var title:String {
+        let label=session.active.secret ? (ru ? "Приватные":"Private tabs") : (ru ? "Все вкладки":"All tabs")
+        return label+" · "+String(session.visibleTabs.count)
+    }
+    var matches:[Page] {
+        let needle=query.trimmingCharacters(in:.whitespacesAndNewlines)
+        return session.visibleTabs.filter { page in
+            let name=page.title.isEmpty && page.location.isEmpty ? (ru ? "Новая вкладка":"New tab") : page.title
+            return needle.isEmpty || [name,page.location,page.group].contains(where:{$0.localizedCaseInsensitiveContains(needle)})
+        }
+    }
+    var body:some View {
+        NavigationStack {
+            List {
+                ForEach(matches) { page in
+                    TabIndexRow(page:page,current:session.active===page,ru:ru,choose:{
+                        session.switchTo(page)
+                        dismiss()
+                    },close:{
+                        if session.visibleTabs.count==1 { dismiss() }
+                        session.close(page)
+                    })
+                }
+                if matches.isEmpty {
+                    Text(ru ? "Вкладок не найдено":"No matching tabs").foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .searchable(text:$query,placement:.navigationBarDrawer(displayMode:.always),prompt:ru ? "Название, адрес или группа":"Title, address or group")
+            .toolbar {
+                ToolbarItem(placement:.cancellationAction) {Button(ru ? "Готово":"Done"){dismiss()}}
+                ToolbarItem(placement:.primaryAction) {
+                    Button { session.open(secret:session.active.secret,group:session.active.group);dismiss() } label:{
+                        Image(systemName:"plus")
+                    }.accessibilityLabel(ru ? "Новая вкладка":"New tab")
+                }
+            }
+        }.presentationDragIndicator(.visible)
+    }
+}
+
 struct Browser: View {
+    @State private var showTabs=false
     @StateObject private var session = Session()
     @AppStorage("ru") private var ru = Locale.preferredLanguages.first?.hasPrefix("ru") ?? false
     var body: some View {
@@ -271,7 +356,7 @@ struct Browser: View {
                 ScrollViewReader { reader in
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 3) {
-                            ForEach(session.tabs) { tab in
+                            ForEach(session.visibleTabs) { tab in
                                 TabPill(page: tab, session: session, ru: ru).id(tab.id)
                             }
                         }
@@ -280,6 +365,19 @@ struct Browser: View {
                         withAnimation(.easeOut(duration: 0.18)) { reader.scrollTo(id, anchor: .center) }
                     }
                 }
+                Button {showTabs=true} label:{
+                    let count=session.visibleTabs.count
+                    Text(count>99 ? "99+" : String(count))
+                        .font(.system(size:13,weight:.semibold,design:.rounded))
+                        .monospacedDigit().minimumScaleFactor(0.72).lineLimit(1)
+                        .frame(width:24,height:24)
+                        .overlay(RoundedRectangle(cornerRadius:7).stroke(lineWidth:1.6))
+                        .frame(width:44,height:44).contentShape(Rectangle())
+                }
+                .accessibilityLabel(ru ? "Все вкладки":"All tabs")
+                .accessibilityValue(String(session.visibleTabs.count))
+                .accessibilityIdentifier("tabOverview")
+                .keyboardShortcut("o",modifiers:[.command,.shift])
                 Button { session.open(secret:session.active.secret,group:session.active.group) } label: {
                     Image(systemName: "plus").frame(width: 44, height: 44)
                 }.accessibilityLabel(ru ? "Новая вкладка" : "New tab").keyboardShortcut("t")
@@ -287,6 +385,12 @@ struct Browser: View {
             PageView(page: session.active, session: session, ru: $ru).id(session.active.id)
         }
         .background(Color(red: 0.048, green: 0.052, blue: 0.064).ignoresSafeArea())
+        .sheet(isPresented:$showTabs){TabIndex(session:session,ru:ru)}
+        #if targetEnvironment(simulator)
+        .onAppear {
+            if ProcessInfo.processInfo.arguments.contains("-VantaTabsQA"){showTabs=true}
+        }
+        #endif
         .onOpenURL { url in
             guard url.scheme=="vanta",url.host=="pair",!session.active.secret,!session.showConnect else{return}
             session.link.disconnect()
@@ -517,7 +621,13 @@ struct PulseSettings:View {
         NavigationStack {
             List {
                 Section("VANTA  /  PULSE  1.5.0") {
-                    Button { dismiss();session.open(secret:true) } label: { Label(tr("Private tab","Приватная вкладка"),systemImage:"eye.slash") }
+                    Button {
+                        dismiss()
+                        if let other=session.tabs.last(where:{$0.secret != page.secret}){session.switchTo(other)}
+                        else {session.open(secret:!page.secret)}
+                    } label: {
+                        Label(page.secret ? tr("Normal tabs","Обычные вкладки") : tr("Private tabs","Приватные вкладки"),systemImage:page.secret ? "eye":"eye.slash")
+                    }
                     if !page.secret {
                         Button { dismiss(); DispatchQueue.main.asyncAfter(deadline:.now()+0.38) { session.showConnect=true } } label: { Label("VANTA Connect",systemImage:"qrcode") }
                         Button { translation=true } label: { Label(tr("Translate page","Перевести страницу"),systemImage:"character.bubble") }.disabled(page.location.isEmpty)

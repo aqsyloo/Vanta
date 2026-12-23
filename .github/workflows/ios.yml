@@ -10,6 +10,10 @@ permissions:
 jobs:
   apple:
     runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -17,21 +21,23 @@ jobs:
           persist-credentials: false
       - run: bash ios/build.sh
       - uses: actions/upload-artifact@v4
+        if: matrix.device == 'iPhone'
         with:
           name: Vanta-Pulse-iOS-unsigned
           path: ios/build/Vanta-unsigned.ipa
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
+        if: matrix.device == 'iPhone'
         with:
           name: Vanta-Pulse-Simulator
           path: ios/build/Vanta-Simulator.zip
           if-no-files-found: error
       - name: Launch on iPhone and iPad simulators
-        run: bash ios/check-simulators.sh
+        run: bash ios/check-simulators.sh ${{ matrix.device }}
         timeout-minutes: 20
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Vanta-Pulse-Screens
+          name: Vanta-Pulse-Screens-${{ matrix.device }}
           path: ios/build/screens/*.png
           if-no-files-found: warn

@@ -12,7 +12,9 @@ shutdown() {
   fi
 }
 trap shutdown EXIT
-for family in iPhone iPad; do
+families=("$@")
+if [[ $# == 0 ]]; then families=(iPhone iPad); fi
+for family in "${families[@]}"; do
   device=$(xcrun simctl list devices available -j | node -e '
     const devices = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
     const runtimes = Object.keys(devices).filter(k=>k.includes(".iOS-")).sort((a,b)=>b.localeCompare(a,"en",{numeric:true}));
@@ -40,5 +42,9 @@ for family in iPhone iPad; do
   kill -0 "$pid"
   xcrun simctl io "$device" screenshot "build/screens/$family.png"
   test -s "build/screens/$family.png"
+  xcrun simctl launch --terminate-running-process "$device" "$bundle" -AppleLanguages "($lang)" -VantaTabsQA
+  sleep 7
+  xcrun simctl io "$device" screenshot "build/screens/$family-tabs.png"
+  test -s "build/screens/$family-tabs.png"
   shutdown
 done
