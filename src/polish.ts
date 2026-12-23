@@ -76,6 +76,7 @@ export function preferenceReset(
     "quietStart",
     "floatingTabs",
     "dayOrbit",
+    "pulseDay",
     "gameKeep",
     "sleep",
     "deepSleep",

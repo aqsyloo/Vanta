@@ -37,7 +37,7 @@ test("Menu has eight shortcuts and each discoverable action belongs to one categ
   const groups = catalog13(keys, tr);
   assert.equal(groups.length, 7);
   assert.deepEqual(groups.flatMap((g) => g.ids).sort(), keys.slice().sort());
-  assert.equal(keys.length, 50);
+  assert.equal(keys.length, 51);
   for (const key of [
     "phantom",
     "control",

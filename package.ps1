@@ -14,7 +14,7 @@ if (!(Get-Content THIRD-PARTY-NOTICES.txt -First 1).StartsWith("VANTA " + $versi
     throw 'Review the dependency inventory and update its header before packaging'
 }
 $beta = $version.Contains('-')
-$folder = if ($Preview) { Join-Path $PSScriptRoot ("qa-phantom-"+$version) } elseif ($beta) { Join-Path $PSScriptRoot ('qa-velocity-'+$version.Split('-')[1].Split('.')[0]) } else { $PSScriptRoot }
+$folder = if ($Preview) { Join-Path $PSScriptRoot ("qa-pulse-"+$version) } elseif ($beta) { Join-Path $PSScriptRoot ('qa-velocity-'+$version.Split('-')[1].Split('.')[0]) } else { $PSScriptRoot }
 $prefix = if ($beta) { "Vanta-Velocity-$version" } else { 'Vanta' }
 $null = New-Item -ItemType Directory -Force -Path $folder
 $installer = Join-Path $folder "$prefix-Setup-x64.exe"

@@ -247,7 +247,7 @@ export function Diagnostics({
   );
   return (
     <div className="support2">
-      <small>PHANTOM　/　{build}</small>
+      <small>PULSE　/　{build}</small>
       <div className="metrics2">
         {[
           [tr("Вкладки", "Tabs"), data.regularTabs],
@@ -308,7 +308,7 @@ export function Diagnostics({
         )}
       </p>
       <label className="rcFile">
-        Preview　→　Phantom
+        Preview　→　Pulse
         <input
           type="file"
           accept=".json"

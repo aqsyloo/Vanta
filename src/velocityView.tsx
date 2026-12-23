@@ -133,7 +133,7 @@ export function PerformanceLab({
     >
       <div className="mast13">
         <span>
-          <Activity size={15} /> PHANTOM　/　1.4.0
+          <Activity size={15} /> PULSE　/　1.5.0
         </span>
         <button onClick={reset}>
           {tr("Сбросить замеры", "Clear samples")}

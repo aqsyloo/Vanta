@@ -1,3 +1,5 @@
+import { Connect15, IslandSeek } from "./connect15";
+import { Smartphone as PairIcon15 } from "lucide-react";
 import {
   controls14,
   groupSnapshot,
@@ -62,7 +64,13 @@ import { DownloadRC, Extras, ShieldRC, type Receipt } from "./rcViews";
 import { alpha, canSleep, transferPlan, activityTime } from "./alpha";
 import { AlphaHome, PaletteAlpha } from "./alphaHome";
 import { Hosts, PdfReader, Translate99 } from "./ultimateView";
-import { ultimate, pageWindow, strip, domain } from "./ultimate";
+import {
+  recoveryEncoder,
+  ultimate,
+  pageWindow,
+  strip,
+  domain,
+} from "./ultimate";
 import { build, site as website, newer, releaseTags } from "./release";
 import { Genesis } from "./genesis";
 import { suggest, restoreTabs } from "./responsiveness";
@@ -335,7 +343,7 @@ const defaults: Data = {
   ...velocity,
   ...compact,
   ...controls14,
-  scene: 40,
+  scene: 46,
 
   magnify: {},
   ...phantom,
@@ -449,6 +457,7 @@ const icons13: Record<string, React.ReactNode> = {
   offline: <BookOpen />,
   control: <SlidersHorizontal />,
   engine: <Palette />,
+  connect: <PairIcon15 />,
   sync: <HardDrive />,
   journal: <BookOpen />,
   custom: <Brush />,
@@ -725,7 +734,7 @@ function App() {
   const currentRule =
     !privateTab && !db.clear && origin ? db.rules12[origin] : undefined;
   const activeScene =
-    db.dayOrbit && !safe ? localScene(time.getHours()) : db.scene;
+    db.dayOrbit && !safe ? localScene(time.getHours(), db.pulseDay) : db.scene;
   const homeAccent = [
     "#accfff",
     "#ffb285",
@@ -906,6 +915,13 @@ function App() {
     [categoryView, categoryPick] = useState(0),
     [moment, now] = useState(Date.now()),
     [island, inflate] = useState(false);
+  const [idleIsland15, setIdleIsland15] = useState(false);
+  useEffect(() => {
+    setIdleIsland15(false);
+    if (current || island || progress || warning || fast || end) return;
+    const handle = setTimeout(() => setIdleIsland15(true), 5500);
+    return () => clearTimeout(handle);
+  }, [island, !!current, !!warning, !!progress, !!fast, !!end, id]);
   const islandDelay = useRef(0),
     hoverIsland = useRef(false);
   function islandEnter() {
@@ -2174,34 +2190,10 @@ function App() {
     activeScene,
     startup,
   ]);
+  const encodeSession = React.useMemo(recoveryEncoder, []);
   const session = React.useMemo(
-    () =>
-      JSON.stringify(
-        tabs
-          .filter((x) => x.space !== 3 && x.url)
-          .map(
-            ({
-              id,
-              space,
-              url,
-              title,
-              pin,
-              group,
-              folder,
-              protected: guard,
-            }) => ({
-              protected: guard,
-              id,
-              space,
-              url,
-              title,
-              pin,
-              group,
-              folder,
-            }),
-          ),
-      ),
-    [tabs],
+    () => encodeSession(tabs),
+    [tabs, encodeSession],
   );
   const lastRegular = useRef<number>(0);
   const sentRecovery = useRef<{
@@ -2269,7 +2261,7 @@ function App() {
   const limit14 = frameLimit(
     db.fps,
     db.wallBudget,
-    pressure > 0 || stats.cpu > 65 || (stats.gpu ?? 0) > 80,
+    battery || pressure > 0 || stats.cpu > 65 || (stats.gpu ?? 0) > 80,
   );
   const importId = useRef(0);
   async function import14(f?: File) {
@@ -2913,6 +2905,8 @@ function App() {
       if (!["blocked", "progress", "ended", "key", "paused"].includes(m.op))
         return;
     }
+    if (m.op === "pulse15")
+      window.dispatchEvent(new CustomEvent("pulse15", { detail: m }));
     if (m.op === "found14")
       window.dispatchEvent(new CustomEvent("phantom-match", { detail: m }));
     if (m.op === "mediaError14")
@@ -3858,6 +3852,7 @@ function App() {
         <div className="splash">
           <img src={mark} />
           <img src={word} />
+          <span>PULSE</span>
         </div>
       )}
       <aside
@@ -3900,12 +3895,18 @@ function App() {
             const end = items.findIndex(
               (el) => pos <= el.offsetLeft + el.offsetWidth + 2,
             );
-            if (end < 0) return;
+            if (!items[start]) return;
+            const destination = end < 0 ? items.length - 1 : end;
             const w = items[start].offsetWidth + 4;
             items.forEach((el, i) => {
               let move =
-                i > start && i <= end ? -w : i < start && i >= end ? w : 0;
-              el.style.translate = move + "px";
+                i > start && i <= destination
+                  ? -w
+                  : i < start && i >= destination
+                    ? w
+                    : 0;
+              if (el.style.translate !== move + "px")
+                el.style.translate = move + "px";
             });
           }}
           onDrop={(e) => {
@@ -4088,7 +4089,7 @@ function App() {
                 : end
                   ? "timing "
                   : "") +
-            (island ? "expanded" : "")
+            (island ? "expanded" : idleIsland15 ? "dormant15" : "")
           }
           style={
             {
@@ -4127,6 +4128,11 @@ function App() {
                 {progress.total > 0
                   ? Math.round((progress.done / progress.total) * 100) + "%"
                   : "…"}
+                {progress.speed > 0 && (
+                  <small className="speed15">
+                    {(progress.speed / 1048576).toFixed(1)} MB/s
+                  </small>
+                )}
               </>
             ) : fast ? (
               <>
@@ -4524,8 +4530,8 @@ function App() {
               onMouseLeave={islandLeave}
             >
               <div className="tools">
-                <b>Dynamic Island 4.0</b>
-                <small>{fast ? "GAMING 6.0" : "PHANTOM"}</small>
+                <b>Dynamic Island 5.0</b>
+                <small>{fast ? "GAMING 6.0" : "PULSE"}</small>
                 <button onClick={() => inflate(false)}>
                   <X />
                 </button>
@@ -4573,11 +4579,17 @@ function App() {
                 </button>
               )}
               {current && !db.streamer && (
-                <div className="barsA">
+                <div
+                  className={
+                    current.playing && !reduced ? "barsA active15" : "barsA"
+                  }
+                >
                   {Array.from({ length: 42 }, (_, i) => (
                     <i
                       key={i}
                       style={{
+                        animationDelay: -i * 0.173 + "s",
+                        animationDuration: 0.38 + (i % 7) * 0.067 + "s",
                         height:
                           12 +
                           Math.abs(
@@ -4590,6 +4602,33 @@ function App() {
                   ))}
                 </div>
               )}
+              {current?.track?.duration && !db.streamer ? (
+                <div className="seek15">
+                  {Math.floor((current.track.position || 0) / 60)}:
+                  {String(
+                    Math.floor((current.track.position || 0) % 60),
+                  ).padStart(2, "0")}
+                  <IslandSeek
+                    key={current.id}
+                    label={tr("Перемотка", "Seek in island")}
+                    duration={current.track.duration}
+                    position={current.track.position || 0}
+                    seek={(fraction) => {
+                      send("media", {
+                        id: current.id,
+                        action: "seek",
+                        fraction,
+                      });
+                      send("track", { id: current.id });
+                    }}
+                  />
+                  {Math.floor(current.track.duration / 60)}:
+                  {String(Math.floor(current.track.duration % 60)).padStart(
+                    2,
+                    "0",
+                  )}
+                </div>
+              ) : null}
               {!db.streamer &&
                 mediaRows.map((t) => (
                   <div className="entry" key={t.id}>
@@ -4601,8 +4640,15 @@ function App() {
                       }}
                       onDoubleClick={() => select(t.id)}
                     >
-                      <img width={32} src={t.track?.png || t.icon || mark} />
-                      <span>{t.track?.title || t.title}</span>
+                      <img
+                        width={37}
+                        alt=""
+                        src={t.track?.png || t.icon || mark}
+                      />
+                      <span className="title15">
+                        <span>{t.track?.title || t.title}</span>
+                        {t.track?.artist && <small>{t.track.artist}</small>}
+                      </span>
                     </button>
                     <button
                       title={tr("Назад", "Previous")}
@@ -4642,7 +4688,9 @@ function App() {
                       onClick={() => openPanel("downloads")}
                     >
                       <Download />
-                      <span>{t.name}</span>
+                      <span>
+                        {t.name} · {((t.speed || 0) / 1048576).toFixed(1)} MB/s
+                      </span>
                       <progress max={Math.max(t.total, 1)} value={t.done} />
                     </button>
                     <button
@@ -4921,6 +4969,9 @@ function App() {
                   >
                     <img className="symbol" src={mark} />
                     <img className="type" alt="VANTA" src={word} />
+                    {!studio && !privateTab && (
+                      <div className="pulseTag">PULSE</div>
+                    )}
                     <div className="search">
                       <Search />
                       <input
@@ -5294,6 +5345,35 @@ function App() {
                 ))}
               </nav>
             )}
+            {panel === "connect" &&
+              (!privateTab && !db.streamer && !locked ? (
+                <Connect15
+                  tr={tr}
+                  send={send}
+                  url={tab.url}
+                  stars={db.stars}
+                  open={(u) => {
+                    pane("");
+                    create(u);
+                  }}
+                  add={(links) => {
+                    const added = links
+                      .filter(
+                        (url) => !last.current.stars.some((s) => s.url === url),
+                      )
+                      .map((url) => ({ url, title: new URL(url).hostname }));
+                    save({ stars: [...last.current.stars, ...added] });
+                    message("★ +" + added.length);
+                  }}
+                />
+              ) : (
+                <p>
+                  {tr(
+                    "Недоступно в приватном режиме или при трансляции",
+                    "Unavailable in private tabs or streamer mode",
+                  )}
+                </p>
+              ))}
             {panel === "configure" && (
               <>
                 <div className="routes13">
@@ -5988,6 +6068,15 @@ function App() {
                       {tr("Во весь экран", "Full screen")}
                     </button>
                   </div>
+                )}
+                {!cmd.trim() && !privateTab && !db.streamer && (
+                  <button
+                    className="connectCall15"
+                    onClick={() => openPanel("connect")}
+                  >
+                    <PairIcon15 />
+                    VANTA Connect
+                  </button>
                 )}
                 <div className="bar13">
                   <small>

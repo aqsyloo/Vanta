@@ -644,7 +644,7 @@ export function Hub({
       <div className="hubHero hub95">
         <img src={logo} alt="" />
         <div>
-          <small>WINDOWS x64　/　PHANTOM</small>
+          <small>WINDOWS x64　/　PULSE</small>
           <h1>VANTA {build}</h1>
           <button onClick={() => go(site)}>
             <Globe />
@@ -696,14 +696,15 @@ export function Hub({
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
       <p>
-        1.4.0 Phantom　·　
+        1.5.0 Pulse　·　
         {tr(
-          "Поиск по тексту вкладок, управление плеером, Shield 3.0 и живые обои 6.0.",
-          "Tab content search, media controls, Shield 3.0 and Wallpaper Engine 6.0.",
+          "VANTA Connect, обои 7.0 и Dynamic Island 5.0.",
+          "VANTA Connect, Wallpaper Engine 7.0 and Dynamic Island 5.0.",
         )}
       </p>
       <details className="advanced13">
         <summary>{tr("Предыдущие версии", "Earlier versions")}</summary>
+        <p>1.4.0　·　Phantom</p>
         <p>1.3.0　·　Velocity</p>
         <p>1.2.0　·　Nebula</p>
         <p>1.1.0　·　Aurora</p>

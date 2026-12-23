@@ -25,7 +25,7 @@ export const sections13 = [
   ["hub", "diagnostics", "welcome"],
   ["privacy", "vault", "ghostMode", "site"],
   ["tools", "capture", "link", "drop", "bench"],
-  ["sync", "import7"],
+  ["sync", "connect", "import7"],
 ];
 export const titles13 = (tr: Tr) => ({
   tabs: tr("Вкладки", "Tabs"),
@@ -57,6 +57,7 @@ export const titles13 = (tr: Tr) => ({
   link: tr("Ссылки", "Links"),
   drop: tr("Файлы", "File shelf"),
   bench: tr("Разработчику", "Developer tools"),
+  connect: "VANTA Connect",
   sync: tr("Резервная копия", "Folder backup"),
   pulse: tr("Время на сайтах", "Site activity"),
   mini: tr("Мини-окно", "Mini"),
@@ -83,6 +84,7 @@ const aliases: Record<string, string> = {
   motion: "liquid glass motion liquid glass · motion анимации",
   hub: "vanta hub changes что нового what's new обновления",
   ghostMode: "ghost инкогнито",
+  connect: "передача телефон qr wifi mobile android ios",
   sync: "vanta sync onedrive",
   bench: "workbench json diff regexp base64 html hex rgb",
   pulse: "vanta pulse",
@@ -117,7 +119,8 @@ export function commands13(
 ) {
   const q = query.trim().toLowerCase();
   const accessible = (key: string) =>
-    !privateTab || !["log", "offline", "rewind", "pulse"].includes(key);
+    !privateTab ||
+    !["connect", "log", "offline", "rewind", "pulse"].includes(key);
   const list = Object.keys(names).filter(
     (k) => !Object.hasOwn(redirects, k) && k !== "reader" && accessible(k),
   );
@@ -169,6 +172,7 @@ export function catalog13(keys: string[], tr: Tr) {
         "journal",
         "import7",
         "sync",
+        "connect",
       ],
     ],
     [
@@ -205,7 +209,7 @@ export function catalog13(keys: string[], tr: Tr) {
 }
 export function navGroup(panel: string, privateTab: boolean) {
   return (sections13.find((a) => a.includes(panel)) || []).filter(
-    (k) => !privateTab || !["log", "offline", "rewind"].includes(k),
+    (k) => !privateTab || !["connect", "log", "offline", "rewind"].includes(k),
   );
 }
 export function pinned13(raw: any) {

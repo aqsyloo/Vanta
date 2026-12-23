@@ -1,4 +1,4 @@
-# Privacy in VANTA 1.4.0 Phantom
+# Privacy in VANTA 1.5.0 Pulse
 
 VANTA runs without a VANTA account or a dedicated backend. This page describes the Windows build. The website and downloads are hosted on GitHub.
 
@@ -23,6 +23,12 @@ The installer and ZIP use the same Windows account profile at `%LOCALAPPDATA%\Va
 - Uninstall offers to move the browser profile to the Recycle Bin. Safe Mode and external downloads are separate.
 - Performance Lab keeps up to an hour of resource samples and a short series of tab switch timings in memory. Gaming can show the detected game name, session times, Nexus connection state, tab counts and resource usage for up to eight sessions. Turn on Streamer Mode to clear this list and suppress game names in new reports.
 - The automatic sleep guard uses two flags for edits and active media capture in the top-level document. The toolbar also uses the document language tag to offer translation. The link preview listens for a Shift press. When enabled, it can open the hovered link in a temporary private view, which contacts the destination. The Mini window shortcut is registered with Windows only after you choose a combination. The sleep guard does not collect typed text, field names, audio or video. Embedded frames and custom editors may escape detection. Save work before closing or unloading a tab.
+
+## VANTA Connect
+
+Choosing Show QR code opens a temporary HTTPS listener on a private IPv4 interface. The QR link contains a one-use pairing secret and the certificate fingerprint. Keep it private, including clipboard copies. Check the six-character device ID before approving a phone. Devices and pending transfers are held in memory. Closing the panel or ending the 15-minute session stops pairing and clears the queues. Refresh on mobile to check for offers. Accepting a tab contacts the destination. Accepted bookmarks and files persist on the receiving device. Transfers use no cloud relay. Only use this feature on a trusted local network.
+
+On mobile, ordinary tab URLs, groups, history and bookmarks are stored on the device. Private tabs are excluded from history and restore. iOS uses nonpersistent website storage. Android uses a separate WebView profile and attempts to remove it after the last private tab closes and on restart. A crash may leave this profile on disk until cleanup succeeds. Downloads, translation and Connect are unavailable in private tabs. The built-in filter is a short local list of advertising and analytics hosts, not comprehensive protection.
 
 ## Network connections
 

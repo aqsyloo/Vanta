@@ -44,6 +44,7 @@ fs.writeFileSync(
     fs.readFileSync("src/velocity.css", "utf8") +
     fs.readFileSync("src/nav.css", "utf8") +
     fs.readFileSync("src/phantom14.css", "utf8") +
+    fs.readFileSync("src/pulse.css", "utf8") +
     '</style><div id="root"></div><script>' +
     js.replaceAll("</script", "<\\/script") +
     "</script>",

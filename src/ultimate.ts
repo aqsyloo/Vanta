@@ -22,13 +22,81 @@ export function domain(url: string) {
   }
 }
 
+// Immutable tab objects are shared across title, audio and progress updates.
+// Weak keys release private and closed tab data with the corresponding tab.
+const hosts = new WeakMap<Tab, { url: string; key: string }>();
+function hostForTab(tab: Tab) {
+  const cached = hosts.get(tab);
+  if (cached?.url === tab.url) return cached.key;
+  const key = domain(tab.url);
+  hosts.set(tab, { url: tab.url, key });
+  return key;
+}
+
+export function recoveryEncoder() {
+  let prior: Pick<
+    Tab,
+    "id" | "space" | "url" | "title" | "pin" | "group" | "folder" | "protected"
+  >[] = [];
+  let encoded = "[]";
+  return (rows: Tab[]) => {
+    let changed = false,
+      count = 0;
+    for (const t of rows) {
+      if (t.space === 3 || !t.url) continue;
+      const old = prior[count++];
+      if (
+        !old ||
+        t.id !== old.id ||
+        t.space !== old.space ||
+        t.url !== old.url ||
+        t.title !== old.title ||
+        t.pin !== old.pin ||
+        t.group !== old.group ||
+        t.folder !== old.folder ||
+        t.protected !== old.protected
+      ) {
+        changed = true;
+        break;
+      }
+    }
+    if (changed || count !== prior.length) {
+      prior = rows
+        .filter((t) => t.space !== 3 && t.url)
+        .map(
+          ({
+            protected: guard,
+            id,
+            space,
+            url,
+            title,
+            pin,
+            group,
+            folder,
+          }) => ({
+            protected: guard,
+            id,
+            space,
+            url,
+            title,
+            pin,
+            group,
+            folder,
+          }),
+        );
+      encoded = JSON.stringify(prior);
+    }
+    return encoded;
+  };
+}
+
 // Group only repeated hosts in the current space without changing saved folders.
 export function strip(rows: Tab[], enabled: boolean) {
   if (!enabled) return rows;
   const buckets = new Map<string, Tab[]>(),
     groups: Tab[][] = [];
   for (const tab of rows) {
-    const key = tab.url && !tab.pin && !tab.folder ? domain(tab.url) : "";
+    const key = tab.url && !tab.pin && !tab.folder ? hostForTab(tab) : "";
     const bucket = key ? buckets.get(key) : undefined;
     if (bucket) {
       bucket.push(tab);
@@ -38,7 +106,10 @@ export function strip(rows: Tab[], enabled: boolean) {
     if (key) buckets.set(key, items);
     groups.push(items);
   }
-  return groups.flat();
+  if (groups.length === rows.length) return rows;
+  const sorted: Tab[] = [];
+  for (const group of groups) for (const t of group) sorted.push(t);
+  return sorted;
 }
 
 export function pageWindow(rows: Tab[], id: number) {

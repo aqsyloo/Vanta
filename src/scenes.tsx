@@ -1,3 +1,4 @@
+import { mountPulse } from "./pulseWall";
 import { universe } from "../docs/space.js";
 import { loadBody } from "./nebulaView";
 import { localScene } from "./nebula";
@@ -39,6 +40,11 @@ export const scenes = [
   "Polar Lights",
   "Galaxy Flight",
   "Jupiter",
+  "Singularity",
+  "Asteroid Belt",
+  "Rain Glass",
+  "Mist",
+  "Nebula Drift",
 ];
 const colors = [
   "#9facce",
@@ -287,11 +293,29 @@ export function Scenery({
   preview?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const spaceScene = useRef<ReturnType<typeof universe> | null>(null);
+  const spaceScene = useRef<{
+    setPaused: (v: boolean) => void;
+    dispose: () => void;
+  } | null>(null);
   // Keep the solar system alive behind panels without drawing or restarting its clock.
   const rebuildOnPause = db.scene < 40 && paused;
   useEffect(() => {
     const c = ref.current!;
+    if (db.scene >= 46) {
+      const app = mountPulse(
+        c,
+        db.scene,
+        paused || preview,
+        preview,
+        db.fps,
+        db.pace,
+      );
+      spaceScene.current = app;
+      return () => {
+        app.dispose();
+        spaceScene.current = null;
+      };
+    }
     if (db.scene >= 40) {
       const app = universe(c, {
         scene: db.scene,
@@ -450,7 +474,9 @@ export function SceneLab({
 }) {
   const spaceWall = db.spaceWall.map((x, i) => (i === tab.space ? -1 : x));
   const [hover, show] = useState(0);
-  const active = db.dayOrbit ? localScene(new Date().getHours()) : db.scene;
+  const active = db.dayOrbit
+    ? localScene(new Date().getHours(), db.pulseDay)
+    : db.scene;
   const scene = hover || active || 36;
   const reduced =
     fast || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -462,7 +488,7 @@ export function SceneLab({
           paused={reduced}
         />
         <div>
-          <small>VANTA　/　WALLPAPER ENGINE 6.0</small>
+          <small>VANTA　/　WALLPAPER ENGINE 7.0</small>
           <strong>{scenes[scene - 1]}</strong>
         </div>
         <button
@@ -488,9 +514,21 @@ export function SceneLab({
         >
           {tr("По времени суток", "Match time of day")}
         </button>
-        <span>
-          {tr("Утро · день · вечер · ночь", "Dawn · day · evening · night")}
-        </span>
+        <select
+          aria-label={tr("Набор сцен по времени", "Daily scene set")}
+          value={db.pulseDay ? "pulse" : "solar"}
+          onChange={(e) =>
+            save({
+              pulseDay: e.target.value === "pulse",
+              dayOrbit: true,
+              rotateEvery: 0,
+              depth: false,
+            })
+          }
+        >
+          <option value="solar">{tr("Планеты", "Planets")}</option>
+          <option value="pulse">Pulse</option>
+        </select>
       </div>
       <div className="hline">
         <button
@@ -662,6 +700,7 @@ export function SceneLab({
         {[...scenes.keys()]
           .sort(
             (a, b) =>
+              Number(b >= 45) - Number(a >= 45) ||
               Number(b >= 39) - Number(a >= 39) ||
               Number(b >= 32) - Number(a >= 32) ||
               Number(b >= 20) - Number(a >= 20),

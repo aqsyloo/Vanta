@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod connect15;
 mod link;
 mod eclipse;
 mod genesis;
@@ -249,7 +250,7 @@ fn main() {
     let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Phantom"})
+        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Pulse"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
@@ -290,6 +291,7 @@ fn main() {
     let mut unlocked = false;
     let mut verifying = false;
     let mut lock = false;
+    let mut connect15 = None;
     let mut peek: Option<WebView> = None;
     let mut seen_link = String::new();
 
@@ -466,7 +468,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                         if link_state.take().is_some(){link::stop()}
                         for (key,w) in &detached{w.set_visible(false);if let Some(v)=tabs.get(key){ultimate::dock(&win,v);}}
                         detached.clear();
-                        lock = true;mini_hotkey.change(0,p.clone());mini=None;hud=None;notify(&ui,json!({"op":"hudState","value":false}));
+                        connect15 = None;lock = true;mini_hotkey.change(0,p.clone());mini=None;hud=None;notify(&ui,json!({"op":"hudState","value":false}));
                         visible.clear();
                         floating = None;
                         peek = None;
@@ -706,6 +708,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
 if let Some(ref x)=mini{let _=x.bar.evaluate_script(&format!("window.metrics?.({})",json!([msg["cpu"],msg["ram"],msg["gpu"]])));}
 notify(&ui, msg)
                     }
+                    "connect15" if !lock && !closing => {let status=connect15::handle(&mut connect15,&msg);if !status.is_null(){notify(&ui,status)}}
                     "find14" => if let Some(view)=tabs.get(&id){phantom14::find(view,p.clone(),id,&msg)},
                     "found14" | "mediaError14" | "rules" | "answer" | "cookiesDone" => notify(&ui, msg),
                     "sound" => {

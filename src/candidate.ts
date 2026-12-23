@@ -118,8 +118,8 @@ export function readPreset(value: unknown) {
     x.type !== "vanta.wallpaper.1" ||
     !Number.isInteger(x.scene) ||
     x.scene < 1 ||
-    x.scene > 45 ||
-    ![15, 24, 30, 60, 90, 120, 144, 240].includes(x.fps) ||
+    x.scene > 50 ||
+    ![15, 24, 30, 60, 90, 120, 144, 165, 240].includes(x.fps) ||
     !Number.isFinite(x.pace) ||
     x.pace < 0.25 ||
     x.pace > 3 ||

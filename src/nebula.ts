@@ -13,12 +13,23 @@ export type Rule = {
 export const nebula = {
   floatingTabs: true,
   dayOrbit: false,
+  pulseDay: false,
   places: {} as Record<string, number>,
   rules12: {} as Record<string, Rule>,
   later: [] as Snooze[],
   gameKeep: ["discord.com", "open.spotify.com"] as string[],
 };
-export function localScene(hour: number) {
+export function localScene(hour: number, pulse: unknown = false) {
+  if (pulse === true)
+    return hour < 6
+      ? 46
+      : hour < 10
+        ? 49
+        : hour < 17
+          ? 47
+          : hour < 21
+            ? 48
+            : 50;
   return hour < 6 ? 43 : hour < 10 ? 42 : hour < 17 ? 36 : hour < 21 ? 35 : 44;
 }
 export function laterTime(kind: number, now: number) {
