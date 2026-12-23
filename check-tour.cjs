@@ -49,6 +49,12 @@ const dims = [
     p.on("console", (m) => console.log(m.text().slice(0, 130)));
     await p.goto(src);
     await p.waitForTimeout(1000);
+    await p.waitForFunction(() => {
+      const field = document.querySelector("#stars");
+      const data = field.getContext("2d").getImageData(0, 0, field.width, 4).data;
+      return data.some((channel) => channel !== 0);
+    });
+    assert.equal(await p.locator("#space").isVisible(), live);
     if (live) {
       await p.waitForTimeout(1000);
       await p.mouse.wheel(0, 410);
@@ -56,8 +62,18 @@ const dims = [
         () => document.querySelector(".progress b").textContent === "01",
       );
       console.log("Wheel at", await p.evaluate(() => scrollY));
+      // Colour belongs to the planets. The underlying sky stays neutral.
+      const neutralSky = await p.locator("#stars").evaluate((sky) => {
+        const { data } = sky.getContext("2d").getImageData(0, 0, sky.width, sky.height);
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] !== data[i + 1] || data[i] !== data[i + 2]) return false;
+        }
+        return true;
+      });
+      assert(neutralSky);
       await p.locator(".pill a").nth(1).click();
       assert.equal(await p.locator("#map button").count(), 7);
+      assert(await p.locator(".credits").isVisible());
       await p.waitForTimeout(420);
       await p.screenshot({path:"qa-map.png"});
       await p.locator("#map button").first().click();
