@@ -588,7 +588,9 @@ struct Browser: View {
             // The disposable simulator takes the start screenshot first.
             // Keep the same process alive so a slow relaunch cannot capture SpringBoard.
             guard ProcessInfo.processInfo.arguments.contains("-VantaTabsQA") else { return }
-            let signal=URL(fileURLWithPath:NSTemporaryDirectory()).appendingPathComponent("show-tabs")
+            let temp=URL(fileURLWithPath:NSTemporaryDirectory())
+            let signal=temp.appendingPathComponent("show-tabs")
+            try? Data("ready".utf8).write(to:temp.appendingPathComponent("home-visible"),options:.atomic)
             for _ in 0..<480 {
                 if Task.isCancelled {return}
                 if FileManager.default.fileExists(atPath:signal.path) {

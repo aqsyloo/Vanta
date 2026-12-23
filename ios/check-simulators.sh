@@ -40,12 +40,18 @@ for family in "${families[@]}"; do
   launched=$(xcrun simctl launch "$device" "$bundle" -AppleLanguages "($lang)" -VantaTabsQA YES)
   pid=$(echo "$launched" | awk 'END {print $NF}')
   [[ "$pid" =~ ^[0-9]+$ ]]
-  sleep 7
+  for attempt in {1..240}; do
+    kill -0 "$pid"
+    if [[ -s "$data/tmp/home-visible" ]]; then break; fi
+    sleep 1
+  done
+  test -s "$data/tmp/home-visible"
+  sleep 5
   kill -0 "$pid"
   xcrun simctl io "$device" screenshot "build/screens/$family.png"
   test -s "build/screens/$family.png"
   touch "$data/tmp/show-tabs"
-  for attempt in {1..90}; do
+  for attempt in {1..240}; do
     kill -0 "$pid"
     if [[ -s "$data/tmp/tabs-visible" ]]; then break; fi
     sleep 1
