@@ -11,3 +11,7 @@ Open Vanta.xcodeproj in Xcode and choose the Vanta target and an iPhone or iPad 
 Select the appropriate Apple Developer team in Signing & Capabilities and use a bundle identifier registered to that team. Choose a generic iOS device, then Product → Archive. In Organizer, use Distribute App with the distribution method enabled for that account. Choose the export option for a signed IPA or upload to App Store Connect for TestFlight. Keep certificates and provisioning profiles outside the repository. No signing material is used by the build workflow.
 
 To prepare an archive with a local Xcode account, set APPLE_TEAM_ID and BUNDLE_ID and run `bash ios/archive.sh` from the repository root. Open ios/build/Vanta.xcarchive in Organizer. Archiving alone does not publish to TestFlight.
+
+## Pulse controls
+
+Drag a top tab to reorder its section. Pin the active page, reopen a normal tab or close all tabs in this mode from the overview menu. Swipe along the bottom address bar to switch. Reader saves plain text from normal pages for offline use. Energy saver freezes the sky and releases eligible inactive pages sooner. Biometric locking is optional and requires enrollment. Custom hosts extend the third-party filter. Clipboard sharing requires an explicit action.

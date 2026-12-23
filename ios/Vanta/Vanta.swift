@@ -3,6 +3,7 @@ import Security
 import UniformTypeIdentifiers
 import SwiftUI
 import WebKit
+import LocalAuthentication
 
 @main
 struct VantaApp: App {
@@ -36,7 +37,39 @@ enum Address {
 
 final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate, WKUIDelegate {
     let id = UUID()
-    let web: WKWebView
+    private var surface:WKWebView?
+    var web:WKWebView {
+        if let surface {return surface}
+        let view=makeSurface()
+        surface=view
+        return view
+    }
+    @Published var pinned=false
+    @Published var compact=false
+    var idleSince=Date()
+    var scrollY:CGFloat=0
+    var live:Bool {surface != nil}
+    func releaseSurface() {
+        observations.removeAll()
+        surface?.stopLoading()
+        surface?.pauseAllMediaPlayback(completionHandler:nil)
+        surface?.navigationDelegate=nil
+        surface?.uiDelegate=nil
+        surface=nil
+        back=false
+        forward=false
+        compact=false
+        pending = !location.isEmpty
+    }
+    func sleepIfSafe(_ eligible:@escaping ()->Bool) {
+        guard !secret,!pinned,!loading,!failed,let view=surface,view.window==nil,let before=view.url else{return}
+        view.evaluateJavaScript("document.querySelector('input:not([type=hidden]),textarea,[contenteditable=true],iframe,video,audio')===null") { [weak self,weak view] value,_ in
+            guard let self,let view,self.surface===view,view.window==nil,view.url==before,
+                  !self.loading,!self.pinned,eligible(),value as? Bool == true else{return}
+            self.scrollY=view.scrollView.contentOffset.y
+            self.releaseSurface()
+        }
+    }
     private static let previews:NSCache<NSUUID,UIImage> = {
         let cache=NSCache<NSUUID,UIImage>()
         cache.countLimit=16
@@ -50,7 +83,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         Self.previews.removeObject(forKey:id as NSUUID)
     }
     func capture() {
-        guard !secret,!pending,!location.isEmpty,web.window != nil,web.bounds.width>0,web.bounds.height>0 else{return}
+        guard !secret,!pending,!location.isEmpty,let web=surface,web.window != nil,web.bounds.width>0,web.bounds.height>0 else{return}
         revision += 1
         let request=revision
         let options=WKSnapshotConfiguration()
@@ -78,12 +111,14 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     var finished:((String)->Void)?
     init(secret:Bool=false) {
         self.secret=secret
+        super.init()
+    }
+    private func makeSurface()->WKWebView {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         if secret {config.websiteDataStore = .nonPersistent()}
-        web = WKWebView(frame: .zero, configuration: config)
-        super.init()
+        let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         web.uiDelegate = self
         web.allowsBackForwardNavigationGestures = true
@@ -97,16 +132,28 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
             web.observe(\.canGoBack) { [weak self] view, _ in self?.back = view.canGoBack },
             web.observe(\.canGoForward) { [weak self] view, _ in self?.forward = view.canGoForward }
         ]
+        observations.append(web.scrollView.observe(\.contentOffset,options:[.old,.new]) { [weak self] scroll,change in
+            guard let self,scroll.isDragging,let old=change.oldValue?.y else{return}
+            let y=scroll.contentOffset.y
+            if y<24 || y<old-2 {if self.compact {self.compact=false}}
+            else if y>80 && y>old+2 && !self.compact {self.compact=true}
+        })
+        return web
     }
 
     func activate() {
         if pending, let url = URL(string:location) { visit(url) }
     }
     func refreshRules() {
-        let user = web.configuration.userContentController
+        guard let user = surface?.configuration.userContentController else{return}
         user.removeAllContentRuleLists()
         if UserDefaults.standard.object(forKey:"shield") as? Bool == false { return }
         if let filter = Page.filter { user.add(filter) }
+    }
+    static func hosts(_ input:String)->[String] {
+        Array(input.lowercased().split(whereSeparator:{$0.isWhitespace || $0==","}).map(String.init).filter {
+            $0.count<=160 && $0.range(of:"^[a-z0-9-]+(\\.[a-z0-9-]+)+$",options:.regularExpression) != nil
+        }.prefix(128))
     }
     static var filter: WKContentRuleList?
     static var compiling = false
@@ -117,7 +164,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         if compiling { return }
         compiling=true
         // WebKit's content rule syntax excludes alternation. Give each host its own rule.
-        let hosts=["doubleclick.net","googlesyndication.com","google-analytics.com","hotjar.com","adnxs.com","clarity.ms","scorecardresearch.com","mc.yandex.ru","adsrvr.org","adfox.ru","connect.facebook.net","adservice.google.com","criteo.com","taboola.com","outbrain.com"]
+        let hosts=["doubleclick.net","googlesyndication.com","google-analytics.com","hotjar.com","adnxs.com","clarity.ms","scorecardresearch.com","mc.yandex.ru","adsrvr.org","adfox.ru","connect.facebook.net","adservice.google.com","criteo.com","taboola.com","outbrain.com"] + hosts(UserDefaults.standard.string(forKey:"blockList") ?? "")
         let list:[[String:Any]]=hosts.map { host in
             ["trigger":["url-filter":"^https?://([^/]*\\.)?"+host.replacingOccurrences(of:".",with:"\\.")+"/","load-type":["third-party"]] as [String:Any], "action":["type":"block"]]
         }
@@ -132,15 +179,18 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     func visit(_ address: URL) {
         guard Address.valid(address) else {return}
         pending=false
+        compact=false
         failed=false
         location=address.absoluteString
         Page.prepare { [weak self] in
             guard let self,self.location==address.absoluteString else {return}
+            let view=self.web
             self.refreshRules()
-            self.web.load(URLRequest(url:address))
+            view.load(URLRequest(url:address))
         }
     }
     func webView(_ view:WKWebView,didFinish navigation:WKNavigation!) {
+        if scrollY>0 {view.scrollView.setContentOffset(CGPoint(x:0,y:scrollY),animated:false);scrollY=0}
         if let url=view.url,Address.valid(url) { finished?(url.absoluteString) }
     }
     func webView(_ view:WKWebView,decidePolicyFor response:WKNavigationResponse,decisionHandler:@escaping(WKNavigationResponsePolicy)->Void) {
@@ -186,6 +236,68 @@ final class Session: ObservableObject {
     @Published var history = UserDefaults.standard.stringArray(forKey: "history") ?? []
     @Published var showConnect = false
     let link = PulseLink()
+    @Published var closed = [[String:String]]()
+    @Published var lockError=false
+    @Published var offline:[Article]=Article.load()
+    func feedback(){
+        if UserDefaults.standard.object(forKey:"touch") as? Bool != false {UISelectionFeedbackGenerator().selectionChanged()}
+    }
+    func trim(_ force:Bool=false) {
+        let eco=UserDefaults.standard.bool(forKey:"eco") || ProcessInfo.processInfo.isLowPowerModeEnabled
+        for p in tabs where p !== active && p.live && (force || Date().timeIntervalSince(p.idleSince) > (eco ? 60 : 300)) {
+            p.sleepIfSafe { [weak self,weak p] in self?.active !== p }
+        }
+    }
+    func authenticate(_ success:@escaping ()->Void) {
+        let auth=LAContext()
+        auth.localizedFallbackTitle=""
+        guard auth.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,error:nil) else{lockError=true;return}
+        auth.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,localizedReason:"VANTA · Private tabs") { ok,_ in
+            DispatchQueue.main.async {
+                if ok && UIApplication.shared.applicationState != .background {success()}
+            }
+        }
+    }
+    func mode(_ secret:Bool) {
+        guard secret != active.secret else{return}
+        let apply={ [weak self] in
+            guard let self else{return}
+            if let other=self.tabs.last(where:{$0.secret==secret}) {self.switchTo(other)}
+            else {self.open(secret:secret)}
+        }
+        if secret && UserDefaults.standard.bool(forKey:"bio") {authenticate(apply)}
+        else {apply()}
+    }
+    func pin(_ page:Page) {
+        guard let i=tabs.firstIndex(where:{$0===page}) else{return}
+        tabs.remove(at:i)
+        page.pinned.toggle()
+        tabs.insert(page,at:tabs.prefix(while:{$0.pinned}).count)
+        feedback();save()
+    }
+    func move(_ raw:String,to page:Page)->Bool {
+        guard let src=tabs.firstIndex(where:{$0.id.uuidString==raw && $0.secret==page.secret && $0.pinned==page.pinned}),
+              let dst=tabs.firstIndex(where:{$0===page}),src != dst else{return false}
+        let p=tabs.remove(at:src)
+        tabs.insert(p,at:dst)
+        feedback();save()
+        return true
+    }
+    func step(_ delta:Int){
+        let list=visibleTabs
+        if let i=list.firstIndex(where:{$0===active}),list.indices.contains(i+delta){switchTo(list[i+delta])}
+    }
+    func reopen(){
+        guard !active.secret,let row=closed.popLast() else{return}
+        open(row["url"].flatMap {URL(string:$0)},group:row["group"] ?? "")
+        if row["pin"]=="1" {pin(active)}
+    }
+    func closeMode() {
+        let mode=active.secret
+        let closing=visibleTabs
+        for p in closing where p !== active {close(p)}
+        if active.secret==mode {close(active)}
+    }
     init() {
         active = Page()
         let rows = UserDefaults.standard.array(forKey: "pulse.tabs") as? [[String:String]] ?? []
@@ -193,6 +305,7 @@ final class Session: ObservableObject {
             guard let str = record["url"], let url = URL(string: str), Address.valid(url) else { continue }
             let page = Page()
             page.group = record["group"] ?? ""
+            page.pinned = record["pin"]=="1"
             page.location = str
             page.pending = true
             append(page)
@@ -205,11 +318,11 @@ final class Session: ObservableObject {
         var normal = tabs.filter { !$0.secret && !$0.location.isEmpty }
         while normal.count>24 { normal.remove(at:normal.first === active ? 1:0) }
         UserDefaults.standard.set(normal.firstIndex(where:{$0 === active}) ?? 0,forKey:"pulse.current")
-        UserDefaults.standard.set(normal.map { ["url":$0.location, "group":$0.group] }, forKey:"pulse.tabs")
+        UserDefaults.standard.set(normal.map { ["url":$0.location, "group":$0.group,"pin":$0.pinned ? "1":"0"] }, forKey:"pulse.tabs")
     }
     func append(_ page: Page) {
         page.newTab = { [weak self,weak page] url in
-            guard let page else { return }
+            guard let page,self?.active===page else { return }
             self?.open(url, secret:page.secret, group:page.group)
         }
         page.finished = { [weak self, weak page] url in
@@ -220,14 +333,14 @@ final class Session: ObservableObject {
             UserDefaults.standard.set(self.history,forKey:"history")
             self.save()
         }
-        if active !== page && tabs.contains(where:{$0 === active}) { active.capture() }
+        if active !== page && tabs.contains(where:{$0 === active}) {active.capture();active.idleSince=Date()}
         tabs.append(page)
         active = page
     }
     var visibleTabs:[Page] { tabs.filter{$0.secret==active.secret} }
     func switchTo(_ page:Page) {
         guard tabs.contains(where:{$0 === page}) else{return}
-        if active !== page && tabs.contains(where:{$0 === active}) {active.capture()}
+        if active !== page && tabs.contains(where:{$0 === active}) {active.capture();active.idleSince=Date();feedback()}
         active = page
         page.activate()
         save()
@@ -241,9 +354,14 @@ final class Session: ObservableObject {
     }
     func close(_ page: Page) {
         guard let index = tabs.firstIndex(where: { $0 === page }) else { return }
+        if !page.secret {
+            closed.append(["url":page.location,"group":page.group,"pin":page.pinned ? "1":"0"])
+            if closed.count>12 {closed.removeFirst()}
+        }
+        feedback()
         page.clearPreview()
-        page.web.stopLoading()
-        page.web.pauseAllMediaPlayback(completionHandler: nil)
+        page.newTab=nil
+        page.releaseSurface()
         tabs.remove(at:index)
         if tabs.isEmpty { open() }
         else if active === page {
@@ -278,6 +396,7 @@ struct TabPill: View {
             Button {
                 session.switchTo(page)
             } label: {
+                if page.pinned { Image(systemName:"pin.fill").font(.caption).foregroundStyle(.mint) }
                 if page.secret { Image(systemName:"lock.fill").font(.caption) }
                 if !page.group.isEmpty { Text(page.group).font(.caption).lineLimit(1).frame(maxWidth:64) }
                 Text(page.title.isEmpty ? (URL(string: page.location)?.host ?? (ru ? "Новая вкладка" : "New tab")) : page.title)
@@ -443,6 +562,8 @@ struct TabIndex:View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var phase
+    @State private var confirmClose=false
+    @State private var expanding:UUID?
     private var isPrivate:Bool {session.active.secret}
     private var countLabel:String {
         let n=session.tabs.filter{!$0.secret}.count
@@ -454,8 +575,7 @@ struct TabIndex:View {
     private func changeMode(_ secret:Bool) {
         guard secret != isPrivate else{return}
         query=""
-        if let page=session.tabs.last(where:{$0.secret==secret}) {session.switchTo(page)}
-        else {session.open(secret:secret)}
+        session.mode(secret)
     }
     private func add() {
         session.open(secret:isPrivate,group:session.active.group)
@@ -478,6 +598,15 @@ struct TabIndex:View {
                     .submitLabel(.search).font(.subheadline)
             } else { Spacer() }
             Menu {
+                Button {session.pin(session.active)} label:{
+                    Label(session.active.pinned ? (ru ? "Открепить":"Unpin tab"):(ru ? "Закрепить":"Pin tab"),systemImage:"pin")
+                }
+                Button {session.reopen();dismiss()} label:{
+                    Label(ru ? "Вернуть вкладку":"Reopen closed tab",systemImage:"arrow.uturn.backward")
+                }.disabled(isPrivate || session.closed.isEmpty)
+                Button(role:.destructive){confirmClose=true} label:{
+                    Label(ru ? "Закрыть все вкладки":"Close all tabs",systemImage:"trash")
+                }
                 Button(action:add) {Label(ru ? "Новая вкладка":"New tab",systemImage:"plus")}
                 Button {changeMode(!isPrivate)} label:{
                     Label(isPrivate ? (ru ? "Обычные вкладки":"Regular tabs") : (ru ? "Приватные вкладки":"Private tabs"),systemImage:"lock")
@@ -514,10 +643,17 @@ struct TabIndex:View {
                             ForEach(matches) { page in
                                 TabCard(page:page,current:session.active===page,ru:ru,width:width,choose:{
                                     session.switchTo(page)
-                                    dismiss()
+                                    if reduce {dismiss()} else {
+                                        withAnimation(.easeInOut(duration:0.21)){expanding=page.id}
+                                        DispatchQueue.main.asyncAfter(deadline:.now()+0.20){dismiss()}
+                                    }
                                 },close:{
                                     withAnimation(reduce ? nil:.easeInOut(duration:0.22)) {session.close(page)}
-                                }).id(page.id)
+                                })
+                                .scaleEffect(expanding==page.id ? 1.65:1)
+                                .zIndex(expanding==page.id ? 1:0)
+                                .opacity(expanding==nil || expanding==page.id ? 1:0)
+                                .id(page.id)
                             }
                         }.padding(.vertical,4)
                         if matches.isEmpty {
@@ -530,7 +666,12 @@ struct TabIndex:View {
             }
             dock.padding(.horizontal,12)
         }.padding(.vertical,8).foregroundStyle(.white)
-        .background(LinearGradient(colors:[Color(red:0.15,green:0.21,blue:0.23),Color(white:0.053),Color(red:0.052,green:0.15,blue:0.16)],startPoint:.topLeading,endPoint:.bottomTrailing).ignoresSafeArea())
+        .background(LinearGradient(colors:[Color(red:0.15,green:0.21,blue:0.23),Color(white:0.053),Color(red:0.052,green:0.15,blue:0.16)],startPoint:.topLeading,endPoint:.bottomTrailing).opacity(0.86).ignoresSafeArea())
+        .allowsHitTesting(expanding==nil)
+        .confirmationDialog(ru ? "Закрыть все вкладки в этом режиме?":"Close every tab in this mode?",isPresented:$confirmClose,titleVisibility:.visible) {
+            Button(ru ? "Закрыть все":"Close all",role:.destructive){session.closeMode();query=""}
+        }
+        .background { if !isPrivate,let shot=session.active.thumbnail {Image(uiImage:shot).resizable().scaledToFill().blur(radius:52).opacity(0.18).ignoresSafeArea()} }
         .overlay { if isPrivate && phase != .active {Color.black.ignoresSafeArea()} }
         #if targetEnvironment(simulator)
         .onAppear {
@@ -543,6 +684,7 @@ struct TabIndex:View {
 }
 
 struct Browser: View {
+    @Environment(\.scenePhase) private var phase
     @State private var showTabs=false
     @StateObject private var session = Session()
     @AppStorage("ru") private var ru = Locale.preferredLanguages.first?.hasPrefix("ru") ?? false
@@ -554,7 +696,9 @@ struct Browser: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 3) {
                             ForEach(session.visibleTabs) { tab in
-                                TabPill(page: tab, session: session, ru: ru).id(tab.id)
+                                TabPill(page: tab, session: session, ru: ru)
+                                    .draggable(tab.id.uuidString)
+                                    .dropDestination(for:String.self){ ids,_ in session.move(ids.first ?? "",to:tab) }.id(tab.id)
                             }
                         }
                     }
@@ -582,6 +726,20 @@ struct Browser: View {
             PageView(page: session.active, session: session, ru: $ru).id(session.active.id)
         }
         .background(Color(red: 0.048, green: 0.052, blue: 0.064).ignoresSafeArea())
+        .task {
+            while !Task.isCancelled {
+                do {try await Task.sleep(nanoseconds:30_000_000_000)} catch {return}
+                session.trim()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for:UIApplication.didReceiveMemoryWarningNotification)){_ in session.trim(true)}
+        .onChange(of:phase) { state in
+            if state == .background && session.active.secret && UserDefaults.standard.bool(forKey:"bio") {
+                showTabs=false
+                session.mode(false)
+            }
+        }
+        .overlay {if session.active.secret && phase != .active {Color.black.ignoresSafeArea()}}
         .fullScreenCover(isPresented:$showTabs){TabIndex(session:session,ru:ru)}
         #if targetEnvironment(simulator)
         .task {
@@ -595,8 +753,17 @@ struct Browser: View {
                 if Task.isCancelled {return}
                 if FileManager.default.fileExists(atPath:signal.path) {
                     try? FileManager.default.removeItem(at:signal)
+                    let original=session.active
                     session.open()
+                    let second=session.active
+                    session.pin(second)
+                    precondition(session.visibleTabs.first===second && second.pinned)
+                    session.pin(second)
+                    precondition(session.move(second.id.uuidString,to:original))
                     session.open()
+                    session.close(session.active)
+                    session.reopen()
+                    precondition(session.visibleTabs.count==3)
                     showTabs=true
                     return
                 }
@@ -629,22 +796,7 @@ struct PageView: View {
     private func control(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) { Image(systemName: icon).frame(width: 44, height: 44) }.accessibilityLabel(label)
     }
-    private var tools: some View {
-        HStack(spacing: size == .regular ? 0 : 3) {
-            control("chevron.left", tr("Назад", "Back")) { page.web.goBack() }.disabled(!page.back)
-            control("chevron.right", tr("Вперёд", "Forward")) { page.web.goForward() }.disabled(!page.forward)
-            control("book", tr("Закладки", "Bookmarks")) { showLibrary = true }.disabled(page.secret)
-            control(!page.secret && session.bookmarks.contains(page.location) ? "star.fill" : "star", tr("Избранное", "Favorite")) {
-                session.toggle(page.location)
-            }.disabled(page.location.isEmpty || page.secret)
-            control("ellipsis.circle",tr("Меню","Menu")){showPulse=true}
-            Button { ru.toggle() } label: {
-                Text(ru ? "EN" : "RU").font(.subheadline.bold()).frame(width: 44, height: 44)
-            }
-        }
-    }
-    var body: some View {
-        VStack(spacing: 0) {
+    private var addressBar: some View {
             HStack(spacing: 0) {
                 if size == .regular { tools }
                 HStack(spacing: 0) {
@@ -661,8 +813,29 @@ struct PageView: View {
                         else if page.failed, let target = URL(string: page.location) { page.visit(target) }
                         else { page.web.reload() }
                     }.disabled(page.location.isEmpty)
-                }.background(.white.opacity(0.07), in: Capsule())
-            }.padding(9)
+                }.background(.thinMaterial,in:Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.13)))
+            }.padding(.horizontal,12).padding(.vertical,5)
+            .simultaneousGesture(DragGesture(minimumDistance:26).onEnded{g in
+                let t=g.translation
+                if !focus && abs(t.width)>max(54,abs(t.height)*1.5) {session.step(t.width<0 ? 1:-1)}
+            })
+    }
+    private var tools: some View {
+        HStack(spacing: size == .regular ? 0 : 3) {
+            control("chevron.left", tr("Назад", "Back")) { page.web.goBack() }.disabled(!page.back)
+            control("chevron.right", tr("Вперёд", "Forward")) { page.web.goForward() }.disabled(!page.forward)
+            control("book", tr("Закладки", "Bookmarks")) { showLibrary = true }.disabled(page.secret)
+            control(!page.secret && session.bookmarks.contains(page.location) ? "star.fill" : "star", tr("Избранное", "Favorite")) {
+                session.toggle(page.location)
+            }.disabled(page.location.isEmpty || page.secret)
+            control("ellipsis.circle",tr("Меню","Menu")){showPulse=true}
+            Button { ru.toggle() } label: {
+                Text(ru ? "EN" : "RU").font(.subheadline.bold()).frame(width: 44, height: 44)
+            }
+        }
+    }
+    var body: some View {
+        VStack(spacing: 0) {
             ProgressView(value: page.progress).opacity(page.loading ? 1 : 0).frame(height: 2)
             if page.location.isEmpty {
                 Launchpad(page:page,session:session,ru:ru){focus=true}
@@ -676,8 +849,17 @@ struct PageView: View {
             } else {
                 WebSurface(page: page)
             }
-            if size != .regular { tools }
+            if !page.compact || focus || page.location.isEmpty || page.failed {
+                addressBar.transition(.move(edge:.bottom).combined(with:.opacity))
+                if size != .regular {tools.padding(.bottom,3)}
+            } else {
+                Button {page.compact=false} label:{
+                    Label(URL(string:page.location)?.host ?? "VANTA",systemImage:"chevron.up")
+                        .font(.caption).lineLimit(1).frame(maxWidth:.infinity,minHeight:33)
+                }.background(.thinMaterial)
+            }
         }
+        .animation(.easeInOut(duration:0.19),value:page.compact)
         .onAppear { address = page.location }
         .onChange(of: page.location) { value in if !focus { address = value } }
         .onChange(of: focus) { value in if !value { address = page.location } }
@@ -750,10 +932,11 @@ final class Downloads: NSObject, ObservableObject, WKDownloadDelegate {
 struct PulseBackground: View {
     var still=false
     @AppStorage("sky") var sky=0
+    @AppStorage("eco") var eco=false
     @Environment(\.accessibilityReduceMotion) var reduce
     @Environment(\.scenePhase) var phase
     var body: some View {
-        TimelineView(.animation(minimumInterval:1.0/20,paused:still || reduce || phase != .active || sky==3)) { clock in
+        TimelineView(.animation(minimumInterval:1.0/20,paused:still || eco || ProcessInfo.processInfo.isLowPowerModeEnabled || reduce || phase != .active || sky==3)) { clock in
             Canvas { c,s in
                 let t=clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy:120)*Double.pi/60
                 let r=min(s.width,s.height)
@@ -784,6 +967,7 @@ struct Launchpad:View {
     @ObservedObject var page:Page
     @ObservedObject var session:Session
     var ru:Bool
+    @AppStorage("tiles") private var tiles=true
     let search:()->Void
     @Environment(\.verticalSizeClass) private var vertical
     var body: some View {
@@ -799,7 +983,7 @@ struct Launchpad:View {
                         Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
                             .padding(.horizontal,22).frame(height:50)
                     }.background(.ultraThinMaterial,in:Capsule())
-                    if !page.secret {
+                    if !page.secret && tiles {
                         HStack(spacing:16) {
                             ForEach(Array((session.bookmarks.isEmpty ? ["https://github.com","https://www.youtube.com","https://wikipedia.org"] : session.bookmarks).prefix(3)),id:\.self) { link in
                                 Button { if let url=URL(string:link){page.visit(url)} } label: {
@@ -819,6 +1003,51 @@ struct Launchpad:View {
     }
 }
 
+struct Article:Codable,Identifiable {
+    let id:String
+    let title:String
+    let text:String
+    private static let file=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("reading.json")
+    static func load()->[Article] {
+        guard let data=try? Data(contentsOf:file) else{return []}
+        return (try? JSONDecoder().decode([Article].self,from:data)) ?? []
+    }
+    @discardableResult static func save(_ items:[Article])->Bool {
+        do {
+            try FileManager.default.createDirectory(at:file.deletingLastPathComponent(),withIntermediateDirectories:true)
+            try JSONEncoder().encode(items).write(to:file,options:[.atomic,.completeFileProtection])
+            return true
+        } catch {return false}
+    }
+}
+struct ReaderView:View {
+    let article:Article
+    @ObservedObject var session:Session
+    let ru:Bool
+    let secret:Bool
+    @Environment(\.dismiss) var dismiss
+    @State private var error=false
+    var body:some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment:.leading,spacing:22){
+                    Text(verbatim:article.title).font(.title.bold())
+                    Text(verbatim:article.text).font(.system(.title3,design:.serif)).lineSpacing(7)
+                }.frame(maxWidth:680,alignment:.leading).padding(24).textSelection(.enabled)
+            }.toolbar {
+                if !secret {
+                    Button(session.offline.contains(where:{$0.id==article.id}) ? (ru ? "Обновить копию":"Update copy"):(ru ? "Сохранить":"Save offline")){
+                        var items=session.offline.filter{$0.id != article.id}
+                        items.insert(article,at:0)
+                        if Article.save(items){session.offline=items;dismiss()} else {error=true}
+                    }
+                }
+                Button(ru ? "Готово":"Done"){dismiss()}
+            }.alert(ru ? "Не удалось сохранить":"Could not save",isPresented:$error){Button("OK"){}}
+        }
+    }
+}
+
 struct PulseSettings:View {
     @ObservedObject var session:Session
     @ObservedObject var page:Page
@@ -829,6 +1058,14 @@ struct PulseSettings:View {
     @AppStorage("engine") private var engine=0
     @State private var group=""
     @State private var translation=false
+    @AppStorage("tiles") private var tiles=true
+    @AppStorage("touch") private var touch=true
+    @AppStorage("eco") private var eco=false
+    @AppStorage("bio") private var bio=false
+    @State private var article:Article?
+    @State private var readError=false
+    @State private var fetching=false
+    @State private var extra=UserDefaults.standard.string(forKey:"blockList") ?? ""
     @Environment(\.dismiss) var dismiss
     func tr(_ en:String,_ rs:String)->String { ru ? rs : en }
     var body:some View {
@@ -837,11 +1074,11 @@ struct PulseSettings:View {
                 Section("VANTA  /  PULSE  1.5.0") {
                     Button {
                         dismiss()
-                        if let other=session.tabs.last(where:{$0.secret != page.secret}){session.switchTo(other)}
-                        else {session.open(secret:!page.secret)}
+                        session.mode(!page.secret)
                     } label: {
                         Label(page.secret ? tr("Normal tabs","Обычные вкладки") : tr("Private tabs","Приватные вкладки"),systemImage:page.secret ? "eye":"eye.slash")
                     }
+                    readingTools
                     if !page.secret {
                         Button { dismiss(); DispatchQueue.main.asyncAfter(deadline:.now()+0.38) { session.showConnect=true } } label: { Label("VANTA Connect",systemImage:"qrcode") }
                         Button { translation=true } label: { Label(tr("Translate page","Перевести страницу"),systemImage:"character.bubble") }.disabled(page.location.isEmpty)
@@ -850,6 +1087,10 @@ struct PulseSettings:View {
                     }
                 }
                 Section(tr("Tabs","Вкладки")) {
+                    Button(page.pinned ? tr("Unpin tab","Открепить вкладку"):tr("Pin tab","Закрепить вкладку")) {session.pin(page)}
+                    if !page.secret && !session.closed.isEmpty {
+                        Button(tr("Reopen closed tab","Вернуть закрытую вкладку")){dismiss();session.reopen()}
+                    }
                     HStack {
                         TextField(tr("Group name","Имя группы"),text:$group)
                         Button(tr("Apply","Применить")) { page.group=String(group.prefix(36));session.save() }.buttonStyle(.borderless)
@@ -863,6 +1104,7 @@ struct PulseSettings:View {
                     }
                 }
                 Section(tr("Settings","Настройки")) {
+                    preferences
                     Toggle(tr("Block ads and trackers","Блокировать рекламу и трекеры"),isOn:$shield)
                         .onChange(of:shield){ _ in session.tabs.forEach{$0.refreshRules()} }
                     Picker(tr("Search","Поиск"),selection:$engine) {
@@ -875,6 +1117,9 @@ struct PulseSettings:View {
                 }
             }.navigationTitle(tr("Menu","Меню")).navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button(tr("Done","Готово")){dismiss()} }.onAppear {group=page.group}
+                .sheet(item:$article){ item in ReaderView(article:item,session:session,ru:ru,secret:page.secret) }
+                .alert(tr("No readable text","Нет текста для чтения"),isPresented:$readError){Button("OK"){}}
+                .alert(tr("Biometrics unavailable","Биометрия недоступна"),isPresented:$session.lockError){Button("OK"){}}
                 .alert(tr("Share this URL with Google Translate?","Передать адрес страницы в Google Переводчик?"),isPresented:$translation) {
                     Button(tr("Translate","Перевести")){
                         var u=URLComponents(string:"https://translate.google.com/translate")
@@ -883,6 +1128,51 @@ struct PulseSettings:View {
                     }
                     Button(tr("Cancel","Отмена"),role:.cancel){}
                 }
+        }
+    }
+    @ViewBuilder private var preferences:some View {
+        Toggle(tr("Show favorites on Home","Избранное на главной"),isOn:$tiles)
+        Toggle(tr("Haptics","Тактильная отдача"),isOn:$touch)
+        Toggle(tr("Energy saver","Энергосбережение"),isOn:$eco)
+        Toggle(tr("Lock private tabs","Биометрия для приватных вкладок"),isOn:Binding(get:{bio},set:{ value in
+            session.authenticate {bio=value}
+        }))
+        NavigationLink(tr("Blocked hosts","Заблокированные домены")) {
+            Form {
+                Text(tr("Add third-party hosts, one per line. Reload the page after applying.","Сторонние домены по одному на строку. После применения обновите страницу."))
+                TextEditor(text:$extra).frame(minHeight:160).textInputAutocapitalization(.never).autocorrectionDisabled()
+                Button(tr("Apply","Применить")){
+                    let names=Page.hosts(extra)
+                    extra=names.joined(separator:"\n")
+                    UserDefaults.standard.set(extra,forKey:"blockList")
+                    Page.filter=nil
+                    Page.prepare { session.tabs.forEach{$0.refreshRules()} }
+                }.disabled(Page.compiling)
+            }
+        }
+    }
+    @ViewBuilder private var readingTools:some View {
+        Button {
+            fetching=true
+            let url=page.location
+            page.web.evaluateJavaScript("((document.querySelector('article,main') || document.body)?.innerText || '').slice(0,200000)") { value,_ in
+                fetching=false
+                guard let text=value as? String,!text.isEmpty,url==page.location else{readError=true;return}
+                article=Article(id:url,title:page.title.isEmpty ? url:page.title,text:text)
+            }
+        } label:{Label(tr("Reader","Чтение"),systemImage:"text.book.closed")}
+        .disabled(page.location.isEmpty || fetching || page.failed)
+        if !page.secret {
+            NavigationLink {
+                List {
+                    ForEach(session.offline) { item in
+                        Button(item.title){article=item}.lineLimit(2)
+                    }.onDelete { indexes in
+                        session.offline.remove(atOffsets:indexes)
+                        Article.save(session.offline)
+                    }
+                }.navigationTitle(tr("Offline reading","Без интернета"))
+            } label:{Label(tr("Offline reading","Без интернета"),systemImage:"arrow.down.doc")}
         }
     }
     var history:some View {
@@ -943,6 +1233,11 @@ final class PulseLink:ObservableObject {
     @Published var offer:[String:Any]=[:]
     @Published var text=""
     private var device=UUID().uuidString
+    private let recognition:String = {
+        let id=UserDefaults.standard.string(forKey:"connect.id") ?? UUID().uuidString
+        UserDefaults.standard.set(id,forKey:"connect.id")
+        return id
+    }()
     var identifier:String { String(device.prefix(6)) }
     func disconnect() {
         device=UUID().uuidString;host="";code="";state="";offer=[:];text="";busy=false
@@ -964,7 +1259,7 @@ final class PulseLink:ObservableObject {
         var req=URLRequest(url:url)
         req.httpMethod="POST"
         req.setValue("application/json",forHTTPHeaderField:"Content-Type")
-        let packet:[String:Any]=["client":client,"name":"VANTA · Apple","key":key,"op":op,"kind":kind,"title":String(title.prefix(96)),"data":data,"seq":offer["seq"] as? Int ?? 0]
+        let packet:[String:Any]=["client":client,"recognition":recognition,"name":"VANTA · Apple","key":key,"op":op,"kind":kind,"title":String(title.prefix(96)),"data":data,"seq":offer["seq"] as? Int ?? 0]
         req.httpBody=try? JSONSerialization.data(withJSONObject:packet,options:.withoutEscapingSlashes)
         let config=URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest=12;config.httpCookieStorage=nil;config.urlCache=nil
@@ -1044,13 +1339,17 @@ struct ConnectSheet:View {
                         Button(tr("Decline","Отклонить"),role:.destructive){link.request("reject")}
                     }
                 }
-                if !link.text.isEmpty { Text(link.text).textSelection(.enabled) }
+                if !link.text.isEmpty {
+                    Text(link.text).textSelection(.enabled)
+                    Button(tr("Copy","Копировать")){UIPasteboard.general.string=link.text}
+                }
                 if !link.host.isEmpty && ["paired","sent","busy","limit"].contains(link.state) && !session.active.secret {
                     Section(tr("Send to Windows","На компьютер")) {
                         Button(tr("Current tab","Текущая вкладка")){
                             link.request("send",kind:"link",title:session.active.title,data:session.active.location)
                         }.disabled(session.active.location.isEmpty)
                         TextField(tr("Text","Текст"),text:$note)
+                        Button(tr("Paste from clipboard","Вставить из буфера")){note=UIPasteboard.general.string ?? ""}
                         Button(tr("Send text","Отправить текст")){link.request("send",kind:"text",title:"Text",data:note)}.disabled(note.isEmpty)
                         Button(tr("Bookmarks","Закладки")){
                             if let data=try? JSONEncoder().encode(Array(session.bookmarks.prefix(500))) {link.request("send",kind:"marks",title:"Bookmarks",data:String(decoding:data,as:UTF8.self))}
