@@ -1,0 +1,427 @@
+import React, { useEffect, useRef, useState } from "react";
+import { landscapes, nextFrame } from "./motion";
+import type { Data } from "./ui";
+import type { Tr } from "./eclipse";
+export const scenes = [
+  "Umbra",
+  "Alpine",
+  "Halcyon",
+  "Mars",
+  "Current",
+  "Waveform",
+  "Borealis",
+  "Spectrum",
+  "Halo",
+  "Transit",
+  "Binary",
+  "Eventide",
+  "Grid",
+  "Vector",
+  "Summit",
+  "Signal",
+  "Drift",
+  "Comets",
+  "Nebula",
+  "Meteor",
+];
+const colors = [
+  "#9facce",
+  "#73c8ba",
+  "#b3a5ed",
+  "#f59f79",
+  "#7c9bec",
+  "#b0c7ca",
+  "#4bddb8",
+  "#dd93e0",
+  "#b1bbd5",
+  "#9f84da",
+  "#84bfea",
+  "#eb956f",
+  "#8590e8",
+  "#51b1ca",
+  "#b2b9bc",
+  "#f28d98",
+  "#afcfff",
+  "#e795b1",
+  "#9369e5",
+  "#67dfed",
+];
+const fract = (x: number) => x - Math.floor(x);
+const rand = (i: number) => fract(Math.sin(i * 42.54 + 2) * 2364.43);
+export const effects = ["Off", "Rain", "Snow", "Fog", "Stars"];
+function paint(
+  c: HTMLCanvasElement,
+  d: Data,
+  t: number,
+  pulse: number,
+  preview = false,
+) {
+  const w = c.width,
+    h = c.height,
+    g = c.getContext("2d")!,
+    i = d.scene - 1,
+    j = i % 4,
+    amp = 1 + pulse * 0.5;
+  const a = d.cycle
+    ? colors[[0, 5, 11, 17][Math.floor(new Date().getHours() / 6)]]
+    : d.ink || colors[i] || "#bdd1ff";
+  g.clearRect(0, 0, w, h);
+  function glow(x: number, y: number, r: number, alpha: string) {
+    let b = g.createRadialGradient(x, y, 0, x, y, r);
+    b.addColorStop(0, a + alpha);
+    b.addColorStop(1, a + "00");
+    g.fillStyle = b;
+    g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  if (i >= 0) {
+    g.fillStyle = "#06070b";
+    g.fillRect(0, 0, w, h);
+    const x = w * (0.71 + 0.1 * Math.sin(t * 0.09 + j)),
+      y = h * (0.34 + 0.09 * Math.sin(t * 0.13));
+    glow(x, y, w * 0.55, "60");
+    glow(w * 0.14, h * 0.89, h * 0.8, "38");
+    g.fillStyle = "#fff";
+    for (let n = 0; n < 145; n++) {
+      g.globalAlpha = 0.22 + 0.17 * Math.sin(n + t);
+      g.fillRect(w * rand(n), h * rand(n + 246), 1.4, 1.4);
+    }
+    g.globalAlpha = 1;
+    if (i < 4) {
+      let r = h * (0.1 + j * 0.03) * amp;
+      glow(x, y, r * 1.9, "a0");
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fillStyle = a;
+      g.fill();
+      if (j !== 1) {
+        g.fillStyle = "#121420";
+        g.beginPath();
+        g.arc(
+          x + r * (0.08 + j * 0.24),
+          y - r * 0.07,
+          r * 0.97,
+          0,
+          Math.PI * 2,
+        );
+        g.fill();
+      }
+      for (let k = 0; k < 6; k++) {
+        g.beginPath();
+        g.moveTo(0, h);
+        for (let z = 0; z <= w + 6; z += 4) {
+          let q = (z / w) * 6 + k * 2 + t * (k + 1) * 0.025;
+          g.lineTo(
+            z,
+            h *
+              (0.58 +
+                k * 0.077 +
+                0.1 * Math.sin(q) +
+                0.038 * Math.sin(q * (3 + j)) +
+                0.012 * Math.sin(24 * q)),
+          );
+        }
+        g.lineTo(w, h);
+        g.fillStyle = "#080a10";
+        g.fill();
+        g.globalAlpha = 0.31 - 0.06 * k;
+        g.fillStyle = a;
+        g.fill();
+        g.globalAlpha = 1;
+      }
+    } else if (i < 8 || (i >= 12 && i < 16)) {
+      let grid = i >= 12;
+      for (let k = 0; k < 52; k++) {
+        g.beginPath();
+        let v = k / 51;
+        for (let n = 0; n <= 120; n++) {
+          let u = n / 120,
+            z = grid ? u * (2 + j) + t * 0.11 : u * 5 + v * 1.8 + t * 0.31;
+          let py = grid
+            ? 0.51 +
+              0.61 * v * v +
+              0.13 * Math.cos(z * 4 + j * v * 4) * Math.sin(v * 4 + t * 0.5) +
+              0.07 * Math.sin(z * 12 + v * 5)
+            : 0.53 +
+              0.22 * amp * Math.sin(z) +
+              0.17 *
+                Math.sin(z * (2 + j * 0.25) - t * 0.54 + v) *
+                (j + 1) *
+                0.26 +
+              (v - 0.5) * 0.49;
+          g.lineTo(w * u, h * py);
+        }
+        g.strokeStyle = a;
+        g.globalAlpha = 0.12 + 0.35 * Math.pow(Math.sin(v * 4 + t * 0.26), 4);
+        g.stroke();
+      }
+    } else if (i < 12) {
+      g.translate(x, y);
+      let r = h * 0.29 * amp;
+      glow(0, 0, r * 1.5, "60");
+      g.rotate(-0.43 + j * 0.28);
+      for (let n = 0; n < 30; n++) {
+        g.beginPath();
+        g.ellipse(
+          0,
+          0,
+          r * (1 + n / 28),
+          r * (0.3 + 0.1 * j + 0.08 * Math.sin(t * 0.26 + n * 0.1)),
+          0,
+          0,
+          7,
+        );
+        g.strokeStyle = a;
+        g.globalAlpha = 0.16;
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      g.fillStyle = "#0a0a12";
+      g.beginPath();
+      g.arc(0, 0, r * 0.86, 0, 7);
+      g.fill();
+      g.stroke();
+      for (let n = 0; n < j + 1; n++) {
+        let z = t * (0.18 + n * 0.04) + n * 3;
+        g.fillStyle = a;
+        g.beginPath();
+        g.arc(r * 1.6 * Math.cos(z), r * 0.62 * Math.sin(z), r * 0.05, 0, 7);
+        g.fill();
+      }
+      g.resetTransform();
+    } else {
+      for (let k = 0; k < 300; k++) {
+        let q = fract(rand(k + 88) + t * 0.045),
+          angle = k * 2.4 + t * 0.012 * j;
+        let sx = Math.cos(angle) * q * w,
+          sy = Math.sin(angle) * q * h;
+        g.globalAlpha = q;
+        g.strokeStyle = a;
+        g.beginPath();
+        g.moveTo(x + sx, y + sy);
+        let l = 1 + (0.007 + j * 0.016) * q * amp;
+        g.lineTo(x + sx * l, y + sy * l);
+        g.stroke();
+      }
+    }
+    g.globalAlpha = 1;
+  }
+  if (preview || !d.particles) return;
+  if (d.particles === 3) {
+    for (let k = 0; k < 7; k++)
+      glow(
+        w * (0.5 + 0.6 * Math.sin(k * 8 + t * 0.1)),
+        h * (0.5 + 0.45 * Math.cos(k * 11 + t * 0.1)),
+        w * 0.36,
+        "20",
+      );
+    return;
+  }
+  for (let k = 0; k < 180; k++) {
+    let rain = d.particles === 1,
+      star = d.particles === 4,
+      z = rand(k + 3),
+      x = w * rand(k) + 8 * Math.sin(t + k),
+      y =
+        h *
+        fract(rand(k + 244) + (star ? 0 : t * (z + 1) * (rain ? 0.33 : 0.035)));
+    g.fillStyle = a;
+    g.globalAlpha = star ? 0.42 + 0.35 * Math.sin(t + k) : 0.15 + z * 0.5;
+    g.fillRect(x, y, 1 + z * 2, rain ? 22 * z : 1 + z * 2);
+  }
+  g.globalAlpha = 1;
+}
+export function Scenery({
+  db,
+  paused,
+  level,
+  preview = false,
+}: {
+  db: Data;
+  paused: boolean;
+  level?: React.MutableRefObject<number>;
+  preview?: boolean;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current!;
+    let raf = 0,
+      deadline = 0,
+      power = 0;
+    function draw(now: number) {
+      const due = nextFrame(now, deadline, db.fps);
+      if (due !== null) {
+        deadline = due;
+        power = power * 0.78 + (db.reactive ? level?.current || 0 : 0) * 0.22;
+        paint(c, db, (now / 1000) * db.pace, power, preview);
+      }
+      if (!paused && !preview) raf = requestAnimationFrame(draw);
+    }
+    function size() {
+      let ratio = Math.min(
+        1.5,
+        devicePixelRatio,
+        1800 / Math.max(1, c.clientWidth),
+      );
+      c.width = Math.round(c.clientWidth * ratio);
+      c.height = Math.round(c.clientHeight * ratio);
+      paint(c, db, 0, 0, preview);
+    }
+    size();
+    if (preview) return;
+    let o = new ResizeObserver(size);
+    o.observe(c);
+    draw(performance.now());
+    return () => {
+      cancelAnimationFrame(raf);
+      o.disconnect();
+    };
+  }, [
+    db.scene,
+    db.particles,
+    db.reactive,
+    db.cycle,
+    db.pace,
+    db.ink,
+    db.fps,
+    paused,
+    preview,
+  ]);
+  return <canvas className={preview ? "sample7" : "scene7"} ref={ref} />;
+}
+export function SceneLab({
+  db,
+  save,
+  tr,
+  load,
+  msg,
+}: {
+  db: Data;
+  save: (d: Partial<Data>) => void;
+  tr: Tr;
+  load: (file?: File) => void;
+  msg: (v: string) => void;
+}) {
+  return (
+    <div className="hz">
+      <div className="hline">
+        <select
+          value={db.particles}
+          onChange={(e) => save({ particles: +e.target.value })}
+        >
+          {effects.map((s, i) => (
+            <option key={i} value={i}>
+              {tr(["Без эффекта", "Дождь", "Снег", "Туман", "Звёзды"][i], s)}
+            </option>
+          ))}
+        </select>
+        <select value={db.fps} onChange={(e) => save({ fps: +e.target.value })}>
+          {[15, 24, 30, 60, 90, 120, 144, 240].map((n) => (
+            <option key={n} value={n}>
+              {n} FPS
+            </option>
+          ))}
+        </select>
+        <input
+          type="color"
+          value={db.ink || colors[db.scene - 1] || "#bdd1ff"}
+          onChange={(e) => save({ ink: e.target.value, cycle: false })}
+        />
+        <button
+          onClick={() =>
+            save({
+              scene: 0,
+              ink: "",
+              particles: 0,
+              cycle: false,
+              reactive: false,
+            })
+          }
+        >
+          Eclipse
+        </button>
+      </div>
+      <label>
+        {tr("Скорость", "Speed")} ×{db.pace}
+        <input
+          type="range"
+          min=".25"
+          max="3"
+          step=".25"
+          value={db.pace}
+          onChange={(e) => save({ pace: +e.target.value })}
+        />
+      </label>
+      <div className="hline">
+        <button
+          className={db.cycle ? "on" : ""}
+          onClick={() => save({ cycle: !db.cycle })}
+        >
+          {tr("По времени суток", "Day cycle")}
+        </button>
+        <button
+          className={db.reactive ? "on" : ""}
+          onClick={() => save({ reactive: !db.reactive })}
+        >
+          {tr("Реакция на звук", "Audio reactive")}
+        </button>
+      </div>
+      <div className="sceneGrid">
+        {scenes.map((n, i) => (
+          <button
+            key={i}
+            className={i + 1 === db.scene ? "on" : ""}
+            onClick={() => save({ scene: i + 1, ink: "", depth: false })}
+          >
+            <Scenery db={{ ...db, scene: i + 1, ink: "" }} paused preview />
+            <span>{n}</span>
+          </button>
+        ))}
+      </div>
+      <h2>Nexus · .nexuswall</h2>
+      <input
+        type="file"
+        accept=".nexuswall"
+        onChange={async (e) => {
+          try {
+            let f = e.target.files?.[0];
+            if (!f || f.size > 13000000) throw Error();
+            let { version, scene, fx, image } = JSON.parse(await f.text()),
+              n = landscapes.indexOf(scene);
+            if (version !== 1 || !fx || (n < 0 && scene !== "Local"))
+              throw Error();
+            if (scene === "Local") {
+              if (!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(image))
+                throw Error();
+              const raw = atob(image.split(",")[1]);
+              load(
+                new File(
+                  [Uint8Array.from(raw, (x) => x.charCodeAt(0))],
+                  "Nexus",
+                  { type: image.slice(5, image.indexOf(";")) },
+                ),
+              );
+            } else load();
+            save({
+              scene: 0,
+              depth: false,
+              cycle: false,
+              tone: n + 1,
+              spaceWall: [-1, -1, -1, -1],
+              daily: false,
+              look: { ...db.look, gradient: false },
+              particles:
+                fx.effect === "Particles"
+                  ? 4
+                  : Math.max(0, effects.indexOf(fx.effect)),
+              pace: Math.min(3, Math.max(0.25, +fx.speed || 1)),
+              ink: /^#[0-9a-f]{6}$/i.test(fx.color) ? fx.color : "",
+            });
+            msg("Nexus ✓");
+          } catch {
+            msg(tr("Несовместимая сцена", "Incompatible scene"));
+          }
+        }}
+      />
+    </div>
+  );
+}

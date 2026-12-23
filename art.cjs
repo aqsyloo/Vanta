@@ -1,6 +1,6 @@
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const tag = process.argv[2] || "v0.6.0",
-  variant = Number(process.argv[3] || 2) % 3;
+const tag = process.argv[2] || "v0.7.0",
+  variant = Number(process.argv[3] || 0) % 3;
 (async () => {
   let canvas = createCanvas(1440, 900),
     g = canvas.getContext("2d");
@@ -12,8 +12,8 @@ const tag = process.argv[2] || "v0.6.0",
       let y =
         variant === 0
           ? 335 +
-            Math.sin(x * 0.004 + i * 0.013) * 205 +
-            Math.abs(340 - x) * 0.18 +
+            Math.cos(x * 0.005 + i * 0.012) * 95 +
+            Math.abs(750 - x) * 0.28 +
             (i - 47) * 7
           : variant === 1
             ? 960 - Math.sqrt(Math.max(0, (850-i*3.1)**2 - (x-570)**2))
@@ -51,7 +51,7 @@ const tag = process.argv[2] || "v0.6.0",
   g.drawImage(await loadImage("wordmark.svg"), 1044, 444, 344, 62);
   g.font = "19px Segoe UI";
   g.fillStyle = "#cecece";
-  g.fillText("P H A N T O M    +    S P E C T R E", 1216, 558);
+  g.fillText("H   O   R   I   Z   O   N", 1216, 558);
   g.textAlign = "left";
   g.font = "24px Segoe UI";
   g.fillStyle = "#bbbbbb";
@@ -61,7 +61,7 @@ const tag = process.argv[2] || "v0.6.0",
   g.textAlign = "center";
   g.fillStyle = "white";
   g.font = "500 33px Segoe UI";
-  g.fillText(process.argv[4] || "Mini     /     Cinema     /     Capture     /     Replay", 720, 799);
+  g.fillText(process.argv[4] || "Control Center     /     Live scenes     /     Sync", 720, 799);
   g.fillStyle = "#9b9b9b";
   g.font = "22px Segoe UI";
   g.fillText("github.com/aqsyloo/Vanta", 720, 856);

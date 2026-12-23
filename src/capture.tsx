@@ -16,6 +16,7 @@ export function useCapture(
   message: (s: string) => void,
   tr: Tr,
 ) {
+  const [minutes, duration] = useState(2);
   const [image, set] = useState(""),
     [live, status] = useState(false),
     [clip, save] = useState(""),
@@ -102,7 +103,18 @@ export function useCapture(
             videoBitsPerSecond: 4500000,
           });
           j.rec = recorder;
-          recorder.ondataavailable = (e) => chunks.push(e.data);
+          let size = 0;
+          recorder.ondataavailable = (e) => {
+            if (j.key !== m.token && j.key !== m.token + 1) return;
+            chunks.push(e.data);
+            size += e.data.size;
+            if (
+              size >= 180 * 1024 * 1024 &&
+              recorder.state === "recording" &&
+              j.key === m.token
+            )
+              stop();
+          };
           recorder.onstop = () => {
             if (j.key !== m.token + 1) return;
             save(URL.createObjectURL(new Blob(chunks, { type: "video/webm" })));
@@ -111,7 +123,7 @@ export function useCapture(
           recorder.start(1000);
         }
         c.getContext("2d")!.drawImage(el, 0, 0, c.width, c.height);
-        if (Date.now() - j.at >= 120000) return stop();
+        if (Date.now() - j.at >= minutes * 60000) return stop();
         j.timer = window.setTimeout(() => {
           send("shoot", { id, token: j.key });
           j.timer = window.setTimeout(fail, 6000);
@@ -129,6 +141,20 @@ export function useCapture(
     frame,
     editor: (
       <>
+        <label>
+          {tr("Лимит записи", "Recording limit")}
+          <select
+            disabled={live}
+            value={minutes}
+            onChange={(e) => duration(+e.target.value)}
+          >
+            {[1, 2, 5, 10].map((m) => (
+              <option key={m} value={m}>
+                {m} min
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="pgrid">
           {live ? (
             <button onClick={() => stop()}>■ {tr("Стоп", "Stop")}</button>
@@ -148,8 +174,8 @@ export function useCapture(
         </div>
         <p>
           {tr(
-            "Запись без звука до 2 мин. Смена страницы отменит запись.",
-            "Silent video up to 2 min. Changing pages cancels recording.",
+            "Без звука. Автостоп при 180 МиБ. Смена страницы отменит запись.",
+            "Silent video. Auto-stop at 180 MiB. Changing pages cancels recording.",
           )}
         </p>
         {clip && (

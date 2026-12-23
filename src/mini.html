@@ -53,7 +53,22 @@
   ><button onclick="go('https://translate.google.com')">文 A</button
   ><input id="note" /><button onclick="calculate()">=</button>
 </div>
+<div
+  id="metrics"
+  style="color: #bcbec9; justify-content: center; letter-spacing: 1px"
+>
+  CPU · RAM · GPU
+</div>
 <script>
+  window.metrics = (values) =>
+    (document.getElementById("metrics").textContent = values
+      .map(
+        (v, i) =>
+          ["CPU", "RAM", "GPU"][i] +
+          " " +
+          (Number.isFinite(v) ? Math.round(v) + "%" : "—"),
+      )
+      .join("　　 "));
   const ru = "LANGUAGE" === "ru",
     post = (v) => window.ipc.postMessage(JSON.stringify(v));
   url.placeholder = ru ? "Адрес или поиск" : "Address or search";

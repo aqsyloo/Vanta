@@ -602,7 +602,7 @@ export function Hub({
         <img src={logo} />
         <div>
           <h1>Eclipse</h1>
-          <small>VANTA　/　0.6.0　·　Windows x64 Preview</small>
+          <small>VANTA　/　0.7.0　·　Windows x64 Preview</small>
         </div>
       </div>
       <div className="tools">
@@ -614,6 +614,9 @@ export function Hub({
         </button>
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
+      <p>
+        0.7.0　·　Horizon, Control Center, Sync, Notebook, Wallpaper Engine 2.0
+      </p>
       <p>
         0.6.0　·　Phantom + Spectre, Mini, Capture, Portal, Replay, Cinema,
         Sound

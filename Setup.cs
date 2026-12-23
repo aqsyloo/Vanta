@@ -7,7 +7,7 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
-[assembly:AssemblyVersion("0.6.0.0")]
+[assembly:AssemblyVersion("0.7.0.0")]
 [assembly:AssemblyProduct("VANTA")]
 class Setup:Form {
  static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -18,12 +18,25 @@ class Setup:Form {
  static bool ru=System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="ru";
  static string T(string a,string b){return ru?a:b;}
  Button install=new Button();
- bool done=false;
+ bool done=false,busy=false;
  Setup(){
- Text="VANTA  /  0.6.0";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);ClientSize=new Size(560,410);BackColor=Color.FromArgb(15,15,16);ForeColor=Color.White;StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;DoubleBuffered=true;
+ Text="VANTA  /  0.7.0   /   Horizon";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);ClientSize=new Size(560,410);BackColor=Color.FromArgb(15,15,16);ForeColor=Color.White;StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;DoubleBuffered=true;
  install.Bounds=new Rectangle(140,292,280,48);install.BackColor=Color.WhiteSmoke;install.ForeColor=Color.Black;install.FlatStyle=FlatStyle.Flat;install.Font=new Font("Segoe UI",11,FontStyle.Bold);
  install.Text=File.Exists(exe)?T("Обновить VANTA","Update VANTA"):T("Установить VANTA","Install VANTA");
- install.Click+=delegate{try{if(done){Process.Start(exe);Close();return;}Apply();done=true;install.Text=T("Открыть VANTA","Open VANTA");Invalidate();}catch(Exception e){MessageBox.Show(e.Message,"VANTA");}};
+ FormClosing+=delegate(object sender,FormClosingEventArgs e){if(busy)e.Cancel=true;};
+ install.Click+=delegate{
+ if(busy)return;
+ if(done){try{Process.Start(exe);Close();}catch(Exception e){MessageBox.Show(e.Message,"VANTA");}return;}
+ busy=true;install.Enabled=false;install.Text=T("Подготовка…","Preparing…");UseWaitCursor=true;
+ var worker=new System.ComponentModel.BackgroundWorker();
+ worker.WorkerReportsProgress=true;
+ worker.DoWork+=delegate{Apply(delegate(int pct){worker.ReportProgress(pct);});};
+ worker.ProgressChanged+=delegate(object sender,System.ComponentModel.ProgressChangedEventArgs e){install.Text=T("Установка","Installing")+"  "+e.ProgressPercentage+"%";};
+ worker.RunWorkerCompleted+=delegate(object sender,System.ComponentModel.RunWorkerCompletedEventArgs e){
+ busy=false;UseWaitCursor=false;install.Enabled=true;done=e.Error==null;
+ install.Text=done?T("Открыть VANTA","Open VANTA"):T("Повторить","Retry");Invalidate();
+ if(!done)MessageBox.Show(T("Закройте VANTA и повторите установку. ","Close VANTA and try again. ")+e.Error.Message,"VANTA");
+ };worker.RunWorkerAsync();};
  Controls.Add(install);
  }
  protected override void OnPaint(PaintEventArgs e){
@@ -32,7 +45,7 @@ class Setup:Form {
  g.DrawIcon(Icon,new Rectangle(235,50,90,90));
  var fmt=new StringFormat(){Alignment=StringAlignment.Center};
  g.DrawString("V A N T A",new Font("Segoe UI",29,FontStyle.Bold),Brushes.White,280,144,fmt);
- g.DrawString(done?T("Готово","Ready"):T("Браузер для Windows","Browser for Windows"),new Font("Segoe UI",12),Brushes.Silver,280,210,fmt);
+ g.DrawString(done?T("Готово","Ready"):T("Horizon   /   Для Windows","Horizon   /   For Windows"),new Font("Segoe UI",12),Brushes.Silver,280,210,fmt);
  g.DrawString(@"%LocalAppData%\Programs\VANTA",new Font("Segoe UI",9),Brushes.Gray,280,358,fmt);
  }
  const string caps=@"Software\VANTA\Capabilities", cls=@"Software\Classes\VANTA.URL",reg=@"Software\RegisteredApplications";
@@ -41,25 +54,26 @@ class Setup:Form {
  using(var k=Registry.CurrentUser.CreateSubKey(caps)){k.SetValue("ApplicationName","VANTA");k.SetValue("ApplicationDescription","VANTA browser");k.SetValue("ApplicationIcon",exe+",0");using(var u=k.CreateSubKey("URLAssociations")){u.SetValue("https","VANTA.URL");u.SetValue("http","VANTA.URL");}}
  using(var k=Registry.CurrentUser.CreateSubKey(reg))k.SetValue("VANTA",caps);
  }
- static void Apply(){
+ static void Apply(Action<int> progress=null){
  Directory.CreateDirectory(dir);
- string dll=Path.Combine(dir,"WebView2Loader.dll");
+ if(progress!=null)progress(12);
  if(File.Exists(exe))using(var locked=File.Open(exe,FileMode.Open,FileAccess.ReadWrite,FileShare.None)){}
  foreach(string name in new[]{"vanta.exe","WebView2Loader.dll"}){
  string target=Path.Combine(dir,name),tmp=target+"."+Guid.NewGuid()+".tmp";
  using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(name))using(var file=new FileStream(tmp,FileMode.CreateNew))stream.CopyTo(file);
  if(File.Exists(target))File.Replace(tmp,target,null);else File.Move(tmp,target);
+ if(progress!=null)progress(name=="vanta.exe"?60:85);
  }
  string helper=Path.Combine(dir,"Setup.exe");if(!String.Equals(Application.ExecutablePath,helper,StringComparison.OrdinalIgnoreCase))File.Copy(Application.ExecutablePath,helper,true);
  dynamic sh=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
  dynamic shortcut=sh.CreateShortcut(menu);shortcut.TargetPath=exe;shortcut.WorkingDirectory=dir;shortcut.Save();Register();
- using(var k=Registry.CurrentUser.CreateSubKey(key)){k.SetValue("DisplayName","VANTA");k.SetValue("DisplayVersion","0.6.0");k.SetValue("DisplayIcon",exe);k.SetValue("UninstallString","\""+helper+"\" /remove");}
+ using(var k=Registry.CurrentUser.CreateSubKey(key)){k.SetValue("DisplayName","VANTA");k.SetValue("DisplayVersion","0.7.0");k.SetValue("DisplayIcon",exe);k.SetValue("UninstallString","\""+helper+"\" /remove");}
  }
  [STAThread]static void Main(string[] args){
  Application.EnableVisualStyles();
  if(args.Length==2&&args[0]=="/afterexit"){
  int pid;if(!Int32.TryParse(args[1],out pid)||!File.Exists(exe))return;
- try{using(var p=Process.GetProcessById(pid)){if(!String.Equals(p.MainModule.FileName,exe,StringComparison.OrdinalIgnoreCase))return;p.WaitForExit();}Apply();}catch(Exception e){MessageBox.Show(e.Message,"VANTA");}
+ try{using(var p=Process.GetProcessById(pid)){if(!String.Equals(p.MainModule.FileName,exe,StringComparison.OrdinalIgnoreCase))return;if(!p.WaitForExit(120000))throw new TimeoutException(T("Закройте VANTA","Close VANTA"));}Apply();}catch(Exception e){MessageBox.Show(e.Message,"VANTA");}
  return;
  }
  if(args.Length>0&&args[0]=="/remove"){

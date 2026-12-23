@@ -15,7 +15,7 @@ pub fn monitor(p: Proxy) {
         let _ = evolution::stats(&mut prev);
         let gpu = monitor::Gpu::start();
         let mut startup = true;
-        let mut last = false;
+        let mut last = String::new();
         loop {
             std::thread::sleep(std::time::Duration::from_millis(if startup {
                 850
@@ -27,10 +27,11 @@ pub fn monitor(p: Proxy) {
             data["gpu"] = json!(gpu.as_ref().and_then(|g| g.sample()));
             data["idle"] = json!(monitor::idle());
             send(&p, data);
+            let mut pid = 0;
             let active = unsafe {
                 let hwnd = GetForegroundWindow();
                 let mut rect = [0; 4];
-                let mut pid = 0;
+
                 GetWindowThreadProcessId(hwnd, &mut pid);
                 hwnd != 0
                     && pid != std::process::id()
@@ -39,9 +40,15 @@ pub fn monitor(p: Proxy) {
                     && GetWindowRect(hwnd, rect.as_mut_ptr()) != 0
                     && rect == [0, 0, GetSystemMetrics(0), GetSystemMetrics(1)]
             };
-            if active != last {
-                last = active;
-                send(&p, json!({"op":"auto","value":active}));
+            let name = if active {
+                super::horizon::foreground_name(pid)
+            } else {
+                String::new()
+            };
+            let key = format!("{active}-{name}");
+            if key != last {
+                last = key;
+                send(&p, json!({"op":"auto","value":active,"game":name}));
             }
         }
     });

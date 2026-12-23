@@ -1,0 +1,319 @@
+.app,
+.app button,
+.app input,
+.app select,
+.app textarea {
+  font-family: var(--hfont), "Segoe UI", sans-serif;
+}
+.app button svg.lucide {
+  stroke-width: var(--iconw);
+  transition: transform var(--speed) var(--curve);
+}
+.app button:hover svg.lucide {
+  transform: translateY(-1px) scale(1.09);
+}
+.app {
+  transition:
+    background-color var(--speed),
+    color var(--speed);
+  filter: brightness(var(--brightness));
+}
+.app .row {
+  transition-timing-function: cubic-bezier(0.22, 1.35, 0.37, 1);
+}
+.app .context {
+  border-radius: calc(var(--r) + 4px);
+  padding: 10px;
+  background: linear-gradient(125deg, #9991, transparent), var(--frost);
+  box-shadow:
+    0 12px 64px #0007,
+    inset 0 1px #fff2;
+}
+.app .context button {
+  border-radius: var(--r);
+  justify-content: flex-start;
+}
+.app .row > span {
+  min-width: 0;
+}
+.stream7 .row span,
+.stream7 .row img,
+.stream7 .address input:not(:focus),
+.stream7 .links,
+.stream7 .portalstrip,
+.stream7 .favBar,
+.stream7 .miniPreview,
+.stream7 .peek,
+.stream7 .album,
+.stream7 .thumb,
+.stream7 .desk,
+.stream7 .island span {
+  visibility: hidden;
+}
+.app .scene7 {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+.hz {
+  display: grid;
+  gap: 14px;
+  padding-bottom: 24px;
+  min-width: 0;
+}
+.hz h2,
+.hz p {
+  margin: 0;
+}
+.hz p {
+  font-size: 13px;
+  line-height: 1.55;
+  opacity: 0.75;
+}
+.hz button,
+.hline button,
+.hz input:not([type="checkbox"], [type="range"], [type="color"]),
+.hz select,
+.hz textarea,
+.journal7 .md {
+  padding: 10px 14px;
+  background: linear-gradient(120deg, #8881, #8882);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r);
+  color: inherit;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hz option {
+  background: var(--panel);
+}
+.hline,
+.hz label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hz label {
+  padding: 9px 0;
+  justify-content: space-between;
+}
+.hline > input:not([type="checkbox"]),
+.hline select {
+  flex: 1;
+  min-width: 90px;
+  max-width: 100%;
+}
+.hz button:hover,
+.hline button:hover,
+.hz button.on {
+  background-color: var(--rim);
+  border-color: var(--rim);
+}
+.hz input[type="range"] {
+  accent-color: var(--accent);
+  max-width: 60%;
+  width: 45%;
+}
+.hz input[type="color"] {
+  height: 38px;
+  min-width: 54px;
+}
+.hz input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+.cap7 {
+  justify-content: space-between;
+  color: var(--accent);
+  letter-spacing: 2px;
+}
+.launch7,
+.meters7,
+.sceneGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.meters7 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.meters7 div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  border-radius: var(--r);
+  padding: 18px;
+  background: linear-gradient(135deg, #9992, #9991);
+  border: 1px solid var(--stroke);
+}
+.meters7 b {
+  font-size: 23px;
+  font-weight: 450;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.meters7 progress {
+  grid-column: span 2;
+  width: 100%;
+  height: 4px;
+  accent-color: var(--accent);
+}
+.launch7 button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 84px;
+  font-size: 13px;
+}
+.launch7 button svg {
+  width: 21px;
+  height: 21px;
+  color: var(--accent);
+}
+.hz .sceneGrid button {
+  padding: 0;
+  display: grid;
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+  isolation: isolate;
+}
+.hz .sceneGrid button.on {
+  outline: 2px solid var(--accent);
+}
+.sceneGrid .sample7 {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100px;
+  z-index: 0;
+}
+.sceneGrid span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  color: white;
+  background: linear-gradient(transparent, #000b);
+  padding: 20px 10px 9px;
+}
+.journal7 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.journal7 textarea,
+.journal7 .md {
+  resize: vertical;
+  min-height: 220px;
+  max-height: 430px;
+  overflow: auto;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cover7 {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 190px;
+  overflow: hidden;
+  background: linear-gradient(130deg, #17191f, #343642);
+  border-radius: 24px;
+  gap: 19px;
+  padding: 26px;
+  color: white;
+}
+.cover7 img:first-child {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  filter: blur(40px) brightness(0.42);
+  z-index: -1;
+}
+.cover7 img + img {
+  width: 112px;
+  height: 112px;
+  object-fit: cover;
+  border-radius: 18px;
+}
+.cover7 div {
+  min-width: 0;
+}
+.cover7 h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 8px;
+}
+.cover7 #levels {
+  position: relative;
+  z-index: 0;
+  margin-left: auto;
+  width: 32%;
+  height: 96px;
+  flex-shrink: 0;
+  background: transparent;
+}
+.app .settings7 {
+  padding: 18px 5% 48px max(245px, 24%);
+  overflow-y: auto;
+}
+.settings7 .settingsNav {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: max(220px, 21%);
+  padding: 24px 12px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  border-right: 1px solid var(--stroke);
+  background: var(--base);
+  z-index: 1;
+}
+.settings7 .settingsNav button {
+  flex: none;
+  padding: 10px 16px;
+  justify-content: flex-start;
+  border-radius: var(--r);
+}
+.settings7 .settingsNav small {
+  padding: 0 15px 20px;
+  letter-spacing: 3px;
+}
+.settings7 .settingsNav hr {
+  border: 0;
+  border-bottom: 1px solid var(--stroke);
+  width: 100%;
+}
+.settings7 .phLink {
+  margin-bottom: 20px;
+  width: 100%;
+  justify-content: space-between;
+}
+@media (max-width: 970px) {
+  .launch7,
+  .sceneGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .app header button {
+    width: 30px;
+  }
+  .app header .address {
+    margin-inline: 2px;
+  }
+  .hz {
+    gap: 9px;
+  }
+}

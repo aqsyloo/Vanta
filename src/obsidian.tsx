@@ -312,6 +312,7 @@ export function DeskPanel({
   const [task, set] = useState(""),
     [month, move] = useState(0),
     [note, write] = useState(desk.note);
+  React.useEffect(() => write(desk.note), [desk.note]);
   const today = new Date(),
     date = new Date(today.getFullYear(), today.getMonth() + month, 1),
     n = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate(),

@@ -1,3 +1,6 @@
+import { Horizon, horizon, fonts, nav7 } from "./horizon";
+import { Scenery } from "./scenes";
+import { useSync } from "./sync";
 import { Phantom, phantom, sections } from "./phantom";
 import { chime, convert, Depth, risk, useAmbience } from "./instruments";
 import { useCapture } from "./capture";
@@ -161,6 +164,7 @@ export type Entry = {
   favorite?: boolean;
   later?: boolean;
   collection?: string;
+  quote?: string;
 };
 export type Tab = Entry & {
   playing?: boolean;
@@ -178,7 +182,8 @@ export type Tab = Entry & {
   back?: boolean;
   next?: boolean;
 };
-export type Data = typeof phantom &
+export type Data = typeof horizon &
+  typeof phantom &
   typeof eclipse &
   typeof settings & {
     layout: typeof layout;
@@ -219,6 +224,7 @@ export type Data = typeof phantom &
 const defaults: Data = {
   ...settings,
   ...eclipse,
+  ...horizon,
   ...phantom,
   layout,
   glass: 2,
@@ -276,6 +282,10 @@ function hostname(url: string) {
 const mark = "__MARK__",
   word = "__WORD__";
 function App() {
+  const [game, gameName] = useState(""),
+    [immersed, imm] = useState(false),
+    level7 = useRef(0),
+    clipRequest = useRef(0);
   const [db, set] = useState(defaults),
     [tabs, update] = useState<Tab[]>([blank(1)]),
     [id, pick] = useState(1),
@@ -325,6 +335,7 @@ function App() {
     tr = (a: string, b: string) => (ru ? a : b),
     privateTab = space === 3,
     fast = boost || (db.auto && auto);
+  const profile7 = fast && game ? db.gameProfiles[game] : undefined;
   const [stats, meter] = useState<{
       cpu: number;
       ram: number;
@@ -722,6 +733,7 @@ function App() {
     favorite = db.stars.some((x) => x.url === tab.url),
     search = tr("Поиск или адрес сайта", "Search or enter an address");
   const names: Record<string, string> = {
+    ...nav7(tr),
     library: tr("Библиотека", "Library"),
     hub: "VANTA Hub",
     performance: tr("Диспетчер вкладок", "Performance"),
@@ -954,13 +966,20 @@ function App() {
     return () => window.removeEventListener("keydown", shortcut);
   }, [locked, panel]);
   function key(k: number, shift: boolean) {
+    if (shift && k >= 49 && k <= 52) {
+      openPanel(db.shortcuts[k - 49]);
+      return;
+    }
     if (k === 32) {
       searchCmd("");
       openPanel("command");
     }
     if (k === 190 && shift && tab.url) send("cinema", { id, mode: "halo" });
     if (k === 71 && shift) db.lockStart ? send("lock") : send("ghost");
-    if (k === 122) send("full");
+    if (k === 122) {
+      imm(false);
+      send("full");
+    }
     if (k === 84) shift ? reopen() : create();
     if (k === 87) close(id);
     if (k === 76 || k === 75) send("focus");
@@ -1120,7 +1139,10 @@ function App() {
             { transform: "translateX(" + (prev - left) + "px)" },
             { transform: "translateX(0)" },
           ],
-          { duration: 245, easing: "cubic-bezier(.22,1,.36,1)" },
+          {
+            duration: reduced ? 0 : db.tempo * 1.35,
+            easing: "cubic-bezier(.24,1.3,.32,1)",
+          },
         );
     });
     coords.current = pos;
@@ -1133,19 +1155,22 @@ function App() {
   }, [id, tabs.length]);
   useEffect(() => {
     const limit =
-      (fast && db.gameUnload) ||
+      profile7?.limit ||
+      ((fast && db.gameUnload) ||
       (db.pressure && stats.ram >= db.pressure) ||
       (db.memory && stats.mb && stats.mb >= db.memory)
         ? Math.min(db.limit || 4, 4)
-        : db.limit;
+        : db.limit);
     if (!limit || locked) return;
+    const byId = new Map(tabs.map((x) => [x.id, x]));
     const loaded = recent.current
-      .map((k) => tabs.find((x) => x.id === k))
+      .map((k) => byId.get(k))
       .filter((x): x is Tab => !!x && !!x.url && !x.pending);
     if (loaded.length > limit) discard(loaded.slice(limit));
   }, [
     db.limit,
     db.gameUnload,
+    profile7,
     fast,
     db.pressure,
     db.memory,
@@ -1305,8 +1330,27 @@ function App() {
         send("downloadAction", { key: v.key, resume: true });
     });
   }, [transfers.length, db.queue]);
+  const sync7 = useSync({ db, tr, save, message, locked, send });
+  useEffect(() => {
+    if (locked || !ready) return;
+    const due = db.events.filter(
+      (x) => !x.sent && !x.done && x.when <= Date.now(),
+    );
+    if (due.length) {
+      message(db.streamer ? names.journal : due.map((v) => v.what).join(" · "));
+      save({
+        events: db.events.map((x) =>
+          due.includes(x) ? { ...x, sent: true } : x,
+        ),
+      });
+    }
+  }, [ready, time, locked, db.events]);
   (window as any).receive = (m: any) => {
     if (m.op === "miniReady") message(tr("Mini открыто", "Mini ready"));
+    if (m.op === "snapshotIO") {
+      sync7.receive(m);
+      return;
+    }
     if (m.op === "frame") {
       capture.frame(m);
       return;
@@ -1390,7 +1434,16 @@ function App() {
       vault(m.items);
       authTime.current = Date.now();
     }
-    if (m.op === "floatClosed") pop("");
+    if (m.op === "floatClosed") {
+      pop("");
+      send("audioMeter", {
+        value:
+          !locked &&
+          (panel === "media" ||
+            panel === "studioAudio" ||
+            (db.reactive && !!db.scene && !tab.url)),
+      });
+    }
     if (m.op === "floatingAction") {
       if (["pause", "resume"].includes(m.action))
         send("downloadAction", { key: m.key, resume: m.action === "resume" });
@@ -1406,12 +1459,16 @@ function App() {
       }
     }
     if (m.op === "level") {
+      level7.current = Math.sqrt(m.level || 0);
       const bar = document.querySelector<HTMLCanvasElement>("#levels");
       if (bar) {
         const g = bar.getContext("2d")!;
         sound.current = [...sound.current.slice(-74), Math.sqrt(m.level)];
         g.clearRect(0, 0, 300, 150);
-        g.fillStyle = "#9cdaca";
+        const grad = g.createLinearGradient(0, 0, 300, 0);
+        grad.addColorStop(0, db.accent);
+        grad.addColorStop(1, "#b49dff");
+        g.fillStyle = grad;
         sound.current.forEach((v, i) =>
           g.fillRect(i * 4, 74 - v * 70, 2, 2 + v * 140),
         );
@@ -1478,7 +1535,18 @@ function App() {
     if (m.op === "rules") rules(m);
     if (m.op === "cookiesDone")
       message(tr("Удалено cookie", "Cookies removed") + " · " + m.count);
-    if (m.op === "sound") patch(m.id, { playing: m.playing });
+    if (m.op === "sound") {
+      if (
+        m.playing &&
+        db.exclusive &&
+        tabs.some((x) => x.id === m.id && !x.playing)
+      ) {
+        tabs
+          .filter((x) => x.playing && x.id !== m.id)
+          .forEach((x) => send("cinema", { id: x.id, mode: "quiet" }));
+      }
+      patch(m.id, { playing: m.playing });
+    }
     if (m.op === "answer") {
       if (m.kind === "track" && typeof m.data?.title === "string")
         patch(m.id, {
@@ -1493,7 +1561,35 @@ function App() {
           },
         });
       if (m.id === id && typeof m.data === "string") {
-        if (m.kind === "selection") translate(m.data.slice(0, 1500));
+        if (
+          m.kind === "selection" &&
+          clipRequest.current === id &&
+          panel === "journal" &&
+          !privateTab
+        ) {
+          clipRequest.current = 0;
+          let quote = m.data.trim().slice(0, 1500);
+          if (quote) {
+            saveDesk({
+              note: (desk.note + "\n\n" + quote + "\n" + tab.url).trim(),
+            });
+            const old = last.current.stars.find((x) => x.url === tab.url);
+            save({
+              stars: [
+                {
+                  ...old,
+                  url: tab.url,
+                  title: tab.title || tab.url,
+                  collection: old?.collection || tr("Цитаты", "Clippings"),
+                  quote,
+                },
+                ...last.current.stars.filter((x) => x.url !== tab.url),
+              ],
+            });
+            message("✓");
+          } else
+            message(tr("Выделите текст на странице", "Select page text first"));
+        } else if (m.kind === "selection") translate(m.data.slice(0, 1500));
         if (m.kind === "reader") read(m.data.slice(0, 180000));
       }
     }
@@ -1563,7 +1659,10 @@ function App() {
           "Nexus was not found in Programs",
         ),
       );
-    if (m.op === "auto") gaming(m.value);
+    if (m.op === "auto") {
+      gaming(m.value);
+      gameName(m.game || "");
+    }
     if (m.op === "weather-result") {
       let [temp, code] = m.value.split("|");
       forecast(temp);
@@ -1576,7 +1675,7 @@ function App() {
         m.value
           .slice(1)
           .split(".")
-          .reduce((n: number, v: string) => n * 1000 + Number(v), 0) > 6000
+          .reduce((n: number, v: string) => n * 1000 + Number(v), 0) > 7000
       ) {
         message("GitHub · " + m.value);
         if (db.autoInstall) send("update", { auto: true });
@@ -1676,12 +1775,17 @@ function App() {
     .slice(0, 6);
   const action = (q: string, ico: React.ReactNode, fn = () => openPanel(q)) => (
     <button
+      style={{ order: db.toolbar.indexOf(q) + 1 }}
       hidden={db.hidden.includes(q)}
       className={panel === q ? "on" : ""}
       title={names[q]}
       onClick={fn}
     >
-      {ico}
+      {db.customIcons[q] ? (
+        <img width={17} height={17} src={db.customIcons[q]} />
+      ) : (
+        ico
+      )}
     </button>
   );
   const flag = (
@@ -1753,19 +1857,25 @@ function App() {
     pop(kind);
   }
   useEffect(() => {
-    if (float) send("floatSync", { data: floatData(float === "music") });
+    if (float && float !== "note")
+      send("floatSync", { data: floatData(float === "music") });
   }, [float, current, volume, transfers, db.files, ru]);
   useEffect(() => {
     send("audioMeter", {
-      value: !locked && (float === "music" || panel === "media"),
+      value:
+        !locked &&
+        (float === "music" ||
+          panel === "media" ||
+          panel === "studioAudio" ||
+          (!tab.url && !panel && db.reactive && !!db.scene && !reduced)),
     });
-  }, [locked, panel, float]);
+  }, [locked, panel, float, tab.url, db.reactive, db.scene, reduced]);
   useEffect(() => {
     if (panel !== "vault") seal();
   }, [panel]);
   useEffect(() => {
     if (!ready || locked) return;
-    const t = setTimeout(() => intro(false), 770);
+    const t = setTimeout(() => intro(false), reduced ? 0 : 440);
     return () => clearTimeout(t);
   }, [ready, locked]);
   useEffect(() => {
@@ -1794,18 +1904,19 @@ function App() {
     let after = new Set<number>();
     for (const t of tabs) {
       if (!t.url || t.pending) continue;
-      const silent = fast && db.quiet && !tiles.includes(t.id);
+      const silent =
+        fast && (profile7?.quiet ?? db.quiet) && !tiles.includes(t.id);
       if (silent) after.add(t.id);
       if (gameMuted.current.has(t.id) !== silent)
         send("mute", { id: t.id, value: silent || !!t.mute });
     }
     gameMuted.current = after;
-  }, [fast, db.quiet, id, second, extra, tabs]);
+  }, [fast, db.quiet, profile7, id, second, extra, tabs]);
   function showChrome() {
     hide(false);
     clearTimeout(hideTimer.current);
     if (
-      db.autoHide &&
+      (db.autoHide || immersed) &&
       !sidebar &&
       !island &&
       !web &&
@@ -1822,6 +1933,7 @@ function App() {
     return () => clearTimeout(hideTimer.current);
   }, [
     db.autoHide,
+    immersed,
     !!tab.url,
     panel,
     focus,
@@ -1904,6 +2016,7 @@ function App() {
         if (e.clientY <= (hidden ? 6 : 106)) showChrome();
       }}
       className={
+        (db.streamer ? "stream7 " : "") +
         "app skin" +
         db.skin +
         (db.reflections && !reduced ? " reflect " : " ") +
@@ -1927,6 +2040,9 @@ function App() {
           ][db.curve],
           "--blur": (reduced ? 0 : db.glassBlur) + "px",
           "--space": ["#8bc2fc", "#ce9eff", "#65dcb0", "#bbb"][space],
+          "--hfont": fonts[db.fontChoice],
+          "--iconw": db.iconWeight,
+          "--brightness": db.brightness + "%",
           "--opacity": db.opacity + "%",
           "--accent": tint || db.accent,
           "--r": db.radius + "px",
@@ -1934,6 +2050,10 @@ function App() {
       }
       onKeyDown={(e) => {
         if (e.key === "Escape") {
+          if (immersed && !panel && !focus && !context) {
+            imm(false);
+            send("full");
+          }
           inflate(false);
           webMenu(null);
           design(false);
@@ -2026,7 +2146,11 @@ function App() {
               key={x.id}
               data-id={x.id}
               draggable
-              title={(x.folder || "") + " " + x.title + " " + x.url}
+              title={
+                db.streamer
+                  ? "VANTA"
+                  : (x.folder || "") + " " + x.title + " " + x.url
+              }
               className={
                 "row " + (x.id === id ? "on " : "") + (x.pin ? "pinned" : "")
               }
@@ -2039,7 +2163,7 @@ function App() {
                 ][x.group || 0],
               }}
               onMouseEnter={(e) => {
-                if (x.url && !x.pending) {
+                if (x.url && !x.pending && !db.streamer) {
                   mouse.current = e.currentTarget.getBoundingClientRect().left;
                   clearTimeout(hoverTimer.current);
                   hoverTimer.current = window.setTimeout(() => {
@@ -2259,7 +2383,7 @@ function App() {
             spellCheck={false}
             ref={field}
             placeholder={search}
-            value={bar}
+            value={db.streamer && !focus ? "" : bar}
             onFocus={(e) => {
               edit(true);
               e.target.select();
@@ -2293,6 +2417,7 @@ function App() {
         >
           <PanelRight />
         </button>
+        {action("control", <SlidersHorizontal />)}
         {action("privacy", <Shield className={db.block ? "accent" : ""} />)}
         {action("translate", <Languages />)}
         {action("downloads", <Download />, downloads)}
@@ -2556,7 +2681,7 @@ function App() {
                   ")",
               }}
             >
-              {video && wall < 0 ? (
+              {db.scene ? null : video && wall < 0 ? (
                 video.startsWith("video") ? (
                   <video src={video.slice(5)} muted loop autoPlay={!fast} />
                 ) : (
@@ -2565,6 +2690,7 @@ function App() {
               ) : wall < 0 && db.look.gradient && !db.daily ? null : (
                 <Wallpaper
                   theme={db.theme}
+                  fps={db.fps}
                   mode={
                     wall >= 0
                       ? wall
@@ -2576,7 +2702,7 @@ function App() {
                 />
               )}
             </div>
-            {(!video || wall >= 0) && (
+            {!db.scene && (!video || wall >= 0) && (
               <Background
                 look={{
                   ...db.look,
@@ -2584,6 +2710,9 @@ function App() {
                 }}
                 paused={fast || saving || !!panel}
               />
+            )}
+            {(db.scene > 0 || db.particles > 0) && (
+              <Scenery db={db} paused={reduced || !!panel} level={level7} />
             )}
             {db.depth && <Depth paused={reduced || !!panel} />}
             {db.portal && !studio && !privateTab && (
@@ -2936,13 +3065,75 @@ function App() {
           </div>
         )}
         {panel && (
-          <article key={panel}>
+          <article
+            key={panel}
+            className={panel === "settings" ? "settings7" : ""}
+          >
             <div className="head">
               <h1>{names[panel]}</h1>
               <button onClick={() => pane("")}>
                 <X />
               </button>
             </div>
+            {Object.hasOwn(nav7(tr), panel) && (
+              <Horizon
+                {...{
+                  db,
+                  tr,
+                  save,
+                  message,
+                  openPanel,
+                  panel,
+                  tab,
+                  desk,
+                  saveDesk,
+                  game,
+                  boost,
+                  fast,
+                  turbo,
+                  stats,
+                  tabs,
+                  send,
+                  names,
+                  transfers,
+                  volume,
+                  setVolume,
+                  current,
+                  detach,
+                }}
+                syncView={sync7.view}
+                take={() => {
+                  clipRequest.current = id;
+                  send("selection", { id });
+                }}
+                floatNote={(note) => {
+                  pop("note");
+                  send("float", { data: { note, ru } });
+                }}
+                immersive={() => {
+                  send("full");
+                  imm(!immersed);
+                  pane("");
+                }}
+                load={(f) => {
+                  bg(f);
+                  wallpaper(f || null).catch(() =>
+                    message("Wallpaper · Error"),
+                  );
+                }}
+                release={() => {
+                  if (
+                    confirm(
+                      tr(
+                        "Выгрузить фоновые страницы? Несохранённые данные могут пропасть.",
+                        "Unload background pages? Unsaved edits can be lost.",
+                      ),
+                    )
+                  )
+                    discard(tabs);
+                }}
+              />
+            )}
             {Object.hasOwn(sections(tr), panel) && (
               <Phantom
                 {...{
@@ -2969,6 +3160,18 @@ function App() {
                 logo={mark}
               />
             )}
+            {panel === "library" &&
+              !privateTab &&
+              db.stars
+                .filter((x) => x.quote)
+                .map((x) => (
+                  <blockquote key={x.url}>
+                    {x.quote}
+                    <button onClick={() => go(x.url)}>
+                      {hostname(x.url)} ↗
+                    </button>
+                  </blockquote>
+                ))}
             {panel === "library" && (
               <Collection
                 {...{ db, tr, save, go, message, visits, privateTab }}
@@ -3188,7 +3391,32 @@ function App() {
               </>
             )}
             {panel === "reader" && (
-              <div className="reader">
+              <div
+                className="reader"
+                style={{
+                  fontSize: db.readSize,
+                  padding: 28,
+                  borderRadius: 18,
+                  background: ["transparent", "#e9dec6", "#121215", "#fff"][
+                    db.readPaper
+                  ],
+                  color: ["inherit", "#342f25", "#ddd", "#222"][db.readPaper],
+                }}
+              >
+                <div className="hline">
+                  <input
+                    type="range"
+                    min="14"
+                    max="36"
+                    value={db.readSize}
+                    onChange={(e) => save({ readSize: +e.target.value })}
+                  />
+                  <button
+                    onClick={() => save({ readPaper: (db.readPaper + 1) % 4 })}
+                  >
+                    <Palette /> Aa
+                  </button>
+                </div>
                 <small>{hostname(tab.url)}</small>
                 <h2>{tab.title}</h2>
                 {reading || tr("Нет текста", "No text")}
@@ -3196,6 +3424,12 @@ function App() {
             )}
             {panel === "media" && (
               <>
+                <button
+                  className="phLink"
+                  onClick={() => openPanel("studioAudio")}
+                >
+                  ♫ {names.studioAudio}
+                </button>
                 <div className="tools">
                   <Meter {...stats} />
                   <button onClick={() => detach("music")}>
@@ -3292,6 +3526,14 @@ function App() {
                     <button key={k} onClick={() => openPanel(k)}>
                       {(
                         {
+                          control: <SlidersHorizontal />,
+                          engine: <Palette />,
+                          sync: <HardDrive />,
+                          journal: <BookOpen />,
+                          custom: <Brush />,
+                          gaming: <Gamepad2 />,
+                          studioAudio: <AudioLines />,
+                          import7: <Archive />,
                           phantom: <Boxes />,
                           capture: <Camera />,
                           cinema: <Clapperboard />,
@@ -3381,6 +3623,9 @@ function App() {
             )}
             {panel === "gallery" && (
               <>
+                <button className="phLink" onClick={() => openPanel("engine")}>
+                  Wallpaper Engine 2.0 ↗
+                </button>
                 {!privateTab && (
                   <StudioPlus
                     {...{
@@ -3396,6 +3641,7 @@ function App() {
                           look: d.style,
                           layout: d.layout,
                           tone: d.tone,
+                          scene: 0,
                           blur: d.blur,
                           dim: d.dim,
                           daily: false,
@@ -3415,6 +3661,7 @@ function App() {
                     wallpaper(null).catch(() => message("Studio · Error"));
                     save({
                       tone,
+                      scene: 0,
                       look: { ...db.look, gradient: false },
                       daily: false,
                     });
@@ -3427,10 +3674,11 @@ function App() {
             )}
             {panel === "settings" && (
               <>
-                <button className="phLink" onClick={() => openPanel("phantom")}>
-                  Phantom · Spectre　↗
+                <button className="phLink" onClick={() => openPanel("control")}>
+                  Horizon · {names.control}　↗
                 </button>
                 <div className="settingsNav">
+                  <small>VANTA　/　07</small>
                   {[
                     tr("Общие", "General"),
                     tr("Дизайн", "Design"),
@@ -3443,6 +3691,12 @@ function App() {
                       className={categoryView === i ? "on" : ""}
                       onClick={() => categoryPick(i)}
                     >
+                      {n}
+                    </button>
+                  ))}
+                  <hr />
+                  {Object.entries(nav7(tr)).map(([k, n]) => (
+                    <button key={k} onClick={() => openPanel(k)}>
                       {n}
                     </button>
                   ))}
@@ -3524,6 +3778,7 @@ function App() {
                         );
                         save({
                           tone: +e.target.value,
+                          scene: 0,
                           look: { ...db.look, gradient: false },
                           daily: false,
                         });
@@ -3778,7 +4033,7 @@ function App() {
                       create("https://github.com/aqsyloo/Vanta/releases")
                     }
                   >
-                    VANTA 0.6.0　{version || "GitHub Releases"} <ArrowRight />
+                    VANTA 0.7.0　{version || "GitHub Releases"} <ArrowRight />
                   </button>
                   <button onClick={() => openPanel("hub")}>VANTA Hub</button>
                 </div>

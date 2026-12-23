@@ -3,10 +3,12 @@ import { landscapes } from "./motion";
 import { render } from "./land";
 export function Wallpaper({
   mode,
+  fps = 60,
   paused,
   theme,
 }: {
   mode: number;
+  fps?: number;
   paused: boolean;
   theme: string;
 }) {
@@ -71,8 +73,10 @@ export function Wallpaper({
         g.stroke();
       }
     }
+    let due = 0;
     function loop(t: number) {
-      if (paint) {
+      if (paint && t >= due - 0.5) {
+        due = (t - due > 1000 / fps ? t : due) + 1000 / fps;
         paint(t / 1000);
       }
       frame = requestAnimationFrame(loop);
@@ -85,7 +89,7 @@ export function Wallpaper({
       obs.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [mode, paused, theme]);
+  }, [mode, paused, theme, fps]);
   return <canvas ref={ref} />;
 }
 export function calc(s: string) {

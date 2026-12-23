@@ -88,11 +88,11 @@ impl Mini {
                 .inner_size()
                 .to_logical::<f64>(self.w.scale_factor())
                 .width,
-            91.,
+            113.,
         )
         .into();
         let _ = self.bar.set_bounds(bar);
-        let _ = self.page.set_bounds(area(&self.w, 0., 91.));
+        let _ = self.page.set_bounds(area(&self.w, 0., 113.));
     }
     pub fn action(&self, v: &Value) {
         if let Some(u) = v["url"].as_str().filter(|s| valid(s)) {
@@ -117,7 +117,7 @@ pub fn cinema(v: &WebView, m: &Value) {
     let speed = m["speed"].as_f64().unwrap_or(1.).clamp(0.25, 4.);
     let gain = m["gain"].as_f64().unwrap_or(1.).clamp(0., 2.);
     let mode = m["mode"].as_str().unwrap_or("");
-    let args = json!([speed, gain, mode]);
+    let args = json!([speed, gain, mode, m["bands"]]);
     let _ = v.evaluate_script(&format!(
         "({})({args})",
         include_str!("cinema.js").trim().trim_end_matches(';')

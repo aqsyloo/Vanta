@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>VANTA — Horizon for Windows</title>
+    <meta
+      name="description"
+      content="Explore VANTA, a Windows browser with live backgrounds, separate spaces and portable encrypted backups."
+    />
+    <link rel="icon" href="mark.svg" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        background: #09090b;
+        color: #f8f8f9;
+        font:
+          16px/1.6 "Segoe UI",
+          Arial,
+          sans-serif;
+        scroll-behavior: smooth;
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+      }
+      a,
+      button {
+        color: inherit;
+        text-decoration: none;
+        transition:
+          background 0.22s,
+          transform 0.22s,
+          color 0.22s;
+      }
+      a:hover {
+        color: white;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        background: none;
+        border: 0;
+      }
+      header,
+      section,
+      footer {
+        max-width: 1220px;
+        margin: auto;
+        width: 89%;
+      }
+      header,
+      nav,
+      footer,
+      .logo,
+      .actions,
+      .switch {
+        display: flex;
+        align-items: center;
+        gap: 26px;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+        font-size: 14px;
+        height: 90px;
+        color: #b1b1b9;
+      }
+      header {
+        border-bottom: 1px solid #ffffff1f;
+      }
+      .logo {
+        gap: 11px;
+      }
+      .logo img {
+        width: 37px;
+      }
+      .logo img + img {
+        width: 108px;
+      }
+      main {
+        overflow: hidden;
+      }
+      .hero {
+        padding: 105px 0 34px;
+        text-align: center;
+        isolation: isolate;
+        position: relative;
+      }
+      .hero:after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        top: 401px;
+        left: 50%;
+        width: 150vw;
+        aspect-ratio: 2/1;
+        border-radius: 100%;
+        transform: translateX(-50%);
+        background: linear-gradient(#25252c, #09090b 24%);
+        border-top: 1px solid #aaaaba;
+        box-shadow:
+          0 -5px 22px #ffffff38,
+          0 -52px 150px #afaff128;
+        mask-image: linear-gradient(to bottom, #000 5%, transparent 55%);
+      }
+      small,
+      .number {
+        color: #ababb6;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        font:
+          12px Consolas,
+          monospace;
+      }
+      .dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #c9caff;
+        box-shadow: 0 0 9px #adaeff;
+        margin-right: 10px;
+        vertical-align: 2px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(54px, 7vw, 114px);
+        font-weight: 550;
+        letter-spacing: -0.068em;
+        line-height: 1.04;
+        margin: 23px 0 21px;
+      }
+      p {
+        color: #b4b4c0;
+        max-width: 54ch;
+      }
+      .hero p {
+        margin: auto;
+        font-size: clamp(16px, 1.3vw, 20px);
+      }
+      .actions {
+        justify-content: center;
+        flex-wrap: wrap;
+        margin: 32px 0 16px;
+        gap: 12px;
+      }
+      .actions a {
+        padding: 13px 22px;
+        border: 1px solid #ffffff38;
+        background: #19191d;
+        border-radius: 100px;
+        font-weight: 550;
+      }
+      .actions a:first-child {
+        background: #f5f5f8;
+        color: #101014;
+      }
+      .actions a:hover,
+      .switch button:hover {
+        transform: translateY(-2px);
+      }
+      .hero .hint {
+        font-size: 13px;
+        color: #acacb4;
+      }
+      .demo {
+        max-width: 1060px;
+        margin: 66px auto 0;
+        border-radius: 22px;
+        border: 1px solid #ffffff36;
+        box-shadow: 0 30px 110px #000b;
+        padding: 7px;
+        background: #ffffff0b;
+        position: relative;
+      }
+      .demo img {
+        width: 100%;
+        display: block;
+        border-radius: 16px;
+        aspect-ratio: 1250/810;
+      }
+      .in {
+        animation: appear 0.5s ease both;
+      }
+      @keyframes appear {
+        from {
+          opacity: 0.12;
+          transform: translateY(7px);
+        }
+      }
+      .switch {
+        padding: 28px 0 5px;
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .switch button {
+        border: 1px solid transparent;
+        border-radius: 30px;
+        font-size: 14px;
+        padding: 8px 18px;
+        color: #aaaab1;
+      }
+      .switch [aria-pressed="true"] {
+        border-color: #ffffff30;
+        background: #ffffff10;
+        color: white;
+      }
+      #detail {
+        font-size: 15px;
+        min-height: 50px;
+        margin-top: 12px;
+      }
+      .more {
+        padding: 84px 0;
+        border-bottom: 1px solid #ffffff21;
+      }
+      h2 {
+        letter-spacing: -0.045em;
+        font-size: clamp(38px, 4vw, 76px);
+        line-height: 1.12;
+        margin: 18px 0 38px;
+        font-weight: 500;
+      }
+      .features {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 38px;
+      }
+      article {
+        padding: 25px 0;
+        border-top: 1px solid #ffffff22;
+      }
+      h3 {
+        font-size: 24px;
+        letter-spacing: -0.04em;
+        font-weight: 550;
+        margin: 16px 0 12px;
+      }
+      .release {
+        display: grid;
+        grid-template-columns: 1fr 2fr 4fr 26px;
+        align-items: center;
+        gap: 20px;
+        padding: 24px 12px;
+        border-top: 1px solid #ffffff1f;
+      }
+      .release:hover {
+        background: #ffffff09;
+      }
+      .release b {
+        font-weight: 500;
+        font-size: 21px;
+      }
+      footer {
+        min-height: 100px;
+      }
+      footer nav {
+        gap: 16px;
+      }
+      @media (max-width: 740px) {
+        header {
+          height: 74px;
+        }
+        .logo img + img,
+        header nav a:first-child {
+          display: none;
+        }
+        nav {
+          gap: 14px;
+        }
+        .hero {
+          padding-top: 74px;
+        }
+        .hero:after {
+          top: 370px;
+          width: 210vw;
+        }
+        .demo {
+          margin-top: 46px;
+          padding: 3px;
+          border-radius: 13px;
+        }
+        .demo img {
+          border-radius: 10px;
+        }
+        .switch button {
+          font-size: 12px;
+          padding: 8px 9px;
+        }
+        .features {
+          grid-template-columns: 1fr;
+          gap: 4px;
+        }
+        .more {
+          padding: 38px 0;
+        }
+        .release {
+          grid-template-columns: 48px 1fr 20px;
+          gap: 14px;
+        }
+        .release p {
+          grid-row: 2;
+          grid-column: 2/4;
+        }
+        footer {
+          flex-wrap: wrap;
+          gap: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          scroll-behavior: auto !important;
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="#"
+        ><img alt="" src="mark.svg" /><img src="wordmark.svg" alt="VANTA"
+      /></a>
+      <nav>
+        <a href="#tour">Explore</a><a href="#releases">Releases</a
+        ><a href="https://github.com/aqsyloo/Vanta">GitHub ↗</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <small><i class="dot"></i>Horizon　/　0.7.0 preview</small>
+        <h1>Make room for focus.</h1>
+        <p>
+          Separate work from play with a floating browser, personal spaces and a
+          start page that moves with your music.
+        </p>
+        <div class="actions">
+          <a
+            href="https://github.com/aqsyloo/Vanta/releases/download/v0.7.0/Vanta-Setup-x64.exe"
+            >↓　Download for Windows</a
+          ><a
+            href="https://github.com/aqsyloo/Vanta/releases/download/v0.7.0/Vanta-Windows-x64.zip"
+            >Portable ZIP　↗</a
+          >
+        </div>
+        <p class="hint">
+          Windows x64　·　WebView2 required　·　Unsigned preview
+        </p>
+        <div id="tour" class="demo">
+          <img
+            id="shot"
+            class="in"
+            src="wall7.png"
+            alt="VANTA with the Umbra live wallpaper"
+          />
+        </div>
+        <div class="switch" aria-label="Browser views">
+          <button aria-pressed="true">Start page</button
+          ><button aria-pressed="false">Control Center</button
+          ><button aria-pressed="false">Wallpapers</button
+          ><button aria-pressed="false">Settings</button>
+        </div>
+        <p aria-live="polite" id="detail">
+          Keep your favorite links, clock and resource meter in view.
+        </p>
+      </section>
+      <section class="more">
+        <small>Inside Horizon</small>
+        <h2>One shortcut away.</h2>
+        <div class="features">
+          <article>
+            <small>01　/　Ctrl + Shift + 1</small>
+            <h3>Control Center</h3>
+            <p>
+              Check CPU, RAM and GPU activity. Switch on Boost, change the
+              interface brightness or open your next tool.
+            </p>
+          </article>
+          <article>
+            <small>02　/　Ctrl + Shift + 2</small>
+            <h3>Notebook</h3>
+            <p>
+              Pin Markdown notes to a site, keep reminders in your workspace and
+              turn selected text into a clipping.
+            </p>
+          </article>
+          <article>
+            <small>03　/　Ctrl + Alt + V</small>
+            <h3>VANTA Mini</h3>
+            <p>
+              Keep a guide or chat above a windowed game. Adjust opacity or hide
+              Mini when you switch away.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section class="more" id="releases">
+        <small>Release history</small>
+        <h2>What's new</h2>
+        <a
+          class="release"
+          href="https://github.com/aqsyloo/Vanta/releases/tag/v0.7.0"
+          ><span class="number">0.7.0</span><b>Horizon</b>
+          <p>Control Center, encrypted backups, live scenes and Notebook.</p>
+          <span>↗</span></a
+        >
+        <a
+          class="release"
+          href="https://github.com/aqsyloo/Vanta/releases/tag/v0.6.0"
+          ><span class="number">0.6.0</span><b>Phantom + Spectre</b>
+          <p>Mini, Cinema, capture tools and session comparisons.</p>
+          <span>↗</span></a
+        >
+        <a
+          class="release"
+          href="https://github.com/aqsyloo/Vanta/releases/tag/v0.5.0"
+          ><span class="number">0.5.0</span><b>Eclipse</b>
+          <p>Sidebar, Library, Focus and Studio 3.0.</p>
+          <span>↗</span></a
+        >
+      </section>
+    </main>
+    <footer>
+      <span>VANTA　/　Windows</span>
+      <nav>
+        <a href="https://github.com/aqsyloo/Vanta/issues">Feedback ↗</a
+        ><a href="https://t.me/nexusaq">Telegram ↗</a>
+      </nav>
+    </footer>
+    <script>
+      const shots = ["wall7", "control7", "scenes7", "settings7"],
+        details = [
+          document.getElementById("detail").textContent,
+          "Toggle Gaming mode or adjust brightness without leaving your workspace.",
+          "Choose from 20 animated scenes, weather effects and audio response.",
+          "Customize your browser in English or Russian.",
+        ];
+      const buttons = [...document.querySelectorAll(".switch button")],
+        image = document.getElementById("shot");
+      buttons.forEach(
+        (b, i) =>
+          (b.onclick = () => {
+            image.src = shots[i] + ".png";
+            image.alt = "VANTA · " + b.textContent;
+            image.classList.remove("in");
+            void image.offsetWidth;
+            image.classList.add("in");
+            buttons.forEach((x) =>
+              x.setAttribute("aria-pressed", String(x === b)),
+            );
+            document.getElementById("detail").textContent = details[i];
+          }),
+      );
+    </script>
+  </body>
+</html>

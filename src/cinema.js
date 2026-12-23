@@ -1,14 +1,21 @@
-([rate, gain, mode]) => {
-  const v = [...document.querySelectorAll("video")].sort(
-    (a, b) => b.clientWidth - a.clientWidth,
+([rate, gain, mode, bands]) => {
+  const v = [
+    ...document.querySelectorAll(mode === "eq" ? "audio,video" : "video"),
+  ].sort(
+    (a, b) =>
+      Number(a.paused) - Number(b.paused) || b.clientWidth - a.clientWidth,
   )[0];
-  if (!v) return;
+  if (!v && mode !== "quiet") return;
   if (mode === "speed") {
     v.playbackRate = rate;
     return;
   }
-  if (mode === "gain") {
-    if (gain <= 1 && !v.vantaAudio) {
+  if (mode === "quiet") {
+    document.querySelectorAll("audio,video").forEach((x) => x.pause());
+    return;
+  }
+  if (mode === "gain" || mode === "eq") {
+    if (mode === "gain" && gain <= 1 && !v.vantaAudio) {
       v.volume = gain;
       return;
     }
@@ -21,10 +28,29 @@
         return;
       const ctx = new AudioContext(),
         node = ctx.createGain();
-      ctx.createMediaElementSource(v).connect(node).connect(ctx.destination);
-      v.vantaAudio = { ctx, node };
+      let chain = ctx.createMediaElementSource(v);
+      const filters = [80, 300, 1200, 4000, 12000].map((freq) => {
+        const f = ctx.createBiquadFilter();
+        f.type = "peaking";
+        f.frequency.value = freq;
+        chain.connect(f);
+        chain = f;
+        return f;
+      });
+      chain.connect(node).connect(ctx.destination);
+      v.vantaAudio = { ctx, node, filters };
     }
     v.vantaAudio.ctx.resume();
+    if (mode === "eq") {
+      v.vantaAudio.filters.forEach((f, i) =>
+        f.gain.setTargetAtTime(
+          Math.max(-12, Math.min(12, Number(bands[i]) || 0)),
+          v.vantaAudio.ctx.currentTime,
+          0.015,
+        ),
+      );
+      return;
+    }
     v.volume = 1;
     v.vantaAudio.node.gain.value = gain;
     return;

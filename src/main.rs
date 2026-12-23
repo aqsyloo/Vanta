@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod eclipse;
+mod horizon;
 mod phantom;
 use wry::WebViewBuilderExtWindows;
 mod evolution;
@@ -387,7 +388,8 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                         let _ = fs::write(&tmp, msg["items"].to_string())
                             .and_then(|_| fs::rename(tmp, &recovery));
                     }
-                    "audioMeter" => {
+                    "archive"=>horizon::sync(msg,p.clone()),"snapshotIO"=>notify(&ui,msg),
+"audioMeter" => {
                         audio.store(msg["value"] == true, std::sync::atomic::Ordering::Relaxed)
                     }
                     "level" => {
@@ -507,7 +509,8 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                         msg["mb"] = json!(monitor::private_mb(
                             std::iter::once(&ui).chain(tabs.values())
                         ));
-                        notify(&ui, msg)
+                        if let Some(ref x)=mini{let _=x.bar.evaluate_script(&format!("window.metrics?.({})",json!([msg["cpu"],msg["ram"],msg["gpu"]])));}
+notify(&ui, msg)
                     }
                     "rules" | "answer" | "cookiesDone" => notify(&ui, msg),
                     "sound" => {

@@ -10,9 +10,12 @@ impl Float {
         proxy: Proxy,
         m: Value,
     ) -> Option<Self> {
+        let note = m["note"].is_string();
         let music = m["music"] == true;
         let w = WindowBuilder::new()
-            .with_title(if music {
+            .with_title(if note {
+                "VANTA Notes"
+            } else if music {
                 "VANTA Music"
             } else {
                 "VANTA Downloads"
@@ -20,7 +23,7 @@ impl Float {
             .with_theme(Some(Theme::Dark))
             .with_decorations(false)
             .with_undecorated_shadow(true)
-            .with_always_on_top(music)
+            .with_always_on_top(music || note)
             .with_resizable(false)
             .with_inner_size(if music {
                 tao::dpi::LogicalSize::new(380., 212.)

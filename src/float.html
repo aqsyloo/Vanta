@@ -137,6 +137,13 @@
         : "DOWNLOADS";
     if (m.music && document.activeElement?.type === "range") return;
     main.replaceChildren();
+    if (typeof m.note === "string") {
+      document.querySelector("#title").textContent = "NOTES";
+      let p = node("p", main, m.note);
+      p.style.cssText =
+        "white-space:pre-wrap;overflow:auto;line-height:1.55;max-height:390px;padding:12px;overflow-wrap:anywhere";
+      return;
+    }
     if (m.music) {
       let s = node("section", main);
       if (m.image?.startsWith("data:image/")) node("img", s).src = m.image;

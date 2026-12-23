@@ -1,12 +1,12 @@
 <p align="center"><img width="220" src="brand.jpg" alt="VANTA"></p>
 
-# VANTA 0.6.0 for Windows
+# VANTA 0.7.0 for Windows
 
 A desktop browser preview built with Rust, Wry, Microsoft WebView2 and React. The interface and backgrounds run locally without a VANTA account or server.
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.6.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.6.0/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.7.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.7.0/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
 
-![VANTA Phantom + Spectre](preview.png)
+![VANTA Horizon](preview.png)
 
 ## Start here
 
@@ -21,6 +21,26 @@ Use Windows x64 with the Microsoft Edge WebView2 Runtime. Close any running copy
 
 ![Aurora](aurora.png)
 
+## Horizon
+
+Open **Control Center** beside the address bar or press **Ctrl + Shift + 1**. The Settings sidebar also links to the new tools. The [download page](docs/index.html) is self-contained with the images in `docs`. Open the local HTML file in a browser to explore its gallery.
+
+![Control Center](docs/control7.png)
+
+- **Customize** changes toolbar order, font, panel opacity, accent, radius, icon weight, quick buttons and four Ctrl + Shift shortcuts. Load local PNG icons up to 150 KB each, named after the listed controls. Appearance presets are local. Immersive uses fullscreen with auto-hiding controls.
+- **Wallpaper Engine 2.0** adds 20 scenes, color and speed controls, day cycling, optional system-output response and weather layers. Frame limits are targets for the procedural scene, not guaranteed display rates. Nexus wallpaper import supports the shared built-in scenes and embedded PNG, JPEG, GIF and WebP files, plus particle effects, color and speed. Advanced Nexus layers and text are not transferred.
+- **Notebook** renders a Markdown subset of headings, lists, emphasis and inline code. Use workspace or site notes, save selected text to the Library, pin a read-only note window, or schedule a task in the calendar. Reminders use the browser's activity indicator while VANTA is running and unlocked. Reader adds font size and paper colors.
+- **Gaming 2.0** maps foreground fullscreen executables on the primary display to background muting and tab limits. Unsaved edits can be lost when unloading tabs. Mini shows CPU, RAM and available GPU activity. Streamer hides selected interface elements only. Review what is visible before broadcasting. Nexus integration uses local file exchange and launching the installed app. Importing a .nexusprofile uses executable-based gaming entries. Store IDs alone cannot identify running executables.
+- **Media Center** adds a five-band equalizer for supported top-level media, optional pause of competing tabs and a system-output meter. Protected streams, cross-origin audio, frames and site-specific players can restrict controls.
+- **Import** accepts HTML bookmarks exported by Chrome, Edge, Firefox, Opera and Brave, compatible bookmark JSON, history arrays or Takeout JSON, and CSV with url, title and optional time columns. Search and appearance preferences use VANTA settings JSON. The wizard skips duplicate URLs. No reading of other browsers' private profile directories is required.
+
+### Sync and recovery
+
+1. Enter an existing local directory or a synchronized OneDrive directory in **VANTA Sync**. Use a unique passphrase of at least 12 characters. VANTA keeps it in memory until lock or exit. Losing it prevents recovery.
+2. Select **Back up** to create a timestamped .vanta file. Web Crypto encrypts portable snapshots with AES-GCM and a PBKDF2-derived key. The passphrase, cookies, Vault, private tabs and browser history are excluded. Your local working profile still uses the normal VANTA data directory.
+3. On another computer choose **List versions** and enter the same passphrase. **Merge** adds bookmarks by URL. **Restore** replaces supported preferences, bookmarks, workspace desks, notes, calendar tasks, Flow groups and appearance presets after confirmation. Create a fresh backup first. Local wallpaper files and PNG icon overrides are not transferred.
+4. Optional automatic sync checks the newest version each minute for new bookmarks and writes changed snapshots. Deletions do not propagate. Other categories require explicit restoration. Only the 100 most recent versions are listed. Older files are retained in the folder. OneDrive itself handles transport and account access.
+
 ## Phantom + Spectre
 
 Press **Ctrl + Space** to find any tool, or open **Tools → Phantom · Spectre**. First run offers a language, theme, search provider, HTML bookmark import and starting space. Reopen Welcome from the command palette.
@@ -31,7 +51,7 @@ Press **Ctrl + Space** to find any tool, or open **Tools → Phantom · Spectre*
 - **Spaces and Ghost** — choose a wallpaper per space and route addresses opened from VANTA by hostname. Private tabs request separate WebView2 InPrivate profiles, deny permission requests and skip history and session recovery. Ctrl + Shift + G locks when startup lock is configured and minimizes otherwise. Optional age-based cleanup affects history only. Address warnings use local heuristics, not a reputation service.
 - **Mini** — Ctrl + Alt + V toggles a private always-on-top browser with quick links, opacity, notes and simple arithmetic. Close its window to end the session. A conflicting system shortcut or exclusive fullscreen game can prevent the overlay from appearing.
 - **Cinema** — Ctrl + Shift + period toggles dimming and ambient light on the largest top-level video. The panel includes speed, seeking, picture-in-picture and optional Web Audio gain. Protected, embedded and cross-origin media can restrict these controls or use a neutral glow. Boost may distort audio.
-- **Capture** — full page or viewport, crop, blur, arrows, text, PNG and clipboard. Silent WebM clips use sampled frames for up to two minutes. Stop with REC. Switching pages cancels the recording. Very large or protected pages may fail. Blur is cosmetic and unsuitable for redacting secrets.
+- **Capture** — full page or viewport, crop, blur, arrows, text, PNG and clipboard. Silent WebM clips use sampled frames for up to ten minutes with a 180 MiB auto-stop threshold. Stop with REC. Switching pages cancels the recording. Very large or protected pages may fail. Blur is cosmetic and unsuitable for redacting secrets.
 - **Gaming and downloads** — fullscreen detection reduces background work and blocks new notification permission requests. Optional unloading can lose unsaved changes. Launch Nexus from Boost if installed. Download queueing uses WebView2 pause/resume, which depends on server support. Sorting uses suggested file extensions. The experimental speed setting applies to the whole tab, not just a single file.
 - **Replay** — compare and restore saved sessions. Optional checkpoints store up to 12 sets of non-private URLs and layouts every five minutes when changed. They do not restore passwords, page state or form input. Preloading the next restored tab is opt-in and contacts its site.
 - **Sound and Workbench** — optional synthesized ambience and interaction sounds, local JSON and Base64 tools, line diff, color picker, password generation, regex matching and live page HTML (first 500,000 characters).
@@ -81,6 +101,6 @@ Search uses the selected provider. Translation sends text or the page URL to Goo
 
 ## Build
 
-Use Node.js 24, Rust stable for Windows x64 GNU and MinGW with windres. Run npm install, npm run build, cargo test --locked and cargo build --locked --release. Run package.ps1 with the .NET Framework 4 compiler installed to bundle the x64 WebView2 loader and generate the installer and portable ZIP.
+Use Node.js 24, Rust stable for Windows x64 GNU and MinGW with windres. Run npm install, npm run build, node --test horizon.test.mjs instruments.test.mjs, cargo test --locked and cargo build --locked --release. Run package.ps1 with the .NET Framework 4 compiler installed to bundle the x64 WebView2 loader and generate the installer and portable ZIP.
 
 Generate a monochrome release card with node art.cjs followed by the version tag, layout number (0, 1 or 2) and a quoted English headline.
