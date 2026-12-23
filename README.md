@@ -9,9 +9,17 @@ This branch is a development build. The stable Windows downloads below still poi
 - In Settings, tune glass opacity, simplify the toolbar and match the accent to the wallpaper. Choose an animated scene or import a local MP4 or WebM. Eco caps rendered scenes at 24 FPS.
 - In Shield, review blocked requests by category and manage permissions for individual sites.
 
-### iPhone and iPad preview
+### Mobile previews
 
 The [native SwiftUI project](ios/README.md) includes WebKit tabs, bookmarks, search and English and Russian controls. The [Apple build workflow](.github/workflows/ios.yml) produces an unsigned development IPA and a simulator archive. Installation on a device requires signing.
+
+The [Android project](android/README.md) runs on Android 8.0 and up with the system WebView. The [APK workflow](.github/workflows/android.yml) produces a debug-signed APK with a separate preview app ID. Mobile tabs are held in memory. Bookmarks and language are local to each device.
+
+<p align="center">
+  <img height="320" alt="VANTA on iPhone" src="docs/mobile/iphone.png">
+  <img height="320" alt="VANTA on iPad" src="docs/mobile/ipad.png">
+  <img height="320" alt="VANTA on Android" src="docs/mobile/android.png">
+</p>
 
 ## VANTA for Windows
 

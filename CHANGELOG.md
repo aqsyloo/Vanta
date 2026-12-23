@@ -8,6 +8,7 @@
 - Shield 3 separates advertising, tracking and other blocked requests. Tracking parameter cleanup defaults to on for new profiles. Existing choices are preserved.
 - Wallpaper Engine 6 validates video imports, adds interactive stardust and limits scene frame rates under load. Wallpaper rendering starts after the first shell paint.
 - Added a separate SwiftUI and WebKit prototype for iOS and iPadOS. Its device package is unsigned.
+- Added the Android 8.0+ preview with WebView, wide and compact layouts, local bookmarks and a language toggle. The Android workflow builds a debug-signed APK and tests it on an emulator.
 
 ## 1.3.0 · Velocity
 

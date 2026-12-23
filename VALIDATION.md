@@ -26,7 +26,11 @@ The first 1,000-entry run exceeded a 60 Hz frame budget repeatedly. The two repe
 
 ## Apple platforms
 
-See [the iOS project](ios/README.md) for build and signing instructions. No physical iPhone or iPad was tested. Windows feature tests do not cover the mobile prototype.
+[Xcode build and launch checks](https://github.com/aqsyloo/Vanta/actions/runs/51391717287) passed. The workflow verified the arm64 device binary, device families, version and IPA archive. It installed and launched the simulator app on iPhone in English and iPad in Russian. The start screens were inspected. No physical iPhone or iPad was tested. The [iOS project](ios/README.md) describes signing for distribution.
+
+## Android
+
+[The Android build and emulator checks](https://github.com/aqsyloo/Vanta/actions/runs/51397815343) passed. The job verified the debug APK signature, package, minimum SDK and version, then installed it in an Android 15 emulator. Checks covered two tabs, opening example.org over HTTPS, adding a bookmark, switching to Russian, a cold restart and restoring the bookmark on a tablet-sized display. Screenshots confirmed both layouts. No physical Android device was tested. The tested APK has SHA-256 `3708e4bab88aec53429aeee14a5c592f4a715de92a846d091f580c6711e81a14`.
 
 ---
 
