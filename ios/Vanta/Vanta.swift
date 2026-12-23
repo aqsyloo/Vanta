@@ -296,6 +296,59 @@ struct TabPill: View {
     }
 }
 
+// Keep taps exclusive with horizontal drags, even when a short drag ends
+// inside the same card. A vertical gesture belongs to the enclosing scroll view.
+private struct CardTouchSurface:UIViewRepresentable {
+    let title:String
+    let choose:()->Void
+    let drag:(CGFloat)->Void
+    let finish:(CGFloat,CGFloat)->Void
+
+    final class Surface:UIView,UIGestureRecognizerDelegate {
+        var actions:CardTouchSurface?
+        override init(frame:CGRect) {
+            super.init(frame:frame)
+            backgroundColor = .clear
+            isAccessibilityElement=true
+            accessibilityIdentifier="tabCard"
+            accessibilityTraits = .button
+            let pan=UIPanGestureRecognizer(target:self,action:#selector(moved(_:)))
+            pan.maximumNumberOfTouches=1
+            pan.delegate=self
+            let tap=UITapGestureRecognizer(target:self,action:#selector(openCard))
+            tap.require(toFail:pan)
+            addGestureRecognizer(pan)
+            addGestureRecognizer(tap)
+        }
+        required init?(coder:NSCoder) {return nil}
+        @objc private func openCard() {actions?.choose()}
+        override func accessibilityActivate()->Bool {openCard();return true}
+        override func gestureRecognizerShouldBegin(_ gesture:UIGestureRecognizer)->Bool {
+            guard let pan=gesture as? UIPanGestureRecognizer else{return true}
+            let velocity=pan.velocity(in:window)
+            return abs(velocity.x)>abs(velocity.y)*1.3
+        }
+        func gestureRecognizer(_ gesture:UIGestureRecognizer,shouldRecognizeSimultaneouslyWith other:UIGestureRecognizer)->Bool {
+            other.view is UIScrollView
+        }
+        @objc private func moved(_ pan:UIPanGestureRecognizer) {
+            let d=pan.translation(in:window)
+            switch pan.state {
+            case .began,.changed:actions?.drag(d.x)
+            case .ended where abs(d.x)>abs(d.y)*1.3:
+                actions?.finish(d.x,pan.velocity(in:window).x)
+            case .ended,.cancelled,.failed:actions?.finish(0,0)
+            default:break
+            }
+        }
+    }
+    func makeUIView(context:Context)->Surface {Surface(frame:.zero)}
+    func updateUIView(_ view:Surface,context:Context) {
+        view.actions=self
+        view.accessibilityLabel=title
+    }
+}
+
 struct TabCard: View {
     @ObservedObject var page:Page
     let current:Bool
@@ -306,30 +359,22 @@ struct TabCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var offset:CGFloat = 0
     @State private var closing=false
-    @GestureState(resetTransaction:Transaction(animation:.spring(response:0.24,dampingFraction:0.84))) private var dragging:CGFloat = 0
 
     private var host:String { URL(string:page.location)?.host ?? "" }
     private var title:String {
         page.title.isEmpty ? (host.isEmpty ? (ru ? "Новая вкладка":"New tab") : host) : page.title
     }
-    private var swipe:some Gesture {
-        DragGesture(minimumDistance:16,coordinateSpace:.global)
-            .updating($dragging) { value, x, _ in
-                let d=value.translation
-                if abs(d.width)>abs(d.height)*1.3 { x=d.width }
-            }
-            .onEnded { value in
-                let d=value.translation
-                guard !closing,abs(d.width)>abs(d.height)*1.3 else{return}
-                let projected=value.predictedEndTranslation.width
-                guard abs(d.width)>width*0.33 ||
-                    (abs(d.width)>32 && projected*d.width>0 && abs(projected)>width*0.85) else{return}
-                closing=true
-                offset=d.width
-                if reduce { close();return }
-                withAnimation(.easeOut(duration:0.18)) {offset=d.width<0 ? -width*1.25:width*1.25}
-                DispatchQueue.main.asyncAfter(deadline:.now()+0.18) { close() }
-            }
+    private func settle(_ distance:CGFloat,_ speed:CGFloat) {
+        guard !closing else{return}
+        let flick=abs(distance)>max(36,width*0.22) && abs(speed)>720 && speed*distance>0
+        guard abs(distance)>width*0.33 || flick else {
+            withAnimation(reduce ? nil:.spring(response:0.24,dampingFraction:0.84)) {offset=0}
+            return
+        }
+        closing=true
+        if reduce {close();return}
+        withAnimation(.easeOut(duration:0.18)) {offset=distance<0 ? -width*1.25:width*1.25}
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.18) {close()}
     }
     @ViewBuilder private var preview:some View {
         if page.secret {
@@ -359,8 +404,7 @@ struct TabCard: View {
     }
     var body:some View {
         let shape=RoundedRectangle(cornerRadius:17,style:.continuous)
-        let x=closing ? offset : dragging
-        Button { if !closing && dragging==0 {choose()} } label:{
+        ZStack {
             VStack(spacing:8) {
                 ZStack {
                     Color(white:0.052)
@@ -373,10 +417,11 @@ struct TabCard: View {
                         .foregroundStyle(current ? Color.mint:Color.secondary)
                     Text(verbatim:title).lineLimit(1)
                 }.font(.subheadline.weight(.medium)).frame(width:width)
-            }.contentShape(Rectangle())
-        }.buttonStyle(.plain)
-        .accessibilityLabel((ru ? "Перейти на вкладку, ":"Switch to ")+title)
-        .accessibilityIdentifier("tabCard")
+            }.accessibilityHidden(true)
+        }.overlay {
+            CardTouchSurface(title:(ru ? "Перейти на вкладку, ":"Switch to ")+title,
+                             choose:choose,drag:{offset=$0},finish:settle)
+        }
         .overlay(alignment:.topTrailing) {
             Button(action:close) {
                 Image(systemName:"xmark").font(.system(size:12,weight:.bold))
@@ -384,8 +429,7 @@ struct TabCard: View {
                     .frame(width:44,height:44).contentShape(Rectangle())
             }.accessibilityLabel((ru ? "Закрыть вкладку, ":"Close tab, ")+title)
         }
-        .offset(x:x).opacity(1-min(1,Double(abs(x)/width)))
-        .simultaneousGesture(swipe)
+        .offset(x:offset).opacity(1-min(1,Double(abs(offset)/width)))
         .allowsHitTesting(!closing)
     }
 }
