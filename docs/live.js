@@ -21,6 +21,7 @@
       ];
   let selected = 0;
   function choose(index) {
+    if (selected !== index) window.vantaMotion?.(stage, 0, 7, 280);
     selected = index;
     tabs.forEach((v, i) => v.setAttribute("aria-pressed", String(index === i)));
     stage.dataset.screen = String(index);
@@ -63,24 +64,6 @@
     choose(list[(list.indexOf(selected) + step + list.length) % list.length]);
   };
   choose(0);
-  if (
-    "IntersectionObserver" in window &&
-    !matchMedia("(prefers-reduced-motion: reduce)").matches
-  ) {
-    const visible = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((item) => {
-          if (item.isIntersecting) {
-            item.target.classList.add("show");
-            visible.unobserve(item.target);
-          }
-        }),
-      { threshold: 0.04 },
-    );
-    document
-      .querySelectorAll(".block")
-      .forEach((node) => visible.observe(node));
-  }
   // Page downloads remain pinned until both binaries and their digests have been published.
   async function releases() {
     if (location.protocol !== "https:") return;
@@ -94,7 +77,8 @@
     if (!response.ok) return;
     const data = await response.json();
     const release = data.find(
-      (row) => !row.draft && /^v\d+\.\d+\.\d+$/.test(row.tag_name),
+      (row) =>
+        !row.draft && !row.prerelease && /^v\d+\.\d+\.\d+$/.test(row.tag_name),
     );
     if (!release) return;
     const tag = release.tag_name,

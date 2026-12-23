@@ -19,7 +19,7 @@ class SetupSmoke {
  var run="qa-installer-"+Guid.NewGuid().ToString("N");
  var dir=Path.Combine(root,run);
  var key=@"Software\"+run;
- var original=Path.Combine(root,"Vanta-Eclipse-1.0.0-rc.1-Setup-x64.exe");
+ var original=Path.Combine(root,"Vanta-Eclipse-1.0.0-rc.2-Setup-x64.exe");
  Check(File.Exists(original)&&!Directory.Exists(dir)&&Path.GetDirectoryName(dir)==root,"isolated paths");
  using(var old=Registry.CurrentUser.OpenSubKey(key))Check(old==null,"isolated registry");
  Directory.CreateDirectory(dir);

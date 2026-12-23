@@ -1,3 +1,12 @@
+import {
+  Diagnostics,
+  SelectRecovery,
+  SettingsSearch,
+  Support,
+  OfflineNotice,
+} from "./polishView";
+import { preferenceReset } from "./polish";
+import { summarize as stats2 } from "./responsiveness";
 import { candidate, cleanTracking, inWindow } from "./candidate";
 import { DownloadRC, Extras, ShieldRC, type Receipt } from "./rcViews";
 import { alpha, canSleep, transferPlan, activityTime } from "./alpha";
@@ -244,8 +253,10 @@ const defaults: Data = {
   ...eclipse,
   ...horizon,
   ...ultimate,
+  quietStart: false,
   ...alpha,
   ...candidate,
+
   magnify: {},
   ...phantom,
   layout,
@@ -327,6 +338,13 @@ function App() {
     [immersed, imm] = useState(false),
     level7 = useRef(0),
     clipRequest = useRef(0);
+  const [recover, setRecover] = useState<{
+    tabs: Tab[];
+    active: number;
+    arg?: string;
+  } | null>(null);
+  const [safe, safeSet] = useState(false),
+    [problems, setProblems] = useState<Record<number, string>>({});
   const [db, set] = useState(defaults),
     [tabs, update] = useState<Tab[]>([blank(1)]),
     [id, pick] = useState(1),
@@ -387,6 +405,7 @@ function App() {
     fast =
       localGame ||
       !!(db.linkNexus && nexus && (nexus.boost || nexus.mode === "eco"));
+  const problem = tab.pending || !tab.url ? "" : problems[id];
   const profile7 = fast && game ? db.gameProfiles[game] : undefined;
   const quietGame = fast && (profile7?.silent ?? db.gameSilent),
     pauseGame = fast && (profile7?.pause ?? db.gamePause);
@@ -987,6 +1006,8 @@ function App() {
     ...nav7(tr),
     library: tr("Библиотека", "Library"),
     hub: "VANTA Hub",
+    diagnostics: tr("Диагностика", "Diagnostics"),
+    changes: tr("Что нового", "What’s new"),
     performance: tr("Диспетчер вкладок", "Performance"),
     snapshot: "Snapshot",
     rewind: "Rewind",
@@ -1274,6 +1295,7 @@ function App() {
     return () => window.removeEventListener("keydown", shortcut);
   }, [locked, panel]);
   function key(k: number, shift: boolean) {
+    if (recover) return;
     if (shift && k === 65) {
       openPanel("infinity");
       return;
@@ -1356,6 +1378,8 @@ function App() {
   useEffect(() => {
     if (!ready || locked) return;
     let visible = !(
+      problem ||
+      recover ||
       panel ||
       focus ||
       context ||
@@ -1393,6 +1417,8 @@ function App() {
     island,
     focusMode,
     barred(tab.url),
+    problem,
+    recover,
     locked,
     panel,
     context,
@@ -1569,7 +1595,7 @@ function App() {
   const lastRegular = useRef<number>(0);
   const activeSession = privateTab || !tab.url ? 0 : id;
   useEffect(() => {
-    if (!ready || locked) return;
+    if (!ready || locked || recover) return;
     const items: Tab[] = JSON.parse(session);
     const active =
       activeSession ||
@@ -1586,7 +1612,7 @@ function App() {
       else if (active !== last.current.sessionActive)
         save({ sessionActive: active });
     }
-  }, [session, activeSession, ready, db.restore, db.clear, locked]);
+  }, [session, activeSession, ready, recover, db.restore, db.clear, locked]);
   const [noise, setNoise] = useState(0),
     [source, sourceSet] = useState(""),
     [speedCap, cap] = useState<Record<number, number>>({});
@@ -1595,6 +1621,7 @@ function App() {
   const lastPoint = useRef(Date.now()),
     queued = useRef(new Set<number>());
   const reduced =
+    safe ||
     fast ||
     saving ||
     (db.autoEffects && stats.cpu > 85) ||
@@ -1850,6 +1877,29 @@ function App() {
 
     if (m.op === "init") {
       const d: Data = { ...defaults, ...m.data };
+      safeSet(!!m.safe);
+      if (m.safe)
+        Object.assign(d, {
+          auto: false,
+          filters: false,
+          linkNexus: false,
+          homeTools: false,
+          scene: 0,
+          depth: false,
+          particles: 0,
+          tempo: 0,
+          glass: 0,
+          effects: false,
+          preload: false,
+          restore: false,
+          quietStart: true,
+          updates: false,
+          autoInstall: false,
+          daily: false,
+          region: "",
+          clear: true,
+          reactive: false,
+        });
       if (!m.data && (m.setupLang === "en" || m.setupLang === "ru"))
         d.lang = m.setupLang;
       if (d.clear) d.log = [];
@@ -1860,13 +1910,16 @@ function App() {
       const previous = d.clear
         ? []
         : restoreTabs(m.recovered?.tabs ?? m.recovered);
+      if (previous.length) {
+        setRecover({ tabs: previous, active: m.recovered?.active, arg: m.arg });
+        intro(false);
+      }
       const restored = previous.length
-        ? previous
+        ? []
         : d.restore && !d.clear
           ? restoreTabs(d.session)
           : [];
-      if (previous.length)
-        message(tr("Сеанс восстановлен", "Session recovered"));
+
       if (restored.length) {
         const selected = previous.length
           ? m.recovered?.active
@@ -1878,7 +1931,7 @@ function App() {
         update(restored);
         pick(restored.find((x) => x.id === selected)?.id ?? restored[0].id);
       }
-      if (m.arg) {
+      if (m.arg && !previous.length) {
         const x = {
           ...blank(++counter.current),
           url: m.arg,
@@ -1893,7 +1946,27 @@ function App() {
         send("updates");
       }
       if (d.region && !m.locked) send("weather", { city: d.region });
-      if (!m.data && !m.arg && !m.locked && !restored.length) pane("welcome");
+      if (
+        !m.safe &&
+        !previous.length &&
+        !m.data &&
+        !m.arg &&
+        !m.locked &&
+        !restored.length
+      )
+        pane("welcome");
+      if (
+        !m.safe &&
+        !previous.length &&
+        m.data?.onboard &&
+        !m.locked &&
+        !m.arg &&
+        !restored.length &&
+        m.data?.seenBuild !== build
+      )
+        pane("changes");
+      if (!m.locked && !m.safe && m.data?.seenBuild !== build)
+        save({ seenBuild: build });
       init(true);
     }
     if (m.op === "locked") {
@@ -2003,6 +2076,17 @@ function App() {
     if (m.op === "webMenu" && tiles.includes(m.id) && !panel) {
       webMenu(m);
       inflate(false);
+    }
+    if (m.op === "connectionRC") {
+      if (m.id !== 9000000)
+        setProblems((old) => {
+          if (!m.kind && !old[m.id]) return old;
+          const next = { ...old };
+          if (m.kind) next[m.id] = m.kind;
+          else delete next[m.id];
+          return next;
+        });
+      return;
     }
     if (m.op === "status")
       job((old) => ({
@@ -2296,6 +2380,8 @@ function App() {
       message(tr("Действие недоступно", "Action unavailable"));
     if (m.op === "title") patch(m.id, { title: m.title });
     if (m.op === "location" && /^https?:/.test(m.url)) {
+      if (m.busy === true)
+        setProblems((old) => (old[m.id] ? { ...old, [m.id]: "" } : old));
       if (m.busy === false) {
         const located = tabs.find((x) => x.id === m.id);
         if (located)
@@ -2478,7 +2564,7 @@ function App() {
   }, [panel]);
   useEffect(() => {
     if (!ready || locked) return;
-    const t = setTimeout(() => intro(false), reduced ? 0 : 440);
+    const t = setTimeout(() => intro(false), reduced ? 0 : 760);
     return () => clearTimeout(t);
   }, [ready, locked]);
   useEffect(() => {
@@ -2615,6 +2701,38 @@ function App() {
         <p>{warning}</p>
       </div>
     );
+  if (recover)
+    return (
+      <SelectRecovery
+        tabs={recover.tabs}
+        active={recover.active}
+        tr={tr}
+        logo={mark}
+        streamer={db.streamer}
+        finish={(chosen) => {
+          counter.current = Math.max(
+            counter.current,
+            ...chosen.map((t) => t.id),
+          );
+          const next = chosen.slice();
+          if (recover.arg)
+            next.push({
+              ...blank(++counter.current),
+              url: recover.arg,
+              title: hostname(recover.arg),
+              pending: true,
+            });
+          if (!next.length) next.push(blank(++counter.current));
+          update(next);
+          pick(
+            recover.arg
+              ? next[next.length - 1].id
+              : (next.find((x) => x.id === recover.active)?.id ?? next[0].id),
+          );
+          setRecover(null);
+        }}
+      />
+    );
   return (
     <div
       onMouseMove={(e) => {
@@ -2677,7 +2795,12 @@ function App() {
         }
       }}
     >
-      {splash && ready && !db.quietStart && (
+      {safe && !tab.url && !panel && (
+        <button className="safe2" onClick={() => openPanel("diagnostics")}>
+          {tr("Безопасный режим", "Safe Mode")}
+        </button>
+      )}
+      {splash && ready && !db.quietStart && !reduced && (
         <div className="splash">
           <img src={mark} />
           <img src={word} />
@@ -3434,6 +3557,18 @@ function App() {
             </div>
           </div>
         )}
+        {problem && !panel && (
+          <OfflineNotice
+            kind={problem}
+            tr={tr}
+            host={db.streamer ? "" : hostname(tab.url)}
+            retry={() => {
+              setProblems((old) => ({ ...old, [id]: "" }));
+              send("reload", { id });
+            }}
+            home={() => create()}
+          />
+        )}
         {!tab.url && (
           <>
             <div
@@ -3964,6 +4099,22 @@ function App() {
                 <X />
               </button>
             </div>
+            {panel === "diagnostics" && (
+              <Diagnostics
+                {...{ tr, db, tabs, send, save, safe }}
+                cpu={stats.cpu}
+                go={create}
+                sample={privateTab ? null : stats2(samples.current[space])}
+                reset={(drop) => {
+                  save(preferenceReset(defaults, drop));
+                  storeClips([]);
+                  bg();
+                }}
+              />
+            )}
+            {panel === "changes" && (
+              <Support tr={tr} logo={mark} open={openPanel} />
+            )}
             {panel === "ultimate" && (
               <Ultimate {...{ tr, db, save, openPanel, send }} />
             )}
@@ -4665,11 +4816,12 @@ function App() {
             )}
             {panel === "settings" && (
               <>
+                <SettingsSearch tr={tr} choose={categoryPick} />
                 <button className="phLink" onClick={() => openPanel("control")}>
                   Horizon · {names.control}　↗
                 </button>
                 <div className="settingsNav">
-                  <small>VANTA　/　1.0 Eclipse · RC 1</small>
+                  <small>VANTA　/　1.0 Eclipse · RC 2</small>
                   {[
                     tr("Общие", "General"),
                     tr("Дизайн", "Design"),
@@ -4686,13 +4838,19 @@ function App() {
                     </button>
                   ))}
                   <hr />
+                  <button onClick={() => openPanel("diagnostics")}>
+                    {names.diagnostics}
+                  </button>
+                  <button onClick={() => openPanel("changes")}>
+                    {names.changes}
+                  </button>
                   {Object.entries(nav7(tr)).map(([k, n]) => (
                     <button key={k} onClick={() => openPanel(k)}>
                       {n}
                     </button>
                   ))}
                 </div>
-                <div hidden={categoryView !== 0}>
+                <div data-category="0" hidden={categoryView !== 0}>
                   <label>
                     {tr("Язык", "Language")}
                     <select
@@ -4717,7 +4875,7 @@ function App() {
                     </select>
                   </label>
                 </div>
-                <div hidden={categoryView !== 1}>
+                <div data-category="1" hidden={categoryView !== 1}>
                   <PaletteAlpha {...{ db, tr, save }} />
                   <label>
                     {tr("Акцент", "Accent")}
@@ -4851,7 +5009,7 @@ function App() {
                     tr("Меню VANTA на сайтах", "Use VANTA page menus"),
                   )}
                 </div>
-                <div hidden={categoryView !== 2}>
+                <div data-category="2" hidden={categoryView !== 2}>
                   <h2>{tr("Панель инструментов", "Toolbar")}</h2>
                   <div className="chips">
                     {[
@@ -4928,7 +5086,7 @@ function App() {
                   )}
                   {flag("effects", tr("Погодные эффекты", "Weather effects"))}
                 </div>
-                <div hidden={categoryView !== 3}>
+                <div data-category="3" hidden={categoryView !== 3}>
                   <button onClick={() => openPanel("vault")}>
                     <KeyRound />
                     VANTA Vault
@@ -4970,7 +5128,7 @@ function App() {
                     VANTA Shield 2.0
                   </button>
                 </div>
-                <div hidden={categoryView !== 4}>
+                <div data-category="4" hidden={categoryView !== 4}>
                   {flag(
                     "autoInstall",
                     tr(

@@ -296,15 +296,6 @@ dialog button {
   top: auto;
   bottom: 17px;
 }
-.show {
-  animation: appear 0.38s ease-out both;
-}
-@keyframes appear {
-  from {
-    opacity: 0.35;
-    transform: translateY(4px);
-  }
-}
 #detail {
   font-size: 15px;
   margin-top: 20px;
@@ -789,3 +780,126 @@ footer {
     display: none;
   }
 }
+.demo img.outgoing {
+  position: absolute;
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+  pointer-events: none;
+}
+.demo img {
+  aspect-ratio: 1250/810;
+  object-fit: contain;
+}
+.block,
+#tour {
+  scroll-margin-top: clamp(16px, 4vh, 52px);
+}
+.eclipse > p {
+  max-width: 62ch;
+}
+.wallView {
+  height: clamp(265px, 40vw, 515px);
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin: 36px 0 20px;
+  overflow: hidden;
+  padding: clamp(18px, 3vw, 38px);
+  border: 1px solid #ffffff24;
+  background: #080a11;
+  border-radius: 22px;
+  box-shadow: 0 36px 85px #0006;
+}
+.wallView canvas,
+.wallView:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.wallView:after {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(transparent 46%, #04060ccc);
+}
+.wallView strong {
+  display: block;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  font-size: clamp(26px, 3.8vw, 52px);
+  line-height: 1.2;
+}
+.wallView small {
+  font-size: 10px;
+  color: #d4deed;
+}
+.toggleFx {
+  border: 1px solid #fff4;
+  background: #0b0c11bf;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.focusPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7%;
+  margin: 65px 0 25px;
+}
+.focusPair h3 {
+  margin: 9px 0;
+  font-size: clamp(24px, 2.4vw, 36px);
+  line-height: 1.14;
+}
+.roadLink {
+  color: #ceddf8;
+}
+#support details:first-of-type {
+  margin-top: 32px;
+}
+@media (max-width: 680px) {
+  .focusPair {
+    grid-template-columns: 1fr;
+    gap: 30px;
+    margin-top: 38px;
+  }
+  .wallView {
+    border-radius: 16px;
+  }
+  .files {
+    gap: 20px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .switch button,
+  .strip99 button,
+  .toggleFx {
+    transition:
+      background 0.28s,
+      color 0.28s,
+      border-color 0.28s,
+      box-shadow 0.28s;
+  }
+  .toggleFx:hover {
+    background: #393d48;
+  }
+  dialog[open] {
+    animation: openShot 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  details[open] > :not(summary) {
+    animation: openShot 0.3s ease-out;
+  }
+  @keyframes openShot {
+    from {
+      opacity: 0;
+      transform: translateY(7px);
+    }
+  }
+}
+@media (max-width: 600px) { .planet { top: 555px; } }

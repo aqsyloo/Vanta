@@ -62,6 +62,23 @@ pub fn attach(
     unsafe {
         let core = v.webview();
         let env = v.environment();
+        // Keep certificate, authentication, cancellation and HTTP errors in WebView2.
+        let network=p.clone();
+        let _=core.add_NavigationCompleted(&NavigationCompletedEventHandler::create(Box::new(move|_,args|{
+            if let Some(event)=args {
+                let mut status=COREWEBVIEW2_WEB_ERROR_STATUS::default();
+                event.WebErrorStatus(&mut status)?;
+                let kind=match status {
+                    COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED=>"dns",
+                    COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT=>"timeout",
+                    COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED|COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET|COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT|COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED|COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE=>"offline",
+                    _=>""
+                };
+                send(&network,json!({"op":"connectionRC","id":id,"kind":kind,"status":status.0}));
+            }
+            Ok(())
+        })),&mut 0);
+
         eclipse::events(&core, id, p.clone(), rules.clone());
         let _ = eclipse::tracking(v, rules.option("strict"));
         let _ = evolution::audio(&core, p.clone(), id);

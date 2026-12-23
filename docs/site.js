@@ -21,13 +21,30 @@ async function switchView(button) {
   views.forEach((item) =>
     item.setAttribute("aria-pressed", String(item === button)),
   );
+  const prior = shot.parentElement.querySelector(".outgoing");
+  prior?.remove();
+  if (
+    !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+    shot.src !== next.src &&
+    shot.animate
+  ) {
+    const old = shot.cloneNode();
+    old.removeAttribute("id");
+    old.alt = "";
+    old.className = "outgoing";
+    old.setAttribute("aria-hidden", "true");
+    shot.after(old);
+    const fade = old.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 420,
+      easing: "cubic-bezier(.22,.6,.3,1)",
+      fill: "forwards",
+    });
+    fade.onfinish = () => old.remove();
+  }
   shot.alt = "VANTA — " + button.textContent;
   shot.src = next.src;
   caption.textContent = button.dataset.detail;
-  shot.classList.remove("show");
-  requestAnimationFrame(() => {
-    if (request === id) shot.classList.add("show");
-  });
+  window.vantaMotion?.(caption, 0, 5, 270);
 }
 views.forEach((v, i) => {
   v.onclick = () => switchView(v);

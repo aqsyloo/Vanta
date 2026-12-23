@@ -1,4 +1,5 @@
 export const candidate = {
+  seenBuild: "",
   intensity: 85,
   cursorFx: true,
   rotateEvery: 0,

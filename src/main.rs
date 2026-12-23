@@ -190,12 +190,13 @@ fn finish(file: &PathBuf) {
     }
 }
 fn main() {
-    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join("VantaBrowserRC");
+    let safe = std::env::args_os().nth(1).is_some_and(|v|v=="--safe-mode");
+    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join(if safe {"VantaBrowserRC-Safe"}else{"VantaBrowserRC"});
     fs::create_dir_all(&root).expect("Vanta profile");
     let settings = root.join("library.json");
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title("VANTA")
+        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
@@ -228,6 +229,7 @@ fn main() {
     let mut floating: Option<obsidian::Float> = None;
     let audio = monitor::audio(p.clone());
     let mut epoch = 0u64;
+    let mut preserve_recovery = false;
     let mut unlocked = false;
     let mut verifying = false;
     let mut lock = false;
@@ -436,6 +438,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                         }
                     }
                     "recovery" => {
+                        preserve_recovery=false;
                         if !writer.recovery(msg["items"].take()) {
                             notify(&ui,json!({"op":"saveError"}));
                         }
@@ -480,7 +483,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                             }
                         }
                     }
-                    "paused"|"holdFailed"|"receipt"=>notify(&ui,msg),
+                    "connectionRC"|"paused"|"holdFailed"|"receipt"=>notify(&ui,msg),
                     "forgetRC"=>features::clear_finished(),
                     "revealRC"=>if !features::reveal(msg["key"].as_u64().unwrap_or(0)){notify(&ui,json!({"op":"error"}))},
                     "retryRC"=>if let Some(row)=features::retry(msg["key"].as_u64().unwrap_or(0)){notify(&ui,row)},
@@ -632,6 +635,11 @@ notify(&ui, msg)
                             None
                         });
                     }
+                    "safeModeRC" if !safe => {
+                        if std::env::current_exe().and_then(|path|std::process::Command::new(path).arg("--safe-mode").spawn()).is_err(){
+                            notify(&ui,json!({"op":"error"}));
+                        }
+                    }
                     "default" | "snip" => {
                         let exe =
                             PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("explorer.exe");
@@ -743,11 +751,12 @@ notify(&ui, msg)
                         let recovered = fs::read(&recovery)
                             .ok()
                             .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+                        preserve_recovery = recovered.is_some();
                         lock = data.as_ref().is_some_and(|v| v["lockStart"] == true);
                         let arg = std::env::args().nth(1).filter(|s| valid(s));
                         notify(
                             &ui,
-                            json!({"op":"init","setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
+                            json!({"op":"init","safe":safe,"setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
                         );
                     }
                     "save" => {
@@ -927,7 +936,7 @@ notify(&ui, msg)
             }
             Event::LoopDestroyed => {
                 if writer.flush(){
-                    let _=fs::remove_file(&recovery);
+                    if !preserve_recovery {let _=fs::remove_file(&recovery);}
                     finish(&settings)
                 }
             }

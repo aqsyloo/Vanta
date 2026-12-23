@@ -10,7 +10,7 @@ import {
   repository,
 } from "./src/release.ts";
 const text = (file) => readFileSync(file, "utf8");
-const html = text("docs/index.html");
+const html = text("docs/download.html");
 
 test("Release checks distinguish latest and stable versions", () => {
   assert.deepEqual(releaseTags("v0.9.5|v0.9.1"), {
@@ -30,9 +30,13 @@ test("Release checks distinguish latest and stable versions", () => {
 });
 test("RC is isolated from published installer, updater and website", () => {
   assert.ok(text("Cargo.toml").includes('version = "' + preview + '"'));
-  assert.ok(text("Setup.cs").includes('AssemblyInformationalVersion("' + preview + '")'));
+  assert.ok(
+    text("Setup.cs").includes(
+      'AssemblyInformationalVersion("' + preview + '")',
+    ),
+  );
   assert.ok(text("src/update.ps1").includes("[version]'" + build + "'"));
-  assert.ok(html.includes('href="' + site + '"'));
+  assert.ok(text("docs/index.html").includes('href="' + site + '"'));
   for (const file of ["Vanta-Setup-x64.exe", "Vanta-Windows-x64.zip"]) {
     const link = repository + "/releases/download/v" + build + "/" + file;
     assert.equal(html.split(link).length - 1, 2);
@@ -57,7 +61,7 @@ test("Gallery and navigation are self-contained", () => {
 });
 
 test("Both languages offer the same release, checksums and roadmap", () => {
-  const ru = text("docs/ru.html");
+  const ru = text("docs/download-ru.html");
   assert.ok(ru.includes('lang="ru"'));
   assert.deepEqual(ru.match(/[A-F0-9]{64}/g), html.match(/[A-F0-9]{64}/g));
   for (const file of ["Vanta-Setup-x64.exe", "Vanta-Windows-x64.zip"]) {
@@ -75,4 +79,23 @@ test("Both languages offer the same release, checksums and roadmap", () => {
       page.includes('class="latest99" href="' + repository + '/releases"'),
     );
   }
+});
+test("The flight keeps fonts and feature screens in a single document", () => {
+  const page = text("docs/index.html");
+  assert.equal(page.match(/<script>/g)?.length, 1);
+  assert.equal(page.match(/<style>/g)?.length, 1);
+  for (const name of [
+    "spaces",
+    "gaming",
+    "wallpapers",
+    "reader",
+    "performance",
+    "prefers-reduced-motion",
+    "download-ru.html",
+    "download.html",
+    "data:font/woff2",
+    "data:image/png",
+    "webgl",
+  ])
+    assert(page.includes(name), name);
 });

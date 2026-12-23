@@ -8,6 +8,12 @@ A desktop browser preview built with Rust, Wry, Microsoft WebView2 and React. Th
 
 ![VANTA start page with Ultimate shortcuts](preview.png)
 
+## Eclipse preview
+
+The local Windows candidate is 1.0.0-rc.2. [Read the testing notes](RC.md) for recovery, Safe Mode, profile locations and installation. Stable download links above still point to 0.9.9.
+
+The [interactive tour](docs/index.html) is a standalone bilingual HTML page. Scroll through the five planets, use the arrow keys or choose a destination. The tour includes a motion toggle, local fonts, a WebGL renderer and fallback images. The [download guide](docs/download.html) and [Russian guide](docs/download-ru.html) retain setup instructions, hashes and help. Run `node build-site.mjs` after changing the shared wallpaper renderer used by the guide.
+
 ## Start here
 
 Use Windows x64 with the Microsoft Edge WebView2 Runtime. Close any running copy before installing. The installer targets the current user and creates a Start menu shortcut. For portable use, extract both files into the same directory.
@@ -139,7 +145,6 @@ The internal interface now uses an HTTPS-mapped local origin for clipboard and c
 - The installer registers VANTA as an HTTP and HTTPS handler for the current user. Select it manually in Windows Default apps. Portable builds do not register handlers.
 
 ## Data and limitations
-
 Unsigned preview software. Avoid sensitive accounts. No security audit, extensions or cloud sync. Pop-ups, sign-in flows and media may behave differently from a full Chromium browser.
 Settings, bookmarks, up to 200 recent URLs, completed file names and optional session data live in plain JSON under %LOCALAPPDATA%\VantaBrowser. Notes, tasks, shortcut grids, saved layouts and Pulse totals also use this file. A separate local recovery file tracks non-private pages until normal shutdown unless clear-on-exit is enabled. Clearing history does not remove saved sessions, bookmarks or cookies. Saved sets and explicit site preferences also persist. The profile clearing command targets the space containing the current page. Private browsing excludes tabs from VANTA history and session restore. Downloaded files remain on disk.
 

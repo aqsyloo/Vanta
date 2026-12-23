@@ -7,9 +7,9 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
-[assembly:AssemblyVersion("1.0.0.1")]
+[assembly:AssemblyVersion("1.0.0.2")]
 [assembly:AssemblyProduct("VANTA")]
-[assembly:AssemblyInformationalVersion("1.0.0-rc.1")]
+[assembly:AssemblyInformationalVersion("1.0.0-rc.2")]
 class Setup:Form {
  static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
  static string dir=Path.Combine(local,"Programs","VANTA Eclipse RC");
@@ -24,6 +24,9 @@ class Setup:Form {
  static bool makeDesktop=false,makeMenu=true;
  bool busy,done;
  int percent;
+ double shown,phase;
+ Timer pulse=new Timer{Interval=16};
+ Button defaults;
  Point drag;
  Icon brand;
  Button install,language,browse,quit;
@@ -38,6 +41,7 @@ class Setup:Form {
  }
  static void SetDirectory(string value){dir=Path.GetFullPath(value);exe=Path.Combine(dir,"vanta.exe");}
  void RefreshLabels(){
+ defaults.Visible=done;defaults.Text=T("Приложения по умолчанию Windows","Default apps in Windows");start.Visible=desk.Visible=!done;
  language.Text=ru?"EN":"RU";browse.Text=T("Изменить","Change");
  start.Text=T("Ярлык в меню «Пуск»","Start menu shortcut");desk.Text=T("Ярлык на рабочем столе","Desktop shortcut");
  destination.Text=dir;
@@ -48,9 +52,11 @@ class Setup:Form {
  Invalidate();
  }
  Setup(){
- Text=product+"  /  1.0.0-rc.1";Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
+ Text=product+"  /  1.0.0-rc.2";Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
  using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("vanta.ico"))brand=new Icon(stream,128,128);
- FormClosed+=delegate{brand.Dispose();};
+ pulse.Tick+=delegate{phase=Math.Min(1,phase+.038);shown+=(percent-shown)*.16;if(Math.Abs(shown-percent)<.15)shown=percent;Invalidate();if(phase==1&&shown==percent)pulse.Stop();};
+ Shown+=delegate{pulse.Start();};
+ FormClosed+=delegate{pulse.Dispose();brand.Dispose();};
  ClientSize=new Size(620,504);BackColor=Color.FromArgb(14,15,18);ForeColor=Color.White;StartPosition=FormStartPosition.CenterScreen;
  FormBorderStyle=FormBorderStyle.None;DoubleBuffered=true;Font=new Font("Segoe UI",10);
  MouseDown+=delegate(object o,MouseEventArgs e){drag=e.Location;};
@@ -65,6 +71,8 @@ class Setup:Form {
  start=new CheckBox{Bounds=new Rectangle(40,350,245,30),Checked=Registered()==null||File.Exists(menu)};
  desk=new CheckBox{Bounds=new Rectangle(299,350,290,30),Checked=File.Exists(desktop)};
  Controls.Add(start);Controls.Add(desk);
+ defaults=ActionButton(new Rectangle(39,348,542,36),false);defaults.Visible=false;
+ defaults.Click+=delegate{try{Process.Start(new ProcessStartInfo("ms-settings:defaultapps"){UseShellExecute=true});}catch(Exception e){MessageBox.Show(e.Message,product);}};
  install=ActionButton(new Rectangle(39,416,542,50),true);
  install.Click+=delegate{
  if(busy)return;
@@ -72,9 +80,9 @@ class Setup:Form {
  makeDesktop=desk.Checked;makeMenu=start.Checked;busy=true;percent=0;RefreshLabels();
  var worker=new System.ComponentModel.BackgroundWorker{WorkerReportsProgress=true};
  worker.DoWork+=delegate{Apply(delegate(int pct){worker.ReportProgress(pct);});};
- worker.ProgressChanged+=delegate(object o,System.ComponentModel.ProgressChangedEventArgs e){percent=e.ProgressPercentage;RefreshLabels();};
+ worker.ProgressChanged+=delegate(object o,System.ComponentModel.ProgressChangedEventArgs e){percent=e.ProgressPercentage;pulse.Start();RefreshLabels();};
  worker.RunWorkerCompleted+=delegate(object o,System.ComponentModel.RunWorkerCompletedEventArgs e){
- busy=false;done=e.Error==null;percent=done?100:0;RefreshLabels();worker.Dispose();
+ busy=false;done=e.Error==null;percent=done?100:0;pulse.Start();RefreshLabels();worker.Dispose();
  if(!done)MessageBox.Show(e.Error.Message,product);};
  worker.RunWorkerAsync();};
  FormClosing+=delegate(object sender,FormClosingEventArgs e){if(busy)e.Cancel=true;};
@@ -87,15 +95,15 @@ class Setup:Form {
  g.DrawBezier(p,-10,80+i*3,147,4+i*4,195,282-i*2,315,144+i);
  g.DrawBezier(p,315,144+i,420,21+i*4,542,246-i*4,640,129+i*2);}
  using(var brush=new LinearGradientBrush(new Rectangle(0,0,620,225),Color.Transparent,BackColor,90f))g.FillRectangle(brush,0,0,620,225);
- g.DrawIcon(brand,new Rectangle(267,46,86,86));
+ int size=86-(int)(18*Math.Pow(1-phase,3));g.DrawIcon(brand,new Rectangle(310-size/2,89-size/2,size,size));
  using(var f=new Font("Segoe UI",24,FontStyle.Bold))
  using(var tag=new Font("Segoe UI",9,FontStyle.Bold))
  using(var fmt=new StringFormat{Alignment=StringAlignment.Center}){
- g.DrawString("E C L I P S E     /     RC  01",tag,Brushes.Silver,25,22);
+ g.DrawString("E C L I P S E     /     RC  02",tag,Brushes.Silver,25,22);
  g.DrawString("V A N T A",f,Brushes.White,310,134,fmt);
  g.DrawString(done?T("Готово к запуску","Ready to launch"):T("Отдельный профиль   •   Windows x64","Separate profile   •   Windows x64"),Font,Brushes.Silver,310,189,fmt);
  g.DrawString(T("ПАПКА УСТАНОВКИ","INSTALL LOCATION"),tag,Brushes.Gray,39,269);}
- g.FillRectangle(Brushes.DimGray,40,396,540,2);g.FillRectangle(Brushes.White,40,396,540*percent/100,2);
+ g.FillRectangle(Brushes.DimGray,40,396,540,2);g.FillRectangle(Brushes.White,40,396,(int)(540*shown/100),2);
  g.DrawRectangle(Pens.DimGray,0,0,619,503);
  }
  static void Register(){
@@ -144,7 +152,7 @@ class Setup:Form {
  File.WriteAllText(Path.Combine(profile.FullName,"language.txt"),ru?"ru":"en");
  Shortcut(menu,makeMenu);Shortcut(desktop,makeDesktop);Register();
  using(var k=Registry.CurrentUser.CreateSubKey(key)){
- k.SetValue("DisplayName",product);k.SetValue("DisplayVersion","1.0.0-rc.1");k.SetValue("DisplayIcon",exe);
+ k.SetValue("DisplayName",product);k.SetValue("DisplayVersion","1.0.0-rc.2");k.SetValue("DisplayIcon",exe);
  k.SetValue("InstallLocation",dir);k.SetValue("UninstallString","\""+helper+"\" /remove");}
  success=true;
  if(progress!=null)progress(100);
@@ -170,8 +178,15 @@ class Setup:Form {
  if(args.Length>0&&args[0]=="/remove"){
  var helper=Path.Combine(dir,"Setup.exe");
  if(!String.Equals(helper,Application.ExecutablePath,StringComparison.OrdinalIgnoreCase)||installed==null)return;
- if(MessageBox.Show(T("Удалить VANTA RC? Профиль сохранится.","Uninstall VANTA RC and keep profile data?"),product,MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+ if(MessageBox.Show(T("Удалить VANTA RC?","Uninstall VANTA RC?"),product,MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+ var erase=MessageBox.Show(T("Также переместить профиль RC в корзину? Выберите «Нет», чтобы сохранить данные.","Also move the RC profile to the Recycle Bin? Choose No to keep your data."),product,MessageBoxButtons.YesNoCancel,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2);
+ if(erase==DialogResult.Cancel)return;
  try{RemoveRegistrationAndFiles();
+ if(erase==DialogResult.Yes){
+ var profile=Path.Combine(local,"VantaBrowserRC");
+ if(Directory.Exists(profile)&&(File.GetAttributes(profile)&FileAttributes.ReparsePoint)==0){
+ try{Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(profile,Microsoft.VisualBasic.FileIO.UIOption.AllDialogs,Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);}catch(Exception e){MessageBox.Show(e.Message,product);}
+ }}
  var cmd=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"WindowsPowerShell","v1.0","powershell.exe"),"-NoProfile -Command \"Start-Sleep -Seconds 2; Remove-Item -LiteralPath $env:VANTA_RC_HELPER\"");
  cmd.UseShellExecute=false;cmd.CreateNoWindow=true;cmd.EnvironmentVariables["VANTA_RC_HELPER"]=helper;Process.Start(cmd);}catch(Exception e){MessageBox.Show(e.Message);}
  return;}

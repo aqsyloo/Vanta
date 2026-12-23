@@ -24,7 +24,7 @@ const js = output
 fs.writeFileSync(
   "ui.html",
   "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src https://api.github.com https://open.er-api.com; base-uri 'none'; form-action 'none'\"><style>" +
-    fs.readFileSync("src/style.css", "utf8") + fs.readFileSync("src/phantom.css", "utf8") + fs.readFileSync("src/horizon.css","utf8") + fs.readFileSync("src/infinity.css","utf8") + fs.readFileSync("src/genesis.css","utf8") + fs.readFileSync("src/rc.css","utf8") + fs.readFileSync("src/ultimate.css","utf8") + fs.readFileSync("src/alpha.css","utf8") + fs.readFileSync("src/candidate.css","utf8") +
+    fs.readFileSync("src/style.css", "utf8") + fs.readFileSync("src/phantom.css", "utf8") + fs.readFileSync("src/horizon.css","utf8") + fs.readFileSync("src/infinity.css","utf8") + fs.readFileSync("src/genesis.css","utf8") + fs.readFileSync("src/rc.css","utf8") + fs.readFileSync("src/ultimate.css","utf8") + fs.readFileSync("src/alpha.css","utf8") + fs.readFileSync("src/candidate.css","utf8") + fs.readFileSync("src/polish.css","utf8") +
     '</style><div id="root"></div><script>' +
     js.replaceAll("</script", "<\\/script") +
     "</script>",
