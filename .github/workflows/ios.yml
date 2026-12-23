@@ -10,7 +10,7 @@ permissions:
 jobs:
   apple:
     # Retry on the other hosted Mac pool when capacity is exhausted.
-    runs-on: ${{ github.run_attempt == 1 && 'macos-15' || 'macos-15-intel' }}
+    runs-on: ${{ github.run_attempt == 1 && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
@@ -19,12 +19,12 @@ jobs:
       - run: bash ios/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Vanta-Pulse-iOS-unsigned
+          name: Vanta-Eclipse-X-iOS-unsigned
           path: ios/build/Vanta-unsigned.ipa
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Vanta-Pulse-Simulator
+          name: Vanta-Eclipse-X-Simulator
           path: ios/build/Vanta-Simulator.zip
           if-no-files-found: error
       - name: Check the iPhone simulator
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Vanta-Pulse-Screens-iPhone
+          name: Vanta-Eclipse-X-Screens-iPhone
           path: ios/build/screens/iPhone*.png
           if-no-files-found: warn
       - name: Check the iPad simulator
@@ -44,6 +44,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Vanta-Pulse-Screens-iPad
+          name: Vanta-Eclipse-X-Screens-iPad
           path: ios/build/screens/iPad*.png
           if-no-files-found: warn

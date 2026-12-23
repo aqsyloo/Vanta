@@ -11,7 +11,7 @@ struct VantaApp: App {
         WindowGroup {
             Browser()
                 .preferredColorScheme(.dark)
-                .tint(.mint)
+                .tint(Color(red:0.74,green:0.85,blue:1))
         }
     }
 }
@@ -104,6 +104,20 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     @Published var failed = false
     private var observations = [NSKeyValueObservation]()
     var newTab: ((URL) -> Void)?
+    var preview: ((URL)->Void)?
+    var origin:String {
+        guard let u=URL(string:location), Address.valid(u),let host=u.host else{return ""}
+        return "https://"+host.lowercased()+((u.port ?? 443)==443 ? "" : ":\(u.port!)")
+    }
+    var protectedSite:Bool {secret || !UserDefaults.standard.bool(forKey:"except:"+origin)}
+    @Published var accent=Color(red:0.67,green:0.83,blue:1)
+    func webView(_ view:WKWebView,contextMenuConfigurationForElement element:WKContextMenuElementInfo,completionHandler:@escaping(UIContextMenuConfiguration?)->Void){
+        guard let u=element.linkURL,Address.valid(u),!secret,preview != nil else {completionHandler(nil);return}
+        let ru=UserDefaults.standard.bool(forKey:"ru")
+        completionHandler(UIContextMenuConfiguration(identifier:nil,previewProvider:nil){ [weak self] defaults in
+            UIMenu(children:[UIAction(title:ru ? "Мини-окно Flow":"Preview in Flow",image:UIImage(systemName:"rectangle.inset.filled")){_ in self?.preview?(u)}]+defaults)
+        })
+    }
 
     let secret:Bool
     @Published var group=""
@@ -148,7 +162,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         guard let user = surface?.configuration.userContentController else{return}
         user.removeAllContentRuleLists()
         if UserDefaults.standard.object(forKey:"shield") as? Bool == false { return }
-        if let filter = Page.filter { user.add(filter) }
+        if protectedSite,let filter = Page.filter { user.add(filter) }
     }
     static func hosts(_ input:String)->[String] {
         Array(input.lowercased().split(whereSeparator:{$0.isWhitespace || $0==","}).map(String.init).filter {
@@ -190,6 +204,10 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         }
     }
     func webView(_ view:WKWebView,didFinish navigation:WKNavigation!) {
+        accent=Color(uiColor:view.themeColor ?? .systemTeal)
+        if protectedSite && UserDefaults.standard.bool(forKey:"cookies") {
+            view.evaluateJavaScript("(()=>{const e=document.querySelector('#onetrust-reject-all-handler,#CybotCookiebotDialogBodyButtonDecline,#didomi-notice-disagree-button');if(e?.tagName==='BUTTON'&&e.offsetWidth&&e.offsetHeight&&!e.disabled&&!e.form){e.click();return true}return false})()",in:nil,in:.defaultClient,completionHandler:nil)
+        }
         if scrollY>0 {view.scrollView.setContentOffset(CGPoint(x:0,y:scrollY),animated:false);scrollY=0}
         if let url=view.url,Address.valid(url) { finished?(url.absoluteString) }
     }
@@ -207,6 +225,12 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
             guard let url = action.request.url, Address.valid(url) else {
                 decisionHandler(.cancel)
                 return
+            }
+            if url.host != webView.url?.host || url.port != webView.url?.port {
+                let controller=webView.configuration.userContentController
+                controller.removeAllContentRuleLists()
+                let key="except:https://"+(url.host?.lowercased() ?? "")+((url.port ?? 443)==443 ? "" : ":\(url.port!)")
+                if UserDefaults.standard.object(forKey:"shield") as? Bool != false,secret || !UserDefaults.standard.bool(forKey:key),let rule=Page.filter {controller.add(rule)}
             }
         }
         if action.shouldPerformDownload {
@@ -234,6 +258,14 @@ final class Session: ObservableObject {
     @Published var active: Page
     @Published var bookmarks = UserDefaults.standard.stringArray(forKey: "bookmarks") ?? []
     @Published var history = UserDefaults.standard.stringArray(forKey: "history") ?? []
+    @Published var grid=false
+    @Published var peek:Page?
+    func preview(_ url:URL){
+        guard !active.secret,Address.valid(url) else{return}
+        let mini=Page(secret:true)
+        mini.visit(url)
+        peek=mini
+    }
     @Published var showConnect = false
     let link = PulseLink()
     @Published var closed = [[String:String]]()
@@ -321,6 +353,7 @@ final class Session: ObservableObject {
         UserDefaults.standard.set(normal.map { ["url":$0.location, "group":$0.group,"pin":$0.pinned ? "1":"0"] }, forKey:"pulse.tabs")
     }
     func append(_ page: Page) {
+        page.preview = { [weak self] in self?.preview($0) }
         page.newTab = { [weak self,weak page] url in
             guard let page,self?.active===page else { return }
             self?.open(url, secret:page.secret, group:page.group)
@@ -339,6 +372,7 @@ final class Session: ObservableObject {
     }
     var visibleTabs:[Page] { tabs.filter{$0.secret==active.secret} }
     func switchTo(_ page:Page) {
+        if page.secret {peek=nil}
         guard tabs.contains(where:{$0 === page}) else{return}
         if active !== page && tabs.contains(where:{$0 === active}) {active.capture();active.idleSince=Date();feedback()}
         active = page
@@ -685,7 +719,7 @@ struct TabIndex:View {
 
 struct Browser: View {
     @Environment(\.scenePhase) private var phase
-    @State private var showTabs=false
+    @AppStorage("oled") private var oled=false
     @StateObject private var session = Session()
     @AppStorage("ru") private var ru = Locale.preferredLanguages.first?.hasPrefix("ru") ?? false
     var body: some View {
@@ -706,7 +740,7 @@ struct Browser: View {
                         withAnimation(.easeOut(duration: 0.18)) { reader.scrollTo(id, anchor: .center) }
                     }
                 }
-                Button {session.active.capture();showTabs=true} label:{
+                Button {session.active.capture();session.grid=true} label:{
                     let count=session.visibleTabs.count
                     Text(count>99 ? "99+" : String(count))
                         .font(.system(size:13,weight:.semibold,design:.rounded))
@@ -725,7 +759,9 @@ struct Browser: View {
             }.padding(.top, 4)
             PageView(page: session.active, session: session, ru: $ru).id(session.active.id)
         }
-        .background(Color(red: 0.048, green: 0.052, blue: 0.064).ignoresSafeArea())
+        .background((oled ? Color.black:Color(red:0.038,green:0.045,blue:0.067)).ignoresSafeArea())
+        .overlay {if let mini=session.peek,!session.active.secret {FlowPreview(page:mini,session:session).id(mini.id).transition(.scale(scale:0.9).combined(with:.opacity))}}
+        .animation(.easeOut(duration:0.23),value:session.peek?.id)
         .task {
             while !Task.isCancelled {
                 do {try await Task.sleep(nanoseconds:30_000_000_000)} catch {return}
@@ -735,12 +771,12 @@ struct Browser: View {
         .onReceive(NotificationCenter.default.publisher(for:UIApplication.didReceiveMemoryWarningNotification)){_ in session.trim(true)}
         .onChange(of:phase) { state in
             if state == .background && session.active.secret && UserDefaults.standard.bool(forKey:"bio") {
-                showTabs=false
+                session.grid=false
                 session.mode(false)
             }
         }
         .overlay {if session.active.secret && phase != .active {Color.black.ignoresSafeArea()}}
-        .fullScreenCover(isPresented:$showTabs){TabIndex(session:session,ru:ru)}
+        .fullScreenCover(isPresented:$session.grid){TabIndex(session:session,ru:ru)}
         #if targetEnvironment(simulator)
         .task {
             // The disposable simulator takes the start screenshot first.
@@ -764,7 +800,7 @@ struct Browser: View {
                     session.close(session.active)
                     session.reopen()
                     precondition(session.visibleTabs.count==3)
-                    showTabs=true
+                    session.grid=true
                     return
                 }
                 try? await Task.sleep(nanoseconds:500_000_000)
@@ -796,6 +832,7 @@ struct PageView: View {
     private func control(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) { Image(systemName: icon).frame(width: 44, height: 44) }.accessibilityLabel(label)
     }
+    @AppStorage("glass") var glass=0.56
     private var addressBar: some View {
             HStack(spacing: 0) {
                 if size == .regular { tools }
@@ -813,11 +850,14 @@ struct PageView: View {
                         else if page.failed, let target = URL(string: page.location) { page.visit(target) }
                         else { page.web.reload() }
                     }.disabled(page.location.isEmpty)
-                }.background(.thinMaterial,in:Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.13)))
+                }.background(page.accent.opacity((1-glass)*0.23),in:Capsule())
+                 .background(.ultraThinMaterial,in:Capsule())
+                 .overlay(Capsule().strokeBorder(LinearGradient(colors:[.white.opacity(0.39),page.accent.opacity(0.15)],startPoint:.topLeading,endPoint:.bottomTrailing)))
             }.padding(.horizontal,12).padding(.vertical,5)
             .simultaneousGesture(DragGesture(minimumDistance:26).onEnded{g in
                 let t=g.translation
-                if !focus && abs(t.width)>max(54,abs(t.height)*1.5) {session.step(t.width<0 ? 1:-1)}
+                if !focus && -t.height>max(46,abs(t.width)*1.3){page.capture();session.grid=true}
+                else if !focus && abs(t.width)>max(54,abs(t.height)*1.5) {session.step(t.width<0 ? 1:-1)}
             })
     }
     private var tools: some View {
@@ -836,6 +876,7 @@ struct PageView: View {
     }
     var body: some View {
         VStack(spacing: 0) {
+            FlowIsland(page:page,ru:ru)
             ProgressView(value: page.progress).opacity(page.loading ? 1 : 0).frame(height: 2)
             if page.location.isEmpty {
                 Launchpad(page:page,session:session,ru:ru){focus=true}
@@ -847,9 +888,10 @@ struct PageView: View {
                     Spacer()
                 }
             } else {
-                WebSurface(page: page)
+                WebSurface(page: page).padding(.bottom,-8)
             }
             if !page.compact || focus || page.location.isEmpty || page.failed {
+                Capsule().fill(.white.opacity(0.24)).frame(width:34,height:3).padding(.top,4)
                 addressBar.transition(.move(edge:.bottom).combined(with:.opacity))
                 if size != .regular {tools.padding(.bottom,3)}
             } else {
@@ -912,6 +954,7 @@ final class Downloads: NSObject, ObservableObject, WKDownloadDelegate {
         transfers[id]=suggestedFilename; jobs[id]=download; paths[id]=dest
         completionHandler(dest)
     }
+    func fraction(_ id:ObjectIdentifier)->Double {jobs[id]?.progress.fractionCompleted ?? 0}
     func stop(_ id:ObjectIdentifier) {
         jobs[id]?.cancel { _ in }
         if let file=paths[id] { try? FileManager.default.removeItem(at:file) }
@@ -931,7 +974,7 @@ final class Downloads: NSObject, ObservableObject, WKDownloadDelegate {
 
 struct PulseBackground: View {
     var still=false
-    @AppStorage("sky") var sky=0
+    @AppStorage("sky") var sky=4
     @AppStorage("eco") var eco=false
     @Environment(\.accessibilityReduceMotion) var reduce
     @Environment(\.scenePhase) var phase
@@ -950,6 +993,7 @@ struct PulseBackground: View {
                     let d=Double(k%3)/2+0.65
                     c.fill(Path(ellipseIn:CGRect(x:x,y:y,width:d,height:d)),with:.color(.white.opacity(0.34+0.25*sin(t*4+Double(k)))))
                 }
+                if sky>=4 { eclipseSky(&c,s,t,sky);return }
                 c.translateBy(x:center.x,y:center.y)
                 c.rotate(by:.degrees(-18+5*sin(t)))
                 for i in 0..<32 {
@@ -977,8 +1021,8 @@ struct Launchpad:View {
                 VStack(spacing:16) {
                     Image("Mark").resizable().scaledToFit().frame(width:76,height:76)
                     Text("VANTA").font(.largeTitle.bold()).tracking(7)
-                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "PULSE")
-                        .font(.caption.bold()).tracking(5).foregroundStyle(.mint)
+                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "ECLIPSE X")
+                        .font(.caption.bold()).tracking(5).foregroundStyle(Color(red:0.72,green:0.84,blue:1))
                     Button(action:search) {
                         Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
                             .padding(.horizontal,22).frame(height:50)
@@ -997,7 +1041,7 @@ struct Launchpad:View {
                             }
                         }.padding(.top,12)
                     }
-                }.frame(maxWidth:.infinity).padding(.top,vertical == .compact ? 12 : 88)
+                }.frame(maxWidth:.infinity).padding(.top,vertical == .compact ? 12 : 36)
             }
         }
     }
@@ -1053,7 +1097,7 @@ struct PulseSettings:View {
     @ObservedObject var page:Page
     @ObservedObject var downloads = Downloads.shared
     @Binding var ru:Bool
-    @AppStorage("sky") private var sky=0
+    @AppStorage("sky") private var sky=4
     @AppStorage("shield") private var shield=true
     @AppStorage("engine") private var engine=0
     @State private var group=""
@@ -1071,7 +1115,8 @@ struct PulseSettings:View {
     var body:some View {
         NavigationStack {
             List {
-                Section("VANTA  /  PULSE  1.5.0") {
+                EclipsePreferences(page:page,session:session,ru:ru)
+                Section("VANTA  /  ECLIPSE X  1.6.0") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)
@@ -1111,7 +1156,7 @@ struct PulseSettings:View {
                         ForEach(0..<3,id:\.self){ i in Text(["DuckDuckGo","Google","Bing"][i]).tag(i) }
                     }
                     Picker(tr("Wallpaper","Обои"),selection:$sky) {
-                        ForEach(0..<4,id:\.self){ i in Text(["Pulse","Nebula","Solar",tr("Still","Статика")][i]).tag(i) }
+                        ForEach(0..<11,id:\.self){ i in Text(["Pulse","Nebula","Solar",tr("Still","Статика"),"Event Horizon","Lunar Surface","Deep Ocean","Cyber Tokyo","Solar Storm","Frost","Interstellar"][i]).tag(i) }
                     }
                     Toggle("Русский",isOn:$ru)
                 }
@@ -1369,5 +1414,284 @@ struct ConnectSheet:View {
                     link.request("send",kind:"file",title:url.lastPathComponent,data:bytes.base64EncodedString())
                 }
         }
+    }
+}
+private struct VaultRecord:Codable {
+    var login="", password="", notes=""
+}
+private struct EclipseVault:View {
+    let page:Page
+    let ru:Bool
+    let origin:String
+    @State private var entry=VaultRecord()
+    @State private var auth:LAContext?
+    @State private var status=""
+    @Environment(\.scenePhase) private var phase
+    func tr(_ a:String,_ b:String)->String {ru ? b:a}
+    var key:[String:Any] {
+        [kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:"VANTA.Eclipse.Vault",kSecAttrAccount as String:SHA256.hash(data:Data(origin.utf8)).map{String(format:"%02x",$0)}.joined()]
+    }
+    func lock(){
+        auth?.invalidate()
+        auth=nil
+        entry=VaultRecord()
+        status=""
+    }
+    var failure:String { tr("Check biometrics and device passcode.","Проверьте биометрию и код устройства.") }
+    func unlock(){
+        let ctx=LAContext()
+        ctx.localizedFallbackTitle=""
+        ctx.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,localizedReason:"VANTA Vault · "+origin){ok,_ in
+            DispatchQueue.main.async {
+                guard ok,phase == .active else {status=failure;return}
+                var query=key
+                query[kSecUseAuthenticationContext as String]=ctx
+                query[kSecReturnData as String]=true
+                var ref:CFTypeRef?
+                let result=SecItemCopyMatching(query as CFDictionary,&ref)
+                if result==errSecSuccess,let bytes=ref as? Data,let record=try? JSONDecoder().decode(VaultRecord.self,from:bytes){entry=record}
+                else if result != errSecItemNotFound {status=failure;return}
+                auth=ctx
+                status=""
+            }
+        }
+    }
+    func save(){
+        guard let ctx=auth,let data=try? JSONEncoder().encode(entry),let access=SecAccessControlCreateWithFlags(nil,kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly,.biometryCurrentSet,nil) else {status=failure;return}
+        var query=key
+        query[kSecUseAuthenticationContext as String]=ctx
+        var item=query
+        item[kSecValueData as String]=data
+        item[kSecAttrAccessControl as String]=access
+        var code=SecItemAdd(item as CFDictionary,nil)
+        if code==errSecDuplicateItem {code=SecItemUpdate(query as CFDictionary,[kSecValueData as String:data] as CFDictionary)}
+        if code==errSecSuccess {lock();status=tr("Saved","Сохранено")} else {status=failure}
+    }
+    func fill(){
+        guard !page.secret,page.origin==origin else {return}
+        let script="""
+        if(location.origin!==expected || window!==top)return false;
+        const live=e=>e && e.offsetWidth && e.offsetHeight && !e.disabled && !e.readOnly;
+        const p=[...document.querySelectorAll('input[type=password]')].find(live);
+        if(!p?.form || p.autocomplete==='new-password'||new URL(p.form.action).origin!==expected)return false;
+        const u=[...p.form.querySelectorAll('input[type=email],input[type=text],input:not([type])')].find(live);
+        p.value=pass;if(u)u.value=user;
+        for(const e of [u,p])e?.dispatchEvent(new Event('input',{bubbles:true}));
+        return true;
+        """
+        page.web.callAsyncJavaScript(script,arguments:["expected":origin,"pass":entry.password,"user":entry.login],in:nil,in:.defaultClient){ result in
+            if case .success(let filled)=result,filled as? Bool==true {lock(); status=tr("Filled","Заполнено")}
+            else {status=tr("No matching login form","Нет подходящей формы входа")}
+        }
+    }
+    var body:some View {
+        Form {
+            Text(origin).font(.callout.monospaced())
+            if auth == nil {
+                Button(tr("Unlock with biometrics","Открыть по биометрии"),action:unlock)
+            } else {
+                TextField(tr("Login","Логин"),text:$entry.login).textInputAutocapitalization(.never).autocorrectionDisabled()
+                SecureField(tr("Password","Пароль"),text:$entry.password)
+                Button(tr("Generate password","Создать пароль")){
+                    let alphabet=Array("abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%_-")
+                    entry.password=String((0..<24).map{_ in alphabet.randomElement()!})
+                }
+                TextField(tr("Private notes","Защищённые заметки"),text:$entry.notes,axis:.vertical).autocorrectionDisabled()
+                Button(tr("Save and lock","Сохранить и закрыть"),action:save)
+                Button(tr("Fill on this site","Заполнить на этом сайте"),action:fill).disabled(entry.password.isEmpty)
+                Button(tr("Delete record","Удалить запись"),role:.destructive){
+                    guard let ctx=auth else{return}
+                    var query=key
+                    query[kSecUseAuthenticationContext as String]=ctx
+                    if SecItemDelete(query as CFDictionary)==errSecSuccess{lock()}else{status=failure}
+                }
+            }
+            Text(status)
+        }.navigationTitle("Vault").privacySensitive()
+        .onDisappear{lock()}.onChange(of:phase){ if $0 == .background {lock()} }
+        .overlay{if phase != .active {Color.black.ignoresSafeArea()}}
+    }
+}
+
+private struct FlowIsland:View {
+    @ObservedObject var page:Page
+    @ObservedObject var downloads=Downloads.shared
+    @AppStorage("gameEnd") var end=0.0
+    @State var playing=false
+    @State var media=""
+    @State var now=Date()
+    @State var progress=0.0
+    @Environment(\.scenePhase) var phase
+    @Environment(\.accessibilityReduceMotion) var reduce
+    let ru:Bool
+    var body:some View {
+        VStack {
+            if end>0 || !downloads.transfers.isEmpty || !media.isEmpty {
+                HStack(spacing:12){
+                    if end>0 {
+                        Button {end=0} label:{
+                            let n=max(0,Int(ceil(end-now.timeIntervalSince1970)))
+                            Label(n==0 ? (ru ? "Время!" : "Time!") : String(format:"%02d:%02d",n/60,n%60),systemImage:"timer")
+                        }
+                    }
+                    if let id=downloads.transfers.keys.first {
+                        Button {downloads.stop(id)} label:{
+                            Label(progress>0 ? "\(Int(progress*100))%" : (ru ? "Загрузка" : "Downloading"),systemImage:"xmark.circle")
+                        }
+                    }
+                    if !media.isEmpty {
+                        Button {page.web.evaluateJavaScript("(()=>{const m=document.querySelector('audio,video');if(m){if(m.paused)m.play();else m.pause()}})()",in:nil,in:.defaultClient,completionHandler:nil)} label:{
+                            HStack {
+                                Image(systemName:playing ? "pause.fill":"play.fill")
+                                Text(media).lineLimit(1)
+                                TimelineView(.animation(minimumInterval:1/30,paused:reduce || !playing)){clock in
+                                    HStack(spacing:2){
+                                        ForEach(0..<6,id:\.self){i in
+                                            Capsule().frame(width:2,height:playing ? 10+6*sin(clock.date.timeIntervalSinceReferenceDate*9+Double(i)*2):4)
+                                        }
+                                    }.frame(height:18)
+                                }
+                            }
+                        }
+                    }
+                }.font(.caption.bold().monospacedDigit()).padding(.horizontal,18).padding(.vertical,10)
+                    .background(.ultraThinMaterial,in:Capsule()).padding(6)
+                    .transition(.scale(scale:0.93).combined(with:.opacity))
+            }
+        }.animation(.easeOut(duration:0.22),value:media.isEmpty)
+        .task(id:phase){
+            guard phase == .active else{return}
+            while !Task.isCancelled {
+                now=Date()
+                if let id=downloads.transfers.keys.first {progress=downloads.fraction(id)}
+                if !page.location.isEmpty && !page.loading && !page.secret {
+                    let script="(()=>{const e=document.querySelector('audio,video');return e&&(!e.paused||e.currentTime>0)&&!e.ended?[e.paused?'0':'1',(navigator.mediaSession?.metadata?.title||document.title||'Media').slice(0,80)]:[]})()"
+                    let value=try? await page.web.evaluateJavaScript(script,in:nil,in:.defaultClient)
+                    let data=value as? [String] ?? []
+                    playing=data.first=="1"
+                    media=data.last ?? ""
+                } else {media=""}
+                do{try await Task.sleep(nanoseconds:end>0 || !downloads.transfers.isEmpty ? 900_000_000:2_500_000_000)}catch{return}
+            }
+        }
+    }
+}
+
+private struct FlowPreview:View {
+    @ObservedObject var page:Page
+    @ObservedObject var session:Session
+    @State private var offset=CGSize.zero
+    var body:some View {
+        GeometryReader { geo in
+            let w=min(368,geo.size.width*0.81), h=min(440,geo.size.height*0.5)
+            VStack(spacing:0){
+                HStack {
+                    Image(systemName:"line.3.horizontal")
+                    Text(URL(string:page.location)?.host ?? "Flow").font(.caption).lineLimit(1)
+                    Spacer()
+                    Button {if let u=URL(string:page.location),Address.valid(u){session.peek=nil;session.open(u)}} label:{Image(systemName:"arrow.up.right.square").frame(width:40,height:44)}
+                    Button {session.peek=nil} label:{Image(systemName:"xmark").frame(width:40,height:44)}
+                }.padding(.horizontal,12).contentShape(Rectangle())
+                .gesture(DragGesture().onChanged{g in
+                    offset=CGSize(width:max(w-geo.size.width,min(0,g.location.x-w/2)),height:max(0,min(geo.size.height-h,g.location.y-22)))
+                })
+                WebSurface(page:page)
+            }.frame(width:w,height:h).background(.regularMaterial).clipShape(RoundedRectangle(cornerRadius:24))
+            .overlay(RoundedRectangle(cornerRadius:24).stroke(.white.opacity(0.25)))
+            .shadow(radius:20).position(x:geo.size.width-w/2+offset.width,y:h/2+offset.height)
+        }
+    }
+}
+private struct EclipsePreferences:View {
+    @ObservedObject var page:Page
+    @ObservedObject var session:Session
+    let ru:Bool
+    @AppStorage("glass") var glass=0.56
+    @AppStorage("oled") var oled=false
+    @AppStorage("gameEnd") var end=0.0
+    @AppStorage("cookies") var cookies=false
+    @Environment(\.dismiss) var dismiss
+    var body:some View {
+        Section("Eclipse X"){
+            Toggle("OLED",isOn:$oled)
+            Label(ru ? "Прозрачность":"Transparency",systemImage:"circle.lefthalf.filled")
+            Slider(value:$glass,in:0.1...0.9)
+            Button(end>0 ? (ru ? "Остановить таймер":"Stop timer") : (ru ? "Игровой таймер · 25 мин":"Game timer · 25 min")){
+                end=end>0 ? 0 : Date().timeIntervalSince1970+1500
+                dismiss()
+            }
+            if !page.secret && !page.origin.isEmpty {
+                NavigationLink("Vault"){EclipseVault(page:page,ru:ru,origin:page.origin)}
+                Button(ru ? "Открыть в мини-окне":"Open in Flow"){
+                    if let u=URL(string:page.location){session.preview(u);dismiss()}
+                }
+                Toggle("Shield · "+page.origin,isOn:Binding(get:{page.protectedSite},set:{enabled in
+                    UserDefaults.standard.set(!enabled,forKey:"except:"+page.origin)
+                    page.refreshRules()
+                    page.web.reload()
+                }))
+            }
+            Toggle(ru ? "Отклонять cookies · поддерживаемые сайты":"Reject optional cookies · supported sites",isOn:$cookies)
+        }
+    }
+}
+
+private func eclipseSky(_ c:inout GraphicsContext,_ s:CGSize,_ t:Double,_ sky:Int){
+    let r=min(s.width,s.height*0.89)
+    let color=[Color(red:0.66,green:0.8,blue:1),.white,.cyan,.pink,.orange,.mint,.purple][min(6,max(0,sky-4))]
+    let center=CGPoint(x:s.width*0.54,y:s.height*0.82)
+    c.translateBy(x:center.x,y:center.y)
+    c.rotate(by:.degrees(sky==7 ? 0 : -14+3*cos(t)))
+    if sky==7 {
+        for i in 0..<38 {
+            let x=(Double(i)/36-0.56)*s.width
+            let y=sin(Double(i)*13)*r*0.12
+            c.fill(Path(CGRect(x:x,y:y,width:s.width/35,height:s.height)),with:.linearGradient(Gradient(colors:[color.opacity(0.38),.black]),startPoint:CGPoint(x:x,y:y),endPoint:CGPoint(x:x,y:r*0.35)))
+            for j in 0..<8 where (i+j)%3 != 0 {
+                c.fill(Path(CGRect(x:x+2,y:y+6+Double(j)*10,width:4,height:1.6)),with:.color((i%3==0 ? Color.cyan:color).opacity(0.7)))
+            }
+        }
+        for i in 1...96 {
+            let y=(Double(i)*19+t*460).truncatingRemainder(dividingBy:s.height)-s.height*0.78
+            let x=(Double(i)*75).truncatingRemainder(dividingBy:s.width)-s.width/2
+            c.fill(Path(CGRect(x:x,y:y,width:0.7,height:14)),with:.color(.white.opacity(0.23)))
+        }
+        return
+    }
+    if sky==6 || sky==9 {
+        for i in 1...48 {
+            var p=Path()
+            let y=Double(i)*2.5
+            p.move(to:CGPoint(x:-r,y:y))
+            for j in -28...28 {
+                let x=Double(j)*r/24
+                let h=sin(Double(j)*0.22+t*3+y*0.02)*r*0.1
+                p.addLine(to:CGPoint(x:x,y:y+h+(sky==9 ? cos(Double(j)*12)*30:0)))
+            }
+            c.stroke(p,with:.color(color.opacity(0.24)),lineWidth:0.9)
+        }
+        return
+    }
+    let a=r*(sky==5 ? 0.73:sky==10 ? 0.145:0.205)
+    if sky==5 {c.translateBy(x:0,y:a*0.79)}
+    let orb=CGRect(x:-a,y:-a,width:2*a,height:2*a)
+    c.fill(Path(orb.insetBy(dx:-a,dy:-a)),with:.radialGradient(Gradient(colors:[.white,color,.clear]),center:.zero,startRadius:a*0.91,endRadius:a*1.35))
+    c.fill(Path(ellipseIn:orb),with:.linearGradient(Gradient(colors:[sky==8 ? .yellow:sky==5 ? .gray:Color(white:0.085),.black]),startPoint:CGPoint(x:0,y:-a),endPoint:CGPoint(x:0,y:-a*0.33)))
+    if sky==5 {
+        var clipped=c
+        clipped.clip(to:Path(ellipseIn:orb))
+        for k in 0...210 {
+            let x=cos(Double(k)*12.6)*a,y=sin(Double(k)*1.3)*a
+            let d=Double(k%13)+2
+            clipped.stroke(Path(ellipseIn:CGRect(x:x,y:y,width:d,height:d*0.6)),with:.color(.black.opacity(0.22)))
+        }
+        return
+    }
+    for i in 0..<19 {
+        let w=r*(0.68+Double(i)*0.008)
+        var p=Path()
+        p.move(to:CGPoint(x:-w,y:0))
+        p.addQuadCurve(to:CGPoint(x:w,y:0),control:CGPoint(x:0,y:w*(0.16+sin(t)*0.02)))
+        c.stroke(p,with:.linearGradient(Gradient(colors:[.clear,color,.white,color,.clear]),startPoint:CGPoint(x:-w,y:0),endPoint:CGPoint(x:w,y:0)),lineWidth:i==0 ? 1.4:0.36)
     }
 }
