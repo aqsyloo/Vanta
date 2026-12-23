@@ -364,12 +364,12 @@ export function Diagnostics({
       <h2>{tr("Перенос закладок", "Move bookmarks")}</h2>
       <p>
         {tr(
-          "Выберите library.json в %LOCALAPPDATA%\\VantaBrowser. Импортируются только закладки, без замены текущих данных.",
-          "Select library.json from %LOCALAPPDATA%\\VantaBrowser. Only bookmarks are added. Existing data stays in place.",
+          "Выберите library.json в %LOCALAPPDATA%\\VantaBrowserRC. Импортируются только закладки, без замены текущих данных.",
+          "Select library.json from %LOCALAPPDATA%\\VantaBrowserRC. Only bookmarks are added. Existing data stays in place.",
         )}
       </p>
       <label className="rcFile">
-        VANTA 0.9.9　→　RC 2
+        RC 1 / RC 2　→　Eclipse 1.0.0
         <input
           type="file"
           accept=".json"

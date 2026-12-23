@@ -57,6 +57,10 @@ const dims = [
       );
       console.log("Wheel at", await p.evaluate(() => scrollY));
       await p.locator(".pill a").nth(1).click();
+      assert.equal(await p.locator("#map button").count(), 7);
+      await p.waitForTimeout(420);
+      await p.screenshot({path:"qa-map.png"});
+      await p.locator("#map button").first().click();
       await p.waitForFunction(
         () => document.querySelector(".panel").style.opacity == 1,
       );
@@ -74,8 +78,12 @@ const dims = [
       await p.locator("#sound").click();
       await p.keyboard.press("End");
       await p.waitForFunction(
-        () => document.querySelectorAll(".panel")[4].style.opacity == 1,
+        () => document.querySelectorAll(".panel")[6].style.opacity == 1,
       );
+      await p.locator("#trailer").click();
+      await p.waitForFunction(() => document.querySelector("#film").currentTime > 0);
+      assert.equal(await p.locator("#film").evaluate(v => v.videoWidth), 1920);
+      await p.locator("#dismiss").click();
       await p.locator("#forward").click();
       await p.waitForFunction(
         () => document.querySelector(".progress b").textContent === "00",
@@ -103,7 +111,7 @@ const dims = [
               a.right > b.left + 1 &&
               a.top < b.bottom - 1 &&
               a.bottom > b.top + 1;
-            for (let i = 0; i < 6; i++) {
+            for (let i = 0; i < 8; i++) {
               window.scrollTo(0, innerHeight * i * 1.22);
               await frame();
               await frame();
@@ -112,6 +120,7 @@ const dims = [
                 ".pill",
                 ".links",
                 ".progress",
+                "#trailer",
                 ".step",
                 ...(i === 0 ? [".intro", ".flight"] : []),
               ];

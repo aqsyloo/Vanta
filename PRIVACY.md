@@ -1,0 +1,22 @@
+# Privacy in VANTA 1.0.0
+
+VANTA runs without a VANTA account or a dedicated backend. This page describes the Windows build. The website and downloads are hosted on GitHub.
+
+## Local files
+
+The installer and ZIP use the same Windows account profile at `%LOCALAPPDATA%\VantaBrowser`. Safe Mode uses `VantaBrowser-Safe`. The test releases used `VantaBrowserRC`.
+
+- Library data is readable JSON. It can include recent addresses, bookmarks, saved articles, preferences, notes, download records and sessions. The recovery file can contain non-private URLs after a crash. Treat exports and reports as personal data.
+- WebView2 manages site storage, cookies and caches per browsing space. Clearing VANTA history leaves saved bookmarks, sessions, downloads and site data in place. Use the site data controls in the relevant space.
+- Private tabs use WebView2 InPrivate and stay out of automatic VANTA history and recovery. Downloads, data you deliberately save and activity visible to websites or the network can persist.
+- VANTA Vault uses Windows DPAPI for its local file. Keep your Windows account protected. A profile backup is intended for use under the same Windows account.
+- Setup saves snapshots under `%LOCALAPPDATA%\VantaBackups` before upgrades. The browser also attempts a one-time snapshot of older settings there. These files can include readable history, bookmarks, recovery data and an encrypted vault. They exclude WebView2 cookies and caches. Deleting browser history or uninstalling does not remove snapshots. After checking your migration, remove unneeded copies from that folder yourself.
+- Optional RC import copies the library and vault to an unused profile. It leaves the RC profile in place. Uninstall offers to move the main profile to the Recycle Bin. Safe Mode, external downloads and RC files are separate.
+
+## Network connections
+
+Web pages, searches and links contact their destinations. Translation sends selected text or a page address to Google when requested. Weather uses the configured city with wttr.in. Exchange rate tools can contact open.er-api.com. GitHub hosts updates, releases and repository data. Optional services and the WebView2 runtime have their own data practices.
+
+Shield can refresh domain lists from easylist.to. It supports a subset of EasyList and EasyPrivacy rules. Site exceptions and list refresh controls are available in the browser. Startup release checks can be disabled. Automatic installation is an opt-in feature for the standard installed location. The updater checks the stable GitHub asset URL, size and SHA-256 digest. The Windows binaries are unsigned.
+
+For support, redact addresses and personal details before posting to [GitHub Issues](https://github.com/aqsyloo/Vanta/issues). Never attach your profile or vault.

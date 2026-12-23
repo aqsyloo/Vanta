@@ -270,3 +270,24 @@
   color: #f5f7fc;
   box-shadow: inset 0 0 0 1px #ffffff18;
 }
+.app .context {
+  max-height: calc(100dvh - 84px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 16px 48px #0003, 0 2px 6px #0001;
+}
+.app .books > div:focus-within, .app .books > div:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.app :is(.books, .context, .line2, .bookMeta) :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.app :is(.bookMeta input, .books > div) {min-width:0}
+.app :is(.empty8,.empty99) {text-wrap:balance;line-height:1.55}
+.app .divider { touch-action: none }
+.app .divider:is(:hover,:active) { background:var(--accent) }
+.app .loading {pointer-events:none;will-change:transform}
+@media (prefers-reduced-motion: reduce) {
+  .app .loading { animation:none; width:100% }
+}

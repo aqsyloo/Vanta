@@ -2664,7 +2664,7 @@ function App() {
     const r = div.parentElement!.getBoundingClientRect();
     const v = axis
       ? (e.clientY - r.top) / (r.height - 4)
-      : (e.clientX - 4) / (r.width - 8);
+      : (e.clientX - r.left - 4) / (r.width - 8);
     (axis ? vertical : divide)(Math.max(0.28, Math.min(0.72, v)));
   }
   function splitter(axis: boolean) {
@@ -4821,7 +4821,7 @@ function App() {
                   Horizon · {names.control}　↗
                 </button>
                 <div className="settingsNav">
-                  <small>VANTA　/　1.0 Eclipse · RC 2</small>
+                  <small>VANTA　/　1.0.0 Eclipse</small>
                   {[
                     tr("Общие", "General"),
                     tr("Дизайн", "Design"),

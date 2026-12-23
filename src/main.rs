@@ -191,9 +191,23 @@ fn finish(file: &PathBuf) {
 }
 fn main() {
     let safe = std::env::args_os().nth(1).is_some_and(|v|v=="--safe-mode");
-    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join(if safe {"VantaBrowserRC-Safe"}else{"VantaBrowserRC"});
+    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join(if safe {"VantaBrowser-Safe"}else{"VantaBrowser"});
     fs::create_dir_all(&root).expect("Vanta profile");
     let settings = root.join("library.json");
+    // Portable upgrades share the stable profile. Keep the original data once.
+    if !safe && fs::read(&settings).ok()
+        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        .is_some_and(|db| db["seenBuild"] != "1.0.0") {
+        let snapshot = root.with_file_name("VantaBackups").join("before-1.0.0");
+        if !snapshot.exists() && fs::create_dir_all(&snapshot).is_ok() {
+            for name in ["library.json", "vault.bin", "recovery.json"] {
+                let src = root.join(name);
+                if src.is_file() && !src.is_symlink() {
+                    let _ = fs::copy(src, snapshot.join(name));
+                }
+            }
+        }
+    }
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
         .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA"})

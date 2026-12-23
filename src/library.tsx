@@ -644,7 +644,7 @@ export function Hub({
       <div className="hubHero hub95">
         <img src={logo} alt="" />
         <div>
-          <small>WINDOWS x64　/　ECLIPSE · RC 2</small>
+          <small>WINDOWS x64　/　ECLIPSE · 1.0.0</small>
           <h1>VANTA {build}</h1>
           <button onClick={() => go(site)}>
             <Globe />
@@ -695,6 +695,7 @@ export function Hub({
         ))}
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
+      <p>1.0.0　·　Eclipse</p>
       <p>1.0 RC 2　·　{tr("Выбор вкладок после сбоя, диагностика и безопасный режим","Selective recovery, diagnostics and Safe Mode")}</p>
       <p>1.0 RC 1　·　Wallpaper Engine 3.0, Shield 2.0, Downloads 2.0</p>
       <p>1.0 α　·　VANTA Home, Gaming 4.0, Island 2.0, Nexus Link</p>

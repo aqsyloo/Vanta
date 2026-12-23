@@ -23,12 +23,14 @@ test("Release checks distinguish latest and stable versions", () => {
     stable: "",
   });
   assert.equal(newer("v" + build), false);
-  assert.equal(newer("v1.0.0"), true);
+  assert.equal(newer("v1.0.0"), false);
+  assert.equal(newer("v1.0.1"), true);
+  assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
   assert.equal(newer("v0.10.0", "0.9.9"), true);
   assert.equal(newer("v0.9.5", "1.0.0"), false);
   assert.equal(newer("v1.0.0-beta"), false);
 });
-test("RC is isolated from published installer, updater and website", () => {
+test("Stable version matches installer, updater and website", () => {
   assert.ok(text("Cargo.toml").includes('version = "' + preview + '"'));
   assert.ok(
     text("Setup.cs").includes(
@@ -43,6 +45,8 @@ test("RC is isolated from published installer, updater and website", () => {
     assert.ok(text("README.md").includes(link));
   }
   assert.equal(html.match(/[A-F0-9]{64}/g)?.length, 2);
+  assert.deepEqual(html.match(/[A-F0-9]{64}/g), text("SHA256SUMS.txt").match(/[A-F0-9]{64}/g));
+  assert.ok(existsSync("docs/eclipse.mp4"));
 });
 test("Gallery and navigation are self-contained", () => {
   const images = Array.from(html.matchAll(/data-src="([^"]+)"/g), (v) => v[1]);
@@ -90,6 +94,9 @@ test("The flight keeps fonts and feature screens in a single document", () => {
     "wallpapers",
     "reader",
     "performance",
+    "shield",
+    "downloads",
+    "eclipse.mp4",
     "prefers-reduced-motion",
     "download-ru.html",
     "download.html",

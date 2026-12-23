@@ -87,8 +87,8 @@ export function Welcome({
             )}
             <p>
               {tr(
-                "Версия для тестирования. Данные хранятся в отдельном профиле RC.",
-                "Preview build. Your data stays in a separate RC profile.",
+                "Настройте VANTA под себя. Язык можно изменить в настройках.",
+                "Make VANTA yours. You can change the language in Settings.",
               )}
             </p>
           </>
