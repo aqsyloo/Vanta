@@ -16,10 +16,25 @@ async function listen(server) {
   return server.address().port;
 }
 
-async function measure(size) {
+async function measure(size, guards = false) {
   assert(Number.isInteger(size) && size >= 100 && size <= 1000);
   const server = http.createServer((req, res) => {
     res.setHeader("Content-Type", "text/html");
+    if (guards && req.url === "/1") {
+      res.end(`<title>Page 1</title><form><input id="draft"></form>
+      <script>
+      // Use the browser editing pipeline, never call the guard bridge ourselves.
+      setTimeout(() => {
+        const input = document.getElementById("draft");
+        input.addEventListener("input", e => {
+          document.title = e.isTrusted ? "Edited page" : "Untrusted event";
+        });
+        input.focus();
+        document.execCommand("insertText", false, "local test");
+      }, 400);
+      </script>`);
+      return;
+    }
     res.end(
       "<title>Page " +
         Number(req.url.slice(1)) +
@@ -27,7 +42,7 @@ async function measure(size) {
     );
   });
   const dir = mkdtempSync(path.join(os.tmpdir(), "vanta-switch-"));
-  const profile = path.join(dir, "VantaBrowser");
+  const profile = path.join(dir, "VantaVelocityBeta");
   mkdirSync(profile);
   const url = "http://127.0.0.1:" + (await listen(server)) + "/";
   server.unref();
@@ -43,6 +58,9 @@ async function measure(size) {
       limit: 8,
       restore: true,
       preload: false,
+      ...(guards
+        ? { gameHud: false, linkNexus: false, auto: false, gameTrim: true }
+        : {}),
       session: Array.from({ length: size }, (_, i) => ({
         id: i + 1,
         space: 0,
@@ -91,6 +109,120 @@ async function measure(size) {
           .locator('[title="' + name + '"]')
           .first()
           .click();
+    if (guards) {
+      const lab = async () => {
+        await title("VANTA Command");
+        await p
+          .getByRole("button", { name: "Performance Lab", exact: true })
+          .first()
+          .click();
+      };
+      const close = () => p.locator(".head button").first().click();
+      await p.waitForFunction(() =>
+        document.querySelector(".row.on")?.innerText.includes("Edited page"),
+      );
+      const select = async (n) => {
+        await p
+          .locator(".tabs .row")
+          .nth(n - 1)
+          .click();
+        await p.waitForFunction(
+          (n) =>
+            document.querySelector(".row.on")?.innerText.includes("Page " + n),
+          n,
+        );
+      };
+      await select(2);
+      await select(3);
+      await title("VANTA Boost");
+      await p
+        .locator("label")
+        .filter({ hasText: "Gaming mode" })
+        .first()
+        .locator("input")
+        .check();
+      await close();
+      await lab();
+      await p
+        .getByText(/Form and call protection\s*·\s*1/)
+        .first()
+        .waitFor();
+      const job = (name) => p.locator(".job").filter({ hasText: name }).first();
+      await job("Page 3")
+        .getByText(/Active/)
+        .first()
+        .waitFor();
+      await job("Page 2").getByText("Zz", { exact: true }).first().waitFor();
+      assert(!/Zz/.test(await job("Edited page").innerText()));
+      assert(!/Zz/.test(await job("Page 3").innerText()));
+      await close();
+      await p.locator(".tabs .row").first().click();
+      const bar = p.locator("header input");
+      await bar.fill(url + "9");
+      await bar.press("Enter");
+      await p.waitForFunction(() =>
+        document.querySelector(".row.on")?.innerText.includes("Page 9"),
+      );
+      await lab();
+      await p
+        .getByText(/Form and call protection\s*·\s*0/)
+        .first()
+        .waitFor();
+      await close();
+      await title("VANTA Boost");
+      await p
+        .locator("label")
+        .filter({ hasText: "Gaming mode" })
+        .first()
+        .locator("input")
+        .uncheck();
+      await close();
+      const link = path.join(dir, "VantaNexusLink");
+      mkdirSync(link, { recursive: true });
+      const signal = (mode) =>
+        writeFileSync(
+          path.join(link, "nexus.json"),
+          JSON.stringify({
+            at: Math.floor(Date.now() / 1000),
+            mode,
+            boost: false,
+            down: 12,
+            up: 1,
+            count: 2,
+          }),
+        );
+      signal("eco");
+      await title("VANTA Command");
+      await p
+        .getByRole("button", { name: "Gaming 6.0", exact: true })
+        .first()
+        .click();
+      const gaming = p.locator(".game13");
+      await gaming
+        .locator("label")
+        .filter({ hasText: "Nexus Link" })
+        .locator("input")
+        .check();
+      await gaming
+        .getByText(/Nexus Link.*Connected/)
+        .first()
+        .waitFor({ timeout: 9500 });
+      const mode = gaming.locator("select");
+      const status = (text) =>
+        gaming.locator(".mast13").filter({ hasText: text }).waitFor();
+      await status("IN GAME");
+      await mode.selectOption("boost");
+      await status("LAST SESSION");
+      signal("boost");
+      await status("IN GAME");
+      await mode.selectOption("monitor");
+      await status("LAST SESSION");
+      console.log("Nexus Link simulated Eco, Boost and Monitor modes passed");
+      console.log(
+        "Editing, guard reset, background sleep and active tab protection passed",
+      );
+      return;
+    }
     await wait(1500);
     await p.waitForFunction(() =>
       document.querySelector(".row.on")?.innerText.includes("Page 1"),
@@ -199,6 +331,7 @@ async function measure(size) {
   }
 }
 (async () => {
+  if (process.argv[2] === "guards") return measure(100, true);
   for (const n of process.argv.length > 2
     ? process.argv.slice(2).map(Number)
     : [100, 500, 1000])

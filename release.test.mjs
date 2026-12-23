@@ -24,13 +24,15 @@ test("Release checks distinguish latest and stable versions", () => {
   });
   assert.equal(newer("v" + build), false);
   assert.equal(newer("v1.0.0"), false);
-  assert.equal(newer("v1.2.1"), true);
+  assert.equal(newer("v1.2.1", build), true);
+  assert.equal(newer("v1.2.1", preview), false);
+  assert.equal(newer("v1.3.0", preview), true);
   assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
   assert.equal(newer("v0.10.0", "0.9.9"), true);
   assert.equal(newer("v0.9.5", "1.0.0"), false);
   assert.equal(newer("v1.0.0-beta"), false);
 });
-test("Stable version matches installer, updater and website", () => {
+test("Beta installer follows the build while download links and updater remain stable", () => {
   assert.ok(text("Cargo.toml").includes('version = "' + preview + '"'));
   assert.ok(
     text("Setup.cs").includes(

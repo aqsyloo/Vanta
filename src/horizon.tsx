@@ -115,7 +115,7 @@ export function nav7(tr: Tr) {
     engine: "Wallpaper Engine 5.0",
     journal: tr("Блокнот", "Notebook"),
     custom: tr("Персонализация", "Customize"),
-    gaming: "Gaming 5.0",
+    gaming: "Gaming 6.0",
     sync: "VANTA Sync",
     import7: tr("Перенос данных", "Import"),
     studioAudio: tr("Медиацентр", "Media Center"),

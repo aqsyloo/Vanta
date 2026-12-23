@@ -385,7 +385,7 @@ export function Diagnostics({
         )}
       </p>
       <label className="rcFile">
-        RC 1 / RC 2　→　Nebula 1.2.0
+        RC 1 / RC 2　→　Velocity Beta
         <input
           type="file"
           accept=".json"

@@ -32,17 +32,17 @@ export function Ultimate({
   return (
     <div className="u99">
       <div className="banner99">
-        <small>VANTA　/　1.2.0 Nebula</small>
+        <small>VANTA　/　1.3.0 Velocity Beta</small>
         <h1>Ultimate</h1>
         <p>{tr("Настройте браузер под себя.", "Make this browser yours.")}</p>
       </div>
       <div className="launch99">
         {[
-          ["gaming", "Gaming 5.0", Gamepad2],
+          ["gaming", "Gaming 6.0", Gamepad2],
           ["pdf", "PDF", FileText],
           ["import7", tr("Импорт", "Import"), Download],
           ["translate", tr("Перевод", "Translate"), Languages],
-          ["performance", tr("Ресурсы", "Performance"), Layers],
+          ["performance", tr("Производительность", "Performance Lab"), Layers],
           ["privacy", tr("Защита", "Shield"), Shield],
         ].map(([k, label, Icon]: any) => (
           <button key={k} onClick={() => openPanel(k)}>

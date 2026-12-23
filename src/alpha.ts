@@ -98,6 +98,7 @@ export function canSleep(
     id: number;
     url: string;
     busy?: boolean;
+    activity?: number;
     pin?: boolean;
     playing?: boolean;
     pending?: boolean;
@@ -112,6 +113,7 @@ export function canSleep(
     !t.url ||
     t.pending ||
     t.busy ||
+    t.activity ||
     t.pin ||
     t.playing ||
     t.protected ||

@@ -1,6 +1,8 @@
 <p align="center"><img width="112" src="mark.svg" alt="VANTA"></p>
 
-# VANTA 1.2.0 · Nebula
+# VANTA for Windows
+
+**Development build** · [1.3.0 Velocity Beta 1](BETA.md) uses its own profile, shortcuts and installer. Building this checkout produces beta packages under `qa-velocity-beta/`. The downloads below are the stable Nebula release.
 
 A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separate work and gaming tabs, put idle pages to sleep and recover only the tabs you need. The start page works offline. No VANTA account is required.
 
@@ -8,16 +10,16 @@ A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separa
 
 ![VANTA Nebula start page](docs/home120.png)
 
-## Download
+## Download 1.2.0 · Nebula
 
 [Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.2.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.2.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
 
 Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These binaries are unsigned. Compare the output of `Get-FileHash .\Vanta-Setup-x64.exe -Algorithm SHA256` with the published checksum. Close VANTA before installing or replacing files. For the ZIP, extract all files together and launch vanta.exe.
 
-## Upgrade and privacy
+## Nebula upgrade and privacy
 
 - The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with 1.0.0 and 1.1.0. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
-- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Privacy](PRIVACY.md).
+- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Nebula privacy](https://github.com/aqsyloo/Vanta/blob/v1.2.0/PRIVACY.md).
 - RC 1 and RC 2 used a different profile. Close the preview and choose library and vault import in Setup on a fresh stable profile. With an existing stable library, use Diagnostics to merge bookmarks from the RC library instead.
 - In VANTA Hub, check for updates manually or opt into automatic installation on exit at the standard install location. Use manual downloads for custom paths or portable copies.
 

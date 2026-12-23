@@ -1,0 +1,223 @@
+.app .velocity13 {
+  --metric: #79e5d3;
+  color: #f1f5fb;
+  background:
+    radial-gradient(ellipse at 86% -40%, #37445278, transparent 58%),
+    linear-gradient(145deg, #14191f, #101216 72%);
+  padding: 18px;
+  border: 1px solid #ffffff15;
+  border-radius: 20px;
+  margin: 2px 0 16px;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.app .velocity13 :is(button, label, summary) {
+  color: #e8eef5;
+  font-size: 12px;
+}
+.app .velocity13 button {
+  min-width: 0;
+  background: #ffffff06;
+  padding: 6px 10px;
+  height: auto;
+  gap: 6px;
+  border-radius: 9px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.16s;
+}
+.app .velocity13 button:hover {
+  background: #ffffff16;
+}
+.app .velocity13 button[aria-pressed="true"] {
+  color: var(--metric);
+  background: color-mix(in srgb, var(--metric) 11%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--metric) 33%, transparent);
+}
+.velocity13 :is(.mast13, .axis13, .history13),
+.app .velocity13 label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.velocity13
+  :is(.mast13 span, .engine13 > div, .metrics13 span, .facts13 > div) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.velocity13 .mast13 span {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: #9be3d3;
+  font-weight: 600;
+}
+.velocity13 .metrics13,
+.velocity13 .facts13 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin: 13px 0;
+}
+.app .velocity13 .metrics13 button {
+  padding: 11px;
+  flex-direction: column;
+  align-items: flex-start;
+  border-radius: 13px;
+}
+.velocity13 :is(.axis13, .metrics13 span, .facts13 > div) {
+  font-size: 12px;
+  color: #aab8ca;
+}
+.velocity13 .metrics13 strong {
+  font-size: clamp(19px, 4cqw, 26px);
+  font-weight: 550;
+  letter-spacing: -0.03em;
+}
+.app .velocity13 small {
+  display: inline;
+  color: inherit;
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.velocity13 .plot13 {
+  background: #080b1077;
+  border-radius: 13px;
+  padding: 10px 12px;
+}
+.app .velocity13 .axis13 button {
+  font-size: 11px;
+  padding: 5px 8px;
+}
+.app .velocity13 .trace13 {
+  display: block;
+  color: var(--metric);
+  width: 100%;
+  height: 100px;
+  margin: 7px 0;
+  stroke: none;
+  fill: none;
+}
+.velocity13 .facts13 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.velocity13 .facts13 > div {
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px;
+}
+.app .velocity13 svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+.velocity13 .facts13 b {
+  width: 100%;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 500;
+}
+.app .velocity13 p {
+  color: #9eafbf;
+  line-height: 1.55;
+  font-size: 12px;
+  margin: 7px 0;
+}
+.velocity13 .engine13 {
+  border-top: 1px solid #ffffff18;
+  margin-top: 12px;
+  padding-top: 15px;
+}
+.velocity13 .engine13 em {
+  font-size: 11px;
+  color: #91ddcd;
+  font-style: normal;
+  margin-left: auto;
+}
+.app .velocity13 label {
+  margin: 8px 0;
+  padding: 7px 0;
+  flex-wrap: nowrap;
+  background: none;
+  min-height: 0;
+}
+.app .velocity13 h3 {
+  margin: 12px 0;
+  font-weight: 550;
+  font-size: 21px;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.app .velocity13 summary {
+  cursor: pointer;
+  padding: 9px 0;
+}
+.velocity13 .history13 {
+  padding: 9px 0;
+  border-top: 1px solid #ffffff12;
+  font-size: 12px;
+}
+@container (max-width:480px) {
+  .velocity13 .metrics13 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .velocity13 .facts13 b {
+    font-size: 15px;
+  }
+  .velocity13 .facts13 > div {
+    font-size: 11px;
+    padding: 2px;
+  }
+}
+.app.lab13 article {
+  width: 100%;
+  padding: 14px max(5%, (100% - 800px)/2);
+}
+.app.lab13 article,
+.app.panelGame13 article {
+  backdrop-filter: blur(min(12px, var(--blur)));
+}
+.app .tabs {
+  isolation: isolate;
+}
+.app .tabs .row.on::after {
+  opacity: 0;
+}
+.app:not(.instant) .tabs .row.on::after {
+  opacity: 1;
+}
+.app:not(.instant) .tabs.moving13 .row.on::after {
+  opacity: 0;
+}
+.app .tabs .indicator13 {
+  position: absolute;
+  pointer-events: none;
+  left: 0;
+  top: 0;
+  height: 2px;
+  z-index: 5;
+  transform-origin: left center;
+  background: var(--space);
+  border-radius: 8px;
+  opacity: 0;
+}
+.app .tabs.moving13 .indicator13 {
+  opacity: 1;
+}
+.app.fastDrag13 :is(aside, header, article, .wall) {
+  backdrop-filter: none !important;
+  transition: none !important;
+}
+.app.idle13 *,
+.app.idle13 *::before,
+.app.idle13 *::after {
+  animation-play-state: paused !important;
+}
+.app.boosted :is(.cover, .islandBody, .context, article) {
+  backdrop-filter: none !important;
+}

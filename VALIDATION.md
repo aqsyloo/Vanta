@@ -1,3 +1,29 @@
+# VANTA 1.3.0 Velocity Beta 1 validation
+
+## Windows x64, isolated profiles
+
+- Production bundle, TypeScript, locked Rust release build, 12 Rust tests and 57 Node tests passed.
+- With eight saved local pages, page four opened first. Staged restore then opened five, six and seven. Under Boost with Performance Lab open, four remained awake and the three loaded background tabs slept.
+- `node check-switch.cjs guards` exercised editing a local HTML input, keeping the draft and active page awake, sleeping an idle neighbor and resetting edit protection on navigation. A simulated Nexus status file exercised Eco, Boost and Monitor only. The media capture lifecycle was unit-tested with a mock stream.
+- Tested the English and Russian Performance Lab and manual Boost reports, graph and interval controls, private history and recovery exclusions. A local file transfer covered scheduled and manual pause, Gaming hold, resume, category, receipt and size.
+- SetupSmoke verified isolated installation, shortcuts, payload, upgrade, backup, injected failure and rollback, locked-file handling, uninstall and profile preservation. A separate stable profile fixture stayed intact. The installer and ZIP payload hashes matched the release files.
+
+## Switching latency in milliseconds
+
+One run per session size on the same Windows machine. `node check-switch.cjs` uses eight warm localhost tabs, eight warm-up clicks and 120 measured switches per size. Each cell shows the median and p95. Selection ends when the tab gains its active CSS class. Frame timing ends at the next requestAnimationFrame callback. These measurements exclude network time, page readiness and physical display latency.
+
+| Session entries | Nebula selection | Beta selection | Nebula next frame | Beta next frame | Beta frames over 16.67 ms |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 4.6 / 7.4 | 1.8 / 3.2 | 11.2 / 17.5 | 8.4 / 13.9 | 0 / 120 |
+| 500 | 4.2 / 6.4 | 2.0 / 3.1 | 10.5 / 15.1 | 9.2 / 13.3 | 1 / 120 |
+| 1,000 | 4.7 / 7.1 | 1.85 / 3.2 | 11.2 / 16.2 | 8.5 / 14.6 | 3 / 120 |
+
+Three additional runs reached a first local page title in 845, 799 and 786 ms from process launch. With eight loaded pages, private memory across the 20-process tree was 600, 608 and 599 MiB respectively. The short sample shows no clear improvement in memory consumption over Nebula. A separate minimized start page test measured 0.032% of total CPU capacity over 20.2 seconds with seven processes on twelve logical CPUs.
+
+These are local observations. Real games, live calls, simultaneous use of Nexus, physical 240 Hz displays and a 24-hour soak remain unverified.
+
+---
+
 # VANTA 1.2.0 Nebula validation
 
 ## Windows x64

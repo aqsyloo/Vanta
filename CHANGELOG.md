@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0-beta.1 · Velocity
+
+- Load the saved profile while WebView2 starts and defer optional startup work. Turn on staged restore to warm up to three neighboring tabs after the selected page.
+- Animate tab movement and selection on the display refresh cycle. Skip extra motion when reduced motion is enabled.
+- Open Performance Lab from VANTA Command for resource graphs, window startup time, p95 switch timing and a paged tab manager.
+- Adjust idle sleep to memory pressure. Protect visible pages, detected edits and active capture when managing background tabs.
+- Compare resource readings before, during and after Boost in Gaming 6.0. Choose how VANTA reacts to Nexus Link.
+- Keep beta installations and local profiles separate from Nebula. See [beta instructions](BETA.md) and [Windows validation](VALIDATION.md).
+
 ## 1.2.0 · Nebula
 
 - The tab strip and address bar now have a continuous background. This fixes a rectangular patch and duplicate window controls showing through on Windows.

@@ -701,6 +701,11 @@ export function Performance({
   tiles: number[];
   battery: boolean;
 }) {
+  const [offset, setOffset] = React.useState(0);
+  const start = Math.min(
+    offset,
+    Math.max(0, Math.floor((rows.length - 1) / 30) * 30),
+  );
   return (
     <>
       <label>
@@ -758,7 +763,23 @@ export function Performance({
       <h2>
         {tr("Диспетчер вкладок", "Tab manager")} · {rows.length}
       </h2>
-      {rows.map((x) => {
+      {rows.length > 30 && (
+        <div className="tools">
+          <button disabled={start === 0} onClick={() => setOffset(start - 30)}>
+            ← {tr("Назад", "Previous")}
+          </button>
+          <span>
+            {start + 1}–{Math.min(start + 30, rows.length)} / {rows.length}
+          </span>
+          <button
+            disabled={start + 30 >= rows.length}
+            onClick={() => setOffset(start + 30)}
+          >
+            {tr("Далее", "Next")} →
+          </button>
+        </div>
+      )}
+      {rows.slice(start, start + 30).map((x) => {
         const j = jobs[x.id] || {},
           site = host(x.url) ? new URL(x.url).origin : "",
           keep = db.awake.includes(site);
@@ -771,6 +792,11 @@ export function Performance({
                   {host(x.url)}　{j.pid ? "PID " + j.pid : ""}
                 </small>
                 <small>
+                  {x.activity
+                    ? x.activity & 2
+                      ? tr("Звонок · ", "Call · ")
+                      : tr("Ввод · ", "Editing · ")
+                    : ""}
                   {x.playing ? "♫ " : ""}
                   {x.detached
                     ? tr("Окно", "Window")
@@ -824,6 +850,7 @@ export function Performance({
                     (!j.sleeping &&
                       (tiles.includes(x.id) ||
                         keep ||
+                        !!x.activity ||
                         x.playing ||
                         x.protected ||
                         x.detached ||

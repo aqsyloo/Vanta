@@ -1,3 +1,17 @@
+import { PerformanceLab, GameReport } from "./velocityView";
+import {
+  velocity,
+  addSample,
+  pressureLevel,
+  nexusBoost,
+  sleepMinutes,
+  recordGame,
+  sampleGame,
+  chooseWarmTab,
+  type Pressure,
+  type Sample,
+  type GameSession,
+} from "./velocity";
 import { Atlas, Overview } from "./nebulaView";
 import {
   nebula,
@@ -206,6 +220,7 @@ export type Entry = {
   quote?: string;
 };
 export type Tab = Entry & {
+  activity?: number;
   theater?: boolean;
   protected?: boolean;
   detached?: boolean;
@@ -224,9 +239,10 @@ export type Tab = Entry & {
   back?: boolean;
   next?: boolean;
 };
-export type Data = typeof nebula & {
-  magnify: Record<string, number>;
-} & typeof candidate &
+export type Data = typeof velocity &
+  typeof nebula & {
+    magnify: Record<string, number>;
+  } & typeof candidate &
   typeof alpha &
   typeof ultimate &
   typeof horizon &
@@ -278,6 +294,7 @@ const defaults: Data = {
   ...alpha,
   ...candidate,
   ...nebula,
+  ...velocity,
   scene: 40,
 
   magnify: {},
@@ -480,19 +497,18 @@ function App() {
     tr = (a: string, b: string) => (ru ? a : b),
     privateTab = space === 3,
     localGame = boost || (db.auto && auto),
-    fast =
-      localGame ||
-      !!(db.linkNexus && nexus && (nexus.boost || nexus.mode === "eco"));
+    fast = localGame || (db.linkNexus && nexusBoost(db.nexusMode, nexus));
   const problem = tab.pending || !tab.url ? "" : problems[id];
   const profile7 = fast && game ? db.gameProfiles[game] : undefined;
-  const beforeGame = useRef<{ mb?: number; cpu: number; gpu?: number } | null>(
-    null,
-  );
-  const [gameReport, setGameReport] = useState<{
-    mb?: number;
-    cpu: number;
-    gpu?: number;
-  } | null>(null);
+  const history13 = useRef<Sample[]>([]),
+    games13 = useRef<GameSession[]>([]),
+    frame13 = useRef<number[][]>([[], [], [], []]),
+    warmIds = useRef<Set<number>>(new Set()),
+    warmCount = useRef(0);
+  const [startup, setStartup] = useState(0),
+    [pressure, setPressure] = useState<Pressure>(0);
+  const memoryMode = db.adaptiveMemory ? pressure : 0;
+  const gameLabel = game && !db.streamer ? game : localGame ? "Boost" : "Nexus";
   const gameHosts = profile7?.keep ?? db.gameKeep;
   const keep12 = React.useMemo(() => {
     const hosts = new Set(db.awake);
@@ -795,14 +811,26 @@ function App() {
     clearTimeout(islandDelay.current);
   }, [id, panel, locked, context]);
   useEffect(() => {
-    if (!fast) setGameReport(null);
-    startGame(fast ? Date.now() : 0);
-  }, [fast, game]);
+    const at = Date.now();
+    recordGame(
+      games13.current,
+      fast && !locked,
+      gameLabel,
+      at,
+      history13.current.at(-1),
+      !!nexus && db.linkNexus,
+    );
+    startGame(fast && !locked ? games13.current[0]?.started || at : 0);
+    refreshSamples((n) => n + 1);
+  }, [fast, gameLabel, locked]);
   useEffect(() => {
     if (!ready || locked) return;
-    send("alphaLink", { enabled: db.linkNexus, boost: localGame });
+    send("alphaLink", {
+      enabled: db.linkNexus,
+      boost: localGame && db.nexusMode !== "monitor",
+    });
     if (!db.linkNexus) setNexus(null);
-  }, [db.linkNexus, localGame, locked, ready]);
+  }, [db.linkNexus, localGame, locked, ready, db.nexusMode]);
   useEffect(() => {
     if (!hud || locked) return;
     const cfg = () =>
@@ -939,6 +967,9 @@ function App() {
             [...db.stars].reverse().map((x) => [normalize(x.url) || x.url, x]),
           ).values(),
         ).reverse();
+  // An overlay temporarily hides the active WebViews. Their identity must
+  // survive entering Boost, even while the settings surface covers them.
+  const activeGuard = db.sleep || (fast && db.gameTrim) ? tiles.join(",") : "";
   const protectedTabs = React.useMemo(
     () =>
       tabs
@@ -946,7 +977,8 @@ function App() {
           (t) =>
             t.url &&
             !t.pending &&
-            (t.busy ||
+            (t.activity ||
+              t.busy ||
               keepTab(t) ||
               t.protected ||
               t.detached ||
@@ -961,10 +993,24 @@ function App() {
   useEffect(() => {
     if (ready && !locked)
       send("guardTabs", {
-        ids: protectedTabs ? protectedTabs.split(",").map(Number) : [],
-        low: db.foregroundMemory || saving || fast,
+        ids: [protectedTabs, activeGuard]
+          .filter(Boolean)
+          .join(",")
+          .split(",")
+          .filter(Boolean)
+          .map(Number),
+        low: db.foregroundMemory || saving || fast || memoryMode > 0,
       });
-  }, [ready, locked, protectedTabs, db.foregroundMemory, saving, fast]);
+  }, [
+    ready,
+    locked,
+    protectedTabs,
+    activeGuard,
+    db.foregroundMemory,
+    saving,
+    fast,
+    memoryMode,
+  ]);
   useEffect(() => {
     if (ready && !locked && fast && (profile7?.hud ?? db.gameHud)) {
       send("hud", { value: true });
@@ -1066,16 +1112,17 @@ function App() {
     if (island) inflate(false);
   }, [panel, id, locked, context]);
   useEffect(() => {
-    if (locked || !ready || panel !== "performance") return;
+    if (background || locked || !ready || panel !== "performance") return;
     send("inspect");
     let t = setInterval(() => send("inspect"), 2200);
     return () => clearInterval(t);
-  }, [panel, locked, ready, space]);
+  }, [panel, locked, ready, space, background]);
   useEffect(() => {
     if (!ready || locked) return;
-    const age = db.sleepAfter || (saving ? 3 : 0);
+    const age = sleepMinutes(db.sleepAfter, memoryMode, saving);
     function check() {
       const current = Date.now();
+      const retired: Tab[] = [];
       for (let x of latestTabs.current) {
         if (!x.url || x.pending) continue;
         const protect = !canSleep(x, tiles, keep12, transfers);
@@ -1084,7 +1131,7 @@ function App() {
           db.deepSleep &&
           current - (idle.current.get(x.id) ?? current) >= db.deepSleep * 60000
         ) {
-          discard([x]);
+          retired.push(x);
           continue;
         }
         if (protect || !idle.current.has(x.id)) idle.current.set(x.id, current);
@@ -1100,6 +1147,7 @@ function App() {
           slept.current.add(x.id);
         }
       }
+      if (retired.length) discard(retired);
     }
     check();
     const t = setInterval(check, 10000);
@@ -1112,6 +1160,7 @@ function App() {
     extra,
     keep12,
     saving,
+    memoryMode,
     db.sleepAfter,
     db.deepSleep,
     protectedTabs,
@@ -1126,6 +1175,11 @@ function App() {
         .map((x) => x.id),
     );
     if (!ids.size) return;
+    if (fast && games13.current[0] && !games13.current[0].ended)
+      games13.current[0].unloaded += ids.size;
+    thumb((cache) =>
+      Object.fromEntries(Object.entries(cache).filter(([k]) => !ids.has(+k))),
+    );
     ids.forEach((id) => {
       slept.current.delete(id);
       idle.current.delete(id);
@@ -1134,7 +1188,15 @@ function App() {
     update((t) =>
       t.map((x) =>
         ids.has(x.id)
-          ? { ...x, pending: true, track: undefined, back: false, next: false }
+          ? {
+              ...x,
+              pending: true,
+              track: undefined,
+              icon: undefined,
+              theater: false,
+              back: false,
+              next: false,
+            }
           : x,
       ),
     );
@@ -1154,7 +1216,7 @@ function App() {
     hub: "VANTA Hub",
     diagnostics: tr("Диагностика", "Diagnostics"),
     changes: tr("Что нового", "What’s new"),
-    performance: tr("Диспетчер вкладок", "Performance"),
+    performance: tr("Лаборатория производительности", "Performance Lab"),
     snapshot: "Snapshot",
     rewind: "Rewind",
     drop: "Drop · Quick Look",
@@ -1251,6 +1313,7 @@ function App() {
     if (change.scene !== undefined && change.dayOrbit === undefined)
       change = { ...change, dayOrbit: false };
     if (change.streamer || change.clear || change.log?.length === 0) {
+      games13.current = [];
       if (change.clear || change.log?.length === 0)
         change = { ...change, places: {}, later: [] };
       accentCache.current.clear();
@@ -1341,6 +1404,14 @@ function App() {
     const series = samples.current[space];
     series.push(performance.now() - entry.at);
     if (series.length > 32) series.shift();
+    if (space === 3 || document.hidden) return;
+    const frame = requestAnimationFrame(() => {
+      if (document.hidden) return;
+      const seq = frame13.current[space];
+      seq.push(performance.now() - entry.at);
+      if (seq.length > 120) seq.shift();
+    });
+    return () => cancelAnimationFrame(frame);
   }, [id, space]);
   function select(k: number) {
     if (k !== id && rows.some((x) => x.id === k))
@@ -1576,6 +1647,26 @@ function App() {
   useEffect(() => {
     send("ready");
   }, []);
+  useEffect(() => {
+    if (!ready || locked || startup) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => send("firstPaint13"));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ready, locked, startup]);
+  const startupExtras = useRef(false);
+  useEffect(() => {
+    if (!startup || locked || safe || startupExtras.current) return;
+    const t = setTimeout(() => {
+      startupExtras.current = true;
+      if (last.current.updates) {
+        check(true);
+        send("updates");
+      }
+      if (last.current.region) send("weather", { city: last.current.region });
+    }, 1800);
+    return () => clearTimeout(t);
+  }, [startup, locked, safe]);
   const wallLoaded = useRef(false);
   useEffect(() => {
     if (!ready || safe || locked || tab.url || db.scene || wallLoaded.current)
@@ -1609,11 +1700,20 @@ function App() {
     send("prefs", {
       block: db.block,
       deny: db.deny,
-      sleep: fast || db.sleep,
+      sleep: (fast && db.gameTrim) || db.sleep,
       auto: db.auto,
       clear: db.clear,
     });
-  }, [ready, db.block, db.deny, fast, db.sleep, db.auto, db.clear]);
+  }, [
+    ready,
+    db.block,
+    db.deny,
+    fast,
+    db.gameTrim,
+    db.sleep,
+    db.auto,
+    db.clear,
+  ]);
   useEffect(() => {
     if (!ready || locked) return;
     let visible = !(
@@ -1669,6 +1769,13 @@ function App() {
     ratio,
     ready,
   ]);
+  const priorIndicator = useRef<{
+    x: number;
+    y: number;
+    width: number;
+    space: number;
+  } | null>(null);
+  const marker = useRef<HTMLSpanElement>(null);
   // Wait for layout before revealing an off-screen tab. Unconditional
   // scrollIntoView forced a synchronous layout even for a visible row.
   useEffect(() => {
@@ -1677,8 +1784,48 @@ function App() {
     const visibility = new IntersectionObserver(
       ([entry]) => {
         visibility.disconnect();
-        if (entry.intersectionRatio < 0.999 && row.matches(".tabs .row.on"))
+        if (!row.matches(".tabs .row.on")) return;
+        const line = marker.current,
+          strip = row.parentElement;
+        if (!strip || !line) return;
+        const prior = priorIndicator.current;
+        const next = {
+          x: row.offsetLeft + 8,
+          y: row.offsetTop + row.offsetHeight - 3,
+          width: Math.max(1, row.offsetWidth - 16),
+          space,
+        };
+        priorIndicator.current = next;
+        if (entry.intersectionRatio < 0.999)
           row.scrollIntoView({ block: "nearest", inline: "nearest" });
+        if (
+          !prior ||
+          prior.space !== space ||
+          !db.tempo ||
+          strip.closest(".instant") ||
+          entry.intersectionRatio < 0.999
+        )
+          return;
+        line.getAnimations().forEach((a) => a.cancel());
+        strip.classList.add("moving13");
+        const at = (p: typeof next) =>
+          "translate3d(" +
+          p.x +
+          "px," +
+          p.y +
+          "px,0) scaleX(" +
+          p.width / next.width +
+          ")";
+        line.style.width = next.width + "px";
+        line.style.transform = at(next);
+        const motion = line.animate(
+          [{ transform: at(prior) }, { transform: at(next) }],
+          {
+            duration: Math.min(db.tempo, 185),
+            easing: "cubic-bezier(.2,.8,.2,1)",
+          },
+        );
+        motion.onfinish = () => strip.classList.remove("moving13");
       },
       { root: row.parentElement, threshold: 0.999 },
     );
@@ -1962,7 +2109,15 @@ function App() {
   }, [time, ready, locked, db.retention]);
   useEffect(() => {
     if (
-      !db.preload ||
+      (!db.preload && !db.stagedRestore) ||
+      battery ||
+      memoryMode > 0 ||
+      panel ||
+      focus ||
+      !startup ||
+      stats.ram < 0 ||
+      stats.ram >= 82 ||
+      stats.cpu > 75 ||
       background ||
       locked ||
       !ready ||
@@ -1973,10 +2128,38 @@ function App() {
       db.limit === 1
     )
       return;
-    const x = rows[rows.indexOf(tab) + 1];
+    if (
+      loadedTabs.some((t) => t.busy) ||
+      (db.limit > 0 && loadedTabs.length >= db.limit)
+    )
+      return;
+    const next = db.preload ? rows[rows.indexOf(tab) + 1] : null;
+    const staged =
+      db.restore &&
+      !db.clear &&
+      db.stagedRestore &&
+      warmCount.current < 3 &&
+      warmIds.current.size > 0;
+    const x = next?.pending
+      ? next
+      : staged
+        ? chooseWarmTab(
+            rows.filter((t) => t.id === id || warmIds.current.has(t.id)),
+            id,
+            warmCount.current,
+            db.limit,
+            loadedTabs.length,
+          )
+        : null;
     if (x?.pending && !barred(x.url)) {
-      let t = setTimeout(() => launch(x), 1400);
-      return () => clearTimeout(t);
+      const handle = setTimeout(
+        () => {
+          if (warmIds.current.delete(x.id)) warmCount.current++;
+          launch(x);
+        },
+        staged ? 2300 : 1400,
+      );
+      return () => clearTimeout(handle);
     }
   }, [
     id,
@@ -1984,6 +2167,20 @@ function App() {
     ready,
     locked,
     db.preload,
+    db.stagedRestore,
+    db.restore,
+    db.clear,
+    loadedTabs,
+    memoryMode,
+    battery,
+    panel,
+    focus,
+    startup,
+    stats.ram < 0,
+    stats.ram >= 82,
+    stats.cpu > 75,
+    focusMode,
+    db.focusList,
     background,
     fast,
     saving,
@@ -2176,7 +2373,7 @@ function App() {
 
     if (m.op === "init") {
       sentRecovery.current = null;
-      const d: Data = { ...defaults, ...m.data };
+      const d: Data = { ...defaults, ...m.data, autoInstall: false };
       d.later = safeLater(d.later);
       if (d.clear || m.safe) {
         d.places = {};
@@ -2234,6 +2431,8 @@ function App() {
           (n, x) => Math.max(n, x.id),
           counter.current,
         );
+        warmIds.current = new Set(restored.map((t) => t.id));
+        warmCount.current = 0;
         update(restored);
         pick(restored.find((x) => x.id === selected)?.id ?? restored[0].id);
       }
@@ -2247,11 +2446,7 @@ function App() {
         update((t) => (t.length === 1 && !t[0].url ? [x] : [...t, x]));
         pick(x.id);
       }
-      if (d.updates && !m.locked) {
-        check(true);
-        send("updates");
-      }
-      if (d.region && !m.locked) send("weather", { city: d.region });
+      // Optional network work starts only after the first interface frame.
       if (
         !m.safe &&
         !previous.length &&
@@ -2276,6 +2471,9 @@ function App() {
       init(true);
     }
     if (m.op === "locked") {
+      games13.current = [];
+      history13.current = [];
+      accentCache.current.clear();
       storeClips([]);
       setAlerts([]);
       received([]);
@@ -2432,9 +2630,22 @@ function App() {
       if (!["blocked", "progress", "ended", "key", "paused"].includes(m.op))
         return;
     }
+    if (m.op === "activity13" && m.id !== 9000000)
+      patch(m.id, { activity: m.flags });
+    if (m.op === "startup13") setStartup(m.ms);
     if (m.op === "stats") {
-      if (!fast) beforeGame.current = { mb: m.mb, cpu: m.cpu, gpu: m.gpu };
-      else setGameReport({ mb: m.mb, cpu: m.cpu, gpu: m.gpu });
+      setPressure((old) => pressureLevel(old, m.ram));
+      if (!locked) {
+        const point: Sample = {
+          at: Date.now(),
+          mb: m.mb,
+          ram: m.ram,
+          cpu: m.cpu,
+          gpu: m.gpu,
+        };
+        addSample(history13.current, point);
+        sampleGame(games13.current, point);
+      }
       power(m.battery);
       meter(m);
       if (db.linkNexus && !locked) setNexus(m.nexus || null);
@@ -2631,7 +2842,6 @@ function App() {
       doneCheck(true);
       latest(tags.latest);
       if (newer(tags.latest)) message("GitHub · " + tags.latest);
-      if (db.autoInstall && newer(tags.stable)) send("update", { auto: true });
     }
     if (m.op === "blocked") {
       if (
@@ -2737,6 +2947,7 @@ function App() {
         ...(m.busy === true
           ? {
               playing: false,
+              activity: 0,
               track: undefined,
               hits: 0,
               theater: false,
@@ -2872,7 +3083,7 @@ function App() {
     locked,
     panel,
     float,
-    tab.url,
+    !!tab.url,
     db.reactive,
     db.scene,
     reduced,
@@ -3075,14 +3286,40 @@ function App() {
         point.element.style.setProperty("--light-x", point.x + "px");
     });
   }
+  const resizeFrame = useRef(0),
+    dragPoint = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    let timer = 0;
+    function lightResize() {
+      const node = document.querySelector(".app");
+      node?.classList.add("fastDrag13");
+      clearTimeout(timer);
+      timer = window.setTimeout(
+        () => node?.classList.remove("fastDrag13"),
+        160,
+      );
+    }
+    window.addEventListener("resize", lightResize);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(resizeFrame.current);
+      window.removeEventListener("resize", lightResize);
+    };
+  }, []);
   function resize(e: React.PointerEvent, axis: boolean) {
     const div = e.currentTarget as HTMLElement;
     if (!div.hasPointerCapture(e.pointerId)) return;
-    const r = div.parentElement!.getBoundingClientRect();
-    const v = axis
-      ? (e.clientY - r.top) / (r.height - 4)
-      : (e.clientX - r.left - 4) / (r.width - 8);
-    (axis ? vertical : divide)(Math.max(0.28, Math.min(0.72, v)));
+    dragPoint.current = { x: e.clientX, y: e.clientY };
+    if (resizeFrame.current) return;
+    resizeFrame.current = requestAnimationFrame(() => {
+      resizeFrame.current = 0;
+      if (!div.parentElement) return;
+      const r = div.parentElement.getBoundingClientRect();
+      const v = axis
+        ? (dragPoint.current.y - r.top) / (r.height - 4)
+        : (dragPoint.current.x - r.left - 4) / (r.width - 8);
+      (axis ? vertical : divide)(Math.max(0.28, Math.min(0.72, v)));
+    });
   }
   function splitter(axis: boolean) {
     return (
@@ -3165,6 +3402,12 @@ function App() {
           showChrome();
       }}
       className={
+        (panel === "performance"
+          ? "lab13 "
+          : panel === "gaming"
+            ? "panelGame13 "
+            : "") +
+        (background ? "idle13 " : "") +
         (db.floatingTabs ? "floats12 " : "") +
         (db.streamer ? "stream7 " : "") +
         (db.liquidGlass && !safe && !reduced ? "liquid110 " : "") +
@@ -3333,6 +3576,7 @@ function App() {
           }}
           onWheel={(e) => (e.currentTarget.scrollLeft += e.deltaY)}
         >
+          <span ref={marker} className="indicator13" aria-hidden="true" />
           {shown.map((x) => (
             <div
               key={x.id}
@@ -4691,27 +4935,35 @@ function App() {
               />
             )}
             {panel === "gaming" && (
-              <div className="nline gameReport12">
-                <b>{tr("До игры → сейчас", "Before → now")}</b>
-                {(["mb", "cpu", "gpu"] as const).map((k) => (
-                  <span key={k}>
-                    {k === "mb" ? "VANTA MiB" : k.toUpperCase() + " %"}　
-                    {beforeGame.current?.[k] ?? "—"} → {gameReport?.[k] ?? "—"}
-                  </span>
-                ))}
-                {nexus && db.linkNexus && (
-                  <small>
-                    Nexus · {nexus.mode} · {nexus.count} · ↓
-                    {(nexus.down / 1e6).toFixed(2)} MB/s
-                  </small>
-                )}
-                <button
-                  disabled={!current || privateTab || db.streamer}
-                  onClick={() => detach("music")}
-                >
-                  ♫ {tr("Мини-плеер", "Mini player")}
-                </button>
-              </div>
+              <>
+                <GameReport
+                  db={db}
+                  save={save}
+                  tr={tr}
+                  active={fast}
+                  nexus={!!nexus && db.linkNexus}
+                  sessions={games13.current}
+                  open={() => openPanel("performance")}
+                  clear={() => {
+                    games13.current = games13.current.filter((x) => !x.ended);
+                    refreshSamples((n) => n + 1);
+                  }}
+                />
+                <div className="nline gameReport12">
+                  {nexus && db.linkNexus && (
+                    <small>
+                      Nexus · {nexus.mode} · {nexus.count} · ↓
+                      {(nexus.down / 1e6).toFixed(2)} MB/s
+                    </small>
+                  )}
+                  <button
+                    disabled={!current || privateTab || db.streamer}
+                    onClick={() => detach("music")}
+                  >
+                    ♫ {tr("Мини-плеер", "Mini player")}
+                  </button>
+                </div>
+              </>
             )}
             {panel === "diagnostics" && (
               <Diagnostics
@@ -4868,6 +5120,23 @@ function App() {
             )}
             {panel === "performance" && (
               <>
+                <PerformanceLab
+                  db={db}
+                  save={save}
+                  tr={tr}
+                  history={history13.current}
+                  pressure={memoryMode}
+                  battery={battery}
+                  startup={startup}
+                  frames={frame13.current[space]}
+                  rows={rows}
+                  reset={() => {
+                    history13.current = [];
+                    frame13.current[space] = [];
+                    samples.current[space] = [];
+                    refreshSamples((n) => n + 1);
+                  }}
+                />
                 <Genesis
                   rows={rows}
                   tr={tr}
@@ -5449,7 +5718,7 @@ function App() {
                   Horizon · {names.control}　↗
                 </button>
                 <div className="settingsNav">
-                  <small>VANTA　/　1.2.0 Nebula</small>
+                  <small>VANTA　/　1.3.0 Velocity Beta</small>
                   {[
                     tr("Общие", "General"),
                     tr("Дизайн", "Design"),
@@ -5778,13 +6047,12 @@ function App() {
                   </button>
                 </div>
                 <div data-category="4" hidden={categoryView !== 4}>
-                  {flag(
-                    "autoInstall",
-                    tr(
-                      "Устанавливать стабильные обновления после выхода (установленная версия)",
-                      "Apply stable updates after exit (installed builds)",
-                    ),
-                  )}
+                  <p>
+                    {tr(
+                      "У Velocity Beta отдельный профиль. Обновления устанавливаются вручную.",
+                      "Velocity Beta uses a separate profile. Install beta updates manually.",
+                    )}
+                  </p>
                   {flag(
                     "restore",
                     tr("Восстанавливать вкладки", "Restore tabs"),
@@ -5797,28 +6065,11 @@ function App() {
                     ),
                   )}
                   <button
-                    onClick={() => {
-                      if (
-                        confirm(
-                          tr(
-                            "Проверить и открыть установщик новой стабильной версии с GitHub?",
-                            "Check GitHub and open the installer if a newer stable build is available?",
-                          ),
-                        )
-                      ) {
-                        send("update");
-                        message(tr("Проверка…", "Checking…"));
-                      }
-                    }}
-                  >
-                    {tr("Обновить VANTA", "Update VANTA")}
-                  </button>
-                  <button
                     onClick={() =>
                       create("https://github.com/aqsyloo/Vanta/releases")
                     }
                   >
-                    VANTA {build} Nebula　{version || "GitHub Releases"}{" "}
+                    VANTA {build} Velocity　{version || "GitHub Releases"}{" "}
                     <ArrowRight />
                   </button>
                   <button onClick={() => openPanel("ultimate")}>

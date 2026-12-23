@@ -124,7 +124,21 @@ fn site(
     let dl = p.clone();
     let guard = rules.clone();
     let warn = p.clone();
+    let activity = p.clone();
+    // Site messages can only mark the sending tab as busy. Do not forward
+    // untrusted JSON to the shell's privileged IPC dispatcher.
+    let flags = std::rc::Rc::new(std::cell::Cell::new(0u8));
+    let nav_flags = flags.clone();
     let builder = WebViewBuilder::new_with_web_context(ctx)
+        .with_initialization_script(include_str!("activity.js"))
+        .with_ipc_handler(move |req| {
+            let code = match req.body().as_str() {
+                "guard:0" => 0, "guard:1" => 1, "guard:2" => 2, "guard:3" => 3, _ => return
+            };
+            if flags.replace(code) != code {
+                send(&activity, json!({"op":"activity13","id":id,"flags":code}));
+            }
+        })
         .with_additional_browser_args("--renderer-process-limit=4");
     let v=if private{builder.with_profile_name(format!("Ghost{id}"))}else{builder}
         .with_incognito(private)
@@ -142,6 +156,7 @@ fn site(
             )
         })
         .with_on_page_load_handler(move |e, _| {
+            if matches!(e,PageLoadEvent::Started) { nav_flags.set(0); }
             send(
                 &p3,
                 json!({"op":"location","id":id,"busy":matches!(e,PageLoadEvent::Started)}),
@@ -191,28 +206,25 @@ fn finish(file: &PathBuf) {
         }
     }
 }
+fn load_profile(settings: &std::path::Path, recovery: &std::path::Path) -> (Option<Value>,Option<Value>) {
+    let read = |file: &std::path::Path| fs::read(file).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+    (read(settings), read(recovery))
+}
 fn main() {
+    let launched=std::time::Instant::now();
+    let mut measured=false;
     let safe = std::env::args_os().nth(1).is_some_and(|v|v=="--safe-mode");
-    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join(if safe {"VantaBrowser-Safe"}else{"VantaBrowser"});
+    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join(if safe {"VantaVelocityBeta-Safe"}else{"VantaVelocityBeta"});
     fs::create_dir_all(&root).expect("Vanta profile");
     let settings = root.join("library.json");
-    // Portable upgrades share the stable profile. Keep the original data once.
-    let snapshot = root.with_file_name("VantaBackups").join("before-1.2.0");
-    if !safe && !snapshot.exists() && fs::read(&settings).ok()
-        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-        .is_some_and(|db| db["seenBuild"] != "1.2.0") {
-        if fs::create_dir_all(&snapshot).is_ok() {
-            for name in ["library.json", "vault.bin", "recovery.json"] {
-                let src = root.join(name);
-                if src.is_file() && !src.is_symlink() {
-                    let _ = fs::copy(src, snapshot.join(name));
-                }
-            }
-        }
-    }
+    // Parse the beta profile while Windows initializes the first WebView.
+    let initial_settings = settings.clone();
+    let initial_recovery = root.join("recovery.json");
+    let mut initial = Some(std::thread::spawn(move ||load_profile(&initial_settings,&initial_recovery)));
+    let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA"})
+        .with_title(if safe {"VANTA Beta · Safe Mode"}else{"VANTA · Velocity Beta"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
@@ -359,7 +371,10 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     let _ = ui.set_visible(!minimized);
                     ultimate::priority(&ui,minimized);
                 }
-                if minimized {return;}
+                layout_pending = !minimized;
+            }
+            Event::MainEventsCleared if layout_pending => {
+                layout_pending = false;
                 let _ = ui.set_bounds(area(&win, 0., 0.));
                 grid.layout(&win, &tabs);
             }
@@ -794,7 +809,7 @@ notify(&ui, msg)
                             notify(&ui, json!({"op":"missing"}))
                         }
                     }
-                    "update" => services::installer(p.clone(), msg["auto"] == true),
+                    "update" if !env!("CARGO_PKG_VERSION").contains('-') => services::installer(p.clone(),msg["auto"]==true),
                     "installer" => notify(&ui, msg),
                     "weather" | "updates" => services::fetch(
                         p.clone(),
@@ -802,14 +817,20 @@ notify(&ui, msg)
                         msg["city"].as_str().unwrap_or("").into(),
                     ),
                     "weather-result" | "updates-result" | "auto" => notify(&ui, msg),
+                    "firstPaint13" if !measured => {
+                        measured=true;
+                        notify(&ui,json!({"op":"startup13","ms":launched.elapsed().as_millis()}));
+                    }
+                    "activity13" => {
+                        if tabs.contains_key(&id) { notify(&ui,msg); }
+                    }
                     "ready" => {
-                        if !writer.flush(){notify(&ui,json!({"op":"saveError"}));}
-                        let data = fs::read(&settings)
-                            .ok()
-                            .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
-                        let recovered = fs::read(&recovery)
-                            .ok()
-                            .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+                        let (data,recovered) = if let Some(task) = initial.take() {
+                            task.join().unwrap_or_else(|_|load_profile(&settings,&recovery))
+                        } else {
+                            if !writer.flush(){notify(&ui,json!({"op":"saveError"}));}
+                            load_profile(&settings,&recovery)
+                        };
                         preserve_recovery = recovered.is_some();
                         lock = data.as_ref().is_some_and(|v| v["lockStart"] == true);
                         let arg = std::env::args().nth(1).filter(|s| valid(s));
@@ -967,6 +988,7 @@ notify(&ui, msg)
                     }
                     "drop" => {
                         visible.remove(&id);
+                        protected.remove(&id);
                         if let Some(v)=tabs.remove(&id){if detached.contains_key(&id){ultimate::dock(&win,&v);detached.remove(&id);}retire(v,&rules,&p,&mut retiring);}
                     }
                     "back" | "forward" | "reload" | "stop" => {

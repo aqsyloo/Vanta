@@ -644,7 +644,7 @@ export function Hub({
       <div className="hubHero hub95">
         <img src={logo} alt="" />
         <div>
-          <small>WINDOWS x64　/　NEBULA · 1.2.0</small>
+          <small>WINDOWS x64　/　VELOCITY · BETA</small>
           <h1>VANTA {build}</h1>
           <button onClick={() => go(site)}>
             <Globe />
@@ -673,8 +673,8 @@ export function Hub({
                       ) + version}
           <small>
             {tr(
-              "Автоустановка только для стабильных версий.",
-              "Automatic installation covers stable releases only.",
+              "Обновления беты устанавливаются вручную.",
+              "Install beta updates manually.",
             )}
           </small>
         </div>
@@ -695,7 +695,7 @@ export function Hub({
         ))}
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
-      <p>1.2.0　·　Nebula</p><p>1.1.0　·　Aurora</p>
+      <p>1.3.0 Beta　·　Velocity · Performance Lab · Gaming 6.0</p><p>1.2.0　·　Nebula</p><p>1.1.0　·　Aurora</p>
       <p>1.0.0　·　Eclipse</p>
       <p>1.0 RC 2　·　{tr("Выбор вкладок после сбоя, диагностика и безопасный режим","Selective recovery, diagnostics and Safe Mode")}</p>
       <p>1.0 RC 1　·　Wallpaper Engine 3.0, Shield 2.0, Downloads 2.0</p>
