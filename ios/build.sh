@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+output="$PWD/build"
+mkdir -p "$output"
+build() {
+  xcodebuild -project Vanta.xcodeproj -target Vanta -configuration Release -sdk "$1" \
+    SYMROOT="$output/products" OBJROOT="$output/intermediates" CODE_SIGNING_ALLOWED=NO build
+}
+build iphonesimulator
+build iphoneos
+ditto -ck --keepParent "$output/products/Release-iphonesimulator/Vanta.app" "$output/Vanta-Simulator.zip"
+work=$(mktemp -d)
+mkdir "$work/Payload"
+app="$work/Payload/Vanta.app"
+ditto "$output/products/Release-iphoneos/Vanta.app" "$app"
+plutil -lint "$app/Info.plist"
+test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "1.4.0"
+test "$(plutil -extract UIDeviceFamily.0 raw "$app/Info.plist")" = 1
+test "$(plutil -extract UIDeviceFamily.1 raw "$app/Info.plist")" = 2
+lipo -verify_arch arm64 "$app/Vanta"
+ditto -ck --keepParent "$work/Payload" "$output/Vanta-unsigned.ipa"
+unzip -tq "$output/Vanta-unsigned.ipa"
+shasum -a 256 "$output/Vanta-unsigned.ipa"

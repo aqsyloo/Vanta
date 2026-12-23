@@ -1,0 +1,28 @@
+name: VANTA for iPhone and iPad
+on:
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apple:
+    runs-on: macos-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash ios/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vanta-Phantom-iOS-unsigned
+          path: ios/build/Vanta-unsigned.ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vanta-Phantom-Simulator
+          path: ios/build/Vanta-Simulator.zip
+          if-no-files-found: error
