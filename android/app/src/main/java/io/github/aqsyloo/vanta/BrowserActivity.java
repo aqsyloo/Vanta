@@ -25,7 +25,9 @@ public final class BrowserActivity extends Activity {
     private static final class Tab {
         String url="", title="";
         WebView page;
-        boolean failed, loading, secret;
+        boolean failed, loading, secret, pinned;
+        int scrollY;
+        long idleSince;
         String group="";
         TextView caption;
     }
@@ -97,6 +99,7 @@ public final class BrowserActivity extends Activity {
                 if(allowed(url)) marks.add(url);
             }
         } catch(JSONException ignored) {}
+        extraHosts=prefs.getString("blocked","").split("\\n");
         restore();
         if(Build.VERSION.SDK_INT>=30) getWindow().setDecorFitsSystemWindows(false);
         layout();
@@ -143,6 +146,7 @@ public final class BrowserActivity extends Activity {
         root.addView(top,FILL,dp(52));
 
         LinearLayout bar=row(false), nav=row(false), field=row(false);
+        addressBar=bar;tools=nav;
         bar.setPadding(dp(8),dp(4),dp(8),dp(4));
         back=button(R.drawable.back,tr("Back","Назад"),this::goBack);
         next=button(R.drawable.forward,tr("Forward","Вперёд"),()->active.page.goForward());
@@ -161,7 +165,8 @@ public final class BrowserActivity extends Activity {
         });
         nav.addView(language,dp(48),FILL);
         if(wide) bar.addView(nav,WRAP,FILL);
-        field.setBackground(pill(PANEL,24));
+        GradientDrawable glass=pill(0xee20272c,26);
+        glass.setStroke(dp(1),0x27ffffff);field.setBackground(glass);field.setElevation(dp(6));
         ImageButton find=button(R.drawable.find,tr("Search","Поиск"),this::focusAddress);
         find.setColorFilter(FAINT);
         field.addView(find);
@@ -184,6 +189,22 @@ public final class BrowserActivity extends Activity {
         address.setOnFocusChangeListener((v,focused)->{
             if(!focused) address.setText(active.url);
         });
+        address.setOnTouchListener(new View.OnTouchListener(){
+            float startX,startY;
+            boolean listening;
+            public boolean onTouch(View view,MotionEvent event){
+                if(event.getActionMasked()==MotionEvent.ACTION_DOWN){
+                    startX=event.getRawX();startY=event.getRawY();listening=!address.hasFocus();
+                }
+                if(listening && event.getActionMasked()==MotionEvent.ACTION_UP){
+                    float dx=event.getRawX()-startX;
+                    if(Math.abs(dx)>Math.max(dp(54),1.5f*Math.abs(event.getRawY()-startY))){
+                        unfocus();switchBy(dx<0?1:-1);return true;
+                    }
+                }
+                return false;
+            }
+        });
         field.addView(address,flex());
         refresh=button(R.drawable.reload,tr("Reload or stop","Обновить или остановить"),()->{
             if(active.loading) { active.page.stopLoading(); active.loading=false; sync(); }
@@ -192,11 +213,12 @@ public final class BrowserActivity extends Activity {
         });
         field.addView(refresh);
         bar.addView(field,flex());
-        root.addView(bar,FILL,dp(56));
+
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         root.addView(progress,FILL,dp(2));
         content=new FrameLayout(this);
         root.addView(content,new LinearLayout.LayoutParams(FILL,0,1f));
+        root.addView(bar,FILL,dp(56));
         if(!wide) root.addView(nav,FILL,dp(52));
         setContentView(root);
         root.requestFocus();
@@ -213,7 +235,7 @@ public final class BrowserActivity extends Activity {
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(root.getWindowToken(),0);
     }
     private String caption(Tab tab) {
-        return (tab.secret?"◈  ":"")+(tab.group.isEmpty()?"":tab.group+"  /  ")+tabTitle(tab);
+        return (tab.pinned?"◆  ":"")+(tab.secret?"◈  ":"")+(tab.group.isEmpty()?"":tab.group+"  /  ")+tabTitle(tab);
     }
     private String tabTitle(Tab tab){
         if(!tab.title.isEmpty()) return tab.title;
@@ -247,7 +269,201 @@ public final class BrowserActivity extends Activity {
         web.draw(canvas);
         previews.put(tab,image);
     }
+    private final ArrayList<Tab> closed=new ArrayList<>();
+    private final Handler timer=new Handler(Looper.getMainLooper());
+    private LinearLayout addressBar,tools;
+    private Dialog overviewWindow;
+    private volatile String[] extraHosts=new String[0];
+    private boolean eco(){
+        return prefs.getBoolean("eco",false) || getSystemService(PowerManager.class).isPowerSaveMode();
+    }
+    private void feedback(){
+        if(prefs.getBoolean("touch",true))root.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+    }
+    private void rate(){
+        if(Build.VERSION.SDK_INT<30)return;
+        WindowManager.LayoutParams params=getWindow().getAttributes();
+        float fps=0;
+        Display display=getDisplay();
+        if(display!=null){
+            for(float speed:display.getSupportedRefreshRates())
+                if(speed<=(eco()?60.1f:120.1f))fps=Math.max(fps,speed);
+        }
+        params.preferredRefreshRate=fps;
+        getWindow().setAttributes(params);
+    }
+    private void compact(boolean hide){
+        if(addressBar==null || address.hasFocus())return;
+        if((addressBar.getVisibility()==View.GONE)==hide)return;
+        addressBar.setVisibility(hide?View.GONE:View.VISIBLE);
+        if(!wide)tools.setVisibility(hide?View.GONE:View.VISIBLE);
+        if(!hide){
+            addressBar.setAlpha(.2f);addressBar.animate().alpha(1).setDuration(165).start();
+        }
+    }
+    private void switchBy(int delta){
+        ArrayList<Tab> list=visibleTabs();
+        int i=list.indexOf(active)+delta;
+        if(i>=0 && i<list.size())switchTo(list.get(i));
+    }
+    private void pin(Tab tab){
+        if(!tabs.remove(tab))return;
+        tab.pinned=!tab.pinned;
+        int n=0;
+        while(n<tabs.size() && tabs.get(n).pinned)n++;
+        tabs.add(n,tab);feedback();tabsView();save();
+    }
+    private void reopen(){
+        if(active.secret || closed.isEmpty())return;
+        Tab restored=closed.remove(closed.size()-1);
+        tabs.add(restored);
+        if(restored.pinned){restored.pinned=false;pin(restored);}
+        switchTo(restored);
+    }
+    private void closeAll(Dialog dialog){
+        boolean secret=active.secret;
+        new AlertDialog.Builder(this).setTitle(tr("Close every tab in this mode?","Закрыть все вкладки в этом режиме?"))
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(tr("Close all","Закрыть все"),(d,n)->{
+                    if(secret!=active.secret)return;
+                    dialog.dismiss();
+                    for(Tab t:visibleTabs())if(t!=active)close(t);
+                    close(active);
+                }).show();
+    }
+    private void trimPages(boolean force){
+        if(force)previews.evictAll();
+        long threshold=eco()?60000:300000;
+        for(Tab tab:tabs){
+            WebView web=tab.page;
+            if(web==null || active==tab || tab.secret || tab.pinned || tab.loading || tab.failed)continue;
+            if(!force && SystemClock.elapsedRealtime()-tab.idleSince<threshold)continue;
+            String before=tab.url;
+            web.evaluateJavascript("document.querySelector('input:not([type=hidden]),textarea,[contenteditable=true],iframe,video,audio')===null",value->{
+                if("true".equals(value) && tab.page==web && tab!=active && !tab.pinned && !tab.loading && before.equals(tab.url)){
+                    tab.scrollY=web.getScrollY();
+                    dispose(tab);
+                }
+            });
+        }
+    }
+    private final Runnable cleanup=new Runnable(){
+        public void run(){trimPages(false);timer.postDelayed(this,30000);}
+    };
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        if(level>=TRIM_MEMORY_RUNNING_LOW)trimPages(true);
+    }
+    private void authenticate(Runnable approved){
+        if(Build.VERSION.SDK_INT<28){flash(tr("Requires Android 9 or later","Нужен Android 9 или новее"));return;}
+        new android.hardware.biometrics.BiometricPrompt.Builder(this)
+            .setTitle(tr("VANTA · Private tabs","VANTA · Приватные вкладки"))
+            .setNegativeButton(getString(android.R.string.cancel),getMainExecutor(),(d,i)->{})
+            .build().authenticate(new CancellationSignal(),getMainExecutor(),
+                new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback(){
+                    public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult result){
+                        if(!isFinishing() && !isDestroyed() && !isStopped)approved.run();
+                    }
+                    public void onAuthenticationError(int code,CharSequence error){flash(error.toString());}
+                });
+    }
+    private boolean isStopped;
+    @Override protected void onStop(){
+        isStopped=true;
+        if(active.secret && prefs.getBoolean("bio",false)){
+            if(overviewWindow!=null)overviewWindow.dismiss();
+            if(privatePopup!=null)privatePopup.dismiss();
+            switchModeNow();
+        }
+        super.onStop();
+    }
+    private AlertDialog privatePopup;
+    private void showMenu(AlertDialog.Builder builder){
+        AlertDialog dialog=builder.create();
+        if(active.secret){
+            dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            privatePopup=dialog;
+        }
+        dialog.show();
+    }
+    private void reader(){
+        Tab tab=active;
+        if(tab.page==null || tab.failed){flash(tr("Open a page first","Откройте страницу"));return;}
+        String url=tab.url;
+        tab.page.evaluateJavascript("((document.querySelector('article,main') || document.body)?.innerText || '').slice(0,200000)",result->{
+            if(tab!=active || !url.equals(tab.url) || isStopped)return;
+            String body="";
+            try{body=new JSONArray("["+result+"]").optString(0,"");}catch(JSONException ignored){}
+            if(body.trim().isEmpty() || body.equals("null")){flash(tr("No readable text","Нет текста для чтения"));return;}
+            showArticle(tabTitle(tab),body,null);
+        });
+    }
+    private void showArticle(String title,String body,String key){
+        TextView label=new TextView(this);
+        label.setText(body);label.setTextIsSelectable(true);label.setTextColor(WHITE);
+        label.setTypeface(Typeface.SERIF);label.setTextSize(19);label.setLineSpacing(dp(5),1f);
+        label.setPadding(dp(23),dp(16),dp(23),dp(24));
+        ScrollView reader=new ScrollView(this);reader.setBackgroundColor(INK);reader.addView(label,FILL,WRAP);
+        AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(title).setView(reader).setPositiveButton(tr("Done","Готово"),null);
+        if(!active.secret){
+            if(key==null)b.setNeutralButton(tr("Save offline","Сохранить"),(d,i)->{
+                String id="article-"+java.util.UUID.randomUUID();
+                try(java.io.OutputStream out=openFileOutput(id,MODE_PRIVATE)){
+                    out.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    getSharedPreferences("reading",MODE_PRIVATE).edit().putString(id,title).apply();
+                    flash(tr("Saved offline","Сохранено"));
+                }catch(java.io.IOException e){flash(tr("Could not save","Ошибка сохранения"));}
+            });
+            else b.setNeutralButton(tr("Delete","Удалить"),(d,i)->{
+                deleteFile(key);getSharedPreferences("reading",MODE_PRIVATE).edit().remove(key).apply();
+            });
+        }
+        showMenu(b);
+    }
+    private void offline(){
+        SharedPreferences store=getSharedPreferences("reading",MODE_PRIVATE);
+        String[] keys=store.getAll().keySet().toArray(new String[0]);
+        if(keys.length==0){flash(tr("No saved articles","Нет сохранённых статей"));return;}
+        String[] names=new String[keys.length];
+        for(int i=0;i<keys.length;i++)names[i]=store.getString(keys[i],"");
+        new AlertDialog.Builder(this).setTitle(tr("Offline reading","Без интернета")).setItems(names,(d,i)->{
+            try(java.io.InputStream in=openFileInput(keys[i]);java.util.Scanner scanner=new java.util.Scanner(in,"UTF-8")){
+                showArticle(names[i],scanner.useDelimiter("\\A").next(),keys[i]);
+            }catch(Exception e){flash(tr("Cannot open article","Ошибка чтения"));}
+        }).show();
+    }
+    private void domains(){
+        EditText list=new EditText(this);
+        list.setText(prefs.getString("blocked",""));list.setHint("ads.example.org");list.setMinLines(4);
+        new AlertDialog.Builder(this).setTitle(tr("Blocked hosts","Заблокированные домены"))
+            .setMessage(tr("One domain per line. Reload the page after applying.","По домену в строке. После применения обновите страницу."))
+            .setView(list).setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(android.R.string.ok,(d,i)->{
+                ArrayList<String> valid=new ArrayList<>();
+                for(String h:list.getText().toString().toLowerCase(Locale.ROOT).split("[,\\s]+"))
+                    if(valid.size()<128 && h.length()<=160 && h.matches("[a-z0-9-]+(\\.[a-z0-9-]+)+"))valid.add(h);
+                extraHosts=valid.toArray(new String[0]);
+                prefs.edit().putString("blocked",TextUtils.join("\n",valid)).apply();
+            }).show();
+    }
+    private void preferences(){
+        String[] labels={tr("Energy saver","Энергосбережение"),tr("Haptics","Тактильная отдача"),
+            tr("Favorites on Home","Избранное на главной"),tr("Biometric lock for private tabs","Биометрия для приватных вкладок")};
+        String[] keys={"eco","touch","tiles","bio"};
+        boolean[] checked={eco(),prefs.getBoolean("touch",true),prefs.getBoolean("tiles",true),prefs.getBoolean("bio",false)};
+        new AlertDialog.Builder(this).setTitle(tr("Pulse settings","Параметры Pulse"))
+            .setMultiChoiceItems(labels,checked,(d,i,on)->{
+                if(i==3){
+                    d.dismiss();
+                    authenticate(()->{prefs.edit().putBoolean("bio",on).apply();preferences();});
+                }else{prefs.edit().putBoolean(keys[i],on).apply();rate();feedback();display();}
+            }).setPositiveButton(android.R.string.ok,null).setNeutralButton(tr("Blocked hosts","Список доменов"),(d,i)->domains()).show();
+    }
     private void switchMode(){
+        if(!active.secret && prefs.getBoolean("bio",false))authenticate(this::switchModeNow);
+        else switchModeNow();
+    }
+    private void switchModeNow(){
         if(!active.secret && !profiles){
             flash(tr("Private profiles require a newer WebView","Для приватных вкладок обновите WebView"));
             return;
@@ -356,7 +572,10 @@ public final class BrowserActivity extends Activity {
         label.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         item.addView(label,width,dp(34));
         item.setContentDescription(tr("Switch to ","Перейти на ")+tabTitle(tab));
-        item.setOnClickListener(v->choose.run());
+        item.setOnClickListener(v->{
+            feedback();
+            v.animate().scaleX(1.48f).scaleY(1.48f).alpha(.32f).setDuration(185).withEndAction(choose).start();
+        });
         makeSwipeable(item,remove);
         return item;
     }
@@ -364,11 +583,18 @@ public final class BrowserActivity extends Activity {
         unfocus();
         capture(active);
         Dialog dialog=new Dialog(this,android.R.style.Theme_Material_NoActionBar);
+        overviewWindow=dialog;
+        dialog.setOnDismissListener(d->{if(overviewWindow==dialog)overviewWindow=null;});
         Window window=dialog.getWindow();
+        if(Build.VERSION.SDK_INT>=31 && getSystemService(WindowManager.class).isCrossWindowBlurEnabled()){
+            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+            WindowManager.LayoutParams params=window.getAttributes();
+            params.setBlurBehindRadius(dp(26));window.setAttributes(params);
+        }
         if(active.secret)window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
         LinearLayout sheet=row(true);
-        sheet.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff26363b,0xff0d0e10,0xff0d2629}));
+        sheet.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xf226363b,0xef0d0e10,0xf20d2629}));
         sheet.setFocusableInTouchMode(true);
         if(Build.VERSION.SDK_INT>=30){
             window.setDecorFitsSystemWindows(false);
@@ -408,6 +634,9 @@ public final class BrowserActivity extends Activity {
             PopupMenu popup=new PopupMenu(this,v);
             popup.getMenu().add(tr("New tab","Новая вкладка")).setOnMenuItemClickListener(m->{create.run();return true;});
             popup.getMenu().add(tr("Tab groups","Группы вкладок")).setOnMenuItemClickListener(m->{dialog.dismiss();groups();return true;});
+            popup.getMenu().add(active.pinned?tr("Unpin tab","Открепить вкладку"):tr("Pin tab","Закрепить вкладку")).setOnMenuItemClickListener(m->{dialog.dismiss();pin(active);return true;});
+            if(!active.secret && !closed.isEmpty())popup.getMenu().add(tr("Reopen closed tab","Вернуть вкладку")).setOnMenuItemClickListener(m->{dialog.dismiss();reopen();return true;});
+            popup.getMenu().add(tr("Close all tabs","Закрыть все")).setOnMenuItemClickListener(m->{closeAll(dialog);return true;});
             popup.show();
         });
         head.addView(more,dp(48),dp(48));
@@ -460,7 +689,7 @@ public final class BrowserActivity extends Activity {
             public View getView(int position,View convert,ViewGroup parent){
                 Tab tab=getItem(position);
                 return card(tab,Math.max(1,grid.getColumnWidth()),()->{
-                    dialog.dismiss();switchTo(tab);
+                    if(dialog.isShowing() && tabs.contains(tab) && tab.secret==active.secret){dialog.dismiss();switchTo(tab);}
                 },()->{
                     if(!dialog.isShowing() || tab.secret!=active.secret || !tabs.contains(tab))return;
                     BrowserActivity.this.close(tab);
@@ -475,6 +704,9 @@ public final class BrowserActivity extends Activity {
         grid.setSelection(adapter.found.indexOf(active));
         View.OnClickListener mode=v->{
             if((v==secret)==active.secret)return;
+            if(v==secret && prefs.getBoolean("bio",false)){
+                authenticate(()->{if(dialog.isShowing()){dialog.dismiss();switchModeNow();overview();}});return;
+            }
             if(v==secret)window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             switchMode();
             query.setText("");adapter.filter();
@@ -502,7 +734,22 @@ public final class BrowserActivity extends Activity {
             tab.caption.setGravity(Gravity.CENTER_VERTICAL);
             tab.caption.setPadding(dp(12),0,0,0);
             tab.caption.setOnClickListener(v->switchTo(tab));
-            tab.caption.setOnLongClickListener(v->{switchTo(tab);groups();return true;});
+            tab.caption.setOnLongClickListener(v->{
+                feedback();
+                return v.startDragAndDrop(ClipData.newPlainText("VANTA","tab"),new View.DragShadowBuilder(v),tab,0);
+            });
+            chip.setOnDragListener((v,e)->{
+                if(!(e.getLocalState() instanceof Tab from) || from.secret!=tab.secret || from.pinned!=tab.pinned)return false;
+                switch(e.getAction()){
+                    case DragEvent.ACTION_DRAG_ENTERED:v.setAlpha(.48f);break;
+                    case DragEvent.ACTION_DRAG_EXITED:case DragEvent.ACTION_DRAG_ENDED:v.setAlpha(1);break;
+                    case DragEvent.ACTION_DROP:
+                        int to=tabs.indexOf(tab);
+                        if(from!=tab && to>=0 && tabs.remove(from)){tabs.add(to,from);tabsView();save();feedback();}
+                        break;
+                }
+                return true;
+            });
             tab.caption.setOnTouchListener(new View.OnTouchListener(){
                 float down;
                 public boolean onTouch(View v,MotionEvent e){
@@ -534,7 +781,11 @@ public final class BrowserActivity extends Activity {
     }
     private void switchTo(Tab tab) {
         unfocus();
-        if(active!=tab && active.page!=null){capture(active);active.page.onPause();}
+        if(active!=null && active!=tab){
+            if(active.page!=null){capture(active);active.page.onPause();}
+            active.idleSince=SystemClock.elapsedRealtime();
+            feedback();
+        }
         active=tab;save();
         if(active.page!=null) active.page.onResume();
         display();
@@ -551,6 +802,11 @@ public final class BrowserActivity extends Activity {
     private void close(Tab tab) {
         int i=tabs.indexOf(tab);
         if(i<0) return;
+        if(!tab.secret){
+            Tab snapshot=new Tab();snapshot.url=tab.url;snapshot.group=tab.group;snapshot.pinned=tab.pinned;
+            closed.add(snapshot);if(closed.size()>12)closed.remove(0);
+        }
+        feedback();
         tabs.remove(i);
         dispose(tab);
         clearProfiles();
@@ -571,6 +827,7 @@ public final class BrowserActivity extends Activity {
         open();
     }
     private void display() {
+        compact(false);
         if(active.secret)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         address.setImportantForAutofill(active.secret?View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS:View.IMPORTANT_FOR_AUTOFILL_AUTO);
@@ -601,7 +858,7 @@ public final class BrowserActivity extends Activity {
             LinearLayout.LayoutParams button=new LinearLayout.LayoutParams(WRAP,dp(48));
             button.topMargin=dp(16);
             home.addView(action,button);
-            if(!active.failed && !active.secret)shortcuts(home);
+            if(!active.failed && !active.secret && prefs.getBoolean("tiles",true))shortcuts(home);
             ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(home,FILL,WRAP);
             content.addView(scroll,FILL,FILL);
         }
@@ -668,11 +925,18 @@ public final class BrowserActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        web.setOnScrollChangeListener((v,x,y,oldX,oldY)->{
+            if(tab!=active || !web.isShown())return;
+            if(y<dp(28) || oldY-y>dp(2))compact(false);
+            else if(y>dp(90) && y-oldY>dp(3))compact(true);
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest request){
                 String h=request.getUrl().getHost();
                 if(!shield || request.isForMainFrame() || h==null)return null;
                 h=h.toLowerCase(Locale.ROOT);
+                for(String domain:extraHosts)if(!domain.isEmpty() && (h.equals(domain)||h.endsWith("."+domain)))
+                    return new WebResourceResponse("text/plain","utf-8",new java.io.ByteArrayInputStream(new byte[0]));
                 for(String domain:blocked)if(h.equals(domain)||h.endsWith("."+domain))
                     return new WebResourceResponse("text/plain","utf-8",new java.io.ByteArrayInputStream(new byte[0]));
                 return null;
@@ -693,6 +957,7 @@ public final class BrowserActivity extends Activity {
             @Override public void onPageFinished(WebView w,String url) {
                 if(w!=tab.page) return;
                 tab.loading=false;record(tab,url);
+                if(tab.scrollY>0){int y=tab.scrollY;tab.scrollY=0;w.post(()->{if(tab.page==w)w.scrollTo(0,y);});}
                 if(active==tab) sync();
             }
             @Override public void doUpdateVisitedHistory(WebView w,String url,boolean reload) {
@@ -745,13 +1010,14 @@ public final class BrowserActivity extends Activity {
     @Override public void onBackPressed() { goBack(); }
     @Override protected void onPause() {
         if(active!=null && active.page!=null) active.page.onPause();
-        save();super.onPause();
+        timer.removeCallbacks(cleanup);save();super.onPause();
     }
     @Override protected void onResume() {
-        super.onResume();
+        super.onResume();isStopped=false;rate();timer.removeCallbacks(cleanup);timer.postDelayed(cleanup,30000);
         if(active!=null && active.page!=null) active.page.onResume();
     }
     @Override protected void onDestroy() {
+        timer.removeCallbacks(cleanup);
         for(Tab tab:tabs) dispose(tab);
         super.onDestroy();
     }
@@ -775,7 +1041,7 @@ public final class BrowserActivity extends Activity {
                 JSONObject o=a.getJSONObject(i);
                 if(!allowed(o.optString("url"))) continue;
                 Tab tab=new Tab();
-                tab.url=o.optString("url");tab.group=o.optString("group");
+                tab.url=o.optString("url");tab.group=o.optString("group");tab.pinned=o.optBoolean("pin");
                 tabs.add(tab);
             }
         } catch(JSONException ignored) {}
@@ -797,7 +1063,7 @@ public final class BrowserActivity extends Activity {
             int current=0;
             for(Tab t:tabs)if(!t.secret && allowed(t.url)){
                 if(t==active)current=a.length();
-                a.put(new JSONObject().put("url",t.url).put("group",t.group));
+                a.put(new JSONObject().put("url",t.url).put("group",t.group).put("pin",t.pinned));
             }
             while(a.length()>24){
                 if(current>0){a.remove(0);current--;}else a.remove(a.length()-1);
@@ -819,7 +1085,14 @@ public final class BrowserActivity extends Activity {
                 tr("Ad and tracker filter","Фильтр рекламы и трекеров")+"  "+(shield?"✓":"–")};
         ArrayList<String> entries=new ArrayList<>(java.util.Arrays.asList(common));
         if(!active.secret)java.util.Collections.addAll(entries,"VANTA Connect",tr("History","История"),tr("Downloads","Загрузки"),tr("Translate page","Перевести страницу"));
-        new AlertDialog.Builder(this).setTitle("VANTA   /   PULSE").setItems(entries.toArray(new String[0]),(d,i)->{
+        int more=entries.size();
+        entries.add(tr("Pulse settings","Параметры Pulse"));
+        entries.add(tr("Reader","Чтение"));
+        if(!active.secret)entries.add(tr("Offline reading","Без интернета"));
+        showMenu(new AlertDialog.Builder(this).setTitle("VANTA   /   PULSE").setItems(entries.toArray(new String[0]),(d,i)->{
+            if(i==more){preferences();return;}
+            if(i==more+1){reader();return;}
+            if(i==more+2){offline();return;}
             switch(i){
                 case 0:switchMode();break;
                 case 1: groups();break;
@@ -846,7 +1119,7 @@ public final class BrowserActivity extends Activity {
                             open();visit("https://translate.google.com/translate?sl=auto&tl="+(ru?"ru":"en")+"&u="+Uri.encode(url));
                         }).show();break;
             }
-        }).show();
+        }));
     }
     private void choose(String key,String title,String[] options){
         new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(options,prefs.getInt(key,0),(d,i)->{
@@ -860,10 +1133,10 @@ public final class BrowserActivity extends Activity {
         visible.sort((a,b)->a.group.compareToIgnoreCase(b.group));
         String[] list=new String[visible.size()];
         for(int i=0;i<list.length;i++)list[i]=caption(visible.get(i));
-        new AlertDialog.Builder(this).setTitle(tr("Tab groups","Группы вкладок")).setView(name).setItems(list,(d,i)->switchTo(visible.get(i)))
+        showMenu(new AlertDialog.Builder(this).setTitle(tr("Tab groups","Группы вкладок")).setView(name).setItems(list,(d,i)->switchTo(visible.get(i)))
             .setPositiveButton(tr("Apply","Применить"),(d,i)->{
                 String s=name.getText().toString().trim();active.group=s.substring(0,Math.min(36,s.length()));save();tabsView();
-            }).show();
+            }));
     }
     private void download(String url,String agent,String disposition,String mime,long size){
         if(active.secret || !allowed(url))return;
@@ -903,7 +1176,7 @@ public final class BrowserActivity extends Activity {
         @Override protected void onDraw(Canvas c){
             float w=getWidth(),h=getHeight(),r=Math.min(w,h);
             if(r<=0)return;
-            double t=!still && android.animation.ValueAnimator.areAnimatorsEnabled()?SystemClock.uptimeMillis()*.00006:0;
+            double t=!still && !eco() && android.animation.ValueAnimator.areAnimatorsEnabled()?SystemClock.uptimeMillis()*.00006:0;
             float x=w*.84f+(float)Math.cos(t)*dp(12),y=h*.7f+(float)Math.sin(t)*dp(14);
             paint.setShader(new RadialGradient(x,y,r*.85f,tint,INK,Shader.TileMode.CLAMP));c.drawPaint(paint);paint.setShader(null);
             if(sky==3)return;
@@ -988,6 +1261,15 @@ public final class BrowserActivity extends Activity {
                         EditText t=new EditText(BrowserActivity.this);
                         new AlertDialog.Builder(BrowserActivity.this).setView(t).setPositiveButton(tr("Send","Отправить"),(d,i)->send("text","Text",t.getText().toString())).show();
                     });
+                    items.add(tr("Share clipboard","Поделиться буфером обмена"));tasks.add(()->{
+                        android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);
+                        ClipData clip=clipboard.getPrimaryClip();
+                        if(clip==null || clip.getItemCount()==0 || clip.getItemAt(0).getText()==null){flash(tr("No text","Нет текста"));return;}
+                        String text=clip.getItemAt(0).getText().toString();
+                        new AlertDialog.Builder(BrowserActivity.this).setTitle(tr("Send clipboard text?","Отправить текст?"))
+                            .setMessage(text.substring(0,Math.min(320,text.length()))).setNegativeButton(android.R.string.cancel,null)
+                            .setPositiveButton(tr("Send","Отправить"),(d,n)->send("text","Text",text)).show();
+                    });
                     items.add(tr("Send bookmarks","Отправить закладки"));tasks.add(()->send("marks","Bookmarks",new JSONArray(marks.subList(0,Math.min(500,marks.size()))).toString()));
                     items.add(tr("Send file up to 4 MiB","Отправить файл до 4 МиБ"));
                     tasks.add(()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),15));
@@ -1019,7 +1301,7 @@ public final class BrowserActivity extends Activity {
                 case "text":
                     TextView text=new TextView(BrowserActivity.this);text.setTextIsSelectable(true);text.setText(data);
                     ScrollView scroll=new ScrollView(BrowserActivity.this);scroll.addView(text);
-                    new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Connect").setView(scroll).setPositiveButton(android.R.string.ok,null).show();break;
+                    new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Connect").setView(scroll).setNeutralButton(tr("Copy","Копировать"),(d,i)->getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("VANTA",data))).setPositiveButton(android.R.string.ok,null).show();break;
                 case "link":if(allowed(data)){open();visit(data);}break;
                 case "marks":
                     JSONArray list=new JSONArray(data);
@@ -1048,7 +1330,9 @@ public final class BrowserActivity extends Activity {
             new Thread(()->{
                 JSONObject response;
                 try{
-                    JSONObject body=new JSONObject().put("op",op).put("client",id).put("name","VANTA · Android")
+                    String recognition=prefs.getString("connect.id",null);
+                    if(recognition==null){recognition=java.util.UUID.randomUUID().toString();prefs.edit().putString("connect.id",recognition).apply();}
+                    JSONObject body=new JSONObject().put("recognition",recognition).put("op",op).put("client",id).put("name","VANTA · Android")
                         .put("kind",kind).put("title",title).put("data",data).put("seq",seq);
                     response=PulseTransport.exchange(Uri.parse(link),body);
                 }catch(Exception e){response=new JSONObject();}

@@ -147,7 +147,25 @@ screen close
 tap close 'Close tab, New tab'
 screen remaining
 grep -q '1 tab' capture/remaining.xml
-tap remaining Done
+tap remaining More
+screen tabmenu
+tap tabmenu 'Reopen closed tab'
+screen reopened
+grep -q 'content-desc="All tabs, 2"' capture/reopened.xml
+tap reopened 'All tabs, 2'
+screen reopenedGrid
+tap reopenedGrid 'Close tab, New tab'
+screen finalGrid
+tap finalGrid More
+screen pinMenu
+tap pinMenu 'Pin tab'
+screen pinned
+grep -q '◆' capture/pinned.xml
+tap pinned Menu
+screen actions
+tap actions Reader
+screen reader
+tap reader 'Save offline'
 screen page
 grep -q 'content-desc="All tabs, 1"' capture/page.xml
 grep -q 'https://example.org' capture/page.xml
