@@ -1,3 +1,15 @@
+import {
+  compact,
+  commands13,
+  catalog13,
+  navGroup,
+  titles13,
+  toolbar13,
+  destinationFor,
+  pinned13,
+  quick13,
+} from "./nav";
+import { PinOff, Menu } from "lucide-react";
 import { PerformanceLab, GameReport } from "./velocityView";
 import {
   velocity,
@@ -26,7 +38,6 @@ import {
   Diagnostics,
   SelectRecovery,
   SettingsSearch,
-  Support,
   OfflineNotice,
 } from "./polishView";
 import { preferenceReset } from "./polish";
@@ -35,7 +46,7 @@ import { candidate, cleanTracking, inWindow } from "./candidate";
 import { DownloadRC, Extras, ShieldRC, type Receipt } from "./rcViews";
 import { alpha, canSleep, transferPlan, activityTime } from "./alpha";
 import { AlphaHome, PaletteAlpha } from "./alphaHome";
-import { Ultimate, Hosts, PdfReader, Translate99 } from "./ultimateView";
+import { Hosts, PdfReader, Translate99 } from "./ultimateView";
 import { ultimate, pageWindow, strip, domain } from "./ultimate";
 import { build, site as website, newer, releaseTags } from "./release";
 import { Genesis } from "./genesis";
@@ -220,6 +231,7 @@ export type Entry = {
   quote?: string;
 };
 export type Tab = Entry & {
+  sourceLang?: string;
   activity?: number;
   theater?: boolean;
   protected?: boolean;
@@ -239,7 +251,8 @@ export type Tab = Entry & {
   back?: boolean;
   next?: boolean;
 };
-export type Data = typeof velocity &
+export type Data = typeof compact &
+  typeof velocity &
   typeof nebula & {
     magnify: Record<string, number>;
   } & typeof candidate &
@@ -295,6 +308,7 @@ const defaults: Data = {
   ...candidate,
   ...nebula,
   ...velocity,
+  ...compact,
   scene: 40,
 
   magnify: {},
@@ -394,6 +408,64 @@ const TabContent = React.memo(function TabContent({
     </>
   );
 });
+const icons13: Record<string, React.ReactNode> = {
+  sidebar: <PanelRight />,
+  configure: <House />,
+  tools: <Ellipsis />,
+  command: <Command />,
+  site: <Padlock />,
+  diagnostics: <ChartColumn />,
+  overview: <LayoutGrid />,
+  solar: <Globe />,
+  infinity: <InfinityIcon />,
+  ultimate: <SlidersHorizontal />,
+  pdf: <BookOpen />,
+  offline: <BookOpen />,
+  control: <SlidersHorizontal />,
+  engine: <Palette />,
+  sync: <HardDrive />,
+  journal: <BookOpen />,
+  custom: <Brush />,
+  gaming: <Gamepad2 />,
+  studioAudio: <AudioLines />,
+  import7: <Archive />,
+  phantom: <Boxes />,
+  capture: <Camera />,
+  cinema: <Clapperboard />,
+  motion: <Palette />,
+  portal: <LayoutGrid />,
+  spaces: <PanelsTopLeft />,
+  mini: <AppWindow />,
+  ambience: <Music />,
+  replay: <History />,
+  link: <Globe />,
+  bench: <SlidersHorizontal />,
+  ghostMode: <EyeOff />,
+  searchPlus: <Search />,
+  welcome: <Star />,
+  hub: <Boxes />,
+  performance: <ChartColumn />,
+  library: <LibraryBig />,
+  drop: <FileSearch />,
+  rewind: <RewindIcon />,
+  snapshot: <Camera />,
+  clean: <Copy />,
+  focusMode: <Crosshair />,
+  sound: <Headphones />,
+  vault: <KeyRound />,
+  gallery: <LayoutGrid />,
+  pulse: <ChartNoAxesColumn />,
+  split: <PanelsTopLeft />,
+  media: <Music />,
+  privacy: <Shield />,
+  settings: <Settings />,
+  boost: <Gamepad2 />,
+  downloads: <Download />,
+  tabs: <Layers />,
+  stars: <Star />,
+  log: <History />,
+  translate: <Languages />,
+};
 const toolbarIcons = {
   stars: <Star />,
   log: <History />,
@@ -458,6 +530,7 @@ function App() {
     [end, until] = useState(0),
     [remain, tick] = useState(1500),
     [condition, sky] = useState(""),
+    [allCommands, expandCommands] = useState(false),
     [cmd, searchCmd] = useState(""),
     [splash, intro] = useState(true),
     [ratio, divide] = useState(0.5),
@@ -567,7 +640,8 @@ function App() {
     vault(null);
     send("seal");
   };
-  const boardEnabled = !privateTab && !db.streamer && !studio && db.homeTools;
+  const boardEnabled =
+    !privateTab && !db.streamer && !studio && (db.homeTools || editingBoard);
   const desk = privateTab ? empty : db.desks[space] || empty;
   function saveDesk(d: Partial<Desk>) {
     if (privateTab) return;
@@ -949,18 +1023,8 @@ function App() {
     vertical(s.y);
     arrange(ids.length ? ids : [next[0].id]);
   }
-  const seenUrls = new Set<string>();
-  const dupes =
-    panel !== "clean"
-      ? []
-      : [tab, ...rows.filter((t) => t !== tab)].filter((t) => {
-          if (!t.url) return false;
-          if (seenUrls.has(t.url)) return !t.pin;
-          seenUrls.add(t.url);
-          return false;
-        });
   const uniqueStars =
-    panel !== "clean"
+    panel !== "library"
       ? []
       : Array.from(
           new Map(
@@ -969,6 +1033,9 @@ function App() {
         ).reverse();
   // An overlay temporarily hides the active WebViews. Their identity must
   // survive entering Boost, even while the settings surface covers them.
+  useEffect(() => {
+    send("monitorMode", { live: fast || hud || panel === "performance" });
+  }, [fast, hud, panel === "performance"]);
   const activeGuard = db.sleep || (fast && db.gameTrim) ? tiles.join(",") : "";
   const protectedTabs = React.useMemo(
     () =>
@@ -1205,42 +1272,20 @@ function App() {
     favorite = db.stars.some((x) => x.url === tab.url),
     search = tr("Поиск или адрес сайта", "Search or enter an address");
   const names: Record<string, string> = {
-    overview: tr("Обзор вкладок", "Tab Overview"),
-    solar: tr("Солнечная система", "Solar System"),
-    ultimate: "VANTA Ultimate",
-    pdf: tr("Чтение PDF", "PDF Reader"),
-    infinity: "VANTA Infinity",
-    offline: tr("Офлайн-чтение", "Offline reading"),
     ...nav7(tr),
-    library: tr("Библиотека", "Library"),
-    hub: "VANTA Hub",
+    ...sections(tr),
+    ...titles13(tr),
+    solar: tr("Солнечная система", "Solar System"),
+    pdf: tr("Чтение PDF", "PDF Reader"),
     diagnostics: tr("Диагностика", "Diagnostics"),
-    changes: tr("Что нового", "What’s new"),
-    performance: tr("Лаборатория производительности", "Performance Lab"),
-    snapshot: "Snapshot",
-    rewind: "Rewind",
-    drop: "Drop · Quick Look",
-    clean: "Clean",
-    sound: "Split Audio",
-    focusMode: "Focus",
-    command: "VANTA Command",
-    vault: "VANTA Vault",
-    pulse: "VANTA Pulse",
-    gallery: "Studio 3.0",
     tools: tr("Инструменты", "Tools"),
     reader: tr("Чтение", "Reader"),
     stars: tr("Закладки", "Bookmarks"),
     log: tr("История", "History"),
     settings: tr("Настройки", "Settings"),
-    tabs: tr("Все вкладки", "All tabs"),
     media: tr("Медиа", "Media"),
-    privacy: "VANTA Shield 2.0",
     translate: tr("Перевод", "Translate"),
     downloads: tr("Загрузки", "Downloads"),
-    split: tr("Второй сайт", "Second site"),
-    site: tr("Подключение", "Connection"),
-    boost: "VANTA Boost",
-    ...sections(tr),
   };
   const preview =
     privateTab || db.streamer ? undefined : previews[context || hover];
@@ -1386,6 +1431,20 @@ function App() {
     inflate(false);
     webMenu(null);
     code(false);
+    if (q === "sidebar") {
+      pane("");
+      pair(0);
+      if (sidebar) dismissSide();
+      else slide(true);
+      return;
+    }
+    if (q === "ultimate") categoryPick(1);
+    if (q === "configure" && tab.url) create();
+    q = destinationFor(q);
+    if (q === "command") {
+      searchCmd("");
+      expandCommands(false);
+    }
     pane(q === panel ? "" : q);
     menu(0);
     filter("");
@@ -2051,15 +2110,7 @@ function App() {
     saving ||
     (db.autoEffects && stats.cpu > 85) ||
     matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const matches = (s: string) =>
-    Object.keys(names).filter(
-      (k) =>
-        k !== "reader" &&
-        !(privateTab && ["log", "offline"].includes(k)) &&
-        (k + " " + names[k])
-          .toLowerCase()
-          .includes(s.slice(1).trim().toLowerCase()),
-    );
+  const matches = (s: string) => commands13(names, s.slice(1), privateTab);
   const answer = (s: string) => convert(s, db.rates) || calculate(s) || calc(s);
   const wall = db.spaceWall[space];
   function bulk(urls: string[], set: boolean) {
@@ -2081,8 +2132,13 @@ function App() {
     }
   }
   useEffect(() => {
-    if (ready && !locked) send("miniPrefs", { ru, hide: db.miniHide });
-  }, [ready, locked, ru, db.miniHide]);
+    if (ready)
+      send("miniPrefs", {
+        ru,
+        hide: db.miniHide,
+        key: locked ? 0 : db.miniKey,
+      });
+  }, [ready, locked, ru, db.miniHide, db.miniKey]);
   useEffect(() => {
     if (source) sourceSet("");
   }, [tab.url, id, locked, panel]);
@@ -2366,14 +2422,24 @@ function App() {
       capture.frame(m);
       return;
     }
-    if (m.op === "shortcutFailed")
-      message(tr("Ctrl+Alt+V уже используется", "Ctrl+Alt+V unavailable"));
+    if (m.op === "shortcutFailed") {
+      save({ miniKey: 0 });
+      message(
+        tr(
+          "Сочетание Mini уже занято. Выберите другое.",
+          "Mini shortcut unavailable. Choose another combination.",
+        ),
+      );
+    }
     if (m.op === "sourceResult" && m.id === id && panel === "bench" && !locked)
       sourceSet(m.text);
 
     if (m.op === "init") {
       sentRecovery.current = null;
       const d: Data = { ...defaults, ...m.data, autoInstall: false };
+      d.pinned = pinned13(m.data);
+      if (![0, 66, 77, 86].includes(d.miniKey)) d.miniKey = 0;
+      d.mutedActions = Array.isArray(d.mutedActions) ? d.mutedActions : [];
       d.later = safeLater(d.later);
       if (d.clear || m.safe) {
         d.places = {};
@@ -2387,6 +2453,8 @@ function App() {
           filters: false,
           linkNexus: false,
           homeTools: false,
+          miniKey: 0,
+          homeShortcuts: false,
           scene: 0,
           depth: false,
           particles: 0,
@@ -2456,16 +2524,6 @@ function App() {
         !restored.length
       )
         pane("welcome");
-      if (
-        !m.safe &&
-        !previous.length &&
-        m.data?.onboard &&
-        !m.locked &&
-        !m.arg &&
-        !restored.length &&
-        m.data?.seenBuild !== build
-      )
-        pane("changes");
       if (!m.locked && !m.safe && m.data?.seenBuild !== build)
         save({ seenBuild: build });
       init(true);
@@ -2630,6 +2688,8 @@ function App() {
       if (!["blocked", "progress", "ended", "key", "paused"].includes(m.op))
         return;
     }
+    if (m.op === "language13" && /^[a-z]{2,3}$/.test(m.lang))
+      patch(m.id, { sourceLang: m.lang });
     if (m.op === "activity13" && m.id !== 9000000)
       patch(m.id, { activity: m.flags });
     if (m.op === "startup13") setStartup(m.ms);
@@ -2948,6 +3008,7 @@ function App() {
           ? {
               playing: false,
               activity: 0,
+              sourceLang: undefined,
               track: undefined,
               hits: 0,
               theater: false,
@@ -2982,9 +3043,14 @@ function App() {
   );
   const action = (q: string, ico: React.ReactNode, fn = () => openPanel(q)) => (
     <button
-      style={{ order: db.toolbar.indexOf(q) + 1 }}
-      hidden={db.hidden.includes(q)}
-      className={panel === q ? "on" : ""}
+      key={q}
+      data-action={q}
+      aria-label={names[q]}
+      className={
+        panel === q || (q === "sidebar" && sidebar) || (q === "boost" && fast)
+          ? "on"
+          : ""
+      }
       title={names[q]}
       onClick={fn}
     >
@@ -3105,10 +3171,9 @@ function App() {
   useEffect(() => {
     if (background || !db.peek || !tab.url || panel || focus || locked || multi)
       return;
-    let t = setInterval(() => send("peek", { enabled: true }), 170);
+    send("peekPrefs", { enabled: true });
     return () => {
-      clearInterval(t);
-      send("peek", { enabled: false });
+      send("peekPrefs", { enabled: false });
     };
   }, [background, db.peek, !!tab.url, panel, focus, locked, id, multi]);
   useEffect(() => {
@@ -3262,16 +3327,60 @@ function App() {
     }, 500);
     return () => clearInterval(t);
   }, [end]);
+  const menuKeys =
+    panel === "command" ? commands13(names, cmd, privateTab) : [];
   const commands =
     panel !== "command"
       ? []
-      : Object.keys(names).filter(
-          (k) =>
-            k !== "command" &&
-            k !== "reader" &&
-            !(privateTab && ["log", "offline"].includes(k)) &&
-            (names[k] + " " + k).toLowerCase().includes(cmd.toLowerCase()),
-        );
+      : cmd.trim() || allCommands
+        ? menuKeys
+        : quick13.filter((k) => menuKeys.includes(k));
+  const catalog =
+    panel === "command" && allCommands && !cmd.trim()
+      ? catalog13(commands, tr)
+      : [{ label: "", ids: commands }];
+  const routes13 = (keys: string[]) => (
+    <div className="routes13">
+      {keys.map((k) => (
+        <button key={k} onClick={() => openPanel(k)}>
+          {icons13[k]}
+          {names[k]}
+        </button>
+      ))}
+    </div>
+  );
+  const group = navGroup(panel, privateTab);
+  const pin13 = (k: string) => {
+    const has = db.pinned.includes(k);
+    if (!has && db.pinned.length >= 7) {
+      message(
+        tr(
+          "Сначала открепите одну из семи кнопок",
+          "Unpin one of the seven buttons first",
+        ),
+      );
+      return;
+    }
+    save({
+      pinned: has ? db.pinned.filter((v) => v !== k) : [...db.pinned, k],
+      hidden: db.hidden.filter((v) => v !== k),
+      mutedActions: has
+        ? [...db.mutedActions, k]
+        : db.mutedActions.filter((v) => v !== k),
+    });
+  };
+  const top13 = toolbar13(
+    db.pinned.filter(
+      (k) =>
+        Object.hasOwn(names, k) &&
+        (!privateTab || !["log", "offline", "pulse", "rewind"].includes(k)),
+    ),
+    [...db.hidden, ...db.mutedActions],
+    db.lang,
+    tab.sourceLang,
+    !!current,
+  );
+
   const lightFrame = useRef(0);
   const reflection = useRef<{ element: HTMLElement; x: number } | null>(null);
   useEffect(() => () => cancelAnimationFrame(lightFrame.current), []);
@@ -3892,12 +4001,6 @@ function App() {
                 </button>
               )}
               <button
-                title="VANTA Infinity"
-                onClick={() => openPanel("infinity")}
-              >
-                <InfinityIcon />
-              </button>
-              <button
                 title={names.stars}
                 disabled={!tab.url || privateTab}
                 onClick={toggle}
@@ -3905,22 +4008,6 @@ function App() {
                 <Star fill={favorite ? "currentColor" : "none"} />
               </button>
             </div>
-            <button
-              title="Sidebar"
-              className={sidebar ? "on" : ""}
-              onClick={() => {
-                pane("");
-                pair(0);
-                if (sidebar) dismissSide();
-                else slide(true);
-              }}
-            >
-              <PanelRight />
-            </button>
-            {action("control", toolbarIcons.control)}
-            {action("privacy", <Shield className={db.block ? "accent" : ""} />)}
-            {action("translate", toolbarIcons.translate)}
-            {action("downloads", toolbarIcons.downloads, downloads)}
             {tab.theater && (
               <button
                 className="exitTheater"
@@ -3930,12 +4017,29 @@ function App() {
                 <Clapperboard />
               </button>
             )}
-            {action("media", toolbarIcons.media)}
-            {action("split", toolbarIcons.split, () => openPanel("split"))}
-            {action("boost", <Gamepad2 className={fast ? "green" : ""} />)}
-            {action("command", toolbarIcons.command)}
-            {action("tools", toolbarIcons.tools)}
-            {action("tabs", toolbarIcons.tabs)}
+            {top13.map((k) =>
+              action(
+                k,
+                k === "command" ? (
+                  <Menu />
+                ) : k === "boost" ? (
+                  <Gamepad2 className={fast ? "green" : ""} />
+                ) : (
+                  icons13[k] || <Ellipsis />
+                ),
+                () => {
+                  if (k === "downloads") downloads();
+                  else if (k === "boost") {
+                    turbo(!boost);
+                    message(
+                      boost
+                        ? tr("Ручной Boost выключен", "Manual Boost off")
+                        : tr("Boost включён", "Boost on"),
+                    );
+                  } else openPanel(k);
+                },
+              ),
+            )}
           </>
         )}
         {db.loading && tab.busy && <i className="loading" />}
@@ -4471,7 +4575,10 @@ function App() {
                 }}
                 calc={answer}
                 editing={editingBoard}
-                edit={editBoard}
+                edit={(v) => {
+                  if (!v && !db.homeTools) save({ homeTools: true });
+                  editBoard(v);
+                }}
                 open={openPanel}
                 running={!!end}
                 toggle={() =>
@@ -4520,7 +4627,9 @@ function App() {
                     choose,
                   }}
                 >
-                  <section className={db.homeTools && !studio ? "home99" : ""}>
+                  <section
+                    className={db.homeShortcuts && !studio ? "home99" : ""}
+                  >
                     <img className="symbol" src={mark} />
                     <img className="type" alt="VANTA" src={word} />
                     <div className="search">
@@ -4547,10 +4656,10 @@ function App() {
                         <ArrowRight />
                       </button>
                     </div>
-                    {db.homeTools && !studio && (
+                    {db.homeShortcuts && !studio && !privateTab && (
                       <div className="dock99">
                         <button onClick={() => openPanel("infinity")}>
-                          <InfinityIcon /> Infinity
+                          <InfinityIcon /> {names.infinity}
                         </button>
                         <button onClick={() => openPanel("pdf")}>
                           <BookOpen /> PDF
@@ -4558,8 +4667,8 @@ function App() {
                         <button onClick={() => openPanel("gaming")}>
                           <Gamepad2 /> Gaming
                         </button>
-                        <button onClick={() => openPanel("ultimate")}>
-                          <SlidersHorizontal /> Ultimate
+                        <button onClick={() => openPanel("settings")}>
+                          <SlidersHorizontal /> {names.settings}
                         </button>
                       </div>
                     )}
@@ -4673,45 +4782,25 @@ function App() {
                     l={draft}
                     {...{ change, tr, i: chosen, choose }}
                     done={() => {
-                      save({ layout: draft });
+                      save({ layout: draft, homeTools: false });
                       design(false);
                     }}
                   />
                 )}
               </>
             )}
-            <div className="bottom">
-              {!studio && !privateTab && !db.streamer && (
+            {!studio && !editingBoard && !privateTab && (
+              <div className="bottom">
                 <button
-                  title="VANTA Home"
-                  onClick={() => {
-                    if (!db.homeTools) save({ homeTools: true });
-                    editBoard(!editingBoard);
-                  }}
+                  className="tail13"
+                  onClick={() => openPanel("configure")}
+                  title={tr("Настроить", "Customize")}
                 >
-                  <PanelsTopLeft />
+                  <SlidersHorizontal />
+                  {tr("Настроить", "Customize")}
                 </button>
-              )}
-              <button title="VANTA Hub" onClick={() => openPanel("hub")}>
-                <Boxes />
-              </button>
-              <button title="Studio 3.0" onClick={() => openPanel("gallery")}>
-                <Brush />
-              </button>
-              <button
-                title="VANTA Studio"
-                onClick={() => {
-                  if (boardEnabled) save({ homeTools: false });
-                  change(db.layout);
-                  design(true);
-                }}
-              >
-                <Palette />
-              </button>
-              <button onClick={() => openPanel("settings")}>
-                <SlidersHorizontal />
-              </button>
-            </div>
+              </div>
+            )}
           </>
         )}
         {focus && !!bar && (
@@ -4893,11 +4982,84 @@ function App() {
             }
           >
             <div className="head">
-              <h1>{names[panel]}</h1>
+              <h1>{panel === "command" ? tr("Меню", "Menu") : names[panel]}</h1>
               <button onClick={() => pane("")}>
                 <X />
               </button>
             </div>
+            {group.length > 0 && (
+              <nav className="sub13">
+                {group.map((k) => (
+                  <button
+                    key={k}
+                    className={panel === k ? "on" : ""}
+                    aria-current={panel === k ? "page" : undefined}
+                    onClick={() => {
+                      if (k !== panel) openPanel(k);
+                    }}
+                  >
+                    {names[k]}
+                  </button>
+                ))}
+              </nav>
+            )}
+            {panel === "configure" && (
+              <>
+                <div className="routes13">
+                  {[
+                    "engine",
+                    "solar",
+                    "gallery",
+                    "motion",
+                    "portal",
+                    "custom",
+                  ].map((k) => (
+                    <button key={k} onClick={() => openPanel(k)}>
+                      {icons13[k]}
+                      {names[k]}
+                    </button>
+                  ))}
+                </div>
+                <h2>{tr("Макет и виджеты", "Layout and widgets")}</h2>
+                <div className="routes13">
+                  {!db.streamer && !privateTab && (
+                    <button
+                      onClick={() => {
+                        pane("");
+                        editBoard(true);
+                      }}
+                    >
+                      <PanelsTopLeft />
+                      {tr("Редактор виджетов", "Edit widgets")}
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      pane("");
+                      change(db.layout);
+                      design(true);
+                    }}
+                  >
+                    <LayoutGrid />
+                    {tr("Свободный макет", "Free layout")}
+                  </button>
+                </div>
+                <label>
+                  {tr("Быстрые действия под поиском", "Shortcuts under search")}
+                  <input
+                    type="checkbox"
+                    checked={db.homeShortcuts}
+                    onChange={() => save({ homeShortcuts: !db.homeShortcuts })}
+                  />
+                </label>
+                <p>
+                  {tr(
+                    "Сохранение макета переключает режим. Второй макет и его настройки останутся доступны.",
+                    "Saving a layout selects it. Your other layout and its settings are kept.",
+                  )}
+                </p>
+              </>
+            )}
             {panel === "solar" && (
               <Atlas
                 db={db}
@@ -4943,26 +5105,27 @@ function App() {
                   active={fast}
                   nexus={!!nexus && db.linkNexus}
                   sessions={games13.current}
-                  open={() => openPanel("performance")}
                   clear={() => {
                     games13.current = games13.current.filter((x) => !x.ended);
                     refreshSamples((n) => n + 1);
                   }}
                 />
-                <div className="nline gameReport12">
-                  {nexus && db.linkNexus && (
-                    <small>
-                      Nexus · {nexus.mode} · {nexus.count} · ↓
-                      {(nexus.down / 1e6).toFixed(2)} MB/s
-                    </small>
+                <label>
+                  {tr(
+                    "В игре оставлять 4 активные страницы. Несохранённые данные могут пропасть.",
+                    "Keep 4 active pages while gaming. Unsaved changes may be lost.",
                   )}
-                  <button
-                    disabled={!current || privateTab || db.streamer}
-                    onClick={() => detach("music")}
-                  >
+                  <input
+                    type="checkbox"
+                    checked={db.gameUnload}
+                    onChange={() => save({ gameUnload: !db.gameUnload })}
+                  />
+                </label>
+                {current && !privateTab && !db.streamer && (
+                  <button onClick={() => detach("music")}>
                     ♫ {tr("Мини-плеер", "Mini player")}
                   </button>
-                </div>
+                )}
               </>
             )}
             {panel === "diagnostics" && (
@@ -4977,12 +5140,6 @@ function App() {
                   bg();
                 }}
               />
-            )}
-            {panel === "changes" && (
-              <Support tr={tr} logo={mark} open={openPanel} />
-            )}
-            {panel === "ultimate" && (
-              <Ultimate {...{ tr, db, save, openPanel, send }} />
             )}
             {panel === "pdf" && <PdfReader {...{ tr, send }} />}
             {(panel === "infinity" || panel === "offline") && (
@@ -5107,12 +5264,6 @@ function App() {
                     </button>
                   </blockquote>
                 ))}
-            {panel === "library" && !privateTab && (
-              <button className="phLink" onClick={() => openPanel("offline")}>
-                <BookOpen />
-                {names.offline}
-              </button>
-            )}
             {panel === "library" && (
               <Collection
                 {...{ db, tr, save, go, message, visits, privateTab }}
@@ -5137,15 +5288,21 @@ function App() {
                     refreshSamples((n) => n + 1);
                   }}
                 />
-                <Genesis
-                  rows={rows}
-                  tr={tr}
-                  samples={samples.current[space]}
-                  reset={() => {
-                    samples.current[space] = [];
-                    refreshSamples((n) => n + 1);
-                  }}
-                />
+                <details className="advanced13">
+                  <summary>
+                    {tr("Отклик панели вкладок", "Tab strip response")} ·{" "}
+                    {samples.current[space].length} / 32
+                  </summary>
+                  <Genesis
+                    rows={rows}
+                    tr={tr}
+                    samples={samples.current[space]}
+                    reset={() => {
+                      samples.current[space] = [];
+                      refreshSamples((n) => n + 1);
+                    }}
+                  />
+                </details>
                 <Performance
                   {...{
                     db,
@@ -5201,42 +5358,47 @@ function App() {
                     {volume[x.id] ?? 100}%
                   </label>
                 ))}
-            {panel === "clean" && (
-              <>
-                <label>
-                  {tr("Повторные вкладки", "Duplicate tabs")} · {dupes.length}
-                  <button
-                    disabled={!dupes.length}
-                    onClick={() => {
-                      if (
-                        confirm(
-                          tr(
-                            "Закрыть дубликаты? Несохранённые данные могут пропасть.",
-                            "Close duplicates? Unsaved edits can be lost.",
-                          ),
-                        )
-                      )
-                        batch(dupes);
-                    }}
-                  >
-                    {tr("Закрыть", "Close")}
-                  </button>
-                </label>
-                <label>
-                  {tr("Повторные закладки", "Duplicate bookmarks")} ·{" "}
-                  {db.stars.length - uniqueStars.length}
-                  <button
-                    disabled={db.stars.length === uniqueStars.length}
-                    onClick={() => save({ stars: uniqueStars })}
-                  >
-                    {tr("Объединить", "Merge")}
-                  </button>
-                </label>
-                {dupes.map((x) => (
-                  <p key={x.id}>{x.url}</p>
-                ))}
-              </>
-            )}
+            {panel === "library" &&
+              !privateTab &&
+              db.stars.length > uniqueStars.length && (
+                <>
+                  <details>
+                    <summary>
+                      {tr(
+                        "Проверить повторы закладок",
+                        "Review duplicate bookmarks",
+                      )}
+                    </summary>{" "}
+                    <label>
+                      {tr("Повторные закладки", "Duplicate bookmarks")} ·{" "}
+                      {db.stars.length - uniqueStars.length}
+                      <button
+                        disabled={db.stars.length === uniqueStars.length}
+                        onClick={() => {
+                          if (
+                            confirm(
+                              tr(
+                                "Оставить первую закладку каждого адреса? Данные повторных записей будут удалены.",
+                                "Keep the first bookmark per address? Duplicate entries and their metadata will be removed.",
+                              ),
+                            )
+                          )
+                            save({ stars: uniqueStars });
+                        }}
+                      >
+                        {tr("Объединить", "Merge")}
+                      </button>
+                    </label>
+                    {db.stars
+                      .filter((x) => !uniqueStars.includes(x))
+                      .map((x, i) => (
+                        <p key={i}>
+                          {x.title} · {x.url}
+                        </p>
+                      ))}
+                  </details>
+                </>
+              )}
             {panel === "snapshot" && (
               <>
                 <button className="primary" onClick={() => captureAll()}>
@@ -5312,10 +5474,7 @@ function App() {
                   onClick={() => openPanel("infinity")}
                 >
                   <InfinityIcon />
-                  VANTA Infinity　Ctrl + Shift + A
-                </button>
-                <button className="phLink" onClick={() => openPanel("phantom")}>
-                  Phantom · Spectre　↗
+                  {names.infinity}　Ctrl + Shift + A
                 </button>
                 <div className="tiles">
                   <button
@@ -5455,15 +5614,8 @@ function App() {
                   <AppWindow />
                   {tr("Видео поверх окон", "Floating player")}
                 </button>
-                <button
-                  className="phLink"
-                  onClick={() => openPanel("studioAudio")}
-                >
-                  ♫ {names.studioAudio}
-                </button>
                 <div className="tools">
-                  <Meter {...stats} />
-                  <button onClick={() => detach("music")}>
+                  <button disabled={!current} onClick={() => detach("music")}>
                     <AppWindow />
                     {tr("Мини-плеер", "Mini player")}
                   </button>
@@ -5539,90 +5691,147 @@ function App() {
               />
             )}
             {panel === "command" && (
-              <>
+              <div className="palette13">
                 <div className="omni">
-                  <Command />
+                  <Search />
                   <input
                     autoFocus
                     placeholder={tr("Найти действие", "Find an action")}
                     value={cmd}
                     onChange={(e) => searchCmd(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" && commands.length)
-                        openPanel(commands[0]);
+                      if (e.key === "Enter" && commands.length) {
+                        const target = commands[0];
+                        if (target === "command") {
+                          searchCmd("");
+                          expandCommands(true);
+                        } else openPanel(target);
+                      }
                     }}
                   />
                   <small>Ctrl + Space</small>
                 </div>
-                <div className="tiles">
-                  {commands.map((k) => (
-                    <button key={k} onClick={() => openPanel(k)}>
-                      {(
-                        {
-                          overview: <LayoutGrid />,
-                          solar: <Globe />,
-                          infinity: <InfinityIcon />,
-                          ultimate: <SlidersHorizontal />,
-                          pdf: <BookOpen />,
-                          offline: <BookOpen />,
-                          control: <SlidersHorizontal />,
-                          engine: <Palette />,
-                          sync: <HardDrive />,
-                          journal: <BookOpen />,
-                          custom: <Brush />,
-                          gaming: <Gamepad2 />,
-                          studioAudio: <AudioLines />,
-                          import7: <Archive />,
-                          phantom: <Boxes />,
-                          capture: <Camera />,
-                          cinema: <Clapperboard />,
-                          motion: <Palette />,
-                          portal: <LayoutGrid />,
-                          spaces: <PanelsTopLeft />,
-                          mini: <AppWindow />,
-                          ambience: <Music />,
-                          replay: <History />,
-                          link: <Globe />,
-                          bench: <SlidersHorizontal />,
-                          ghostMode: <EyeOff />,
-                          searchPlus: <Search />,
-                          welcome: <Star />,
-                          hub: <Boxes />,
-                          performance: <ChartColumn />,
-                          library: <LibraryBig />,
-                          drop: <FileSearch />,
-                          rewind: <RewindIcon />,
-                          snapshot: <Camera />,
-                          clean: <Copy />,
-                          focusMode: <Crosshair />,
-                          sound: <Headphones />,
-                          vault: <KeyRound />,
-                          gallery: <LayoutGrid />,
-                          pulse: <ChartNoAxesColumn />,
-                          split: <PanelsTopLeft />,
-                          media: <Music />,
-                          privacy: <Shield />,
-                          settings: <Settings />,
-                          boost: <Gamepad2 />,
-                          downloads: <Download />,
-                          tabs: <Layers />,
-                          stars: <Star />,
-                          log: <History />,
-                          translate: <Languages />,
-                        } as Record<string, React.ReactNode>
-                      )[k] || <Ellipsis />}
-                      {names[k]}
+                {!cmd.trim() && (
+                  <div className="short13">
+                    <button aria-pressed={boost} onClick={() => turbo(!boost)}>
+                      <Gamepad2 />
+                      Boost
                     </button>
-                  ))}
+                    <button
+                      aria-pressed={db.streamer}
+                      onClick={() => save({ streamer: !db.streamer })}
+                    >
+                      <EyeOff />
+                      {tr("Стример", "Streamer")}
+                    </button>
+                    <button
+                      aria-pressed={db.sleep}
+                      onClick={() => save({ sleep: !db.sleep })}
+                    >
+                      {tr("Сон вкладок", "Tab sleep")}
+                    </button>
+                    <button
+                      onClick={() => {
+                        send("full");
+                        imm(!immersed);
+                        pane("");
+                      }}
+                    >
+                      <Maximize2 />
+                      {tr("Во весь экран", "Full screen")}
+                    </button>
+                  </div>
+                )}
+                <div className="bar13">
+                  <small>
+                    {cmd.trim()
+                      ? tr("Найдено", "Results") + " · " + commands.length
+                      : allCommands
+                        ? tr("Все действия", "All actions")
+                        : tr("Быстрый доступ", "Quick access")}
+                  </small>
+                  <button
+                    onClick={() => {
+                      searchCmd("");
+                      expandCommands(cmd.trim() ? false : !allCommands);
+                    }}
+                  >
+                    {cmd.trim()
+                      ? tr("Сбросить", "Clear")
+                      : allCommands
+                        ? tr("Свернуть", "Show less")
+                        : tr("Все действия", "All actions")}
+                    <ChevronDown />
+                  </button>
                 </div>
-                <button onClick={() => send("ghost")}>
-                  Ghost · Ctrl + Shift + G
-                </button>
-                <button onClick={() => send("auth", { kind: "manualLock" })}>
-                  <Padlock />
-                  {tr("Заблокировать", "Lock browser")}
-                </button>
-              </>
+                {catalog.map(({ label, ids }) => (
+                  <React.Fragment key={label}>
+                    {label && <h3 className="section13">{label}</h3>}
+                    <div className="cmd13">
+                      {ids.map((k) => (
+                        <div key={k}>
+                          <button
+                            onClick={() => {
+                              if (k === "command") {
+                                searchCmd("");
+                                expandCommands(true);
+                              } else openPanel(k);
+                            }}
+                          >
+                            {icons13[k] || <Ellipsis />}
+                            <span>{names[k]}</span>
+                          </button>
+                          {k !== "command" && (
+                            <button
+                              className="pin13"
+                              aria-pressed={db.pinned.includes(k)}
+                              onClick={() => pin13(k)}
+                              title={
+                                (db.pinned.includes(k)
+                                  ? tr("Открепить", "Unpin")
+                                  : tr("Закрепить", "Pin")) +
+                                " · " +
+                                names[k]
+                              }
+                            >
+                              {db.pinned.includes(k) ? <PinOff /> : <Pin />}
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </React.Fragment>
+                ))}
+                {!commands.length && (
+                  <p>
+                    {tr(
+                      "Нет совпадений. Попробуйте другое название.",
+                      "No matches. Try another name.",
+                    )}
+                  </p>
+                )}
+                <div className="short13 end13">
+                  <button onClick={() => openPanel("sidebar")}>
+                    <PanelRight />
+                    {names.sidebar}
+                  </button>
+                  <button onClick={() => send("ghost")}>
+                    {tr("Свернуть VANTA", "Minimize VANTA")}
+                    {!db.lockStart ? " · Ctrl+Shift+G" : ""}
+                  </button>
+                  <button
+                    onClick={() =>
+                      db.lockStart
+                        ? send("lock")
+                        : send("auth", { kind: "manualLock" })
+                    }
+                  >
+                    <Padlock />
+                    {tr("Заблокировать", "Lock browser")}
+                    {db.lockStart ? " · Ctrl+Shift+G" : ""}
+                  </button>
+                </div>
+              </div>
             )}
             {panel === "pulse" && (
               <>
@@ -5660,11 +5869,71 @@ function App() {
                 </button>
               </>
             )}
+            {panel === "engine" && (
+              <details className="advanced13">
+                <summary>
+                  {tr(
+                    "Классические и локальные фоны",
+                    "Classic and local wallpapers",
+                  )}
+                </summary>{" "}
+                <label>
+                  {tr("Классические фоны", "Classic backgrounds")}
+                  <select
+                    value={db.tone}
+                    onChange={(e) => {
+                      bg();
+                      void wallpaper(null).catch(() =>
+                        message("Studio · Error"),
+                      );
+                      save({
+                        tone: +e.target.value,
+                        scene: 0,
+                        look: { ...db.look, gradient: false },
+                        daily: false,
+                      });
+                    }}
+                  >
+                    {["VANTA", ...landscapes].map((x, i) => (
+                      <option value={i} key={x}>
+                        {x}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {tr("Локальное фото или видео", "Local photo or video")}
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    onChange={(e) => {
+                      let f = e.target.files?.[0];
+                      if (f) {
+                        bg(f);
+                        wallpaper(f).catch(() =>
+                          message(
+                            tr(
+                              "Не удалось сохранить фон",
+                              "Could not save background",
+                            ),
+                          ),
+                        );
+                      }
+                    }}
+                  />
+                </label>
+                <button
+                  onClick={() => {
+                    bg();
+                    wallpaper(null).catch(() => message("Studio · Error"));
+                  }}
+                >
+                  {tr("Убрать свой фон", "Remove custom wallpaper")}
+                </button>
+              </details>
+            )}
             {panel === "gallery" && (
               <>
-                <button className="phLink" onClick={() => openPanel("engine")}>
-                  Wallpaper Engine 5.0 ↗
-                </button>
                 {!privateTab && (
                   <StudioPlus
                     {...{
@@ -5714,38 +5983,42 @@ function App() {
             {panel === "settings" && (
               <>
                 <SettingsSearch tr={tr} choose={categoryPick} />
-                <button className="phLink" onClick={() => openPanel("control")}>
-                  Horizon · {names.control}　↗
-                </button>
                 <div className="settingsNav">
-                  <small>VANTA　/　1.3.0 Velocity Beta</small>
+                  <small>VANTA　/　VELOCITY</small>
                   {[
                     tr("Общие", "General"),
-                    tr("Дизайн", "Design"),
-                    tr("Инструменты", "Tools"),
-                    tr("Защита", "Security"),
-                    tr("Система", "System"),
+                    tr("Внешний вид", "Appearance"),
+                    tr("Вкладки", "Tabs"),
+                    tr("Производительность и игры", "Performance & gaming"),
+                    tr("Безопасность", "Security"),
+                    tr("Данные", "Data"),
                   ].map((n, i) => (
                     <button
                       key={i}
                       className={categoryView === i ? "on" : ""}
-                      onClick={() => categoryPick(i)}
+                      onClick={(e) => {
+                        categoryPick(i);
+                        e.currentTarget.closest("article")?.scrollTo(0, 0);
+                      }}
                     >
+                      {
+                        [
+                          <Settings />,
+                          <Palette />,
+                          <Layers />,
+                          <Gamepad2 />,
+                          <Shield />,
+                          <HardDrive />,
+                        ][i]
+                      }
                       {n}
                     </button>
                   ))}
                   <hr />
-                  <button onClick={() => openPanel("diagnostics")}>
-                    {names.diagnostics}
+                  <button onClick={() => openPanel("hub")}>
+                    <Boxes />
+                    {names.hub}
                   </button>
-                  <button onClick={() => openPanel("changes")}>
-                    {names.changes}
-                  </button>
-                  {Object.entries(nav7(tr)).map(([k, n]) => (
-                    <button key={k} onClick={() => openPanel(k)}>
-                      {n}
-                    </button>
-                  ))}
                 </div>
                 <div data-category="0" hidden={categoryView !== 0}>
                   <label>
@@ -5771,8 +6044,128 @@ function App() {
                       ))}
                     </select>
                   </label>
+
+                  <button onClick={() => send("default")}>
+                    {tr(
+                      "Браузер по умолчанию в Windows",
+                      "Default apps in Windows",
+                    )}
+                  </button>
+
+                  <label>
+                    {tr(
+                      "Быстрый запуск без заставки",
+                      "Skip startup animation",
+                    )}
+                    <input
+                      type="checkbox"
+                      checked={db.quietStart}
+                      onChange={() => save({ quietStart: !db.quietStart })}
+                    />
+                  </label>
+
+                  <label>
+                    {tr(
+                      "Проверять обновления при запуске",
+                      "Check for updates at launch",
+                    )}
+                    <input
+                      type="checkbox"
+                      checked={db.updates}
+                      onChange={() => save({ updates: !db.updates })}
+                    />
+                  </label>
+
+                  {routes13(["searchPlus", "mini", "translate", "tools"])}
                 </div>
                 <div data-category="1" hidden={categoryView !== 1}>
+                  {routes13([
+                    "configure",
+                    "engine",
+                    "gallery",
+                    "motion",
+                    "custom",
+                    "ambience",
+                  ])}
+                  <label>
+                    {tr("Адресная строка", "Address bar")}
+                    <select
+                      value={db.barShape}
+                      onChange={(e) => save({ barShape: +e.target.value })}
+                    >
+                      {[
+                        tr("Капсула", "Pill"),
+                        tr("Скруглённая", "Rounded"),
+                        tr("Прямая", "Square"),
+                      ].map((s, i) => (
+                        <option key={i} value={i}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    {tr("Предпросмотр вкладки", "Tab preview")}
+                    <select
+                      value={db.tabPeek}
+                      onChange={(e) => save({ tabPeek: +e.target.value })}
+                    >
+                      {[0, 150, 300, 600].map((n) => (
+                        <option key={n} value={n}>
+                          {n ? n + " ms" : tr("Выкл.", "Off")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    {tr(
+                      "Скрыть дополнительные кнопки адреса",
+                      "Hide extra address actions",
+                    )}
+                    <input
+                      type="checkbox"
+                      checked={db.compactURL}
+                      onChange={() => save({ compactURL: !db.compactURL })}
+                    />
+                  </label>
+
+                  <label>
+                    {tr(
+                      "Быстрые действия под поиском",
+                      "Shortcuts under search",
+                    )}
+                    <input
+                      type="checkbox"
+                      checked={db.homeShortcuts}
+                      onChange={() =>
+                        save({ homeShortcuts: !db.homeShortcuts })
+                      }
+                    />
+                  </label>
+
+                  <label>
+                    {tr("Яркость интерфейса", "Interface brightness")}
+                    <input
+                      type="range"
+                      min="45"
+                      max="120"
+                      value={db.brightness}
+                      onChange={(e) => save({ brightness: +e.target.value })}
+                    />
+                    {db.brightness}%
+                  </label>
+                  <label>
+                    {tr("Плотность фона", "Backdrop opacity")}
+                    <input
+                      type="range"
+                      min="45"
+                      max="100"
+                      value={db.opacity}
+                      onChange={(e) => save({ opacity: +e.target.value })}
+                    />
+                    {db.opacity}%
+                  </label>
+
                   <PaletteAlpha {...{ db, tr, save }} />
                   <label>
                     {tr("Акцент", "Accent")}
@@ -5800,59 +6193,7 @@ function App() {
                       />
                     </label>
                   ))}
-                  <label>
-                    Nexus Wallpaper Engine
-                    <select
-                      value={db.tone}
-                      onChange={(e) => {
-                        bg();
-                        void wallpaper(null).catch(() =>
-                          message("Studio · Error"),
-                        );
-                        save({
-                          tone: +e.target.value,
-                          scene: 0,
-                          look: { ...db.look, gradient: false },
-                          daily: false,
-                        });
-                      }}
-                    >
-                      {["VANTA", ...landscapes].map((x, i) => (
-                        <option value={i} key={x}>
-                          {x}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    {tr("Локальное фото или видео", "Local photo or video")}
-                    <input
-                      type="file"
-                      accept="image/*,video/*"
-                      onChange={(e) => {
-                        let f = e.target.files?.[0];
-                        if (f) {
-                          bg(f);
-                          wallpaper(f).catch(() =>
-                            message(
-                              tr(
-                                "Не удалось сохранить фон",
-                                "Could not save background",
-                              ),
-                            ),
-                          );
-                        }
-                      }}
-                    />
-                  </label>
-                  <button
-                    onClick={() => {
-                      bg();
-                      wallpaper(null).catch(() => message("Studio · Error"));
-                    }}
-                  >
-                    {tr("Убрать свой фон", "Remove custom wallpaper")}
-                  </button>
+
                   {flag(
                     "daily",
                     tr("Менять обои ежедневно", "Daily wallpaper"),
@@ -5926,33 +6267,63 @@ function App() {
                     "customMenus",
                     tr("Меню VANTA на сайтах", "Use VANTA page menus"),
                   )}
+
+                  <label>
+                    {tr("Погодные эффекты", "Weather effects")}
+                    <input
+                      type="checkbox"
+                      checked={db.effects}
+                      onChange={() => save({ effects: !db.effects })}
+                    />
+                  </label>
                 </div>
                 <div data-category="2" hidden={categoryView !== 2}>
-                  <h2>{tr("Панель инструментов", "Toolbar")}</h2>
-                  <div className="chips">
-                    {[
-                      "privacy",
-                      "translate",
-                      "downloads",
-                      "media",
-                      "split",
-                      "boost",
-                    ].map((k) => (
-                      <button
-                        key={k}
-                        className={db.hidden.includes(k) ? "" : "on"}
-                        onClick={() =>
-                          save({
-                            hidden: db.hidden.includes(k)
-                              ? db.hidden.filter((y) => y !== k)
-                              : [...db.hidden, k],
-                          })
-                        }
-                      >
-                        {names[k]}
-                      </button>
-                    ))}
-                  </div>
+                  {routes13(["tabs", "overview", "spaces", "replay"])}
+                  <label>
+                    {tr("Восстанавливать вкладки", "Restore tabs")}
+                    <input
+                      type="checkbox"
+                      checked={db.restore}
+                      onChange={() => save({ restore: !db.restore })}
+                    />
+                  </label>
+
+                  <label>
+                    {tr(
+                      "Группировать вкладки по доменам",
+                      "Group tabs by domain",
+                    )}
+                    <input
+                      type="checkbox"
+                      checked={db.autoDomains}
+                      onChange={() => save({ autoDomains: !db.autoDomains })}
+                    />
+                  </label>
+
+                  <label>
+                    {tr(
+                      "Предпросмотр ссылки с Shift",
+                      "Preview links with Shift",
+                    )}
+                    <input
+                      type="checkbox"
+                      checked={db.peek}
+                      onChange={() => save({ peek: !db.peek })}
+                    />
+                  </label>
+
+                  <label>
+                    {tr(
+                      "Предзагружать следующую вкладку сеанса",
+                      "Preload next session tab",
+                    )}
+                    <input
+                      type="checkbox"
+                      checked={db.preload}
+                      onChange={() => save({ preload: !db.preload })}
+                    />
+                  </label>
+
                   <label>
                     {tr("Лимит загруженных вкладок", "Loaded tab target")}
                     <select
@@ -5972,39 +6343,84 @@ function App() {
                       "Unloaded pages reload when revisited. Unsaved edits can be lost. Active, pinned and audible pages stay loaded.",
                     )}
                   </p>
-                  <button onClick={() => send("default")}>
-                    {tr(
-                      "Браузер по умолчанию в Windows",
-                      "Default apps in Windows",
-                    )}
-                  </button>
-                  <h2>Eclipse</h2>
-                  <button onClick={() => openPanel("gallery")}>
-                    <LayoutGrid />
-                    Studio 3.0
-                  </button>
-                  <label>
-                    {tr("Плотность фона", "Backdrop opacity")}
-                    <input
-                      type="range"
-                      min="45"
-                      max="100"
-                      value={db.opacity}
-                      onChange={(e) => save({ opacity: +e.target.value })}
-                    />
-                    {db.opacity}%
-                  </label>
-                  {flag(
-                    "autoHide",
-                    tr("Скрывать панели на сайтах", "Hide chrome on websites"),
-                  )}
-                  {flag(
-                    "peek",
-                    tr("Peek · Shift над ссылкой", "Peek · Shift over a link"),
-                  )}
-                  {flag("effects", tr("Погодные эффекты", "Weather effects"))}
                 </div>
                 <div data-category="3" hidden={categoryView !== 3}>
+                  {routes13(["performance", "gaming"])}
+                  <label>
+                    {tr(
+                      "Снижать расход памяти фоновых страниц",
+                      "Lower the memory target for background tabs",
+                    )}
+                    <input
+                      type="checkbox"
+                      checked={db.foregroundMemory}
+                      onChange={() =>
+                        save({ foregroundMemory: !db.foregroundMemory })
+                      }
+                    />
+                  </label>
+
+                  <label>
+                    {tr("Усыплять скрытые вкладки", "Suspend hidden tabs")}
+                    <input
+                      type="checkbox"
+                      checked={db.sleep}
+                      onChange={() => save({ sleep: !db.sleep })}
+                    />
+                  </label>
+
+                  <p>
+                    {tr(
+                      "Сон временно приостанавливает страницу. Выгрузка перезагрузит её при возврате и может удалить несохранённые данные.",
+                      "Sleep pauses pages. Unloading reloads them later and can discard unsaved data.",
+                    )}
+                  </p>
+                  <h2>{tr("Пороги выгрузки", "Unload thresholds")}</h2>
+                  <label>
+                    VANTA · {stats.mb ?? "—"} MiB ·{" "}
+                    {tr("Порог выгрузки", "Unload threshold")}
+                    <select
+                      value={db.memory}
+                      onChange={(e) => save({ memory: +e.target.value })}
+                    >
+                      {[0, 512, 768, 1024, 1536, 2048, 3072, 4096].map((n) => (
+                        <option key={n} value={n}>
+                          {n ? n + " MiB" : tr("Выкл.", "Off")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    {tr(
+                      "Выгружать вкладки при нагрузке на RAM",
+                      "Unload tabs at system RAM pressure",
+                    )}
+                    <select
+                      value={db.pressure}
+                      onChange={(e) => save({ pressure: +e.target.value })}
+                    >
+                      {[0, 60, 70, 80, 85, 90, 95].map((n) => (
+                        <option value={n} key={n}>
+                          {n ? n + "%" : tr("Выкл.", "Off")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p>
+                    {tr(
+                      "При превышении порога останутся четыре последние вкладки и защищённые от выгрузки страницы. Несохранённые данные могут пропасть.",
+                      "Above the threshold VANTA keeps four recent tabs plus protected pages. Unsaved changes can be lost.",
+                    )}
+                  </p>
+
+                  <button
+                    disabled={!tab.url}
+                    onClick={() => send("tasks", { id })}
+                  >
+                    {tr("Процессы WebView2", "WebView2 tasks")}
+                  </button>
+                </div>
+                <div data-category="4" hidden={categoryView !== 4}>
                   <button onClick={() => openPanel("vault")}>
                     <KeyRound />
                     VANTA Vault
@@ -6043,42 +6459,44 @@ function App() {
                   )}
                   <button onClick={() => openPanel("privacy")}>
                     <Shield />
-                    VANTA Shield 2.0
+                    {names.privacy}
                   </button>
+
+                  {routes13(["ghostMode", "focusMode"])}
                 </div>
-                <div data-category="4" hidden={categoryView !== 4}>
-                  <p>
+                <div data-category="5" hidden={categoryView !== 5}>
+                  {routes13([
+                    "import7",
+                    "sync",
+                    "library",
+                    "downloads",
+                    "pulse",
+                    "journal",
+                  ])}
+                  <label>
+                    {tr("Уведомления о загрузках", "Download notifications")}
+                    <input
+                      type="checkbox"
+                      checked={db.downloadNotices}
+                      onChange={() =>
+                        save({ downloadNotices: !db.downloadNotices })
+                      }
+                    />
+                  </label>
+
+                  <label>
                     {tr(
-                      "У Velocity Beta отдельный профиль. Обновления устанавливаются вручную.",
-                      "Velocity Beta uses a separate profile. Install beta updates manually.",
+                      "Хранить имена скачанных файлов",
+                      "Keep downloaded file names",
                     )}
-                  </p>
-                  {flag(
-                    "restore",
-                    tr("Восстанавливать вкладки", "Restore tabs"),
-                  )}
-                  {flag(
-                    "updates",
-                    tr(
-                      "Проверять обновления при запуске",
-                      "Check for updates at launch",
-                    ),
-                  )}
-                  <button
-                    onClick={() =>
-                      create("https://github.com/aqsyloo/Vanta/releases")
-                    }
-                  >
-                    VANTA {build} Velocity　{version || "GitHub Releases"}{" "}
-                    <ArrowRight />
-                  </button>
-                  <button onClick={() => openPanel("ultimate")}>
-                    VANTA Ultimate
-                  </button>
-                  <button onClick={() => openPanel("hub")}>VANTA Hub</button>
-                  <button onClick={() => create(website)}>
-                    {tr("Сайт VANTA", "VANTA website")} <ArrowRight />
-                  </button>
+                    <input
+                      type="checkbox"
+                      checked={db.keepDownloads}
+                      onChange={() =>
+                        save({ keepDownloads: !db.keepDownloads })
+                      }
+                    />
+                  </label>
                 </div>
               </>
             )}
@@ -6212,114 +6630,6 @@ function App() {
                 </p>
               </>
             )}
-            {panel === "boost" && (
-              <>
-                <label>
-                  VANTA · {stats.mb ?? "—"} MiB ·{" "}
-                  {tr("Порог выгрузки", "Unload threshold")}
-                  <select
-                    value={db.memory}
-                    onChange={(e) => save({ memory: +e.target.value })}
-                  >
-                    {[0, 512, 768, 1024, 1536, 2048, 3072, 4096].map((n) => (
-                      <option key={n} value={n}>
-                        {n ? n + " MiB" : tr("Выкл.", "Off")}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="readouts">
-                  {[
-                    ["CPU", stats.cpu],
-                    ["GPU", stats.gpu],
-                    ["RAM", stats.ram],
-                  ].map(([k, v]) => (
-                    <div key={k}>
-                      {k}
-                      <strong>{v == null || +v < 0 ? "—" : v + "%"}</strong>
-                      <progress max="100" value={Math.max(0, Number(v) || 0)} />
-                    </div>
-                  ))}
-                </div>
-                {flag(
-                  "quiet",
-                  tr(
-                    "Отключать звук фоновых вкладок в Boost",
-                    "Mute background tabs in Boost",
-                  ),
-                )}
-                <label>
-                  {tr(
-                    "Выгружать вкладки при нагрузке на RAM",
-                    "Unload tabs at system RAM pressure",
-                  )}
-                  <select
-                    value={db.pressure}
-                    onChange={(e) => save({ pressure: +e.target.value })}
-                  >
-                    {[0, 60, 70, 80, 85, 90, 95].map((n) => (
-                      <option value={n} key={n}>
-                        {n ? n + "%" : tr("Выкл.", "Off")}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <p>
-                  {tr(
-                    "При превышении порога останутся четыре последние вкладки и защищённые от выгрузки страницы. Несохранённые данные могут пропасть.",
-                    "Above the threshold VANTA keeps four recent tabs plus protected pages. Unsaved changes can be lost.",
-                  )}
-                </p>
-                <div className="tools">
-                  <button onClick={() => send("nexus")}>
-                    {tr("Открыть Nexus", "Launch Nexus")}
-                  </button>
-                  <button
-                    disabled={!tab.url}
-                    onClick={() => send("tasks", { id })}
-                  >
-                    {tr("Процессы WebView2", "WebView2 tasks")}
-                  </button>
-                </div>
-                <label>
-                  {tr(
-                    "В игре оставлять 4 активные страницы. Несохранённые данные могут пропасть.",
-                    "Keep 4 active pages while gaming. Unsaved changes may be lost.",
-                  )}
-                  <input
-                    type="checkbox"
-                    checked={db.gameUnload}
-                    onChange={() => save({ gameUnload: !db.gameUnload })}
-                  />
-                </label>
-                <label>
-                  {tr("Игровой режим", "Gaming mode")}
-                  <input
-                    type="checkbox"
-                    checked={boost}
-                    onChange={() => turbo(!boost)}
-                  />
-                </label>
-                {flag(
-                  "auto",
-                  tr(
-                    "Автоматически при полноэкранном приложении",
-                    "Activate for fullscreen apps",
-                  ),
-                )}
-                {flag(
-                  "sleep",
-                  tr("Усыплять скрытые вкладки", "Suspend hidden tabs"),
-                )}
-                <p>
-                  {fast ? "● ON" : "○ OFF"} ·{" "}
-                  {tr(
-                    "Режим запрашивает приостановку фоновых вкладок и останавливает живые обои.",
-                    "Requests suspension for background tabs and pauses live wallpaper.",
-                  )}
-                </p>
-              </>
-            )}
             {panel === "site" && (
               <>
                 <h2>{hostname(tab.url) || "VANTA"}</h2>
@@ -6335,7 +6645,12 @@ function App() {
                   <button onClick={() => openPanel("pdf")}>
                     <BookOpen /> PDF
                   </button>
-                  <button onClick={() => openPanel("ultimate")}>
+                  <button
+                    onClick={() => {
+                      categoryPick(5);
+                      openPanel("settings");
+                    }}
+                  >
                     <SlidersHorizontal />
                     {tr("Настроить", "Customize")}
                   </button>
@@ -6433,14 +6748,6 @@ function App() {
             )}
             {["tabs", "split", "media"].includes(panel) && (
               <>
-                {panel === "tabs" && (
-                  <button
-                    className="phLink"
-                    onClick={() => openPanel("overview")}
-                  >
-                    <LayoutGrid /> {names.overview}
-                  </button>
-                )}
                 {panel === "tabs" && (
                   <div className="tools">
                     <button

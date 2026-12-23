@@ -2,7 +2,7 @@
 
 # VANTA for Windows
 
-**Development build** · [1.3.0 Velocity Beta 1](BETA.md) uses its own profile, shortcuts and installer. Building this checkout produces beta packages under `qa-velocity-beta/`. The downloads below are the stable Nebula release.
+**Development build** · [1.3.0 Velocity Beta 2](BETA.md) uses its own profile, shortcuts and installer. Building this checkout produces beta packages under `qa-velocity-beta/`. Press Ctrl+Space to search commands. Pin frequently used tools or open the full catalog. The downloads below are the stable Nebula release.
 
 A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separate work and gaming tabs, put idle pages to sleep and recover only the tabs you need. The start page works offline. No VANTA account is required.
 

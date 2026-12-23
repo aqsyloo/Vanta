@@ -18,7 +18,7 @@ The installer and ZIP use the same Windows account profile at `%LOCALAPPDATA%\Va
 - Setup saves snapshots under `%LOCALAPPDATA%\VantaBetaBackups` before upgrades. These files can include readable history, bookmarks, recovery data and an encrypted vault. They exclude WebView2 cookies and caches. Deleting browser history or uninstalling does not remove snapshots. After checking your migration, remove unneeded copies from that folder yourself.
 - Uninstall offers to move the beta profile to the Recycle Bin. Safe Mode and external downloads are separate.
 - Performance Lab keeps up to an hour of resource samples and a short series of tab switch timings in memory. Gaming can show the detected game name, session times, Nexus connection state, tab counts and resource usage for up to eight sessions. Turn on Streamer Mode to clear this list and suppress game names in new reports.
-- The automatic sleep guard uses two flags for edits and active media capture in the top-level document. It does not collect typed text, field names, audio or video. Embedded frames and custom editors may escape detection. Save work before closing or unloading a tab.
+- The automatic sleep guard uses two flags for edits and active media capture in the top-level document. The toolbar also uses the document language tag to offer translation. The link preview listens for a Shift press. When enabled, it can open the hovered link in a temporary private view, which contacts the destination. The Mini window shortcut is registered with Windows only after you choose a combination. The sleep guard does not collect typed text, field names, audio or video. Embedded frames and custom editors may escape detection. Save work before closing or unloading a tab.
 
 ## Network connections
 

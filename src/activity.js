@@ -2,6 +2,23 @@
 // field names, media data, URLs or browser commands across this boundary.
 (() => {
   if (window !== window.top) return;
+  // Signal a single Shift transition. Rust checks the actual key, window and tab.
+  addEventListener(
+    "keydown",
+    (event) => {
+      if (event.isTrusted && event.key === "Shift" && !event.repeat)
+        window.ipc?.postMessage("peek-shift");
+    },
+    true,
+  );
+  addEventListener(
+    "DOMContentLoaded",
+    () => {
+      const lang = document.documentElement.lang.split("-")[0].toLowerCase();
+      if (/^[a-z]{2,3}$/.test(lang)) window.ipc?.postMessage("lang:" + lang);
+    },
+    { once: true },
+  );
   const forms = new Set(),
     streams = new Set();
   let last = 0;

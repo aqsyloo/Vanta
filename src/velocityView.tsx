@@ -6,7 +6,6 @@ import {
   Cpu,
   MemoryStick,
   Gamepad2,
-  ChevronRight,
   Moon,
   ShieldCheck,
   Zap,
@@ -209,7 +208,7 @@ export function PerformanceLab({
         </div>
         <div>
           <Gauge />
-          {tr("До кадра · p95", "Next frame · p95")}
+          {tr("До кадра · p95", "Next frame · p95")} · {frames.length}/120
           <b>
             {sorted.length
               ? sorted[Math.ceil(sorted.length * 0.95) - 1].toFixed(1)
@@ -298,13 +297,11 @@ export function GameReport({
   sessions,
   active,
   nexus,
-  open,
   clear,
 }: Props & {
   sessions: GameSession[];
   active: boolean;
   nexus: boolean;
-  open: () => void;
   clear: () => void;
 }) {
   const last = sessions[0],
@@ -323,9 +320,6 @@ export function GameReport({
             ? tr("ИГРА ИДЁТ", "IN GAME")
             : tr("ПОСЛЕДНЯЯ СЕССИЯ", "LAST SESSION")}
         </span>
-        <button onClick={open}>
-          Performance Lab <ChevronRight />
-        </button>
       </div>
       <h3>{last?.name || tr("Игровой режим", "Gaming mode")}</h3>
       {last ? (

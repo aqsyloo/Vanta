@@ -41,7 +41,7 @@ fs.writeFileSync(
     fs.readFileSync("src/polish.css", "utf8") +
     fs.readFileSync("src/aurora.css", "utf8") +
     fs.readFileSync("src/nebula.css", "utf8") +
-    fs.readFileSync("src/velocity.css", "utf8") +
+    fs.readFileSync("src/velocity.css", "utf8") + fs.readFileSync("src/nav.css","utf8")+
     '</style><div id="root"></div><script>' +
     js.replaceAll("</script", "<\\/script") +
     "</script>",

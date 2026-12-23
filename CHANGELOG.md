@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0-beta.2 · Velocity
+
+- Start with five toolbar actions. Use the pins in VANTA Command to add or remove shortcuts. Translation and media can appear automatically.
+- Press Ctrl+Space for eight shortcuts, a bilingual search and a grouped catalog. Existing names such as Infinity, Ultimate and Boost remain searchable.
+- Open Customize on a new tab to choose a layout, edit widgets and show or hide shortcuts under the search box. Switching layout editors no longer turns off widgets on entry.
+- Settings now has six categories. The new tab manager, library, media, appearance, gaming and performance sections group related views. Use Library to review duplicate bookmarks and Tabs to manage duplicate pages.
+- Rename the Ghost window action to Minimize and keep private tabs separate. The global Mini shortcut is optional. Choose Ctrl+Alt+V, M or B in Mini.
+- Start Peek checks on Shift. Sample GPU and network counters less frequently while minimized when no live views need them. RAM and fullscreen detection keep their original cadence.
+- Keep a single Nexus Link toggle. Move advanced tab-strip response measurements behind a disclosure and label them separately from next-frame timings.
+
 ## 1.3.0-beta.1 · Velocity
 
 - Load the saved profile while WebView2 starts and defer optional startup work. Turn on staged restore to warm up to three neighboring tabs after the selected page.

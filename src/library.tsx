@@ -684,7 +684,7 @@ export function Hub({
       </div>
       <div className="tiles">
         {[
-          [tr("Скачать и проверить", "Download & verify"), site + "#install"],
+          [tr("Стабильная версия", "Stable download"), site + "#install"],
           ["GitHub Releases", git + "/releases"],
           [tr("Сообщить об ошибке", "Report a bug"), git + "/issues/new"],
         ].map(([label, url]) => (
@@ -695,56 +695,74 @@ export function Hub({
         ))}
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
-      <p>1.3.0 Beta　·　Velocity · Performance Lab · Gaming 6.0</p><p>1.2.0　·　Nebula</p><p>1.1.0　·　Aurora</p>
-      <p>1.0.0　·　Eclipse</p>
-      <p>1.0 RC 2　·　{tr("Выбор вкладок после сбоя, диагностика и безопасный режим","Selective recovery, diagnostics and Safe Mode")}</p>
-      <p>1.0 RC 1　·　Wallpaper Engine 3.0, Shield 2.0, Downloads 2.0</p>
-      <p>1.0 α　·　VANTA Home, Gaming 4.0, Island 2.0, Nexus Link</p>
       <p>
-        0.9.9　·　Ultimate, Gaming 3.0, HUD,{" "}
+        1.3.0 Beta 2　·　
         {tr(
-          "группировка вкладок, PDF и переводы",
-          "domain groups, PDF and translations",
+          "Новое меню, единые настройки, компактная панель и предпросмотр по Shift.",
+          "Unified navigation, simpler settings, a compact toolbar and on-demand link previews.",
         )}
       </p>
-      <p>
-        0.9.5　·　
-        {tr(
-          "Сайт VANTA, проверка версии и улучшенное восстановление сеанса.",
-          "Website, release checks and improved session recovery.",
-        )}
-      </p>
-      <p>
-        0.9.0　·　Genesis,{" "}
-        {tr(
-          "отклик вкладок, фоновое сохранение и восстановление активной вкладки",
-          "tab response, background saves and active tab recovery",
-        )}
-      </p>
-      <p>
-        0.8.0　·　Infinity,{" "}
-        {tr(
-          "поиск, масштаб сайтов, офлайн-чтение и переключение вкладок",
-          "page search, site zoom, offline reading and tab search",
-        )}
-      </p>
-      <p>
-        0.7.0　·　Horizon, Control Center, Sync, Notebook, Wallpaper Engine 2.0
-      </p>
-      <p>
-        0.6.0　·　Phantom + Spectre, Mini, Capture, Portal, Replay, Cinema,
-        Sound
-      </p>
-      <p>
-        0.5.0　·　Sidebar, Dynamic Island, Library, Focus, Drop, Rewind,
-        Snapshot, Studio 3.0
-      </p>
-      <p>0.4.0　·　Obsidian, Flow, Vault, Music</p>
+      <details className="advanced13">
+        <summary>{tr("Предыдущие версии", "Earlier versions")}</summary>
+        <p>1.3.0 Beta 1　·　Velocity · Performance Lab · Gaming 6.0</p>
+        <p>1.2.0　·　Nebula</p>
+        <p>1.1.0　·　Aurora</p>
+        <p>1.0.0　·　Eclipse</p>
+        <p>
+          1.0 RC 2　·　
+          {tr(
+            "Выбор вкладок после сбоя, диагностика и безопасный режим",
+            "Selective recovery, diagnostics and Safe Mode",
+          )}
+        </p>
+        <p>1.0 RC 1　·　Wallpaper Engine 3.0, Shield 2.0, Downloads 2.0</p>
+        <p>1.0 α　·　VANTA Home, Gaming 4.0, Island 2.0, Nexus Link</p>
+        <p>
+          0.9.9　·　Ultimate, Gaming 3.0, HUD,{" "}
+          {tr(
+            "группировка вкладок, PDF и переводы",
+            "domain groups, PDF and translations",
+          )}
+        </p>
+        <p>
+          0.9.5　·　
+          {tr(
+            "Сайт VANTA, проверка версии и улучшенное восстановление сеанса.",
+            "Website, release checks and improved session recovery.",
+          )}
+        </p>
+        <p>
+          0.9.0　·　Genesis,{" "}
+          {tr(
+            "отклик вкладок, фоновое сохранение и восстановление активной вкладки",
+            "tab response, background saves and active tab recovery",
+          )}
+        </p>
+        <p>
+          0.8.0　·　Infinity,{" "}
+          {tr(
+            "поиск, масштаб сайтов, офлайн-чтение и переключение вкладок",
+            "page search, site zoom, offline reading and tab search",
+          )}
+        </p>
+        <p>
+          0.7.0　·　Horizon, Control Center, Sync, Notebook, Wallpaper Engine
+          2.0
+        </p>
+        <p>
+          0.6.0　·　Phantom + Spectre, Mini, Capture, Portal, Replay, Cinema,
+          Sound
+        </p>
+        <p>
+          0.5.0　·　Sidebar, Dynamic Island, Library, Focus, Drop, Rewind,
+          Snapshot, Studio 3.0
+        </p>
+        <p>0.4.0　·　Obsidian, Flow, Vault, Music</p>
+      </details>
       <div className="tiles">
         {[
           [tr("Новости проекта", "Project news"), "https://t.me/nexusaq"],
           ["GitHub", git],
-          [tr("Код версии", "Source code"), git + "/tree/v" + build],
         ].map(([n, url]) => (
           <button key={url} onClick={() => go(url)}>
             <Link2 />

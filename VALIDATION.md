@@ -1,3 +1,27 @@
+# VANTA 1.3.0 Velocity Beta 2 validation
+
+## Windows x64, isolated profiles
+
+- Production bundle, TypeScript, locked Rust release build, 12 Rust tests and 62 Node tests passed.
+- Checked all 50 catalog entries in Russian and primary sections in English. Verified five default toolbar buttons, eight quick actions, pinning and unpinning, six settings categories, legacy search terms, optional shortcuts below the new tab search box and a single Nexus Link toggle. A localhost page marked as French triggered the translation action in Russian and English.
+- Checked edited form protection, background sleep and navigation reset with `node check-switch.cjs guards`. Simulated Nexus status files covered the Eco, Boost and Monitor only transitions. An earlier build during this iteration also passed the download pause, resume, receipt, history and private tab smoke tests.
+- Ran Beta 1 and Beta 2 from separate extracted ZIPs against the same temporary profile. The second version retained the test bookmark, note, language and customized button order. Pinning a new command updated the profile.
+- Verified installer and ZIP payload SHA-256, installation, upgrade, locked files, rollback after an injected error and uninstall with a separate test registry path. A stable profile fixture remained unchanged.
+
+## Latency in milliseconds
+
+One local run of `node check-switch.cjs` per session size on the same PC. Eight warm localhost tabs, eight warm-up clicks and 120 measured switches per size. Each cell gives the median and p95. Selection ends when the tab gains its active CSS class. Frame timing ends at the next requestAnimationFrame callback. Neither measurement includes network latency or page readiness.
+
+| Entries | Beta 1 selection | Beta 2 selection | Beta 1 next frame | Beta 2 next frame | Beta 2 frames over 16.67 ms |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 1.8 / 3.2 | 1.7 / 2.8 | 8.4 / 13.9 | 9.0 / 13.0 | 1 / 120 |
+| 500 | 2.0 / 3.1 | 2.0 / 3.4 | 9.2 / 13.3 | 9.1 / 14.3 | 2 / 120 |
+| 1,000 | 1.85 / 3.2 | 1.7 / 2.9 | 8.5 / 14.6 | 8.35 / 12.4 | 1 / 120 |
+
+The 500-entry p95 was higher in Beta 2. A separate 20.2-second minimized start page sample measured 0.052% of total CPU capacity across seven processes on twelve logical CPUs. These short measurements cannot establish a general performance or memory improvement. The Shift event filter was tested in isolation. Real keyboard hover previews on external sites, real games, physical 240 Hz displays, live media calls and extended sessions remain unverified.
+
+---
+
 # VANTA 1.3.0 Velocity Beta 1 validation
 
 ## Windows x64, isolated profiles

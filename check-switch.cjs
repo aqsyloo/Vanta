@@ -134,14 +134,7 @@ async function measure(size, guards = false) {
       };
       await select(2);
       await select(3);
-      await title("VANTA Boost");
-      await p
-        .locator("label")
-        .filter({ hasText: "Gaming mode" })
-        .first()
-        .locator("input")
-        .check();
-      await close();
+      await title("Boost");
       await lab();
       await p
         .getByText(/Form and call protection\s*·\s*1/)
@@ -169,14 +162,7 @@ async function measure(size, guards = false) {
         .first()
         .waitFor();
       await close();
-      await title("VANTA Boost");
-      await p
-        .locator("label")
-        .filter({ hasText: "Gaming mode" })
-        .first()
-        .locator("input")
-        .uncheck();
-      await close();
+      await title("Boost");
       const link = path.join(dir, "VantaNexusLink");
       mkdirSync(link, { recursive: true });
       const signal = (mode) =>
@@ -194,7 +180,7 @@ async function measure(size, guards = false) {
       signal("eco");
       await title("VANTA Command");
       await p
-        .getByRole("button", { name: "Gaming 6.0", exact: true })
+        .getByRole("button", { name: "Gaming", exact: true })
         .first()
         .click();
       const gaming = p.locator(".game13");
@@ -227,7 +213,10 @@ async function measure(size, guards = false) {
     await p.waitForFunction(() =>
       document.querySelector(".row.on")?.innerText.includes("Page 1"),
     );
-    await title("VANTA Infinity");
+    await title("VANTA Command");
+    await p.locator(".omni input").fill("Infinity");
+    await p.locator(".omni input").press("Enter");
+    await p.locator(".search8 input").waitFor();
     assert.equal(await p.locator(".list8>button").count(), size);
     let field = p.locator(".search8 input");
     await field.fill("seed " + size);
@@ -241,7 +230,10 @@ async function measure(size, guards = false) {
     await wait(800);
     await title("Next tabs");
     await wait(800);
-    await title("VANTA Infinity");
+    await title("VANTA Command");
+    await p.locator(".omni input").fill("Infinity");
+    await p.locator(".omni input").press("Enter");
+    await p.locator(".search8 input").waitFor();
     await field.fill(url + "1");
     await field.press("Enter");
     await wait(400);

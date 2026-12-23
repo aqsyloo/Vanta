@@ -312,7 +312,11 @@ export function Horizon(p: Props) {
       })}
     </div>
   );
-  const player = tabs.find((x) => x.id === track) || current || tab;
+  const sources = tabs.filter(
+    (x) =>
+      x.space === tab.space && x.url && !x.pending && (x.track || x.playing),
+  );
+  const player = sources.find((x) => x.id === track) || current || tab;
   const cover = player.track?.png || player.icon;
   const controls = (
     <div className="hline">
@@ -323,13 +327,11 @@ export function Horizon(p: Props) {
           B([0, 0, 0, 0, 0]);
         }}
       >
-        {tabs
-          .filter((x) => x.url && x.space === tab.space)
-          .map((x) => (
-            <option key={x.id} value={x.id}>
-              {db.streamer ? "Tab " + x.id : x.title}
-            </option>
-          ))}
+        {sources.map((x) => (
+          <option key={x.id} value={x.id}>
+            {db.streamer ? "Tab " + x.id : x.title}
+          </option>
+        ))}
       </select>
       {["prev", "play", "next"].map((action, i) => (
         <button
@@ -354,65 +356,16 @@ export function Horizon(p: Props) {
       return <Importer {...p} />;
     case "engine":
       return <SceneLab {...p} msg={message} />;
-    case "control":
-      return (
-        <div className="hz">
-          <div className="hline cap7">
-            <small>VANTA　/　07　　HORIZON</small>
-            <span>{stats.mb || 0} MiB</span>
-          </div>
-          {meters}
-          <div className="launch7">
-            {quick.map((s, i) => {
-              let Icon = glyph[i];
-              return (
-                !db.hideQuick.includes(s) && (
-                  <button key={s} onClick={() => openPanel(s)}>
-                    <Icon />
-                    {names[s]}
-                  </button>
-                )
-              );
-            })}
-          </div>
-          <div className="hline">
-            <button className={fast ? "on" : ""} onClick={() => turbo(!boost)}>
-              <Gamepad2 />
-              Boost
-            </button>
-            {toggle("streamer", tr("Стример", "Streamer"))}
-            {toggle("sleep", tr("Сон", "Sleep"))}
-            <button onClick={p.immersive}>
-              <PanelsTopLeft />
-              Immersive
-            </button>
-          </div>
-          {range(
-            "brightness",
-            tr("Яркость интерфейса", "Interface brightness"),
-            45,
-            120,
-          )}
-          {range("opacity", tr("Непрозрачность", "Opacity"), 35, 100)}
-          {player.url && controls}
-          {p.transfers.map((x) => (
-            <button
-              key={x.key}
-              onClick={() =>
-                send("downloadAction", { key: x.key, resume: x.paused })
-              }
-            >
-              {x.paused ? "▶" : "Ⅱ"} {db.streamer ? "" : x.name} ·{" "}
-              {(x.speed / 1048576).toFixed(1)} MB/s
-            </button>
-          ))}
-          <button onClick={() => openPanel("custom")}>
-            <Brush />
-            {names.custom}
-          </button>
-        </div>
-      );
     case "studioAudio":
+      if (!sources.length)
+        return (
+          <p>
+            {tr(
+              "Начните воспроизведение в одной из вкладок.",
+              "Play audio or video in a tab to use the player.",
+            )}
+          </p>
+        );
       return (
         <div className="hz">
           <div className="cover7">
@@ -621,8 +574,8 @@ export function Horizon(p: Props) {
             />
           </label>
           <div className="hline">
-            {toggle("auto", tr("Авто", "Auto"))}
-            {toggle("quiet", tr("Тихий режим", "Quiet"))}
+            {toggle("auto", tr("Авто при полном экране", "Auto on fullscreen"))}
+            {toggle("quiet", tr("Без звука в фоне", "Mute background tabs"))}
             {toggle("streamer", tr("Стример", "Streamer"))}
             <button onClick={() => send("nexus")}>Nexus ↗</button>
             <button onClick={p.release}>
@@ -674,14 +627,6 @@ export function Horizon(p: Props) {
                 type="checkbox"
                 checked={db.gameSilent}
                 onChange={() => save({ gameSilent: !db.gameSilent })}
-              />
-            </label>
-            <label>
-              Nexus Link
-              <input
-                type="checkbox"
-                checked={db.linkNexus}
-                onChange={() => save({ linkNexus: !db.linkNexus })}
               />
             </label>
             {db.linkNexus && (
@@ -991,40 +936,87 @@ export function Horizon(p: Props) {
             ))}
           </div>
           <h2>{tr("Порядок кнопок", "Toolbar order")}</h2>
-          <div className="hline">
-            {db.toolbar.map((k, i) => (
-              <button
-                key={k}
-                disabled={!i}
-                onClick={() => {
-                  let x = db.toolbar.slice();
-                  x.splice(i, 1);
-                  x.splice(i - 1, 0, k);
-                  save({ toolbar: x });
-                }}
-              >
-                ← {names[k]}
-              </button>
+          <p>
+            {tr(
+              "Закрепляйте команды значком булавки в меню. Стрелка перемещает кнопку влево.",
+              "Use pins in the main menu to add actions. The arrow moves a button left.",
+            )}
+          </p>
+          <div className="order13">
+            {db.pinned.map((k, i) => (
+              <div key={k}>
+                <button
+                  disabled={!i}
+                  aria-label={tr("Влево", "Move left") + " · " + names[k]}
+                  onClick={() => {
+                    const pinned = db.pinned.slice();
+                    pinned.splice(i, 1);
+                    pinned.splice(i - 1, 0, k);
+                    save({ pinned });
+                  }}
+                >
+                  ←
+                </button>
+                <span>{names[k]}</span>
+                <button
+                  onClick={() =>
+                    save({
+                      pinned: db.pinned.filter((v) => v !== k),
+                      mutedActions: [...db.mutedActions, k],
+                    })
+                  }
+                >
+                  {tr("Открепить", "Unpin")}
+                </button>
+              </div>
             ))}
           </div>
-          <h2>{names.control}</h2>
-          <div className="hline">
-            {quick.map((k) => (
-              <button
-                key={k}
-                className={db.hideQuick.includes(k) ? "" : "on"}
-                onClick={() =>
-                  save({
-                    hideQuick: db.hideQuick.includes(k)
-                      ? db.hideQuick.filter((x) => x !== k)
-                      : [...db.hideQuick, k],
-                  })
-                }
-              >
-                {names[k]}
-              </button>
+          {!db.pinned.includes("boost") && (
+            <button
+              disabled={db.pinned.length >= 7}
+              onClick={() =>
+                save({
+                  pinned: [...db.pinned, "boost"],
+                  hidden: db.hidden.filter((k) => k !== "boost"),
+                })
+              }
+            >
+              {tr("Закрепить Boost", "Pin Boost")}
+            </button>
+          )}
+          {["translate", "media"]
+            .filter((k) => !db.pinned.includes(k))
+            .map((k) => (
+              <label key={k}>
+                {names[k]} ·{" "}
+                {tr("Показывать автоматически", "Show automatically")}
+                <input
+                  type="checkbox"
+                  checked={
+                    !db.mutedActions.includes(k) && !db.hidden.includes(k)
+                  }
+                  onChange={(e) =>
+                    save({
+                      hidden: db.hidden.filter((v) => v !== k),
+                      mutedActions: e.target.checked
+                        ? db.mutedActions.filter((v) => v !== k)
+                        : [...db.mutedActions, k],
+                    })
+                  }
+                />
+              </label>
             ))}
-          </div>
+          <button
+            onClick={() =>
+              save({
+                pinned: ["tabs", "privacy", "downloads", "boost"],
+                hidden: [],
+                mutedActions: [],
+              })
+            }
+          >
+            {tr("Вернуть стандартную панель", "Restore default toolbar")}
+          </button>
           <h2>{tr("Горячие клавиши", "Shortcuts")}</h2>
           {db.shortcuts.map((k, i) => (
             <label key={i}>

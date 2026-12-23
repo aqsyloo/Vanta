@@ -22,7 +22,7 @@ export function Genesis({
     <div className="genesis9">
       <div className="ghead9">
         <Activity />
-        <b>VANTA Genesis</b>
+        <b>{tr("Отклик панели","Tab strip response")}</b>
         <button
           title={tr("Сбросить замеры", "Reset measurements")}
           disabled={!summary}
@@ -37,7 +37,7 @@ export function Genesis({
             tr("Медиана", "Median response"),
             summary ? summary.median.toFixed(1) + " " + ms : "—",
           ],
-          ["P95", summary ? summary.tail.toFixed(1) + " " + ms : "—"],
+          [tr("Панель · p95","Strip · p95"), summary ? summary.tail.toFixed(1) + " " + ms : "—"],
           [
             tr("Загружено", "Loaded"),
             rows.filter((t) => t.url && !t.pending).length,

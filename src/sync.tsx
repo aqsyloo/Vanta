@@ -259,7 +259,7 @@ export function useSync({
     receive,
     view: (
       <div className="hz">
-        <h2>VANTA Sync</h2>
+        <h2>{tr("Резервная копия в папке","Back up to a folder")}</h2>
         <p>
           {tr(
             "Укажите существующую папку на компьютере или в OneDrive. Пароль нужен для восстановления. VANTA не сохраняет его на диске.",

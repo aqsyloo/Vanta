@@ -9,13 +9,14 @@ extern "system" {
     fn GetShellWindow() -> isize;
     fn GetWindowThreadProcessId(hwnd: isize, pid: *mut u32) -> u32;
 }
-pub fn monitor(p: Proxy) {
+pub fn monitor(p: Proxy, reduced:std::sync::Arc<std::sync::atomic::AtomicBool>) {
     std::thread::spawn(move || {
         let mut prev = (0, 0);
         let _ = evolution::stats(&mut prev);
         let gpu = monitor::Gpu::start();
         let network=monitor::Gpu::network();
         let mut startup = true;
+        let mut skipped=0;
         let mut last = String::new();
         loop {
             std::thread::sleep(std::time::Duration::from_millis(if startup {
@@ -25,8 +26,13 @@ pub fn monitor(p: Proxy) {
             }));
             startup = false;
             let mut data = evolution::stats(&mut prev);
-            data["gpu"] = json!(gpu.as_ref().and_then(|g| g.sample()));
-            data["network"]=json!(network.as_ref().and_then(|n|n.sample()));
+            // Preserve the RAM and fullscreen cadence. Reduce expensive PDH sampling
+            // only while minimized, without a HUD, a mini window or an active report.
+            if !reduced.load(std::sync::atomic::Ordering::Relaxed) || skipped>=3 {
+                data["gpu"] = json!(gpu.as_ref().and_then(|g| g.sample()));
+                data["network"]=json!(network.as_ref().and_then(|n|n.sample()));
+                skipped=0;
+            } else { skipped+=1; }
             data["idle"] = json!(monitor::idle());
             send(&p, data);
             let mut pid = 0;

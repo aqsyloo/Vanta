@@ -389,10 +389,10 @@ export function AlphaHome({
                 <ArrowRight />
               </button>
             </form>
-            {!editing && (
+            {db.homeShortcuts && !editing && (
               <div className="actionsA">
                 <button onClick={() => open("infinity")}>
-                  <InfinityIcon /> Infinity
+                  <InfinityIcon /> {tr("Поиск вкладок", "Find tabs")}
                 </button>
                 <button onClick={() => open("pdf")}>
                   <BookOpen /> PDF
@@ -400,8 +400,8 @@ export function AlphaHome({
                 <button onClick={() => open("gaming")}>
                   <Gamepad2 /> Gaming
                 </button>
-                <button onClick={() => open("ultimate")}>
-                  <SlidersHorizontal /> Ultimate
+                <button onClick={() => open("settings")}>
+                  <SlidersHorizontal /> {tr("Настройки", "Settings")}
                 </button>
               </div>
             )}

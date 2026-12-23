@@ -132,7 +132,18 @@ fn site(
     let builder = WebViewBuilder::new_with_web_context(ctx)
         .with_initialization_script(include_str!("activity.js"))
         .with_ipc_handler(move |req| {
-            let code = match req.body().as_str() {
+            let signal=req.body().as_str();
+            if signal=="peek-shift" {
+                send(&activity,json!({"op":"peekStart","id":id}));
+                return;
+            }
+            if let Some(lang)=signal.strip_prefix("lang:") {
+                if (2..=3).contains(&lang.len()) && lang.bytes().all(|b|b.is_ascii_lowercase()){
+                    send(&activity,json!({"op":"language13","id":id,"lang":lang}));
+                }
+                return;
+            }
+            let code = match signal {
                 "guard:0" => 0, "guard:1" => 1, "guard:2" => 2, "guard:3" => 3, _ => return
             };
             if flags.replace(code) != code {
@@ -233,7 +244,9 @@ fn main() {
         .build(&ev)
         .unwrap();
     let p = ev.create_proxy();
-    services::monitor(p.clone());
+    let reduced_monitor = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let mut live_monitor=false;
+    services::monitor(p.clone(),reduced_monitor.clone());
     let ps = p.clone();
     let mut local = WebContext::new(Some(root.join("Interface")));
     let mut profiles: Vec<_> = ["Web", "Work", "Games", "Private"]
@@ -249,8 +262,10 @@ fn main() {
     let mut mini: Option<phantom::Mini> = None;
     let mut mini_ru = false;
     let mut mini_hide = false;
-    let mut minis = false;
-    let mut hotkey_error = false;
+    let mut mini_hotkey=phantom::Hotkey::default();
+    let mut peek_enabled=false;
+    let mut next_peek=None::<std::time::Instant>;
+
     let shield: Flag = Default::default();
     let deny: Flag = Default::default();
     let mut grid = obsidian::Grid::default();
@@ -331,7 +346,16 @@ fn main() {
         }
     };
     ev.run(move |e, target, flow| {
+        reduced_monitor.store(minimized && !live_monitor && hud.is_none() && mini.is_none(),std::sync::atomic::Ordering::Relaxed);
         *flow = ControlFlow::Wait;
+        if let Some(deadline)=next_peek {
+            if deadline<=std::time::Instant::now(){
+                next_peek=None;
+                send(&p,json!({"op":"peekStart","id":active}));
+            }else{
+                *flow=ControlFlow::WaitUntil(deadline);
+            }
+        }
         match e {
 Event::WindowEvent{window_id,event,..} if detached.values().any(|w|w.id()==window_id)=>{
  if let Some((&id,w))=detached.iter().find(|(_,w)|w.id()==window_id){
@@ -422,7 +446,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                         if link_state.take().is_some(){link::stop()}
                         for (key,w) in &detached{w.set_visible(false);if let Some(v)=tabs.get(key){ultimate::dock(&win,v);}}
                         detached.clear();
-                        lock = true;mini=None;hud=None;notify(&ui,json!({"op":"hudState","value":false}));
+                        lock = true;mini_hotkey.change(0,p.clone());mini=None;hud=None;notify(&ui,json!({"op":"hudState","value":false}));
                         visible.clear();
                         floating = None;
                         peek = None;
@@ -577,17 +601,26 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                             notify(&ui, json!({"op":"error"}))
                         }
                     }
-                    "peek" => {
+                    "monitorMode"=>live_monitor=msg["live"]==true,
+                    "peekPrefs"=>{
+                        peek_enabled=msg["enabled"]==true;
+                        if !peek_enabled {next_peek=None;peek=None;seen_link.clear();}
+                    }
+                    "peekStart" if id==active => {
                         use tao::platform::windows::WindowExtWindows;
                         if active == 0
-                            || msg["enabled"] != true
+                            || !peek_enabled || minimized || lock
                             || unsafe {
                                 GetAsyncKeyState(16) >= 0 || GetForegroundWindow() != win.hwnd()
                             }
                         {
                             peek = None;
                             seen_link.clear();
-                        } else if peek.is_none() {
+                            next_peek=None;
+                        } else {
+                            next_peek=Some(std::time::Instant::now()+std::time::Duration::from_millis(170));
+                            *flow=ControlFlow::WaitUntil(next_peek.unwrap());
+                            if peek.is_some(){return}
                             if let Some(v) = tabs.get(&active) {
                                 let proxy = p.clone();
                                 let k = active;
@@ -604,7 +637,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     }
                     "peekLink" => {
                         let s = msg["url"].as_str().unwrap_or("");
-                        if id == active
+                        if id == active && peek_enabled && !minimized && !lock
                             && valid(s)
                             && s != seen_link
                             && unsafe { GetAsyncKeyState(16) < 0 }
@@ -821,7 +854,7 @@ notify(&ui, msg)
                         measured=true;
                         notify(&ui,json!({"op":"startup13","ms":launched.elapsed().as_millis()}));
                     }
-                    "activity13" => {
+                    "language13"|"activity13" => {
                         if tabs.contains_key(&id) { notify(&ui,msg); }
                     }
                     "ready" => {
@@ -931,9 +964,13 @@ notify(&ui, msg)
                             }
                         }
                     }
-"miniPrefs"=>{mini_ru=msg["ru"]==true;mini_hide=msg["hide"]==true;if let Some(x)=mini.as_mut(){x.hide=mini_hide;}if !minis{phantom::hotkeys(p.clone());minis=true}}
-"shortcutFailed"=>{hotkey_error=true;notify(&ui,msg)}
-"miniToggle"=>{if let Some(x)=mini.as_ref(){let show=!x.w.is_visible();x.w.set_visible(show);if show{x.w.set_focus()}}else{mini=phantom::Mini::open(target,p.clone(),mini_ru,mini_hide,rules.clone());if mini.is_none(){notify(&ui,json!({"op":"error"}))}}if hotkey_error{notify(&ui,json!({"op":"shortcutFailed"}))}}
+"miniPrefs"=>{
+    mini_ru=msg["ru"]==true;mini_hide=msg["hide"]==true;
+    if let Some(x)=mini.as_mut(){x.hide=mini_hide;}
+    let key=if lock {0}else{msg["key"].as_u64().unwrap_or(0)};
+    if !mini_hotkey.change(key,p.clone()){notify(&ui,json!({"op":"shortcutFailed"}))}
+}
+"miniToggle"=>{if let Some(x)=mini.as_ref(){let show=!x.w.is_visible();x.w.set_visible(show);if show{x.w.set_focus()}}else{mini=phantom::Mini::open(target,p.clone(),mini_ru,mini_hide,rules.clone());if mini.is_none(){notify(&ui,json!({"op":"error"}))}}}
 "miniAction"=>if let Some(x)=mini.as_ref(){if msg["data"]["ready"]==true{notify(&ui,json!({"op":"miniReady"}))}else{x.action(&msg["data"])}},
 "cinema"=>if let Some(v)=tabs.get(&id){phantom::cinema(v,&msg)},
 "speed"=>if let Some(v)=tabs.get(&id){phantom::speed(v,msg["kb"].as_u64().unwrap_or(0))},

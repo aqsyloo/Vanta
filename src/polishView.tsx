@@ -209,83 +209,6 @@ export function SettingsSearch({
     </div>
   );
 }
-export function Support({
-  tr,
-  logo,
-  open,
-}: {
-  tr: Tr;
-  logo: string;
-  open: (s: string) => void;
-}) {
-  return (
-    <>
-      <div className="hero2">
-        <img src={logo} alt="" />
-        <small>VANTA　 /　 NEBULA</small>
-        <h2>{tr("Что нового", "What’s new")}</h2>
-        <p>{build}　·　Windows x64</p>
-      </div>
-      {[
-        [
-          <Activity />,
-          tr("Планеты на стартовой странице", "A new view from home"),
-          tr(
-            "Исследуйте Солнечную систему и выберите одни из 45 обоев в Wallpaper Engine 5.0.",
-            "Explore the Solar System and choose from 45 wallpapers in Wallpaper Engine 5.0.",
-          ),
-        ],
-        [
-          <ShieldCheck />,
-          "Dynamic Island 4.0",
-          tr(
-            "Управляйте музыкой, загрузками и уведомлениями в верхней панели.",
-            "Use the top bar to control music, transfers and recent notices.",
-          ),
-        ],
-        [
-          <RotateCcw />,
-          tr("Восстановление", "Smart recovery"),
-          tr(
-            "Выберите нужные вкладки после сбоя, прежде чем сайты загрузятся.",
-            "Review tabs after an unexpected shutdown before loading any sites.",
-          ),
-        ],
-        [
-          <Activity />,
-          tr("Диагностика", "Diagnostics"),
-          tr(
-            "Проверьте отклик вкладок и экспортируйте отчёт без адресов сайтов.",
-            "Measure tab response and export a report without browsing addresses.",
-          ),
-        ],
-        [
-          <ShieldCheck />,
-          tr("Безопасный режим", "Safe Mode"),
-          tr(
-            "Откройте отдельное окно с собственным профилем и упрощённым оформлением.",
-            "Open a separate profile with simplified visuals for troubleshooting.",
-          ),
-        ],
-      ].map(([icon, label, body], i) => (
-        <div className="rcIntro" key={i}>
-          {icon}
-          <div>
-            <b>{label}</b>
-            <p>{body}</p>
-          </div>
-        </div>
-      ))}
-      <div className="line2">
-        <button onClick={() => open("hub")}>VANTA Hub</button>
-        <button className="primary" onClick={() => open("diagnostics")}>
-          {tr("Диагностика", "Diagnostics")}
-          <ArrowRight />
-        </button>
-      </div>
-    </>
-  );
-}
 export function Diagnostics({
   db,
   tabs,
@@ -324,13 +247,13 @@ export function Diagnostics({
   );
   return (
     <div className="support2">
-      <small>NEBULA　/　{build}</small>
+      <small>VELOCITY　/　{build}</small>
       <div className="metrics2">
         {[
           [tr("Вкладки", "Tabs"), data.regularTabs],
           [tr("Загружено", "Loaded"), data.loadedTabs],
           ["CPU", data.cpuPercent == null ? "—" : data.cpuPercent + "%"],
-          ["P95 · " + tr("мс", "ms"), data.uiResponseMs?.p95 ?? "—"],
+          [tr("Панель · p95 · мс","Tab strip · p95 · ms"), data.uiResponseMs?.p95 ?? "—"],
         ].map(([label, v]) => (
           <div key={label}>
             <small>{label}</small>

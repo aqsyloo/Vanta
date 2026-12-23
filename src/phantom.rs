@@ -4,23 +4,44 @@ use webview2_com::CallDevToolsProtocolMethodCompletedHandler as Reply;
 use windows_core::HSTRING;
 #[link(name = "user32")]
 extern "system" {
+    fn PostThreadMessageW(id:u32,msg:u32,w:usize,l:isize)->i32;
     fn RegisterHotKey(hwnd: isize, id: i32, mods: u32, key: u32) -> i32;
     fn GetMessageW(msg: *mut usize, hwnd: isize, lo: u32, hi: u32) -> i32;
     fn SetLayeredWindowAttributes(hwnd: isize, color: u32, alpha: u8, flags: u32) -> i32;
     fn GetWindowLongW(hwnd: isize, index: i32) -> i32;
     fn SetWindowLongW(hwnd: isize, index: i32, val: i32) -> i32;
 }
-pub fn hotkeys(p: Proxy) {
-    std::thread::spawn(move || unsafe {
-        if RegisterHotKey(0, 1, 0x4003, 86) == 0 {
-            send(&p, json!({"op":"shortcutFailed"}));
-            return;
+#[link(name = "kernel32")]
+extern "system" { fn GetCurrentThreadId()->u32; }
+
+#[derive(Default)]
+pub struct Hotkey {
+    key:u64,
+    worker:Option<(u32,std::thread::JoinHandle<()>)>,
+}
+impl Hotkey {
+    pub fn change(&mut self, key:u64, p:Proxy) -> bool {
+        let key=if matches!(key,66|77|86) {key} else {0};
+        if key==self.key {return true;}
+        if let Some((id,worker))=self.worker.take(){
+            // The thread owns its queue and registration. Let it exit before rebinding.
+            if unsafe{PostThreadMessageW(id,0x12,0,0)}!=0 {let _=worker.join();}
         }
-        let mut msg = [0usize; 12];
-        while GetMessageW(msg.as_mut_ptr(), 0, 0x312, 0x312) > 0 {
-            send(&p, json!({"op":"miniToggle"}));
-        }
-    });
+        self.key=0;
+        if key==0{return true;}
+        let (tx,rx)=std::sync::mpsc::channel();
+        let worker=std::thread::spawn(move || unsafe {
+            if RegisterHotKey(0,1,0x4003,key as u32)==0{return;}
+            if tx.send(GetCurrentThreadId()).is_err(){return;}
+            let mut msg=[0usize;12];
+            while GetMessageW(msg.as_mut_ptr(),0,0x312,0x312)>0 {
+                send(&p,json!({"op":"miniToggle"}));
+            }
+        });
+        if let Ok(id)=rx.recv(){
+            self.worker=Some((id,worker)); self.key=key; true
+        }else{false}
+    }
 }
 pub struct Mini {
     pub bar: WebView,

@@ -185,16 +185,6 @@ export function Phantom({
       .catch(err);
   };
   const links = Object.entries(titles).slice(1);
-  const buttons = (
-    <div className="pgrid">
-      {links.map(([k, n], i) => (
-        <button key={k} onClick={() => openPanel(k)}>
-          <small aria-hidden="true">{String(i + 1).padStart(2, "0")}</small>
-          {n}
-        </button>
-      ))}
-    </div>
-  );
   const capture = db.captures[index],
     second = db.captures[step],
     urls = (a || tab.url).split(/\s+/).map(clean).filter(Boolean).slice(0, 30);
@@ -209,17 +199,6 @@ export function Phantom({
   ];
   const screen = () => {
     switch (panel) {
-      case "phantom":
-        return (
-          <>
-            <div className="phero">
-              <img src={logo} />
-              <small>VANTA　/　06</small>
-              <h1>{tr("Ваш браузер", "Your browser")}</h1>
-            </div>
-            {buttons}
-          </>
-        );
       case "welcome":
         return (
           <Welcome
@@ -279,8 +258,22 @@ export function Phantom({
           <>
             <div className="phero">
               <small>VANTA MINI</small>
-              <h1>Ctrl + Alt + V</h1>
+              <h1>{tr("Мини-окно", "Mini window")}</h1>
             </div>
+            <label>
+              {tr("Глобальное сочетание", "Global shortcut")}
+              <select
+                value={db.miniKey}
+                onChange={(e) => save({ miniKey: +e.target.value })}
+              >
+                <option value={0}>{tr("Выкл.", "Off")}</option>
+                {[86, 77, 66].map((k) => (
+                  <option key={k} value={k}>
+                    Ctrl + Alt + {String.fromCharCode(k)}
+                  </option>
+                ))}
+              </select>
+            </label>
             {check(
               "miniHide",
               tr("Скрывать при потере фокуса", "Hide on focus loss"),
@@ -415,7 +408,9 @@ export function Phantom({
               )}
             </p>
             <div className="pgrid">
-              <button onClick={() => create("", 3)}>+ Ghost</button>
+              <button onClick={() => create("", 3)}>
+                + {tr("Приватная вкладка", "Private tab")}
+              </button>
               <button disabled={!site} onClick={() => create(tab.url, 3)}>
                 {site || "—"}
               </button>
@@ -591,13 +586,6 @@ export function Phantom({
             >
               Google Lens ↗
             </button>
-            {check(
-              "preload",
-              tr(
-                "Заранее загружать следующую вкладку сеанса",
-                "Preload next restored tab",
-              ),
-            )}
           </>
         );
       case "portal":

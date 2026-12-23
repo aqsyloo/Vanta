@@ -75,7 +75,7 @@ export function Welcome({
       <div className="rcBanner" key={step}>
         <img src={logo} alt="" />
         <small>
-          VANTA　/　NEBULA　 ·　0{step + 1} {tr("ИЗ", "OF")} 07
+          VANTA　/　VELOCITY　 ·　0{step + 1} {tr("ИЗ", "OF")} 07
         </small>
         <h2>{steps[step]}</h2>
       </div>
@@ -655,12 +655,12 @@ export function Extras({
       </div>
       <div className="rcChips">
         {[
-          ["bench", tr("Цвет и конвертер", "Color & units")],
+          ["searchPlus", tr("Поиск и конвертер", "Search & convert")],
           ["journal", tr("Заметки", "Notes")],
-          ["capture", tr("Снимок вкладки", "Capture tab")],
+
           ["pdf", "PDF"],
           ["translate", tr("Перевод", "Translate")],
-          ["offline", tr("Чтение", "Offline")],
+          ["offline", tr("Офлайн-статьи", "Offline articles")],
         ].map(([k, v]) => (
           <button
             key={k}

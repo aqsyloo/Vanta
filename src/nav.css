@@ -1,0 +1,186 @@
+.app .cmd13,
+.app .routes13 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 18px;
+}
+.app .cmd13 > div,
+.app .routes13 button {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: color-mix(in srgb, var(--text, #bac6d8) 5%, transparent);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  min-height: 54px;
+  padding: 4px 8px;
+  transition: background 0.16s;
+}
+.app .cmd13 > div:hover,
+.app .routes13 button:hover {
+  background: #8496b71c;
+}
+.app .cmd13 button:first-child,
+.app .routes13 button {
+  justify-content: flex-start;
+  gap: 14px;
+  padding-left: 14px;
+  font-weight: 500;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+  height: auto;
+}
+.app .cmd13 button:first-child {
+  min-height: 42px;
+}
+.app .cmd13 button:first-child:hover {
+  background: transparent;
+}
+.app :is(.cmd13, .routes13, .sub13, .settingsNav, .tail13) svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.app .cmd13 button.pin13 {
+  opacity: 0.55;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border-radius: 10px;
+}
+.app .cmd13 button.pin13 svg {
+  width: 14px;
+  height: 14px;
+}
+.app .cmd13 button.pin13:is(:hover, [aria-pressed="true"]) {
+  opacity: 1;
+  color: var(--space);
+}
+.app .short13,
+.app .sub13,
+.app .bar13,
+.app .order13 > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.app .order13 > div {
+  margin: 5px 0;
+}
+.app .order13 span {
+  flex: 1;
+}
+.app .short13 button,
+.app .sub13 button,
+.app .bar13 button {
+  font-size: 13px;
+  border-radius: 20px;
+  height: auto;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid var(--stroke);
+}
+.app .bar13 {
+  justify-content: space-between;
+  margin: 20px 0 8px;
+}
+.app .bar13 small {
+  text-transform: uppercase;
+  letter-spacing: 1.55px;
+  font-size: 11px;
+}
+.app .bar13 button {
+  border: none;
+}
+.app .short13.end13 {
+  border-top: 1px solid var(--stroke);
+  padding-top: 12px;
+}
+.app .short13.end13 button {
+  border-color: transparent;
+}
+.app .short13 button[aria-pressed="true"],
+.app .sub13 button.on {
+  background: var(--space);
+  color: #14181d;
+}
+.app .sub13 {
+  margin: 0 0 20px;
+  gap: 5px;
+}
+.app .sub13 button {
+  font-size: 12px;
+  padding: 6px 11px;
+}
+.app .settings7 .settingsNav button {
+  white-space: normal;
+  height: auto;
+  text-align: left;
+  gap: 12px;
+  line-height: 1.36;
+  min-height: 42px;
+}
+.app .settings7 .settingsNav button.on {
+  background: #8899bb24;
+}
+.app .settings7 .settingsNav button.on svg {
+  color: var(--space);
+}
+.app .settings7 .settingsNav small {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--space);
+}
+.app .settings7 .routes13 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.app .bottom button.tail13 {
+  width: auto;
+  padding: 0 17px;
+  min-height: 38px;
+  gap: 8px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+.app .advanced13 {
+  margin: 14px 0;
+  border: 1px solid var(--stroke);
+  padding: 12px;
+  border-radius: 14px;
+}
+.app .advanced13 summary {
+  cursor: pointer;
+}
+.app header button[data-action] {
+  flex-shrink: 0;
+}
+.app :is(.palette13, .sub13, .routes13) button:focus-visible {
+  outline: 2px solid var(--space);
+  outline-offset: 1px;
+}
+.app .palette13 .omni {
+  border-radius: 15px;
+}
+.app .palette13 .omni input {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 1020px) {
+  .app .settings7 .routes13 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app .sub13 button {
+    padding: 6px 9px;
+  }
+}
+.app .section13 {
+  font-size: 15px;
+  letter-spacing: 0;
+  font-weight: 600;
+  margin: 22px 0 8px;
+}

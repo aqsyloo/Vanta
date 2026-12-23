@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 [assembly:AssemblyVersion("1.3.0.0")]
 [assembly:AssemblyProduct("VANTA Beta")]
-[assembly:AssemblyInformationalVersion("1.3.0-beta.1")]
+[assembly:AssemblyInformationalVersion("1.3.0-beta.2")]
 class Setup:Form {
  static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
  static string dir=Path.Combine(local,"Programs","VANTA Beta");
@@ -68,7 +68,7 @@ class Setup:Form {
  Invalidate();
  }
  Setup(){
- Text=product+"  /  1.3.0-beta.1";Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
+ Text=product+"  /  1.3.0-beta.2";Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
  using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("vanta.ico"))brand=new Icon(stream,128,128);
  pulse.Tick+=delegate{phase=Math.Min(1,phase+.038);shown+=(percent-shown)*.16;if(Math.Abs(shown-percent)<.15)shown=percent;Invalidate();if(phase==1&&shown==percent)pulse.Stop();};
  Shown+=delegate{pulse.Start();};
@@ -115,7 +115,7 @@ class Setup:Form {
  using(var f=new Font("Segoe UI",24,FontStyle.Bold))
  using(var tag=new Font("Segoe UI",9,FontStyle.Bold))
  using(var fmt=new StringFormat{Alignment=StringAlignment.Center}){
- g.DrawString("V E L O C I T Y     /     1.3.0-beta.1",tag,Brushes.Silver,25,22);
+ g.DrawString("V E L O C I T Y     /     1.3.0-beta.2",tag,Brushes.Silver,25,22);
  g.DrawString("V A N T A   B E T A",f,Brushes.White,310,134,fmt);
  g.DrawString(done?T("Готово к запуску","Ready to launch"):T("Браузер для Windows x64","Browser for Windows x64"),Font,Brushes.Silver,310,189,fmt);
  g.DrawString(T("ПАПКА УСТАНОВКИ","INSTALL LOCATION"),tag,Brushes.Gray,39,269);}
@@ -177,7 +177,7 @@ class Setup:Form {
  if(!File.Exists(lang))File.WriteAllText(lang,ru?"ru":"en");
  Shortcut(menu,makeMenu);Shortcut(desktop,makeDesktop);Register();
  using(var k=Registry.CurrentUser.CreateSubKey(key)){
- k.SetValue("DisplayName",product);k.SetValue("DisplayVersion","1.3.0-beta.1");k.SetValue("DisplayIcon",exe);
+ k.SetValue("DisplayName",product);k.SetValue("DisplayVersion","1.3.0-beta.2");k.SetValue("DisplayIcon",exe);
  k.SetValue("InstallLocation",dir);k.SetValue("UninstallString","\""+helper+"\" /remove");}
  success=true;
  if(progress!=null)progress(100);

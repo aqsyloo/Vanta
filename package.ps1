@@ -33,5 +33,5 @@ if ($beta) {
     } finally { $zip.Dispose() }
     Get-FileHash $installer,$archive -Algorithm SHA256 | ForEach-Object {
         "$($_.Hash)  $(Split-Path $_.Path -Leaf)"
-    } | Set-Content -Encoding ascii (Join-Path $folder 'SHA256SUMS.txt')
+    } | Set-Content -Encoding ascii (Join-Path $folder "SHA256SUMS-$version.txt")
 }
