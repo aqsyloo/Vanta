@@ -42,8 +42,8 @@
       "android",
       t("Take your reading with you.", "Продолжайте читать в дороге."),
       t(
-        "Switch tab groups, return to your last page and keep personal browsing in a separate WebView profile on supported devices.",
-        "Переключайте группы, возвращайтесь к последней странице и открывайте приватные вкладки в отдельном профиле, если WebView это поддерживает.",
+        "Save the text of an article for offline reading. Swipe across the bottom address bar to switch tabs, or pin a page in the overview menu.",
+        "Сохраните текст статьи для чтения без интернета. Переключайте вкладки свайпом по нижней адресной строке или закрепите страницу в меню обзора.",
       ),
       "Android 8+",
       "WebView",
@@ -54,8 +54,8 @@
       "iphone",
       t("Find your place again.", "Вернитесь к нужной странице."),
       t(
-        "Open a favorite in one tap, swipe to go back and keep received files in Downloads. The IPA requires signing.",
-        "Открывайте избранное одним касанием, возвращайтесь свайпом и сохраняйте файлы в загрузках. Для IPA нужна подпись.",
+        "Drag tabs to reorder them. Swipe the bottom address bar to switch pages. Reopen a closed tab from the overview. The IPA requires signing.",
+        "Перетаскивайте вкладки, переключайте страницы свайпом по адресной строке и возвращайте закрытые вкладки в меню обзора. Для IPA нужна подпись.",
       ),
       "iOS 16+",
       "WebKit",

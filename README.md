@@ -2,42 +2,42 @@
 
 # VANTA 1.5.0 · Pulse
 
-This branch is a development preview. Public downloads below still point to **1.4.0 Phantom**.
+[Download Pulse](https://aqsyloo.github.io/Vanta/download.html#install) for Windows, Android, iPhone and iPad.
 
 ![VANTA Pulse on Windows](docs/pulse/windows.png)
 
-- **Connect** transfers an HTTPS tab, text, bookmarks or one file up to 4 MiB on the same local network. Open Connect from the command menu, scan the one-time QR, compare device IDs and approve on Windows. Tap Refresh on the phone to receive an offer. The session ends when the desktop panel closes or after 15 minutes.
+- **Connect 2.0** transfers an HTTPS tab, text, bookmarks or one file up to 4 MiB on the same local network. Open Connect from the command menu, scan the one-time QR, compare device IDs and approve on Windows. Tap Refresh on the phone to receive an offer. The session ends when the desktop panel closes or after 15 minutes. Remember devices, share clipboard text on request or merge bookmarks without propagating deletions.
 - **Wallpaper Engine 7** adds Singularity, Asteroid Belt, Rain Glass, Mist and Nebula Drift. Choose Pulse under Match time of day to use these five scenes on a daily schedule.
 - **Dynamic Island 5** shows track art, artist, seek controls and download speed. The indicator shrinks when idle.
-- **Mobile** adds a numbered button beside + that opens a searchable grid. Tap a card to switch. Swipe left or right, or tap ×, to close it. Previews stay in memory and private pages show a lock. Pulse also includes tab groups, session restore, private browsing, a local host filter, downloads, wallpapers, search settings and opt-in translation. See [Android](android/README.md) and [iPhone and iPad](ios/README.md) for platform limitations and signing instructions.
-- **Windows** reuses session snapshots during media and progress updates and skips redundant tab grouping. The preview shares the normal Windows profile. Back up your profile before trying test builds.
+- **Mobile** adds a numbered button beside + that opens a searchable grid. Tap a card to switch. Swipe left or right, or tap ×, to close it. Previews stay in memory and private pages show a lock. Drag the top tabs to reorder them. Pin pages, reopen closed tabs or save articles for offline reading. Pulse also includes tab groups, session restore, private browsing, a local host filter, downloads, wallpapers, search settings and opt-in translation. See [Android](android/README.md) and [iPhone and iPad](ios/README.md) for platform limitations and signing instructions.
+- **Windows** reuses session snapshots during media and progress updates and skips redundant tab grouping.
 
-## Current public release · Phantom
+## Current public release · Pulse
 
-[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.4.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.4.0/Vanta-Phantom-1.4.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.4.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
+[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.5.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.5.0/Vanta-Pulse-1.5.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.5.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
 
-Windows x64 is the stable desktop release. Android 8+ uses a debug signature. The iOS and iPadOS 16+ preview needs Apple signing before installation.
+Windows x64 is the stable desktop release. The signed Android 8+ APK installs separately from the 1.4 preview. Its bookmarks remain in that app. The iOS and iPadOS 16+ build needs Apple signing before installation.
 
 - In Tabs, find a phrase inside loaded pages, save a set or bring back a recently closed group. Duplicate warnings help you switch to an existing tab.
 - In Media, choose a source, seek, adjust its volume or float a video above other windows. Site support varies.
 - In Settings, tune glass opacity, simplify the toolbar and match the accent to the wallpaper. Choose an animated scene or import a local MP4 or WebM. Eco caps rendered scenes at 24 FPS.
 - In Shield, review blocked requests by category and manage permissions for individual sites.
 
-### Mobile previews
+### Mobile apps
 
 The [native SwiftUI project](ios/README.md) includes WebKit tabs, bookmarks, search and English and Russian controls. The [Apple build workflow](.github/workflows/ios.yml) produces an unsigned development IPA and a simulator archive. Installation on a device requires signing.
 
-The [Android project](android/README.md) runs on Android 8.0 and up with the system WebView. The [APK workflow](.github/workflows/android.yml) produces a debug-signed APK with a separate preview app ID. Mobile tabs are held in memory. Bookmarks and language are local to each device.
+The [Android project](android/README.md) runs on Android 8.0 and up with the system WebView. The [APK workflow](.github/workflows/android.yml) produces a debug-signed APK with a separate preview app ID. Normal sessions restore up to 24 pages. Private tabs stay out of restore. Bookmarks and language are local to each device.
 
 <p align="center">
-  <img height="320" alt="VANTA on iPhone" src="docs/mobile/iphone.png">
-  <img height="320" alt="VANTA on iPad" src="docs/mobile/ipad.png">
-  <img height="320" alt="VANTA on Android" src="docs/mobile/android.png">
+  <img height="320" alt="VANTA on iPhone" src="docs/pulse/iphone.png">
+  <img height="320" alt="VANTA on iPad" src="docs/pulse/ipad.png">
+  <img height="320" alt="VANTA on Android" src="docs/pulse/android.png">
 </p>
 
 ## VANTA for Windows
 
-**1.4.0 Phantom** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
+**1.5.0 Pulse** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
 
 A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separate work and gaming tabs, put idle pages to sleep and recover only the tabs you need. The start page works offline. No VANTA account is required.
 
@@ -45,20 +45,20 @@ A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separa
 
 ![VANTA for Windows](docs/home140.png)
 
-## Download 1.4.0 · Phantom
+## Download 1.5.0 · Pulse
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.4.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.4.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.5.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.5.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
 
 Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These binaries are unsigned. Compare the output of `Get-FileHash .\Vanta-Setup-x64.exe -Algorithm SHA256` with the published checksum. Close VANTA before installing or replacing files. For the ZIP, extract all files together and launch vanta.exe.
 
-## Phantom upgrade and privacy
+## Pulse upgrade and privacy
 
-- The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with versions 1.0 through 1.3. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
-- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Phantom privacy](https://github.com/aqsyloo/Vanta/blob/v1.4.0/PRIVACY.md).
+- The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with versions 1.0 through 1.4. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
+- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Pulse privacy](https://github.com/aqsyloo/Vanta/blob/v1.5.0/PRIVACY.md).
 - Legacy Windows beta builds have separate profiles. Use Diagnostics to import bookmarks from a preview library.json.
 - Check for updates in About. In General settings, opt into automatic installation on exit at the standard install location. Use manual downloads for custom paths or portable copies.
 
-## Explore Phantom
+## Explore Pulse
 
 - Memory Engine 2.0 adjusts to system pressure. Edited forms, calls and playing media are protected from automatic unloading.
 - Review [benchmark results and test limits](VALIDATION.md) before comparing machines.
@@ -95,7 +95,7 @@ cargo build --release --locked
 ./package.ps1 -Preview
 ```
 
-The preview switch keeps the installer, ZIP and checksums under qa-phantom-1.4.0 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
+The preview switch keeps the installer, ZIP and checksums under qa-pulse-1.5.0 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
 
 With Microsoft Edge and playwright-core installed, run `node check-tour.cjs`, `node check-tour.cjs motion` and `node check-nebula.cjs` to validate the website.
 

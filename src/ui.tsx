@@ -328,10 +328,12 @@ export type Data = typeof controls14 &
     lang: string;
     tone: number;
     engine: keyof typeof engines;
+    remembered15: string[];
     stars: Entry[];
     log: Entry[];
   };
 const defaults: Data = {
+  remembered15: [],
   ...settings,
   ...eclipse,
   ...horizon,
@@ -5348,6 +5350,10 @@ function App() {
             {panel === "connect" &&
               (!privateTab && !db.streamer && !locked ? (
                 <Connect15
+                  remembered={
+                    Array.isArray(db.remembered15) ? db.remembered15 : []
+                  }
+                  remember={(remembered15) => save({ remembered15 })}
                   tr={tr}
                   send={send}
                   url={tab.url}

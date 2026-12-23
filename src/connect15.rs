@@ -76,6 +76,7 @@ fn brief(v: &Value) -> Value {
 }
 struct Device {
     client: String,
+    recognition: String,
     name: String,
     approved: bool,
     key: String,
@@ -122,6 +123,19 @@ impl Hub {
             self.seq += 1;
             self.devices.push(Device {
                 client: client.into(),
+                // A local recognition hint, never a credential or approval shortcut.
+                recognition: v["recognition"]
+                    .as_str()
+                    .filter(|id| {
+                        id.len() == 36 && id.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-')
+                    })
+                    .map(|id| {
+                        Sha256::digest(id.as_bytes())
+                            .iter()
+                            .map(|b| format!("{b:02x}"))
+                            .collect::<String>()
+                    })
+                    .unwrap_or_default(),
                 name: if v["name"] == "VANTA · Apple" {
                     "Apple".into()
                 } else {
@@ -195,7 +209,7 @@ impl Hub {
         }
         result["code"] = json!(format!("{}{}", self.prefix, self.key));
         result["ttl"] = json!(LIFETIME.saturating_sub(self.start.elapsed().as_secs()));
-        result["devices"]=Value::Array(self.devices.iter().map(|d|json!({"id":d.number,"name":d.name,"approved":d.approved,"finger":&d.client[..6],"incoming":brief(&d.inbox),"outgoing":brief(&d.outbox)})).collect());
+        result["devices"]=Value::Array(self.devices.iter().map(|d|json!({"id":d.number,"name":d.name,"recognition":d.recognition,"approved":d.approved,"finger":&d.client[..6],"incoming":brief(&d.inbox),"outgoing":brief(&d.outbox)})).collect());
         result
     }
 }
@@ -420,8 +434,15 @@ mod tests {
         let mut phone =
             json!({"op":"poll","client":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","key":"wrong"});
         assert_eq!(hub.mobile(&phone)["state"], "denied");
+        phone["recognition"] = json!("11111111-2222-3333-4444-555555555555");
         phone["key"] = json!("secret");
         assert_eq!(hub.mobile(&phone)["state"], "pending");
+        let list = hub.desktop(&json!({"action":"poll"}));
+        assert_eq!(
+            list["devices"][0]["recognition"].as_str().unwrap().len(),
+            64
+        );
+        assert_eq!(list["devices"][0]["approved"], false);
         let mut intruder = phone.clone();
         intruder["client"] = json!("bbbbbbbb-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
         assert_eq!(hub.mobile(&intruder)["state"], "denied");

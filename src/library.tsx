@@ -698,8 +698,8 @@ export function Hub({
       <p>
         1.5.0 Pulse　·　
         {tr(
-          "VANTA Connect, обои 7.0 и Dynamic Island 5.0.",
-          "VANTA Connect, Wallpaper Engine 7.0 and Dynamic Island 5.0.",
+          "VANTA Connect 2.0, обои 7.0 и Dynamic Island 5.0.",
+          "VANTA Connect 2.0, Wallpaper Engine 7.0 and Dynamic Island 5.0.",
         )}
       </p>
       <details className="advanced13">

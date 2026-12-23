@@ -24,6 +24,7 @@ type Device = {
   id: number;
   name: string;
   finger: string;
+  recognition: string;
   approved: boolean;
   incoming?: Item;
   outgoing?: Item;
@@ -51,6 +52,8 @@ export function Connect15({
   send,
   url,
   stars,
+  remembered,
+  remember,
   add,
   open,
 }: {
@@ -58,6 +61,8 @@ export function Connect15({
   send: (op: string, data: object) => void;
   url: string;
   stars: { url: string }[];
+  remembered: string[];
+  remember: (ids: string[]) => void;
   add: (links: string[]) => void;
   open: (url: string) => void;
 }) {
@@ -135,7 +140,7 @@ export function Connect15({
             <ArrowLeftRight />
             <Smartphone />
           </div>
-          <small>VANTA / CONNECT</small>
+          <small>VANTA / CONNECT 2.0</small>
           <h2>{tr("С компьютера на телефон", "From desktop to mobile")}</h2>
           <p>
             {tr(
@@ -147,6 +152,11 @@ export function Connect15({
             <QrCode />
             {tr("Показать QR-код", "Show QR code")}
           </button>
+          {remembered.length > 0 && (
+            <button onClick={() => remember([])}>
+              {tr("Забыть устройства", "Forget devices")} · {remembered.length}
+            </button>
+          )}
           {state && (
             <p role="status">
               {tr(
@@ -186,6 +196,11 @@ export function Connect15({
               <div className="line15">
                 <Smartphone />
                 {d.name} · {d.finger.toUpperCase()}
+                {d.recognition && remembered.includes(d.recognition) && (
+                  <span>
+                    {tr("Знакомый ID · сверьте код", "Known ID · check code")}
+                  </span>
+                )}
                 <button onClick={() => post("remove", d.id)}>
                   {d.approved
                     ? tr("Отключить", "Disconnect")
@@ -201,6 +216,21 @@ export function Connect15({
                 </button>
               ) : (
                 <>
+                  {d.recognition && (
+                    <button
+                      onClick={() =>
+                        remember(
+                          remembered.includes(d.recognition)
+                            ? remembered.filter((id) => id !== d.recognition)
+                            : [...remembered.slice(-19), d.recognition],
+                        )
+                      }
+                    >
+                      {remembered.includes(d.recognition)
+                        ? tr("Забыть устройство", "Forget device")
+                        : tr("Запомнить устройство", "Remember device")}
+                    </button>
+                  )}
                   {d.incoming && (
                     <div className="in15">
                       <p>
@@ -225,6 +255,21 @@ export function Connect15({
                         >
                           {tr("Отклонить", "Decline")}
                         </button>
+                        {d.incoming.kind === "marks" &&
+                          !d.outgoing &&
+                          links.length > 0 && (
+                            <button
+                              onClick={() => {
+                                post("accept", d.id, { seq: d.incoming!.seq });
+                                deliver(d, "marks", JSON.stringify(links));
+                              }}
+                            >
+                              {tr(
+                                "Принять и отправить свои",
+                                "Merge and send mine",
+                              )}
+                            </button>
+                          )}
                       </div>
                     </div>
                   )}
@@ -296,6 +341,22 @@ export function Connect15({
                         </label>
                       </div>
                       <div className="line15">
+                        <button
+                          onClick={async () => {
+                            try {
+                              note(await navigator.clipboard.readText());
+                            } catch {
+                              tell(
+                                tr(
+                                  "Вставьте текст вручную",
+                                  "Paste text manually",
+                                ),
+                              );
+                            }
+                          }}
+                        >
+                          {tr("Вставить", "Paste")}
+                        </button>
                         <input
                           value={text}
                           placeholder={names.text}
@@ -316,11 +377,30 @@ export function Connect15({
             </div>
           ))}
           {received && (
-            <textarea
-              readOnly
-              value={received}
-              onFocus={(e) => e.target.select()}
-            />
+            <>
+              <button
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(received);
+                    tell(tr("Скопировано", "Copied"));
+                  } catch {
+                    tell(
+                      tr(
+                        "Выделите и скопируйте текст",
+                        "Select and copy the text",
+                      ),
+                    );
+                  }
+                }}
+              >
+                {tr("Скопировать текст", "Copy text")}
+              </button>
+              <textarea
+                readOnly
+                value={received}
+                onFocus={(e) => e.target.select()}
+              />
+            </>
           )}
           {info && <p role="status">{info}</p>}
           <div className="scan15">

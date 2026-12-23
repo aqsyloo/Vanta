@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 · Pulse
+
+- Switch tabs from the bottom address bar or use the numbered overview. Drag top tabs to reorder them, pin a page, reopen closed regular tabs and confirm closing the current mode.
+- Read articles offline as plain text, customize the home screen and blocked hosts, and optionally gate private tabs with biometrics. Idle pages can be unloaded. Energy saver freezes the mobile sky.
+- VANTA Connect 2.0 transfers HTTPS links, text, bookmarks and files up to 4 MiB over the local network with manual approval and optional device recognition.
+- Windows adds five live scenes, scheduling, playback controls and lighter session updates.
+- The signed Android release installs separately from the 1.4 debug preview. Apple packages require separate signing.
+
 ## 1.4.0 · Phantom
 
 - Added adjustable glass, a minimal toolbar, wallpaper-based accents, tab transitions and larger previews.

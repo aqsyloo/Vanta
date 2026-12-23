@@ -152,6 +152,7 @@ async function releases() {
     "Учитываются скачивания версий для Windows, APK и IPA с GitHub, включая тестовые сборки.",
   );
   const archive = [
+    "1.5.0 Pulse",
     "1.4.0 Phantom",
     "1.3.0 Velocity",
     "1.2.0 Nebula",
@@ -170,6 +171,7 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t("Connect 2.0, a mobile tab grid, offline reading and five wallpapers.", "Connect 2.0, карточки вкладок, офлайн-чтение и пять обоев."),
     t("Search tab content, control media and try the mobile previews.", "Поиск по содержимому вкладок, медиаплеер и мобильные версии."),
     t("Performance Lab, Memory Engine 2.0, Gaming 6.0 and a simpler toolbar.", "Performance Lab, управление памятью, игровой режим 6.0 и компактная панель."),
     t(
@@ -244,7 +246,7 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.4.0"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v1.5.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {
