@@ -1,15 +1,23 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-mkdir -p capture
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p capture "$ANDROID_AVD_HOME"
 image="system-images;android-35;google_apis;x86_64"
 sdkmanager "platform-tools" "emulator" "$image"
-echo no | avdmanager create avd --name phantom --package "$image" --device pixel_6
+echo no | avdmanager create avd --name phantom --package "$image" --device pixel_6 --path "$ANDROID_AVD_HOME/phantom.avd"
+test -s "$ANDROID_AVD_HOME/phantom.avd/config.ini"
+if [ ! -s "$ANDROID_AVD_HOME/phantom.ini" ]; then
+  printf 'avd.ini.encoding=UTF-8\npath=%s/phantom.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/phantom.ini"
+fi
+"$ANDROID_HOME/emulator/emulator" -list-avds
 if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 "$ANDROID_HOME/emulator/emulator" -avd phantom -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -no-metrics > emulator.log 2>&1 &
 emu=$!
-trap 'adb emu kill || true; tail -n 12 emulator.log' EXIT
+trap 'adb emu kill || true; tail -n 22 emulator.log' EXIT
 for i in {1..120}; do
   kill -0 "$emu"
   if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
