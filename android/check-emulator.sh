@@ -90,6 +90,11 @@ tap menu Wallpaper
 screen selected
 grep -q 'Nebula' capture/selected.xml
 tap selected Pulse
+screen classic
+tap classic Menu
+tap menu Wallpaper
+screen choices
+tap choices 'Event Horizon'
 sleep 1
 tap phone Menu
 tap menu History
@@ -106,7 +111,14 @@ adb shell input keyevent 66
 sleep 5
 screen page
 grep -q 'https://example.org' capture/page.xml
-tap page 'All tabs, 2'
+python3 - <<'PY'
+import re,subprocess,xml.etree.ElementTree as ET
+bar=next(e for e in ET.parse("capture/page.xml").iter("node") if e.get("class")=="android.widget.EditText")
+l,t,r,b=map(int,re.findall(r'\d+',bar.get("bounds")))
+x,y=(l+r)//2,(t+b)//2
+subprocess.run(["adb","shell","input","swipe",str(x),str(y),str(x),str(y-2*(b-t)),"240"],check=True)
+PY
+sleep 1
 screen overview
 tap overview 'Search tabs'
 screen searching

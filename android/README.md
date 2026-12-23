@@ -1,4 +1,4 @@
-# VANTA Pulse for Android
+# VANTA Eclipse X for Android
 
 VANTA 1.6.0 supports Android 8.0 and later. The phone and tablet layouts share a horizontal tab strip. Tap the numbered button beside + to open the searchable tab grid. Tap a preview to switch. Swipe it left or right, or use ×, to close it. Normal previews stay in memory only. Private tabs show a lock. Drag a top tab to reorder its section. Swipe down on its title to organize groups. The grid menu can pin the active page, reopen closed normal tabs, or close all tabs in this mode. Swipe along the bottom address bar to switch. Reader saves text from normal pages for offline use. Energy saver freezes the sky and unloads eligible pages earlier. Biometric locking needs Android 9+ with enrollment. Custom hosts extend the filter. Clipboard sharing requires an explicit action. The menu offers three search engines, four wallpaper options, an ad and tracker host filter and optional page translation through Google. Downloads use Android Download Manager.
 
@@ -17,3 +17,7 @@ Use JDK 17, Android SDK 35 and Gradle 8.9. Run `gradle :app:assembleDebug :app:a
 ## Protect the release identity
 
 The helper keeps the encrypted PKCS#12 file and Windows user-bound DPAPI password in `%LOCALAPPDATA%\VantaSigning`. A copy of the DPAPI file alone is insufficient to recover the password on another machine. While signed in as the original user, make a separately encrypted backup of the keystore with a recoverable password in a private password manager. Never commit signing material or attach it to a build artifact.
+
+## Eclipse X
+
+Swipe up from the unfocused address bar to open the tab grid. Long press an HTTPS link to open a movable, script-free Flow preview. The Eclipse X menu includes a timer, OLED and glass controls. Visit a regular HTTPS page to access Vault and site filtering. Vault requires Android 9+ with biometric authentication and stores one local record per HTTPS origin.

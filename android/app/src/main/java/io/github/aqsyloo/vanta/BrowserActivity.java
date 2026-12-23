@@ -215,7 +215,7 @@ public final class BrowserActivity extends Activity {
         bar.addView(field,flex());
 
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-        island=text("",13,MINT);island.setBackground(pill(PANEL,18));island.setPadding(dp(18),0,dp(18),0);
+        island=new MediaChip();island.setBackground(pill(PANEL,18));island.setPadding(dp(18),0,dp(18),0);
         island.setVisibility(View.GONE);root.addView(island,WRAP,dp(36));
         root.addView(progress,FILL,dp(2));
         content=new FrameLayout(this);
@@ -452,7 +452,7 @@ public final class BrowserActivity extends Activity {
     }
     private EclipseVault vault;
     private GradientDrawable addressGlass;
-    private TextView island;
+    private MediaChip island;
     private long gameEnd,lastDownload;
     private WebView mini;
     private final java.util.concurrent.atomic.AtomicInteger hits=new java.util.concurrent.atomic.AtomicInteger();
@@ -559,7 +559,7 @@ public final class BrowserActivity extends Activity {
                 Tab tab=active;
                 tab.page.evaluateJavascript("(()=>{const e=document.querySelector('audio,video');return !e||e.ended||(e.paused&&!e.currentTime)?0:e.paused?1:2})()",v->{
                     if(active!=tab||gameEnd!=0||lastDownload!=0)return;
-                    if("2".equals(v)||"1".equals(v))badge(("2".equals(v)?"Ⅱ   ▂▅▇▃    ":"▶    ")+tab.title,()->{
+                    if("2".equals(v)||"1".equals(v))badge(("2".equals(v)?"Ⅱ    ":"▶    ")+tab.title,()->{
                         if(tab==active&&tab.page!=null)tab.page.evaluateJavascript("(()=>{const e=document.querySelector('audio,video');if(e)e.paused?e.play():e.pause()})()",null);
                         restartIsland();
                     });else island.setVisibility(View.GONE);
@@ -567,7 +567,23 @@ public final class BrowserActivity extends Activity {
             }else island.setVisibility(View.GONE);
         }
     };
+    private final class MediaChip extends TextView{
+        final Paint wave=new Paint(Paint.ANTI_ALIAS_FLAG);
+        MediaChip(){super(BrowserActivity.this);setGravity(Gravity.CENTER);setTextSize(13);setTextColor(MINT);setSingleLine();setEllipsize(TextUtils.TruncateAt.END);wave.setColor(MINT);}
+        @Override protected void onDraw(Canvas c){
+            super.onDraw(c);
+            if(!getText().toString().startsWith("Ⅱ"))return;
+            double phase=SystemClock.uptimeMillis()*.009;
+            for(int i=0;i<5;i++){
+                float h=dp(5)+dp(3)*(float)Math.sin(phase+i*1.7);
+                int x=dp(8+i*3),y=getHeight()/2;
+                c.drawRoundRect(x,y-h,x+dp(2),y+h,dp(1),dp(1),wave);
+            }
+            if(hasWindowFocus()&&isShown()&&!eco()&&android.animation.ValueAnimator.areAnimatorsEnabled())postInvalidateDelayed(32);
+        }
+    }
     private void badge(String label,Runnable action){
+        island.setPadding(dp(label.startsWith("Ⅱ")?29:18),0,dp(18),0);
         island.setText(label);island.setVisibility(View.VISIBLE);island.setOnClickListener(v->action.run());
     }
 
@@ -668,7 +684,7 @@ public final class BrowserActivity extends Activity {
         }else{
             Sky sky=new Sky();sky.still=true;
             preview.addView(sky,FILL,FILL);
-            LinearLayout home=row(true);home.setPadding(0,dp(12),0,dp(wide?202:206));
+            LinearLayout home=row(true);
             home.setPadding(0,0,0,width/5);
             ImageView mark=new ImageView(this);
             mark.setImageResource(R.drawable.mark);
@@ -965,6 +981,7 @@ public final class BrowserActivity extends Activity {
             content.addView(active.page,FILL,FILL);
         } else {
             LinearLayout home=row(true);
+            home.setPadding(0,dp(12),0,dp(wide?204:174));
             content.addView(new Sky(),FILL,FILL);
             ImageView mark=new ImageView(this);
             mark.setImageResource(R.drawable.mark);
