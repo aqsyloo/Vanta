@@ -16,6 +16,7 @@ for family in iPhone iPad; do
   device=$(xcrun simctl list devices available -j | node -e '
     const devices = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
     const runtimes = Object.keys(devices).filter(k=>k.includes(".iOS-")).sort((a,b)=>b.localeCompare(a,"en",{numeric:true}));
+    runtimes.sort((a,b)=>Number(b.includes("iOS-18-"))-Number(a.includes("iOS-18-")));
     for (const runtime of runtimes) {
       const match = devices[runtime].find(d=>d.name.startsWith(process.argv[1]) && d.state === "Shutdown");
       if (match) {

@@ -160,7 +160,6 @@ final class Session: ObservableObject {
     @Published var bookmarks = UserDefaults.standard.stringArray(forKey: "bookmarks") ?? []
     @Published var history = UserDefaults.standard.stringArray(forKey: "history") ?? []
     @Published var showConnect = false
-    @Published var message = ""
     let link = PulseLink()
     init() {
         active = Page()
@@ -174,11 +173,13 @@ final class Session: ObservableObject {
             append(page)
         }
         if tabs.isEmpty { append(active) }
+        active=tabs[min(max(0,UserDefaults.standard.integer(forKey:"pulse.current")),tabs.count-1)]
         active.activate()
     }
     func save() {
-        let ordered = tabs.filter { $0 !== active } + [active]
-        let normal = ordered.filter { !$0.secret && !$0.location.isEmpty }.suffix(24)
+        var normal = tabs.filter { !$0.secret && !$0.location.isEmpty }
+        while normal.count>24 { normal.remove(at:normal.first === active ? 1:0) }
+        UserDefaults.standard.set(normal.firstIndex(where:{$0 === active}) ?? 0,forKey:"pulse.current")
         UserDefaults.standard.set(normal.map { ["url":$0.location, "group":$0.group] }, forKey:"pulse.tabs")
     }
     func append(_ page: Page) {
@@ -618,6 +619,7 @@ final class PulseLink:ObservableObject {
     @Published var offer:[String:Any]=[:]
     @Published var text=""
     private var device=UUID().uuidString
+    var identifier:String { String(device.prefix(6)) }
     func disconnect() {
         device=UUID().uuidString;host="";code="";state="";offer=[:];text="";busy=false
     }
@@ -698,6 +700,7 @@ struct ConnectSheet:View {
         NavigationStack {
             List {
                 Section("Wi-Fi  /  \(link.host)") {
+                    if !link.host.isEmpty { Text("ID  ·  \(link.identifier)").font(.headline.monospaced()) }
                     if link.host.isEmpty {
                         Text(tr("Scan the QR code in VANTA on Windows with Camera, or paste its link here.","Отсканируйте QR-код в VANTA на ПК камерой или вставьте ссылку."))
                         if let ip=URLComponents(string:link.code)?.queryItems?.first(where:{$0.name=="ip"})?.value {Text(verbatim:ip)}
@@ -718,7 +721,7 @@ struct ConnectSheet:View {
                     }
                 }
                 if !link.text.isEmpty { Text(link.text).textSelection(.enabled) }
-                if ["paired","sent","busy","limit"].contains(link.state) && !session.active.secret {
+                if !link.host.isEmpty && ["paired","sent","busy","limit"].contains(link.state) && !session.active.secret {
                     Section(tr("Send to Windows","На компьютер")) {
                         Button(tr("Current tab","Текущая вкладка")){
                             link.request("send",kind:"link",title:session.active.title,data:session.active.location)

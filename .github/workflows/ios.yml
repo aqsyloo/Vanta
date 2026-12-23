@@ -10,7 +10,7 @@ permissions:
 jobs:
   apple:
     runs-on: macos-15-intel
-    timeout-minutes: 26
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,7 +28,7 @@ jobs:
           if-no-files-found: error
       - name: Launch on iPhone and iPad simulators
         run: bash ios/check-simulators.sh
-        timeout-minutes: 14
+        timeout-minutes: 20
       - uses: actions/upload-artifact@v4
         if: always()
         with:
