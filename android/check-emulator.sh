@@ -23,6 +23,7 @@ for i in {1..120}; do
   if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
   sleep 3
 done
+sleep 12
 adb shell input keyevent 82
 adb install -t Vanta-Pulse-1.5.0-Android.apk
 pkg=io.github.aqsyloo.vanta.preview
@@ -31,8 +32,14 @@ start() {
   sleep 3
 }
 screen() {
-  adb shell uiautomator dump /sdcard/vanta.xml
-  adb exec-out cat /sdcard/vanta.xml > "capture/$1.xml"
+  for attempt in 1 2 3; do
+    adb shell uiautomator dump /sdcard/vanta.xml
+    adb exec-out cat /sdcard/vanta.xml > "capture/$1.xml"
+    # The fresh AVD may display a Pixel Launcher ANR during first boot.
+    if ! grep -q 'Pixel Launcher isn' "capture/$1.xml"; then break; fi
+    adb shell input keyevent 4
+    sleep 4
+  done
   adb exec-out screencap -p > "capture/$1.png"
   grep -q "$pkg" "capture/$1.xml"
 }

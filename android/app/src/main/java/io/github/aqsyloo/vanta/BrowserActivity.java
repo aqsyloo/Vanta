@@ -650,13 +650,13 @@ public final class BrowserActivity extends Activity {
         if(request==15 && result==RESULT_OK && i!=null && i.getData()!=null && !active.secret)connect.upload(i.getData());
     }
     private final class Connect{
-        String code="",client=java.util.UUID.randomUUID().toString(),state="",received="";
+        String code="",client=java.util.UUID.randomUUID().toString(),state="";
         boolean busy=false;
         JSONObject offer;
         AlertDialog dialog;
         void reset(){
             if(dialog!=null)dialog.dismiss();
-            code="";client=java.util.UUID.randomUUID().toString();state="";received="";busy=false;offer=null;
+            code="";client=java.util.UUID.randomUUID().toString();state="";busy=false;offer=null;
         }
         void show(){
             if(isDestroyed() || isFinishing() || active.secret)return;
@@ -682,7 +682,7 @@ public final class BrowserActivity extends Activity {
                     case "limit"->tr("Check file size or format","Проверьте размер или формат");
                     default->tr("Check link and Wi-Fi","Проверьте ссылку и Wi-Fi");
                 };
-                items.add(status+"  ·  "+tr("Refresh","Обновить"));tasks.add(this::poll);
+                items.add(client.substring(0,6).toUpperCase(Locale.ROOT)+"  ·  "+status+"  ·  "+tr("Refresh","Обновить"));tasks.add(this::poll);
                 if(offer!=null){
                     items.add(tr("Accept","Принять")+" · "+offer.optString("kind")+" · "+offer.optString("title")+" ("+offer.optInt("size")+" B)");
                     tasks.add(()->request("take","","",""));
