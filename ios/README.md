@@ -1,6 +1,6 @@
 # VANTA Pulse for iPhone and iPad
 
-Pulse 1.5.0 uses SwiftUI and WKWebView on iOS and iPadOS 16 or later. The numbered button beside + opens the searchable list of tabs in your current browsing mode. Tap a row to switch or use × to close it. Open the menu for private tabs, groups, history, downloads, search engines, wallpapers and the optional third-party host filter. Normal sessions restore up to 24 URLs. Inactive pages load on selection. Private tabs use nonpersistent data stores. Translation is opt-in and shares the current URL with Google.
+Pulse 1.5.0 uses SwiftUI and WKWebView on iOS and iPadOS 16 or later. The numbered button beside + opens the searchable grid in your current browsing mode. Tap a card to switch. Swipe it left or right, or use ×, to close it. Normal page snapshots are cached in memory only. Private tabs show a lock. Open the menu for private tabs, groups, history, downloads, search engines, wallpapers and the optional third-party host filter. Normal sessions restore up to 24 URLs. Inactive pages load on selection. Private tabs use nonpersistent data stores. Translation is opt-in and shares the current URL with Google.
 
 For Connect, scan the one-time Windows QR with Camera or paste the private link. Check that the device code matches before approving on the desktop. Tap Refresh for pending transfers. See [Privacy](../PRIVACY.md).
 
