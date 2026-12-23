@@ -18,7 +18,7 @@ plutil -lint "$app/Info.plist"
 test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "1.4.0"
 test "$(plutil -extract UIDeviceFamily.0 raw "$app/Info.plist")" = 1
 test "$(plutil -extract UIDeviceFamily.1 raw "$app/Info.plist")" = 2
-lipo -verify_arch arm64 "$app/Vanta"
+lipo "$app/Vanta" -verify_arch arm64
 ditto -ck --keepParent "$work/Payload" "$output/Vanta-unsigned.ipa"
 unzip -tq "$output/Vanta-unsigned.ipa"
 shasum -a 256 "$output/Vanta-unsigned.ipa"

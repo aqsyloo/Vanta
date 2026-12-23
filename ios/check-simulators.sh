@@ -1,0 +1,43 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+app="$PWD/build/products/Release-iphonesimulator/Vanta.app"
+bundle=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
+mkdir -p build/screens
+device=""
+shutdown() {
+  if [ -n "$device" ]; then
+    xcrun simctl shutdown "$device" || true
+    device=""
+  fi
+}
+trap shutdown EXIT
+for family in iPhone iPad; do
+  device=$(xcrun simctl list devices available -j | node -e '
+    const devices = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
+    const runtimes = Object.keys(devices).filter(k=>k.includes(".iOS-")).sort((a,b)=>b.localeCompare(a,"en",{numeric:true}));
+    for (const runtime of runtimes) {
+      const match = devices[runtime].find(d=>d.name.startsWith(process.argv[1]) && d.state === "Shutdown");
+      if (match) {
+        console.error("Testing", match.name, runtime);
+        console.log(match.udid);
+        process.exit(0);
+      }
+    }
+    throw Error("No suitable simulator for "+process.argv[1]);
+  ' "$family")
+  xcrun simctl boot "$device"
+  xcrun simctl bootstatus "$device"
+  xcrun simctl install "$device" "$app"
+  # Exercise both default localizations in the same CI job.
+  lang=en
+  if [ "$family" = iPad ]; then lang=ru; fi
+  launched=$(xcrun simctl launch "$device" "$bundle" -AppleLanguages "($lang)")
+  pid=$(echo "$launched" | awk 'END {print $NF}')
+  [[ "$pid" =~ ^[0-9]+$ ]]
+  sleep 7
+  kill -0 "$pid"
+  xcrun simctl io "$device" screenshot "build/screens/$family.png"
+  test -s "build/screens/$family.png"
+  shutdown
+done
