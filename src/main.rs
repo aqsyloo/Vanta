@@ -226,7 +226,7 @@ fn main() {
     let launched=std::time::Instant::now();
     let mut measured=false;
     let safe = std::env::args_os().nth(1).is_some_and(|v|v=="--safe-mode");
-    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join(if safe {"VantaVelocityRC-Safe"}else{"VantaVelocityRC"});
+    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join(if safe {"VantaBrowser-Safe"}else{"VantaBrowser"});
     fs::create_dir_all(&root).expect("Vanta profile");
     let settings = root.join("library.json");
     // Parse the profile while Windows initializes the first WebView.
@@ -238,7 +238,7 @@ fn main() {
         if !safe && loaded.0.as_ref().is_some_and(|db| {
             db["clear"] != true && db["seenBuild"].as_str().is_some_and(|v| v != version)
         }) {
-            let folder = if version.contains('-') { "VantaRCBackups" } else { "VantaBackups" };
+            let folder = "VantaBackups";
             let profile = initial_settings.parent().unwrap();
             let backups = profile.with_file_name(folder);
             upgrade::snapshot(profile, &backups, version)?;
@@ -248,7 +248,7 @@ fn main() {
     let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA RC · Safe Mode"}else{"VANTA · Velocity RC"})
+        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Velocity"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))

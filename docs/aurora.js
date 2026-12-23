@@ -152,6 +152,7 @@ async function releases() {
     "Все выпуски для Windows. Считаем скачивания установщика и ZIP с GitHub, включая предварительные версии.",
   );
   const archive = [
+    "1.3.0 Velocity",
     "1.2.0 Nebula",
     "1.1.0 Aurora",
     "1.0.0 Eclipse",
@@ -168,6 +169,7 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t("Performance Lab, Memory Engine 2.0, Gaming 6.0 and a simpler toolbar.", "Performance Lab, управление памятью, игровой режим 6.0 и компактная панель."),
     t(
       "Solar System, 45 wallpapers, Tab Overview, Site Rules and Gaming 5.0.",
       "Карта планет, 45 обоев, обзор вкладок, правила сайтов и игровой режим 5.0.",
@@ -240,7 +242,7 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.2.0"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v1.3.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {

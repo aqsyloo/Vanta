@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 · Velocity
+
+- Open Performance Lab to review memory use and switch latency. Memory Engine 2.0 protects edited forms, media and calls while unloading eligible idle tabs.
+- Use Ctrl+Space to search the command catalog. The initial toolbar has five shortcuts, with a pin control for additional tools. Settings are grouped in six categories.
+- Gaming 6.0 supports session reports, transfer controls and optional Nexus Link.
+- Minimized windows stop painting docked content and discard cached tab previews. The preview cache holds at most eight entries.
+- Stable installs and ZIP builds keep the Nebula profile. Added a pre-upgrade snapshot for portable users and restored optional stable updates in the default install folder.
+- See [Windows test results and limitations](VALIDATION.md).
+
 ## 1.3.0-beta.2 · Velocity
 
 - Start with five toolbar actions. Use the pins in VANTA Command to add or remove shortcuts. Translation and media can appear automatically.

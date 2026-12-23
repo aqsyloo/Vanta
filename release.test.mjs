@@ -39,6 +39,11 @@ test("Windows installer follows the build while download links and updater remai
       'AssemblyInformationalVersion("' + preview + '")',
     ),
   );
+  assert.ok(
+    text("THIRD-PARTY-NOTICES.txt").startsWith(
+      "VANTA " + preview.split("-")[0] + " |",
+    ),
+  );
   assert.ok(text("src/update.ps1").includes("[version]'" + build + "'"));
   assert.ok(text("docs/index.html").includes('href="' + site + '"'));
   for (const file of ["Vanta-Setup-x64.exe", "Vanta-Windows-x64.zip"]) {
@@ -51,7 +56,7 @@ test("Windows installer follows the build while download links and updater remai
     html.match(/[A-F0-9]{64}/g),
     text("SHA256SUMS.txt").match(/[A-F0-9]{64}/g),
   );
-  assert.ok(existsSync("docs/nebula.mp4"));
+  assert.ok(existsSync("docs/velocity.mp4"));
 });
 test("Gallery and navigation are self-contained", () => {
   const images = Array.from(html.matchAll(/data-src="([^"]+)"/g), (v) => v[1]);
@@ -101,7 +106,7 @@ test("The flight keeps fonts and feature screens in a single document", () => {
     "performance",
     "shield",
     "downloads",
-    "nebula.mp4",
+    "velocity.mp4",
     "prefers-reduced-motion",
     "download-ru.html",
     "download.html",
@@ -121,8 +126,8 @@ test("The interactive preview, downloads and release archive stay connected", ()
     for (const g of [html, text("docs/download-ru.html")])
       assert.ok(g.includes(file));
   }
-  assert.ok(text("docs/demo.html").includes("nebula.mp4"));
-  assert.ok(text("docs/aurora.js").includes(build + " Nebula"));
+  assert.ok(text("docs/demo.html").includes("velocity.mp4"));
+  assert.ok(text("docs/aurora.js").includes(build + " Velocity"));
   for (let i = 1; i <= 7; i++)
     assert.ok(existsSync("docs/thumb" + i + ".webp"));
 });

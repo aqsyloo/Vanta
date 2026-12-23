@@ -6,6 +6,12 @@ $compiler=Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.ex
 $manifest = Get-Content Cargo.toml -Raw
 if ($manifest -notmatch '(?m)^version\s*=\s*"([0-9.]+(?:-(?:beta|rc)\.\d+)?)"') { throw 'Unknown package version' }
 $version = $Matches[1]
+if (!(Get-Content Setup.cs -Raw).Contains('AssemblyInformationalVersion("' + $version + '")')) {
+    throw 'Installer version does not match Cargo.toml'
+}
+if (!(Get-Content THIRD-PARTY-NOTICES.txt -First 1).StartsWith("VANTA " + $version.Split('-')[0] + " |")) {
+    throw 'Review the dependency inventory and update its header before packaging'
+}
 $beta = $version.Contains('-')
 $folder = if ($beta) { Join-Path $PSScriptRoot ('qa-velocity-'+$version.Split('-')[1].Split('.')[0]) } else { $PSScriptRoot }
 $prefix = if ($beta) { "Vanta-Velocity-$version" } else { 'Vanta' }

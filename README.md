@@ -2,35 +2,38 @@
 
 # VANTA for Windows
 
-**Development build** · [1.3.0 Velocity Beta 2](BETA.md) uses its own profile, shortcuts and installer. Building this checkout produces beta packages under `qa-velocity-beta/`. Press Ctrl+Space to search commands. Pin frequently used tools or open the full catalog. The downloads below are the stable Nebula release.
+**1.3.0 Velocity** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
 
 A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separate work and gaming tabs, put idle pages to sleep and recover only the tabs you need. The start page works offline. No VANTA account is required.
 
-[Explore seven planets](https://aqsyloo.github.io/Vanta/) · [Solar System and 45 wallpapers](https://aqsyloo.github.io/Vanta/explore.html) · [Tab switching results](https://aqsyloo.github.io/Vanta/explore.html#speed) · [Try the demo](https://aqsyloo.github.io/Vanta/demo.html) · [Release history](https://aqsyloo.github.io/Vanta/history.html) · [Watch the film](https://aqsyloo.github.io/Vanta/nebula.mp4) · [Telegram](https://t.me/nexusaq) · [Changelog](CHANGELOG.md)
+[Explore seven planets](https://aqsyloo.github.io/Vanta/) · [Solar System and 45 wallpapers](https://aqsyloo.github.io/Vanta/explore.html) · [Tab switching results](https://aqsyloo.github.io/Vanta/explore.html#speed) · [Try the demo](https://aqsyloo.github.io/Vanta/demo.html) · [Release history](https://aqsyloo.github.io/Vanta/history.html) · [Watch the film](https://aqsyloo.github.io/Vanta/velocity.mp4) · [Telegram](https://t.me/nexusaq) · [Changelog](CHANGELOG.md)
 
-![VANTA Nebula start page](docs/home120.png)
+![VANTA Velocity start page](docs/home130.png)
 
-## Download 1.2.0 · Nebula
+## Download 1.3.0 · Velocity
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.2.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.2.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.3.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.3.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
 
 Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These binaries are unsigned. Compare the output of `Get-FileHash .\Vanta-Setup-x64.exe -Algorithm SHA256` with the published checksum. Close VANTA before installing or replacing files. For the ZIP, extract all files together and launch vanta.exe.
 
-## Nebula upgrade and privacy
+## Velocity upgrade and privacy
 
-- The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with 1.0.0 and 1.1.0. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
-- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Nebula privacy](https://github.com/aqsyloo/Vanta/blob/v1.2.0/PRIVACY.md).
-- RC 1 and RC 2 used a different profile. Close the preview and choose library and vault import in Setup on a fresh stable profile. With an existing stable library, use Diagnostics to merge bookmarks from the RC library instead.
-- In VANTA Hub, check for updates manually or opt into automatic installation on exit at the standard install location. Use manual downloads for custom paths or portable copies.
+- The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with versions 1.0 through 1.2. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
+- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Velocity privacy](https://github.com/aqsyloo/Vanta/blob/v1.3.0/PRIVACY.md).
+- Preview builds have separate profiles. Use Diagnostics to import bookmarks from a preview library.json.
+- Check for updates in About. In General settings, opt into automatic installation on exit at the standard install location. Use manual downloads for custom paths or portable copies.
 
-## Explore Nebula
+## Explore Velocity
+
+- Memory Engine 2.0 adjusts to system pressure. Edited forms, calls and playing media are protected from automatic unloading.
+- Review [benchmark results and test limits](VALIDATION.md) before comparing machines.
 
 - The tab strip and address bar now have a continuous background. This fixes a rectangular patch and duplicate window controls showing through on Windows.
 - Right-click a tab and open Tab Overview to search across pages, spot duplicates and idle tabs, snooze a URL or reopen a page from Time Machine. Snoozing saves the URL only. Save your work first.
 - In Tab Overview → Site rules, choose a color, request dark styling, keep a site awake or opt into local reading progress. Use Continue when you return to a saved page.
 - Explore eight planets in Solar System and choose from 45 wallpapers. New scenes include Jupiter, a black hole, an eclipse, polar lights, a galaxy flight and the orbital map. Set a daily schedule or choose a frame rate up to 240 fps where supported.
 - Try floating tabs, Liquid Glass effects, a quieter launch and adaptive colors. Use Dynamic Island 4.0 for media, timers, transfers and quick actions.
-- Gaming 5.0 adds per-game settings, background bandwidth controls and a resource comparison. WebView2 applies network limits per supported background tab. CPU and GPU readings describe the system.
+- Gaming 6.0 adds per-game settings, background bandwidth controls and a resource comparison. WebView2 applies network limits per supported background tab. CPU and GPU readings describe the system.
 - Calculate expressions with parentheses, powers and percentages in the address bar. Tab switches now update the active recovery entry without rewriting the full session on every switch.
 - After an unexpected shutdown, select pages to recover. For troubleshooting, launch `vanta.exe --safe-mode` with its separate profile or export a report in Diagnostics.
 - Use the top-left menu for Personal, Work, Gaming and Private. Each uses a separate WebView2 data directory. Private browsing requests InPrivate mode. Browser preferences and the library are shared.

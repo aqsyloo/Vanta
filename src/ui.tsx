@@ -513,6 +513,7 @@ function App() {
     active: number;
     arg?: string;
   } | null>(null);
+  const updateQueued = useRef(false);
   const [safe, safeSet] = useState(false),
     [problems, setProblems] = useState<Record<number, string>>({});
   const [db, set] = useState(defaults),
@@ -2450,7 +2451,11 @@ function App() {
     }
     if (m.op === "init") {
       sentRecovery.current = null;
-      const d: Data = { ...defaults, ...m.data, autoInstall: false };
+      const d: Data = {
+        ...defaults,
+        ...m.data,
+        autoInstall: m.data?.autoInstall === true,
+      };
       d.pinned = pinned13(m.data);
       if (![0, 66, 77, 86].includes(d.miniKey)) d.miniKey = 0;
       d.mutedActions = Array.isArray(d.mutedActions) ? d.mutedActions : [];
@@ -2885,6 +2890,8 @@ function App() {
       files((t) =>
         t.map((x) => (x.key === m.key ? { ...x, paused: m.paused } : x)),
       );
+    if (m.op === "installer" && m.status !== "staged")
+      updateQueued.current = false;
     if (m.op === "installer" && m.status === "staged")
       message(tr("Обновление после выхода", "Update scheduled on exit"));
     else if (m.op === "installer")
@@ -2916,6 +2923,17 @@ function App() {
       check(false);
       doneCheck(true);
       latest(tags.latest);
+      if (
+        !safe &&
+        !locked &&
+        db.updates &&
+        db.autoInstall &&
+        !updateQueued.current &&
+        newer(tags.stable)
+      ) {
+        updateQueued.current = true;
+        send("update", { auto: true });
+      }
       if (newer(tags.latest)) message("GitHub · " + tags.latest);
     }
     if (m.op === "blocked") {
@@ -6087,10 +6105,25 @@ function App() {
                     <input
                       type="checkbox"
                       checked={db.updates}
-                      onChange={() => save({ updates: !db.updates })}
+                      onChange={() =>
+                        save({ updates: !db.updates, autoInstall: false })
+                      }
                     />
                   </label>
 
+                  {!safe && db.updates && (
+                    <label>
+                      {tr(
+                        "Устанавливать стабильные обновления при выходе (стандартная папка)",
+                        "Install stable updates on exit (default install folder)",
+                      )}
+                      <input
+                        type="checkbox"
+                        checked={db.autoInstall}
+                        onChange={() => save({ autoInstall: !db.autoInstall })}
+                      />
+                    </label>
+                  )}
                   {routes13(["searchPlus", "mini", "translate", "tools"])}
                 </div>
                 <div data-category="1" hidden={categoryView !== 1}>

@@ -1,5 +1,5 @@
-export const published = "1.2.0";
-export const build = "1.3.0-rc.1";
+export const published = "1.3.0";
+export const build = "1.3.0";
 export const site = "https://aqsyloo.github.io/Vanta/";
 export const repository = "https://github.com/aqsyloo/Vanta";
 

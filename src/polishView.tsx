@@ -303,12 +303,12 @@ export function Diagnostics({
       <h2>{tr("Перенос закладок", "Move bookmarks")}</h2>
       <p>
         {tr(
-          "Выберите library.json в %LOCALAPPDATA%\\VantaBrowserRC. Импортируются только закладки, без замены текущих данных.",
-          "Select library.json from %LOCALAPPDATA%\\VantaBrowserRC. Only bookmarks are added. Existing data stays in place.",
+          "Выберите library.json в %LOCALAPPDATA%\\VantaVelocityBeta. Импортируются только закладки, без замены текущих данных.",
+          "Select library.json from %LOCALAPPDATA%\\VantaVelocityBeta. Only bookmarks are added. Existing data stays in place.",
         )}
       </p>
       <label className="rcFile">
-        RC 1 / RC 2　→　Velocity RC
+        Preview　→　Velocity
         <input
           type="file"
           accept=".json"

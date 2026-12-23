@@ -26,13 +26,13 @@ $("#gallery p").textContent = t(
 );
 $("#speed h2").textContent = t("Switching tabs", "Переключение вкладок");
 $("#speed p").textContent = t(
-  "Median click-to-next-frame time in ms. Lower is faster. 48 switches per run on one Windows PC at 165 Hz. Each session kept eight local pages loaded. Network time is excluded.",
-  "Медиана времени от нажатия до следующего кадра, в мс. Меньше — лучше. По 48 переключений на одном ПК с Windows и экраном 165 Гц. В каждой сессии загружено восемь локальных страниц. Время сети исключено.",
+  "Velocity 1.3.0. Median and 95th percentile from click to next interface frame, in ms. 120 switches per size on one 165 Hz Windows PC with eight local pages loaded. Excludes network and page rendering.",
+  "Velocity 1.3.0. Медиана и 95-й процентиль от клика до следующего кадра интерфейса в мс. По 120 переключений на одном ПК с Windows и экраном 165 Гц. Загружено восемь локальных страниц. Без учёта сети и отрисовки сайта.",
 );
 for (const [size, a, b] of [
-  [100, 12.8, 9.8],
-  [500, 10.9, 10.9],
-  [1000, 10.6, 10.8],
+  [100, 8.4, 13.8],
+  [500, 10.1, 14.2],
+  [1000, 8.7, 14.2],
 ]) {
   const row = document.createElement("div");
   row.className = "series";
@@ -41,24 +41,24 @@ for (const [size, a, b] of [
     size +
     t(" tabs", " вкладок") +
     '</b><i style="width:' +
-    (a / 13) * 100 +
+    (a / 16) * 100 +
     '%"></i><span>' +
     a.toFixed(1) +
-    ' ms</span><b>1.2.0</b><i class="new" style="width:' +
-    (b / 13) * 100 +
+    ' ms</span><b>p95</b><i class="new" style="width:' +
+    (b / 16) * 100 +
     '%"></i><span>' +
     b.toFixed(1) +
     " ms</span>";
-  row.firstChild.textContent += " · 1.1.0";
+  row.firstChild.textContent += t(" · median", " · медиана");
   $("#measure").append(row);
 }
 const features = [
   [
     "performance",
-    "Performance",
-    "Отклик вкладок",
-    "See which tabs are loaded and put idle pages to sleep.",
-    "Узнайте, какие вкладки загружены, и усыпите неактивные.",
+    "Performance Lab",
+    "Performance Lab",
+    "Track memory use and switch times. Sleep idle tabs while keeping edits and calls active.",
+    "Следите за памятью и откликом. Усыпляйте вкладки, сохраняя активными звонки и формы с правками.",
   ],
   [
     "shield",
@@ -76,8 +76,8 @@ const features = [
   ],
   [
     "gaming",
-    "Gaming 5.0",
-    "Игровой режим 5.0",
+    "Gaming 6.0",
+    "Игровой режим 6.0",
     "Cap background transfers per game. Keep voice and music sites active.",
     "Ограничьте скорость фоновых вкладок для каждой игры. Оставьте связь и музыку активными.",
   ],
@@ -120,13 +120,13 @@ const host = $("#space"),
 function describe(i) {
   index = i;
   const f = features[i];
-  $("#where").textContent = i < 0 ? "VANTA　 /　 NEBULA" : name(i);
+  $("#where").textContent = i < 0 ? "VANTA　 /　 VELOCITY" : name(i);
   $("#feature h2").textContent = f ? f[ru ? 2 : 1] : scenes[current - 1];
   $("#feature p").textContent = f
     ? f[ru ? 4 : 3]
     : t(
-        "Explore the full gallery or watch the Nebula film.",
-        "Откройте галерею обоев или посмотрите ролик Nebula.",
+        "Explore the full gallery or watch the Velocity film.",
+        "Откройте галерею обоев или посмотрите ролик Velocity.",
       );
   $("#visit").textContent =
     f && f[0]

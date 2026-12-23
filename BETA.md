@@ -1,4 +1,6 @@
-# VANTA 1.3.0 Velocity Beta 2
+# Archived preview notes for VANTA 1.3.0 Velocity Beta 2
+
+For the stable release, see the [download guide](https://aqsyloo.github.io/Vanta/download.html). The instructions below apply only to the historical preview.
 
 This is a Windows x64 test build. It requires the Microsoft Edge WebView2 Runtime. The installer and ZIP are unsigned. Compare the SHA-256 of your download with the matching line in the beta folder's SHA256SUMS-1.3.0-beta.2.txt.
 

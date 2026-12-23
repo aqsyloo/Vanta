@@ -19,7 +19,7 @@ class SetupSmoke {
  var run="qa-installer-"+Guid.NewGuid().ToString("N");
  var dir=Path.Combine(root,run);
  var key=@"Software\"+run;
- var original=Path.Combine(root,"qa-velocity-rc","Vanta-Velocity-1.3.0-rc.1-Setup-x64.exe");
+ var original=Path.Combine(root,"Vanta-Setup-x64.exe");
  Check(File.Exists(original)&&!Directory.Exists(dir)&&Path.GetDirectoryName(dir)==root,"isolated paths");
  using(var old=Registry.CurrentUser.OpenSubKey(key))Check(old==null,"isolated registry");
  Directory.CreateDirectory(dir);
@@ -27,8 +27,8 @@ class SetupSmoke {
  File.Copy(original,test);
  var app=Assembly.LoadFile(test);
  setup=app.GetType("Setup",true);
- var exe=Path.Combine(dir,"vanta.exe");var menu=Path.Combine(dir,"VANTA RC.lnk");
- var data=dir;dir=Directory.CreateDirectory(Path.Combine(data,"Programs","VANTA RC")).FullName;
+ var exe=Path.Combine(dir,"vanta.exe");var menu=Path.Combine(dir,"VANTA.lnk");
+ var data=dir;dir=Directory.CreateDirectory(Path.Combine(data,"Programs","VANTA")).FullName;
  exe=Path.Combine(dir,"vanta.exe");
  Override("dir",dir);Override("local",data);Override("exe",exe);Override("menu",menu);
  foreach(var field in new[]{"key","caps","cls","reg"})Override(field,key+@"\"+field);
@@ -36,9 +36,9 @@ class SetupSmoke {
  using(var form=(System.Windows.Forms.Form)Activator.CreateInstance(setup,true))
  using(var bmp=new System.Drawing.Bitmap(form.Width,form.Height)){
  form.Opacity=0;form.ShowInTaskbar=false;form.Show();form.DrawToBitmap(bmp,form.ClientRectangle);bmp.Save("qa-setup13.png");form.Close();}
- var stable=Path.Combine(Directory.CreateDirectory(Path.Combine(data,"VantaBrowser")).FullName,"library.json");
- File.WriteAllText(stable,"stable sample");
- var profile=Path.Combine(Directory.CreateDirectory(Path.Combine(data,"VantaVelocityRC")).FullName,"library.json");
+ var stable=Path.Combine(Directory.CreateDirectory(Path.Combine(data,"VantaVelocityBeta")).FullName,"library.json");
+ File.WriteAllText(stable,"preview sample");
+ var profile=Path.Combine(Directory.CreateDirectory(Path.Combine(data,"VantaBrowser")).FullName,"library.json");
  File.WriteAllText(profile,"sample");
  var apply=setup.GetMethod("Apply",flags);
  try{
@@ -49,7 +49,7 @@ class SetupSmoke {
  try{apply.Invoke(null,new object[]{new Action<int>(v=>{if(v==71)throw new IOException("injected");})});throw new Exception("rollback missing");}
  catch(TargetInvocationException ex){Check(ex.InnerException.Message=="injected","rollback point");}
  Check(File.ReadAllText(exe)=="legacy"&&File.ReadAllText(profile)=="sample","rollback");
- Check(Directory.GetFiles(Path.Combine(data,"VantaRCBackups"),"library.json",SearchOption.AllDirectories).Length>=2,"backup");
+ Check(Directory.GetFiles(Path.Combine(data,"VantaBackups"),"library.json",SearchOption.AllDirectories).Length>=2,"backup");
  Console.WriteLine("0.9.9 migration, backup and rollback OK");
  }
  apply.Invoke(null,new object[]{null});
@@ -67,16 +67,16 @@ class SetupSmoke {
  }
  using(var locked=File.Open(exe,FileMode.Open,FileAccess.Read,FileShare.None)){
  try{apply.Invoke(null,new object[]{null});throw new Exception("lock not detected");}catch(TargetInvocationException ex){Check(ex.InnerException is IOException,"locked");}}
- Check(File.Exists(exe)&&File.Exists(Path.Combine(data,"VantaVelocityRC","language.txt")),"preserved");
+ Check(File.Exists(exe)&&File.Exists(Path.Combine(data,"VantaBrowser","language.txt")),"preserved");
  Console.WriteLine("Locked file protection OK");
  setup.GetMethod("RemoveRegistrationAndFiles",flags).Invoke(null,null);
  Check(!File.Exists(desktop)&&!File.Exists(menu)&&!File.Exists(exe)&&!File.Exists(Path.Combine(dir,"WebView2Loader.dll"))&&File.ReadAllText(profile)=="sample","uninstall");
  foreach(var field in new[]{"key","caps","cls"})using(var k=Registry.CurrentUser.OpenSubKey(key+@"\"+field))Check(k==null,"unregistration");
- using(var k=Registry.CurrentUser.OpenSubKey(key+@"\reg"))Check(k.GetValue("VANTA RC")==null,"association");
+ using(var k=Registry.CurrentUser.OpenSubKey(key+@"\reg"))Check(k.GetValue("VANTA")==null,"association");
  Console.WriteLine("Uninstall and profile preservation OK");
  File.Delete(Path.Combine(dir,"Setup.exe"));
- Check(File.ReadAllText(stable)=="stable sample","Stable data changed");
- Console.WriteLine("Stable profile intact");
+ Check(File.ReadAllText(stable)=="preview sample","Preview data changed");
+ Console.WriteLine("Preview profile intact");
  }finally{Registry.CurrentUser.DeleteSubKeyTree(key,false);}
  }
 }

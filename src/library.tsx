@@ -644,7 +644,7 @@ export function Hub({
       <div className="hubHero hub95">
         <img src={logo} alt="" />
         <div>
-          <small>WINDOWS x64　/　VELOCITY · RC</small>
+          <small>WINDOWS x64　/　VELOCITY</small>
           <h1>VANTA {build}</h1>
           <button onClick={() => go(site)}>
             <Globe />
@@ -673,8 +673,8 @@ export function Hub({
                       ) + version}
           <small>
             {tr(
-              "Обновления RC устанавливаются вручную.",
-              "Install RC updates manually.",
+              "Автообновление можно включить в основных настройках.",
+              "Enable automatic updates in General settings.",
             )}
           </small>
         </div>
@@ -696,15 +696,14 @@ export function Hub({
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
       <p>
-        1.3.0 RC　·　
+        1.3.0 Velocity　·　
         {tr(
-          "Новое меню, единые настройки, компактная панель и предпросмотр по Shift.",
-          "Unified navigation, simpler settings, a compact toolbar and on-demand link previews.",
+          "Performance Lab, игровой режим 6.0, защита форм и компактная панель.",
+          "Performance Lab, Gaming 6.0, form protection and a compact toolbar.",
         )}
       </p>
       <details className="advanced13">
         <summary>{tr("Предыдущие версии", "Earlier versions")}</summary>
-        <p>1.3.0 Beta 1　·　Velocity · Performance Lab · Gaming 6.0</p>
         <p>1.2.0　·　Nebula</p>
         <p>1.1.0　·　Aurora</p>
         <p>1.0.0　·　Eclipse</p>
