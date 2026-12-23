@@ -3,12 +3,18 @@
     <application android:allowBackup="false" android:label="VANTA"
         android:icon="@mipmap/vanta" android:theme="@style/Phantom"
         android:usesCleartextTraffic="false" android:supportsRtl="true">
-        <activity android:name=".BrowserActivity" android:exported="true"
+        <activity android:name=".BrowserActivity" android:exported="true" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|screenLayout"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="vanta" android:host="pair"/>
             </intent-filter>
         </activity>
     </application>

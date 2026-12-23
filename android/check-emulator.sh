@@ -24,7 +24,7 @@ for i in {1..120}; do
   sleep 3
 done
 adb shell input keyevent 82
-adb install -t Vanta-Phantom-1.4.0-Android.apk
+adb install -t Vanta-Pulse-1.5.0-Android.apk
 pkg=io.github.aqsyloo.vanta.preview
 start() {
   adb shell am start -W -n "$pkg/io.github.aqsyloo.vanta.BrowserActivity"
@@ -52,6 +52,11 @@ PY
 start
 screen phone
 grep -q 'Search the web' capture/phone.xml
+tap phone Menu
+screen menu
+grep -q 'VANTA Connect' capture/menu.xml
+adb shell input keyevent 4
+sleep 1
 tap phone 'New tab'
 screen tabs
 test "$(grep -o 'content-desc="Close tab"' capture/tabs.xml | wc -l)" -eq 2
@@ -73,6 +78,9 @@ adb shell am force-stop "$pkg"
 adb shell wm size 1600x2200
 adb shell wm density 300
 start
+screen restored
+grep -q 'https://example.org' capture/restored.xml
+tap restored 'Главная'
 screen tablet
 grep -q 'Начать поиск' capture/tablet.xml
 tap tablet 'Закладки'

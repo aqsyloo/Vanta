@@ -33,22 +33,23 @@ jobs:
         run: |
           set -euo pipefail
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"
-          gradle --no-daemon :app:assembleDebug
-          apk=Vanta-Phantom-1.4.0-Android.apk
+          gradle --no-daemon :app:assembleDebug :app:assembleRelease
+          apk=Vanta-Pulse-1.5.0-Android.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/apksigner" verify --verbose --print-certs "$apk"
           "$tools/aapt" dump badging "$apk" > badging.txt
-          grep -F "package: name='io.github.aqsyloo.vanta.preview' versionCode='10400' versionName='1.4.0'" badging.txt
+          grep -F "package: name='io.github.aqsyloo.vanta.preview' versionCode='10500' versionName='1.5.0'" badging.txt
           grep -F "sdkVersion:'26'" badging.txt
           sha256sum "$apk" > SHA256SUMS-Android.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Vanta-Phantom-Android
+          name: Vanta-Pulse-Android
           path: |
-            android/Vanta-Phantom-1.4.0-Android.apk
+            android/Vanta-Pulse-1.5.0-Android.apk
             android/SHA256SUMS-Android.txt
             android/badging.txt
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
       - name: Run on an Android virtual device
         timeout-minutes: 12
