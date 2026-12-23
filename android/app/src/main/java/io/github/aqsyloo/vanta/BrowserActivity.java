@@ -386,7 +386,6 @@ public final class BrowserActivity extends Activity {
             dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             privatePopup=dialog;
         }
-        if(Build.VERSION.SDK_INT>=31){dialog.getWindow().setBackgroundBlurRadius(42);}
         dialog.show();
         View pane=dialog.getWindow().getDecorView();
         pane.setAlpha(.1f);pane.setTranslationY(dp(12));pane.animate().alpha(1).translationY(0).setDuration(190).start();
@@ -669,14 +668,14 @@ public final class BrowserActivity extends Activity {
         }else{
             Sky sky=new Sky();sky.still=true;
             preview.addView(sky,FILL,FILL);
-            LinearLayout home=row(true);home.setPadding(0,dp(12),0,dp(wide?172:122));
+            LinearLayout home=row(true);home.setPadding(0,dp(12),0,dp(wide?202:206));
             home.setPadding(0,0,0,width/5);
             ImageView mark=new ImageView(this);
             mark.setImageResource(R.drawable.mark);
             home.addView(mark,width/4,width/4);
             TextView word=text("VANTA",16,WHITE);word.setLetterSpacing(.18f);word.setTypeface(Typeface.DEFAULT_BOLD);
             home.addView(word,FILL,dp(27));
-            TextView pulse=text("PULSE",9,MINT);pulse.setLetterSpacing(.26f);
+            TextView pulse=text("ECLIPSE X",9,MINT);pulse.setLetterSpacing(.26f);
             home.addView(pulse,FILL,dp(22));
             TextView search=text(tr("Search the web","Начать поиск"),10,WHITE);
             search.setBackground(pill(0x20ffffff,24));
@@ -1313,13 +1312,13 @@ public final class BrowserActivity extends Activity {
         Shader light,disc;
         @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
             if(w<=0||h<=0)return;
-            float a=Math.min(w,h)*(sky==5?.67f:sky==10?.135f:.205f);
+            float a=Math.min(w,h)*(sky==5?.67f:sky==10?.135f:.186f);
             light=new RadialGradient(0,0,a*1.72f,new int[]{Color.BLACK,Color.WHITE,tint|0xff000000,tint,0},new float[]{0,.58f,.61f,.72f,1},Shader.TileMode.CLAMP);
             disc=new LinearGradient(0,-a,0,-a*.5f,sky==8?0xffffca65:sky==5?0xffacb7bd:0xff11141a,Color.BLACK,Shader.TileMode.CLAMP);
         }
         void eclipse(Canvas c,float r,double t){
-            float a=r*(sky==5?.67f:sky==10?.135f:.205f);
-            c.translate(getWidth()*.54f,getHeight()*.81f);
+            float a=r*(sky==5?.67f:sky==10?.135f:.186f);
+            c.translate(getWidth()*.54f,getHeight()*.835f);
             c.rotate(sky==7?0:-14+3*(float)Math.sin(t));
             if(sky==7){
                 for(int i=0;i<42;i++){
@@ -1344,7 +1343,7 @@ public final class BrowserActivity extends Activity {
                 }
             }else{
                 if(sky==5)c.translate(0,a*.75f);
-                paint.setShader(light);c.drawCircle(0,0,a*1.72f,paint);
+                paint.setAlpha(255);paint.setShader(light);c.drawCircle(0,0,a*1.72f,paint);
                 paint.setShader(disc);c.drawCircle(0,0,a,paint);paint.setShader(null);
                 if(sky==5){
                     paint.setColor(0x33101826);

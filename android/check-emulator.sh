@@ -17,7 +17,7 @@ if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 "$ANDROID_HOME/emulator/emulator" -avd phantom -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -no-metrics > emulator.log 2>&1 &
 emu=$!
-trap 'adb emu kill || true; tail -n 22 emulator.log' EXIT
+trap 'adb logcat -b crash -d | tail -n 40; adb emu kill || true; tail -n 22 emulator.log' EXIT
 for i in {1..120}; do
   kill -0 "$emu"
   if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
