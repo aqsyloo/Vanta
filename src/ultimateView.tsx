@@ -32,7 +32,7 @@ export function Ultimate({
   return (
     <div className="u99">
       <div className="banner99">
-        <small>VANTA　/　1.0.0 Eclipse</small>
+        <small>VANTA　/　1.1.0 Aurora</small>
         <h1>Ultimate</h1>
         <p>{tr("Настройте браузер под себя.", "Make this browser yours.")}</p>
       </div>

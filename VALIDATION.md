@@ -1,23 +1,28 @@
-# Eclipse 1.0.0 validation
+# VANTA 1.1.0 Aurora validation
 
-Scope is one Windows x64 development machine with WebView2, temporary profiles and English and Russian UI checks. These are engineering measurements, not performance guarantees.
+## Windows x64
 
-## Passed locally
+- TypeScript check, production bundle, locked Rust release build, 12 Rust tests and 43 Node tests passed.
+- Separate local test profiles covered all seven WebGL planet previews, 39 gallery choices, 12 earlier animated scenes, preset import and export, Cinema Mode on and off on a local video element, and tab snapshots while the new tab address bar has focus.
+- Verified private history, recovery exclusions, Safe Mode, selective recovery, search, diagnostics, bookmark import, reset and the offline error page. A localhost transfer covered Gaming pause, scheduling, manual pause, resume, file category, receipt and size.
+- Public pages for YouTube, Twitch, Discord, Telegram, Google, Steam and Spotify returned titles. Login, protected playback, calls, purchases and individual site controls were outside these checks.
+- Setup smoke tests covered install, upgrade, backup, rollback, locked files, RC import conflicts and uninstall with profile preservation. An isolated 1.0.0 profile opened in 1.1.0 with its bookmark and language intact. The saved library backup matched the original SHA-256. The portable ZIP payload passed its integrity check.
 
-- TypeScript check, release compilation, 12 Rust tests and 39 Node tests.
-- Installer payload comparison, per-user registration in isolated test keys, shortcuts, upgrade, locked files, uninstall with data retention, optional RC import and existing-library protection. The legacy test simulates the 0.9.9 registry layout and injects a failure after the third binary replacement to check rollback. It uses synthetic data.
-- Launched the archived 0.9.9 ZIP and the 1.0.0 application in sequence on the same isolated profile. Its test bookmark and language survived the change. The pre-upgrade library backup matched the original SHA-256 exactly.
-- ZIP extraction and comparison against build outputs, onboarding, 32 wallpaper entries, scene presets, language and theme changes, file digest comparison and URL cleanup. Recording used a synthetic canvas. Clipboard tests used a stub.
-- Selective recovery, offline error UI, diagnostics, bookmark import, reset, Safe Mode, private history and thumbnail exclusion, standby and wake. A local transfer exercised Gaming pause, scheduled resume, manual pause retention and the final file size.
-- Public page titles loaded on YouTube, Twitch, Discord, Telegram Web, Google, Steam and Spotify without signing in.
-- Bilingual flight layout at 22 viewport sizes with motion reduced, plus WebGL navigation on Edge. The planetary imagery is a stylized procedural rendering.
+## Local measurements
 
-## Measurements
+Three fresh profiles per version opened the same eight localhost pages. The launch interval ends when the automation client sees the first local page title. Committed private memory is the sum for the process tree five seconds after visiting the eight pages.
 
-- A seeded session with 1,000 loopback URLs kept eight loaded and 992 on standby. Across 48 measured switches after warm-up, median and p95 times to the next animation frame were 8.1 and 11.6 ms. These timings cover the tab strip, not a fully painted website.
-- One fresh-profile launch took about 1.02 seconds from process creation to observing the first local page title through the automation connection. OS file caches were not flushed.
-- Eight simple loopback pages with five seconds of settling produced 598 MiB of private committed memory for the VANTA process tree and 402 MiB for Edge. The trees had 20 and 16 processes. These are single samples with different shells and automation setups. VANTA memory use warrants further work.
+| Build | Launch samples (ms) | Private memory samples (MiB) |
+| --- | --- | --- |
+| 1.0.0 | 929, 899, 903 | 599, 595, 596 |
+| 1.1.0 | 888, 888, 878 | 576, 577, 582 |
 
-## Remaining coverage
+With 1,000 session entries, eight pages were loaded and 992 stayed on standby. Across 48 measured switches after warmup, the interval from a tab click to the next animation frame was 7.8 ms at the median and 10.3 ms at the 95th percentile. The test measures browser UI timing. Page rendering and network load can take longer.
 
-The 24-hour local reload test started before publication. No completed endurance or leak result is claimed here. Chrome was unavailable. Clean installations on separate Windows 10 and 11 machines, real game FPS, authenticated sites, protected media playback, real device permissions, Windows Hello hardware and a production upgrade on an existing user account remain unverified. No independent security audit or Authenticode signature is included.
+These are short tests on one Windows machine. Results depend on hardware, WebView2, cache state, system load and websites. A full day of Aurora use and background CPU/GPU savings have not been measured. The binaries are unsigned.
+
+## Website
+
+The planet tour passed 22 viewport checks plus animated navigation, modal and playback checks in Edge. The English and Russian demo and archive passed interaction and width checks at 320×568, 390×844, 667×375, 768×1024 and 1440×900. The 31-second film decoded as H.264 1920×1080 at 30 fps with stereo AAC. The demo transfer is simulated. The release archive shows a local list when GitHub is unavailable.
+
+[Previous validation](https://github.com/aqsyloo/Vanta/blob/v1.0.0/VALIDATION.md)

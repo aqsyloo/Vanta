@@ -1,3 +1,4 @@
+import { smartColor, recentPreviews } from "./aurora";
 import {
   Diagnostics,
   SelectRecovery,
@@ -20,7 +21,7 @@ import { InfinityPanel, FindBar, keep } from "./infinity";
 import { nextZoom } from "./reading";
 import { Infinity as InfinityIcon } from "lucide-react";
 import { Horizon, horizon, fonts, nav7 } from "./horizon";
-import { Scenery } from "./scenes";
+import { Scenery, scenes } from "./scenes";
 import { useSync } from "./sync";
 import { Phantom, phantom, sections } from "./phantom";
 import { chime, convert, Depth, risk, useAmbience } from "./instruments";
@@ -163,11 +164,19 @@ function destination(raw: string, engine: keyof typeof engines) {
   const s = raw.trim();
   if (!s) return "";
   if (
-    /^(?:https?:\/\/|localhost[:/]|\[[0-9a-f:]+\]|[^\s/]+\.[^\s/]+)/i.test(s) &&
+    /^(?:https?:\/\/|localhost(?:[:/]|$)|\[[0-9a-f:]+\]|[^\s/]+\.[^\s/]+)/i.test(
+      s,
+    ) &&
     !s.includes(" ")
   ) {
     try {
-      const u = new URL(/^https?:\/\//i.test(s) ? s : "https://" + s);
+      const u = new URL(
+        /^https?:\/\//i.test(s)
+          ? s
+          : (/^(?:localhost|127\.0\.0\.1|\[::1\])(?=[:/]|$)/i.test(s)
+              ? "http://"
+              : "https://") + s,
+      );
       if (!["http:", "https:"].includes(u.protocol) || u.username || u.password)
         return "";
       return u.href;
@@ -188,6 +197,7 @@ export type Entry = {
   quote?: string;
 };
 export type Tab = Entry & {
+  theater?: boolean;
   protected?: boolean;
   detached?: boolean;
   playing?: boolean;
@@ -253,7 +263,7 @@ const defaults: Data = {
   ...eclipse,
   ...horizon,
   ...ultimate,
-  quietStart: false,
+  quietStart: true,
   ...alpha,
   ...candidate,
 
@@ -380,6 +390,7 @@ function App() {
     [checked, doneCheck] = useState(false),
     [text, translate] = useState(""),
     [ready, init] = useState(false);
+  const [alerts, setAlerts] = useState<string[]>([]);
   const [hover, over] = useState(0),
     [previews, thumb] = useState<Record<number, string>>({}),
     [progress, transfer] = useState<any>(null),
@@ -1036,13 +1047,78 @@ function App() {
   };
   const preview =
     privateTab || db.streamer ? undefined : previews[context || hover];
+  // Hidden WebView2 tabs can decline CapturePreview. Keep one frame from the visible page.
+  useEffect(() => {
+    if (
+      !db.tabPeek ||
+      privateTab ||
+      db.streamer ||
+      !tab.url ||
+      tab.busy ||
+      tab.pending ||
+      background ||
+      locked ||
+      fast ||
+      saving ||
+      panel
+    )
+      return;
+    const timer = setTimeout(() => send("preview", { id }), 650);
+    return () => clearTimeout(timer);
+  }, [
+    db.tabPeek,
+    privateTab,
+    db.streamer,
+    tab.url,
+    tab.busy,
+    tab.pending,
+    background,
+    locked,
+    fast,
+    saving,
+    !!panel,
+    id,
+  ]);
+  const hovered =
+    hover && !privateTab && !db.streamer
+      ? rows.find((x) => x.id === hover)
+      : undefined;
+  useEffect(() => {
+    if (
+      !hover ||
+      !hovered ||
+      hovered.pending ||
+      panel ||
+      locked ||
+      fast ||
+      saving ||
+      background
+    )
+      return;
+    const timer = setInterval(() => send("preview", { id: hover }), 2000);
+    return () => clearInterval(timer);
+  }, [
+    hover,
+    !!hovered,
+    hovered?.pending,
+    panel,
+    locked,
+    fast,
+    saving,
+    background,
+  ]);
   function leavePeek() {
     clearTimeout(hoverTimer.current);
     if (hover) hoverTimer.current = window.setTimeout(() => over(0), 260);
   }
   const ctx = tabs.find((x) => x.id === context);
   function save(change: Partial<Data>) {
-    if (change.log?.length === 0 || change.clear === true) visit([]);
+    if (change.streamer || change.clear || change.log?.length === 0) {
+      setAlerts([]);
+      thumb({});
+      visit([]);
+      over(0);
+    }
     if (change.clear === true)
       change = {
         ...change,
@@ -1076,6 +1152,8 @@ function App() {
     )
       return;
     warn(s);
+    if (s && !privateTab && !db.streamer && !locked && !db.clear)
+      setAlerts((old) => [s, ...old.filter((t) => t !== s)].slice(0, 5));
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => warn(""), 3200);
   }
@@ -1354,14 +1432,25 @@ function App() {
   }
   useEffect(() => {
     send("ready");
+  }, []);
+  const wallLoaded = useRef(false);
+  useEffect(() => {
+    if (!ready || safe || locked || tab.url || db.scene || wallLoaded.current)
+      return;
+    wallLoaded.current = true;
     wallpaper()
       .then((f) => {
         if (f) bg(f);
       })
       .catch(() => {});
-    let i = setInterval(() => clock(new Date()), 10000);
+  }, [ready, safe, locked, !!tab.url, db.scene]);
+  useEffect(() => {
+    if (background && !db.hours) return;
+    if (tab.url && !panel && !db.hours) return;
+    clock(new Date());
+    const i = setInterval(() => clock(new Date()), 10000);
     return () => clearInterval(i);
-  }, []);
+  }, [background, !!tab.url, !!panel, db.hours]);
   useEffect(() => {
     if (!focus) input(tab.url);
   }, [id, tab.url, focus]);
@@ -1446,31 +1535,22 @@ function App() {
   }, [db.filters, db.block, ready]);
   useEffect(() => {
     color("");
-    if (!db.adaptive || !tab.icon) return;
-    let a = new Image();
+    if (!db.adaptive || !tab.icon || privateTab || db.streamer || safe) return;
+    const a = new Image();
     a.onload = () => {
-      const c = document.createElement("canvas").getContext("2d")!;
-      c.drawImage(a, 0, 0, 8, 8);
-      let d = c.getImageData(0, 0, 8, 8).data,
-        best = 40;
-      for (let i = 0; i < d.length; i += 4) {
-        let [r, g, b, h] = d.slice(i, i + 4),
-          v = Math.max(r, g, b) - Math.min(r, g, b);
-        if (h > 200 && v > best) {
-          best = v;
-          color(
-            "rgb(" +
-              [r, g, b].map((n) => Math.round(115 + n * 0.54)).join(",") +
-              ")",
-          );
-        }
-      }
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 16;
+      const c = canvas.getContext("2d")!;
+      c.drawImage(a, 0, 0, 16, 16);
+      color(
+        smartColor(c.getImageData(0, 0, 16, 16).data, db.theme === "light"),
+      );
     };
     a.src = tab.icon;
     return () => {
       a.onload = null;
     };
-  }, [tab.icon, db.adaptive]);
+  }, [tab.icon, db.adaptive, db.theme, privateTab, db.streamer]);
   const order = shown.map((x) => x.id).join(",");
   React.useLayoutEffect(() => {
     if (reduced || !db.tempo) {
@@ -1553,10 +1633,10 @@ function App() {
     transfers,
   ]);
   useEffect(() => {
-    if (!current?.playing) return;
+    if (!current?.playing || background) return;
     const i = setInterval(() => send("track", { id: current.id }), 7000);
     return () => clearInterval(i);
-  }, [current?.id, current?.playing]);
+  }, [current?.id, current?.playing, background]);
   useEffect(() => {
     const v = document.querySelector<HTMLVideoElement>(".wall video");
     if (!v) return;
@@ -1751,7 +1831,7 @@ function App() {
     )
       return;
     const t = setTimeout(
-      () => save({ scene: (db.scene % 32) + 1, ink: "" }),
+      () => save({ scene: (db.scene % scenes.length) + 1, ink: "" }),
       60000 * db.rotateEvery,
     );
     return () => clearTimeout(t);
@@ -1971,6 +2051,7 @@ function App() {
     }
     if (m.op === "locked") {
       storeClips([]);
+      setAlerts([]);
       received([]);
       thumb({});
       visit([]);
@@ -2222,9 +2303,12 @@ function App() {
       const image = new Image();
       image.onload = () => {
         if (
+          last.current.streamer ||
           !latestTabs.current.some(
             (t) =>
-              t.id === m.id && t.url === tabs.find((x) => x.id === m.id)?.url,
+              t.id === m.id &&
+              t.space !== 3 &&
+              t.url === tabs.find((x) => x.id === m.id)?.url,
           )
         )
           return;
@@ -2243,10 +2327,7 @@ function App() {
               x.url === captured.url ? { ...x, image: data } : x,
             ),
           );
-        thumb((cache) => ({
-          ...Object.fromEntries(Object.entries(cache).slice(-39)),
-          [m.id]: data,
-        }));
+        thumb((cache) => recentPreviews(cache, m.id, data));
       };
       image.src = "data:image/jpeg;base64," + m.data;
     }
@@ -2354,6 +2435,11 @@ function App() {
           db.streamer ? tr("Загрузка завершена", "Download complete") : m.name,
         );
     }
+    if (m.op === "cinemaState") {
+      patch(m.id, { theater: m.state === 1 });
+      if (m.state < 0)
+        message(tr("Сначала откройте видео", "Open a video first"));
+    }
     if (m.op === "favicon")
       patch(m.id, { icon: "data:image/png;base64," + m.data });
     if (m.op === "key" && !locked) {
@@ -2411,19 +2497,23 @@ function App() {
           });
         job((old) => ({ ...old, [m.id]: {} }));
       }
-      if (m.busy === false && !fast && !saving && !db.streamer && db.tabPeek)
-        setTimeout(() => {
-          if (
-            latestTabs.current.some(
-              (x) =>
-                x.id === m.id && x.space !== 3 && x.url === m.url && !x.pending,
-            )
-          )
-            send("preview", { id: m.id });
-        }, 220);
+      if (m.busy === true) {
+        thumb((cache) => {
+          if (!cache[m.id]) return cache;
+          const next = { ...cache };
+          delete next[m.id];
+          return next;
+        });
+      }
       patch(m.id, {
         ...(m.busy === true
-          ? { playing: false, track: undefined, hits: 0 }
+          ? {
+              playing: false,
+              track: undefined,
+              hits: 0,
+              theater: false,
+              icon: undefined,
+            }
           : {}),
         url: m.url,
         back: m.back,
@@ -2477,6 +2567,7 @@ function App() {
       | "autoInstall"
       | "filters"
       | "popups"
+      | "liquidGlass"
       | "adaptive"
       | "block"
       | "deny"
@@ -2542,6 +2633,7 @@ function App() {
     send("audioMeter", {
       value:
         !locked &&
+        !background &&
         ((island && !!current && !reduced) ||
           float === "music" ||
           panel === "media" ||
@@ -2558,26 +2650,28 @@ function App() {
     reduced,
     island,
     !!current,
+    background,
   ]);
   useEffect(() => {
     if (panel !== "vault") seal();
   }, [panel]);
   useEffect(() => {
     if (!ready || locked) return;
-    const t = setTimeout(() => intro(false), reduced ? 0 : 760);
+    const t = setTimeout(() => intro(false), reduced ? 0 : 430);
     return () => clearTimeout(t);
   }, [ready, locked]);
   useEffect(() => {
     lastSpace.current[space] = id;
   }, [id]);
   useEffect(() => {
-    if (!db.peek || !tab.url || panel || focus || locked || multi) return;
+    if (background || !db.peek || !tab.url || panel || focus || locked || multi)
+      return;
     let t = setInterval(() => send("peek", { enabled: true }), 170);
     return () => {
       clearInterval(t);
       send("peek", { enabled: false });
     };
-  }, [db.peek, !!tab.url, panel, focus, locked, id, multi]);
+  }, [background, db.peek, !!tab.url, panel, focus, locked, id, multi]);
   useEffect(() => {
     if (!db.pulse || db.clear || privateTab || !origin || locked || panel)
       return;
@@ -2744,6 +2838,9 @@ function App() {
       }}
       className={
         (db.streamer ? "stream7 " : "") +
+        (db.liquidGlass && !safe && !reduced ? "liquid110 " : "") +
+        (tint ? "smart110 " : "") +
+        (tab.theater && !panel && !focus ? "theater110 " : "") +
         "app skin" +
         db.skin +
         (db.reflections && !reduced ? " reflect " : " ") +
@@ -2924,18 +3021,13 @@ function App() {
                 ][x.group || 0],
               }}
               onMouseEnter={(e) => {
-                if (
-                  db.tabPeek &&
-                  !privateTab &&
-                  x.url &&
-                  !x.pending &&
-                  !db.streamer
-                ) {
+                if (db.tabPeek && !privateTab && x.url && !db.streamer) {
                   mouse.current = e.currentTarget.getBoundingClientRect().left;
                   clearTimeout(hoverTimer.current);
                   hoverTimer.current = window.setTimeout(() => {
                     over(x.id);
-                    send("preview", { id: x.id });
+                    if (!x.pending && !last.current.streamer)
+                      send("preview", { id: x.id });
                   }, db.tabPeek);
                 }
               }}
@@ -3261,6 +3353,15 @@ function App() {
             {action("privacy", <Shield className={db.block ? "accent" : ""} />)}
             {action("translate", <Languages />)}
             {action("downloads", <Download />, downloads)}
+            {tab.theater && (
+              <button
+                className="exitTheater"
+                title={tr("Выйти из кинорежима", "Exit Cinema Mode")}
+                onClick={() => send("media", { id, action: "cinema" })}
+              >
+                <Clapperboard />
+              </button>
+            )}
             {action("media", <Music />)}
             {action("split", <Columns2 />, () => openPanel("split"))}
             {action("boost", <Gamepad2 className={fast ? "green" : ""} />)}
@@ -3270,7 +3371,7 @@ function App() {
           </>
         )}
         {db.loading && tab.busy && <i className="loading" />}
-        {hover !== 0 && !!tab.url && preview && !ctx && !panel && !focus && (
+        {hovered && !!tab.url && !ctx && !panel && !focus && (
           <div
             className="miniPreview"
             onMouseEnter={() => clearTimeout(hoverTimer.current)}
@@ -3281,8 +3382,19 @@ function App() {
               title={tr("Перейти к вкладке", "Switch to tab")}
               onClick={() => select(hover)}
             >
-              <img src={preview} />
-              <span>{rows.find((x) => x.id === hover)?.title}</span>
+              <img
+                className={!preview ? "noShot" : ""}
+                src={preview || hovered.icon || mark}
+              />
+              <span>
+                {hovered.title}
+                <small>
+                  {hovered.pending
+                    ? tr("В ожидании", "On standby")
+                    : domain(hovered.url)}
+                  {hovered.playing ? "　♫" : ""}
+                </small>
+              </span>
             </button>
             <button
               title={tr("Закрыть", "Close tab")}
@@ -3469,8 +3581,8 @@ function App() {
               onMouseLeave={islandLeave}
             >
               <div className="tools">
-                <b>VANTA Island</b>
-                <small>{fast ? "GAMING 4.0" : "02"}</small>
+                <b>Dynamic Island</b>
+                <small>{fast ? "GAMING 4.0" : "03"}</small>
                 <button onClick={() => inflate(false)}>
                   <X />
                 </button>
@@ -3520,22 +3632,54 @@ function App() {
                       <img width={32} src={t.track?.png || t.icon || mark} />
                       <span>{t.track?.title || t.title}</span>
                     </button>
+                    <button
+                      title={tr("Назад", "Previous")}
+                      onClick={() =>
+                        send("media", { id: t.id, action: "prev" })
+                      }
+                    >
+                      <SkipBack />
+                    </button>
                     <button onClick={() => send("media", { id: t.id })}>
                       {t.playing ? <Pause /> : <Play />}
+                    </button>
+                    <button
+                      title={tr("Далее", "Next")}
+                      onClick={() =>
+                        send("media", { id: t.id, action: "next" })
+                      }
+                    >
+                      <SkipForward />
                     </button>
                   </div>
                 ))}
               {!db.streamer &&
                 transfers.map((t) => (
-                  <button
-                    className="islandDownload"
-                    key={t.key}
-                    onClick={() => openPanel("downloads")}
-                  >
-                    <Download />
-                    <span>{t.name}</span>
-                    <progress max={Math.max(t.total, 1)} value={t.done} />
-                  </button>
+                  <div className="transfer110" key={t.key}>
+                    <button
+                      className="islandDownload"
+                      onClick={() => openPanel("downloads")}
+                    >
+                      <Download />
+                      <span>{t.name}</span>
+                      <progress max={Math.max(t.total, 1)} value={t.done} />
+                    </button>
+                    <button
+                      title={
+                        t.paused
+                          ? tr("Продолжить", "Resume")
+                          : tr("Пауза", "Pause")
+                      }
+                      onClick={() =>
+                        downloadControl("downloadAction", {
+                          key: t.key,
+                          resume: t.paused,
+                        })
+                      }
+                    >
+                      {t.paused ? <Play /> : <Pause />}
+                    </button>
+                  </div>
                 ))}
               <div className="tools">
                 <button
@@ -3553,7 +3697,29 @@ function App() {
                   {names.media}
                 </button>
               </div>
-              {warning && <p>{warning}</p>}
+              {!db.streamer && !privateTab && alerts.length > 0 && (
+                <div className="notices110">
+                  <div className="tools">
+                    <Bell />
+                    <b>{tr("Уведомления", "Notifications")}</b>
+                    <button onClick={() => setAlerts([])}>
+                      {tr("Очистить", "Clear")}
+                    </button>
+                  </div>
+                  {alerts.map((a) => (
+                    <button
+                      key={a}
+                      title={tr("Скрыть", "Dismiss")}
+                      onClick={() =>
+                        setAlerts((old) => old.filter((v) => v !== a))
+                      }
+                    >
+                      <span>{a}</span>
+                      <X />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -3619,7 +3785,7 @@ function App() {
                 level={level7}
               />
             )}
-            {db.depth && <Depth paused={reduced || !!panel} />}
+            {db.depth && <Depth paused={reduced || !!panel || background} />}
             {!boardEnabled && db.portal && !studio && !privateTab && (
               <div className="portalstrip">
                 <button onClick={() => openPanel("portal")}>
@@ -3978,7 +4144,7 @@ function App() {
             </div>
           </div>
         )}
-        {hover !== 0 && !tab.url && preview && !ctx && !panel && !focus && (
+        {hovered && !tab.url && !ctx && !panel && (!focus || !bar) && (
           <div
             className="peek"
             style={{ left: Math.min(innerWidth - 280, mouse.current) }}
@@ -3989,7 +4155,16 @@ function App() {
               title={tr("Перейти к вкладке", "Switch to tab")}
               onClick={() => select(hover)}
             >
-              <img className="thumb" src={preview} />
+              <img
+                className={"thumb" + (!preview ? " noShot" : "")}
+                src={preview || hovered.icon || mark}
+              />
+              <small>
+                {hovered.pending
+                  ? tr("В ожидании", "On standby")
+                  : domain(hovered.url)}{" "}
+                · {hovered.title}
+              </small>
             </button>
           </div>
         )}
@@ -4582,7 +4757,9 @@ function App() {
                     }}
                   >
                     <Clapperboard />
-                    Cinema
+                    {tab.theater
+                      ? tr("Выйти из кинорежима", "Exit Cinema Mode")
+                      : tr("Кинорежим", "Cinema Mode")}
                   </button>
                 </div>
                 <small>{tr("Звук системы", "System output")}</small>
@@ -4766,7 +4943,7 @@ function App() {
             {panel === "gallery" && (
               <>
                 <button className="phLink" onClick={() => openPanel("engine")}>
-                  Wallpaper Engine 3.0 ↗
+                  Wallpaper Engine 4.0 ↗
                 </button>
                 {!privateTab && (
                   <StudioPlus
@@ -4821,7 +4998,7 @@ function App() {
                   Horizon · {names.control}　↗
                 </button>
                 <div className="settingsNav">
-                  <small>VANTA　/　1.0.0 Eclipse</small>
+                  <small>VANTA　/　1.1.0 Aurora</small>
                   {[
                     tr("Общие", "General"),
                     tr("Дизайн", "Design"),
@@ -4985,9 +5162,13 @@ function App() {
                       <option value="3">Acrylic</option>
                     </select>
                   </label>
+                  {flag("liquidGlass", tr("Жидкое стекло", "Liquid Glass"))}
                   {flag(
                     "adaptive",
-                    tr("Цвет сайта из иконки", "Site accent from favicon"),
+                    tr(
+                      "Умные цвета · акцент сайта",
+                      "Smart Colors · site accent",
+                    ),
                   )}
                   <label>
                     {tr("Плотность интерфейса", "Interface density")}
@@ -5169,7 +5350,7 @@ function App() {
                       create("https://github.com/aqsyloo/Vanta/releases")
                     }
                   >
-                    VANTA {build} Eclipse　{version || "GitHub Releases"}{" "}
+                    VANTA {build} Aurora　{version || "GitHub Releases"}{" "}
                     <ArrowRight />
                   </button>
                   <button onClick={() => openPanel("ultimate")}>

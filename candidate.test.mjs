@@ -103,7 +103,7 @@ test("Only validated wallpaper settings are imported", () => {
   assert.deepEqual(readPreset(file), scene);
   for (const bad of [
     { type: "backup" },
-    { scene: 33 },
+    { scene: 40 },
     { pace: NaN },
     { particles: 9 },
     { fps: 900 },

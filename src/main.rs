@@ -10,6 +10,7 @@ use wry::WebViewBuilderExtWindows;
 mod evolution;
 mod features;
 mod monitor;
+mod orbit;
 mod obsidian;
 mod services;
 mod vault;
@@ -123,7 +124,8 @@ fn site(
     let dl = p.clone();
     let guard = rules.clone();
     let warn = p.clone();
-    let builder = WebViewBuilder::new_with_web_context(ctx);
+    let builder = WebViewBuilder::new_with_web_context(ctx)
+        .with_additional_browser_args("--renderer-process-limit=4");
     let v=if private{builder.with_profile_name(format!("Ghost{id}"))}else{builder}
         .with_incognito(private)
 .with_download_started_handler(move|_,_|id!=u64::MAX)
@@ -195,11 +197,11 @@ fn main() {
     fs::create_dir_all(&root).expect("Vanta profile");
     let settings = root.join("library.json");
     // Portable upgrades share the stable profile. Keep the original data once.
-    if !safe && fs::read(&settings).ok()
+    let snapshot = root.with_file_name("VantaBackups").join("before-1.1.0");
+    if !safe && !snapshot.exists() && fs::read(&settings).ok()
         .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-        .is_some_and(|db| db["seenBuild"] != "1.0.0") {
-        let snapshot = root.with_file_name("VantaBackups").join("before-1.0.0");
-        if !snapshot.exists() && fs::create_dir_all(&snapshot).is_ok() {
+        .is_some_and(|db| db["seenBuild"] != "1.1.0") {
+        if fs::create_dir_all(&snapshot).is_ok() {
             for name in ["library.json", "vault.bin", "recovery.json"] {
                 let src = root.join(name);
                 if src.is_file() && !src.is_symlink() {
@@ -259,7 +261,13 @@ fn main() {
     let ui = WebViewBuilder::new_with_web_context(&mut local)
         .with_bounds(area(&win, 0., 0.))
         .with_transparent(true)
-        .with_custom_protocol("vanta".into(), |_, _| {
+        .with_custom_protocol("vanta".into(), |_, request| {
+            if let Some((mime, bytes)) = orbit::asset(request.uri().path()) {
+                return wry::http::Response::builder()
+                    .header("Content-Type", mime)
+                    .header("Cache-Control", "private, max-age=86400")
+                    .body(std::borrow::Cow::Borrowed(bytes)).unwrap();
+            }
             wry::http::Response::builder()
                 .header("Content-Type", "text/html; charset=utf-8")
                 .body(std::borrow::Cow::Borrowed(
@@ -287,6 +295,7 @@ fn main() {
     let mut active = 0;
     let left = 0.;
     let mut retiring = HashMap::<u64, WebView>::new();
+    let mut minimized = false;
     let mut closing = false;
     let mut seq = 0u64;
     let mut retire = move |v: WebView,
@@ -345,6 +354,12 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                 event: WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. },
                 ..
             } => {
+                if minimized != win.is_minimized(){
+                    minimized = win.is_minimized();
+                    let _ = ui.set_visible(!minimized);
+                    ultimate::priority(&ui,minimized);
+                }
+                if minimized {return;}
                 let _ = ui.set_bounds(area(&win, 0., 0.));
                 grid.layout(&win, &tabs);
             }
@@ -872,11 +887,19 @@ notify(&ui, msg)
 "cinema"=>if let Some(v)=tabs.get(&id){phantom::cinema(v,&msg)},
 "speed"=>if let Some(v)=tabs.get(&id){phantom::speed(v,msg["kb"].as_u64().unwrap_or(0))},
 "shoot"=>{if !tabs.get(&id).is_some_and(|v|phantom::shoot(v,p.clone(),id,msg["full"]==true,msg["token"].as_u64().unwrap_or(0)).is_ok()){notify(&ui,json!({"op":"frame","id":id,"token":msg["token"]}))}}
-"frame"|"sourceResult"=>notify(&ui,msg),
+"frame"|"sourceResult"|"cinemaState"=>notify(&ui,msg),
 "source"=>if let Some(v)=tabs.get(&id){let q=p.clone();let _=v.evaluate_script_with_callback("document.documentElement.outerHTML.slice(0,500000)",move|s|send(&q,json!({"op":"sourceResult","id":id,"text":serde_json::from_str::<String>(&s).unwrap_or_default()})));},
 "media" => {
                         if let Some(v) = tabs.get(&id) {
-                            if let Some(action @ ("prev" | "next" | "cinema")) = msg["action"].as_str()
+                            if msg["action"]=="cinema"{
+                                let next=p.clone();
+                                let _=v.evaluate_script_with_callback(include_str!("theater.js"),move|s|{
+                                    let state=serde_json::from_str::<i32>(&s).unwrap_or(-1);
+                                    send(&next,json!({"op":"cinemaState","id":id,"state":state}));
+                                });
+                                return;
+                            }
+                            if let Some(action @ ("prev" | "next")) = msg["action"].as_str()
                             {
                                 return obsidian::media(v, action);
                             }

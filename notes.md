@@ -1,22 +1,27 @@
-Your work tabs can stay open while you play.
+Take a little space for yourself.
 
-VANTA 1.0.0 is our first stable Windows release. Switch spaces, pause downloads during games and put idle pages to sleep. After an unexpected shutdown, choose which tabs to bring back.
+Open a new tab over the rings of Saturn. Switch to Earth, Neptune or four other rotating planets. When it’s time for a film, turn on Cinema Mode to dim everything around the video.
 
-Explore seven planets, each with a different browser feature, or watch the 31-second film at https://aqsyloo.github.io/Vanta/
+Dynamic Island 3.0 keeps playback controls, transfers and recent messages within reach. Try Liquid Glass and let Smart Colors pick an accent from each site.
 
-Windows x64 · Microsoft Edge WebView2 required · English and Russian. This build is unsigned. Close VANTA before updating and verify your download against SHA256SUMS.txt.
+Try Aurora in your browser at https://aqsyloo.github.io/Vanta/demo.html
 
-[Telegram](https://t.me/nexusaq) · [Download guide](https://aqsyloo.github.io/Vanta/download.html#install) · [Privacy](https://github.com/aqsyloo/Vanta/blob/v1.0.0/PRIVACY.md)
+Windows x64 · English and Russian · Microsoft Edge WebView2 required. This build is unsigned. Close VANTA before upgrading and verify your download against SHA256SUMS.txt.
 
-### Choose your build
+[Telegram](https://t.me/nexusaq) · [Download guide](https://aqsyloo.github.io/Vanta/download.html#install) · [Privacy](https://github.com/aqsyloo/Vanta/blob/v1.1.0/PRIVACY.md)
 
-- **Vanta-Setup-x64.exe** installs for the current Windows user. It registers VANTA for HTTP and HTTPS. Choose your default browser manually in Windows Settings.
-- **Vanta-Windows-x64.zip** runs after extraction. Keep the loader DLL next to vanta.exe. Both builds use the same local profile.
+## What's new
 
-### Upgrading
+- Explore seven rotating planets in Wallpaper Engine 4.0. The gallery now has 39 scenes with a static fallback for the planets.
+- Use Dynamic Island 3.0 for media, downloads and recent messages. Cinema Mode dims the page around a supported video.
+- Personalize panels with Liquid Glass and match the browser accent to the active site's icon with Smart Colors.
+- Preview a tab on hover. VANTA keeps a bounded thumbnail cache, requests fewer background updates when minimized and recognizes local development addresses.
+- Try the interactive browser demo or watch the 1080p film. The website now includes a release timeline with GitHub download counts.
 
-Setup recognizes legacy 0.9.9 registrations and preserves the stable profile. Local backups under `%LOCALAPPDATA%\VantaBackups` can contain readable personal data. Remove unneeded backups after checking the upgrade. RC users can opt into library and vault import when the stable profile is unused. If you already have a stable library, use Diagnostics to merge bookmarks.
+## Before upgrading
 
-### Validation and limitations
+The standard install and ZIP share your stable profile. Setup keeps a backup under `%LOCALAPPDATA%\VantaBackups`. Review your data after upgrading. Media controls and tab snapshots depend on site and WebView2 support.
 
-See [validation notes](https://github.com/aqsyloo/Vanta/blob/v1.0.0/VALIDATION.md). Site login, protected streaming and game overlays can vary by machine. The 24-hour endurance run was still in progress at release.
+[Validation and limitations](https://github.com/aqsyloo/Vanta/blob/v1.1.0/VALIDATION.md) · [Watch the film](https://aqsyloo.github.io/Vanta/aurora.mp4) · [Release history](https://aqsyloo.github.io/Vanta/history.html)
+
+Planet and sky textures adapted from [Solar System Scope](https://www.solarsystemscope.com/textures/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The release artwork uses a grayscale rendering of Saturn.

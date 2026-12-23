@@ -129,9 +129,6 @@ impl Grid {
 }
 pub fn media(v: &WebView, action: &str) {
     let js = match action {
-        "cinema" => {
-            r#"(()=>{let s=document.getElementById('vanta-dim-video');if(s){s.remove();return}let v=[...document.querySelectorAll('video')].sort((a,b)=>b.clientWidth-a.clientWidth)[0];if(!v)return;let d=document.createElement('div');d.id='vanta-dim-video';d.style.cssText='position:fixed;pointer-events:none;z-index:2147483646;box-shadow:0 0 0 200vw #000e;transition:opacity .25s';document.body.appendChild(d);function place(){if(!d.isConnected)return;if(!v.isConnected){d.remove();return}let r=v.getBoundingClientRect();Object.assign(d.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});requestAnimationFrame(place)}place()})()"#
-        }
         "prev" => {
             r#"document.querySelector('.ytp-prev-button,[data-testid="control-button-skip-back"],button[aria-label^="Previous"],button[aria-label^="Предыдущ"]')?.click()"#
         }

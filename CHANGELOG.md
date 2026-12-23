@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 · Aurora
+
+- Explore seven rotating planets in Wallpaper Engine 4.0. The gallery now has 39 scenes with a static fallback for the planets.
+- Use Dynamic Island 3.0 for media, downloads and recent messages. Cinema Mode dims the page around a supported video.
+- Personalize panels with Liquid Glass and match the browser accent to the active site's icon with Smart Colors.
+- Preview a tab on hover. VANTA keeps a bounded thumbnail cache, requests fewer background updates when minimized and recognizes local development addresses.
+- Try the interactive browser demo or watch the 1080p film. The website now includes a release timeline with GitHub download counts.
+
 ## 1.0.0 · Eclipse
 
 First stable Windows release, following 0.9.9 Ultimate and the Eclipse preview series.

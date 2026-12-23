@@ -1,0 +1,382 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --accent: #ced7ff;
+}
+body {
+  margin: 0 auto;
+  width: min(1140px, 93%);
+  font:
+    16px/1.5 "Segoe UI",
+    system-ui,
+    sans-serif;
+  color: #f8f8fc;
+  background:
+    radial-gradient(ellipse at 60% -25%, #343642, transparent 58%), #090a0d;
+  min-height: 100vh;
+}
+a,
+button {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  border: 1px solid transparent;
+  cursor: pointer;
+  background: transparent;
+  font: inherit;
+  border-radius: 22px;
+  padding: 8px 18px;
+}
+a:hover,
+button:hover {
+  color: var(--accent);
+}
+header,
+nav,
+#brand,
+.bar,
+#worlds,
+.version {
+  display: flex;
+  align-items: center;
+}
+header {
+  height: 94px;
+  justify-content: space-between;
+}
+#brand {
+  gap: 10px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+}
+nav {
+  gap: 24px;
+  font-size: 14px;
+}
+#brand img,
+.bar img {
+  width: 32px;
+}
+#get {
+  background: #fff;
+  color: #16161a;
+  padding: 10px 20px;
+  border-radius: 28px;
+}
+main {
+  text-align: center;
+  padding: clamp(25px, 6vh, 80px) 0;
+}
+small,
+footer,
+#hint,
+#lead,
+#report {
+  color: #afb1bd;
+}
+small {
+  font-size: 12px;
+  letter-spacing: 0.22em;
+}
+h1 {
+  font-size: clamp(35px, 5.5vw, 70px);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  margin: 16px auto;
+}
+#lead {
+  max-width: 680px;
+  margin: 0 auto 34px;
+  text-wrap: balance;
+}
+#window {
+  border: 1px solid #ffffff24;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 40px 90px #0007;
+  background: #141519;
+}
+.bar {
+  font-size: 14px;
+  gap: 6px;
+  padding: 10px 16px;
+}
+.bar img {
+  margin-right: 8px;
+  width: 25px;
+}
+.bar button[aria-pressed="true"],
+#cinema {
+  background: #ffffff12;
+  border-color: #ffffff21;
+}
+#dl {
+  margin-left: auto;
+  background: #030305;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  min-width: 118px;
+}
+.screen {
+  position: relative;
+  isolation: isolate;
+  height: clamp(370px, 45vw, 562px);
+  background: #030408;
+  overflow: hidden;
+}
+canvas,
+.center,
+#player {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#planet {
+  position: absolute;
+  width: min(88%, 820px);
+  left: 68%;
+  top: 44%;
+  translate: -50% -50%;
+  filter: drop-shadow(
+    0 0 70px color-mix(in srgb, var(--accent) 23%, transparent)
+  );
+}
+.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 7%;
+  filter: drop-shadow(0 5px 25px #000);
+}
+.center img:first-child {
+  width: clamp(42px, 5vw, 76px);
+}
+.center img:last-child {
+  width: clamp(165px, 21vw, 290px);
+}
+.controls {
+  position: absolute;
+  inset: auto 0 17px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+}
+#worlds {
+  width: max-content;
+  margin: 0 auto 7px;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 50px;
+  background: #ffffff0b;
+  backdrop-filter: blur(16px);
+  border: 1px solid #ffffff21;
+}
+#worlds button {
+  width: clamp(30px, 7vw, 46px);
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+}
+#worlds button[aria-pressed="true"],
+#worlds button:hover {
+  border-color: var(--accent);
+}
+#player:not([hidden]) {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 11px;
+  background: #11141bd9;
+  backdrop-filter: blur(20px);
+}
+video {
+  width: min(84%, 740px);
+  max-height: calc(45vw - 83px);
+  border-radius: 12px;
+  background: black;
+}
+#cinema {
+  font-size: 14px;
+}
+body.dark #player {
+  background: black;
+}
+body.dark :is(header, .bar, h1, #lead, small, #hint, footer) {
+  opacity: 0.22;
+}
+body.dark :is(header, .bar):is(:hover, :focus-within) {
+  opacity: 1;
+}
+#hint {
+  font-size: 14px;
+  margin: 24px auto;
+}
+footer {
+  font-size: 12px;
+}
+footer a {
+  text-decoration: underline;
+}
+#versions {
+  max-width: 825px;
+  margin: 32px auto;
+  text-align: left;
+}
+.version {
+  position: relative;
+  margin: 0 0 0 12px;
+  padding: 22px 10px 22px 32px;
+  gap: 22px;
+  border-left: 1px solid #ffffff24;
+}
+.version:before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #7c7d92;
+}
+.version:first-child:before,
+.version:hover:before {
+  background: white;
+  box-shadow: 0 0 18px 3px #abd6ff99;
+}
+.version:first-child {
+  background: linear-gradient(90deg, #aaaaff14, transparent);
+}
+.version strong {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.version div {
+  flex: 1;
+}
+.version p {
+  margin: 2px 0;
+  color: #a6a8b8;
+  font-size: 14px;
+}
+.version span {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: #c5c6d0;
+}
+#report {
+  display: inline-block;
+  background: #ffffff0a;
+  border: 1px solid #ffffff21;
+  border-radius: 50px;
+  padding: 10px 18px;
+  font-size: 14px;
+}
+@media (min-width: 1040px) {
+  video {
+    max-height: 470px;
+  }
+}
+@media (max-width: 890px) {
+  video {
+    max-height: 287px;
+  }
+}
+@media (max-width: 600px) {
+  header {
+    height: 70px;
+  }
+  nav {
+    gap: 12px;
+    font-size: 12px;
+  }
+  #brand {
+    gap: 5px;
+    font-size: 13px;
+  }
+  #brand img {
+    width: 23px;
+  }
+  #get {
+    padding: 8px 11px;
+  }
+  .bar {
+    font-size: 12px;
+    padding: 8px 5px;
+    gap: 1px;
+    justify-content: center;
+  }
+  .bar img {
+    display: none;
+  }
+  .bar button {
+    padding: 7px 8px;
+  }
+  #dl {
+    min-width: 85px;
+  }
+  .screen {
+    height: 400px;
+  }
+  #planet {
+    width: 156%;
+    left: 63%;
+    top: 39%;
+  }
+  .center {
+    padding-bottom: 20%;
+  }
+  .version {
+    gap: 9px;
+    padding: 15px 3px 15px 16px;
+    flex-wrap: wrap;
+  }
+  .version div {
+    flex-basis: 100%;
+  }
+  .version strong {
+    font-size: 18px;
+  }
+  #lead {
+    font-size: 14px;
+  }
+  video {
+    width: 98%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #player,
+  header,
+  .bar,
+  h1,
+  #lead,
+  small,
+  #hint,
+  footer,
+  button {
+    transition:
+      opacity 0.32s,
+      background-color 0.32s,
+      color 0.32s;
+  }
+  #window,
+  #versions {
+    animation: appear 0.72s both;
+  }
+  @keyframes appear {
+    from {
+      transform: translateY(12px);
+      opacity: 0;
+    }
+  }
+}

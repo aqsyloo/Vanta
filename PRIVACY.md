@@ -1,6 +1,8 @@
-# Privacy in VANTA 1.0.0
+# Privacy in VANTA 1.1.0
 
 VANTA runs without a VANTA account or a dedicated backend. This page describes the Windows build. The website and downloads are hosted on GitHub.
+
+The website reads public GitHub release metadata to show download counts. The interactive demo simulates a transfer locally.
 
 ## Local files
 
@@ -8,6 +10,7 @@ The installer and ZIP use the same Windows account profile at `%LOCALAPPDATA%\Va
 
 - Library data is readable JSON. It can include recent addresses, bookmarks, saved articles, preferences, notes, download records and sessions. The recovery file can contain non-private URLs after a crash. Treat exports and reports as personal data.
 - WebView2 manages site storage, cookies and caches per browsing space. Clearing VANTA history leaves saved bookmarks, sessions, downloads and site data in place. Use the site data controls in the relevant space.
+- Tab previews keep up to 16 thumbnails in memory. Recent pages can also display thumbnails during the session. Dynamic Island shows up to five recent messages. Private tabs and Streamer Mode skip automatic preview capture.
 - Private tabs use WebView2 InPrivate and stay out of automatic VANTA history and recovery. Downloads, data you deliberately save and activity visible to websites or the network can persist.
 - VANTA Vault uses Windows DPAPI for its local file. Keep your Windows account protected. A profile backup is intended for use under the same Windows account.
 - Setup saves snapshots under `%LOCALAPPDATA%\VantaBackups` before upgrades. The browser also attempts a one-time snapshot of older settings there. These files can include readable history, bookmarks, recovery data and an encrypted vault. They exclude WebView2 cookies and caches. Deleting browser history or uninstalling does not remove snapshots. After checking your migration, remove unneeded copies from that folder yourself.

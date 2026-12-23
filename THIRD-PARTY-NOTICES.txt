@@ -1,6 +1,10 @@
-VANTA 1.0.0 | Third-party software
+VANTA 1.1.0 | Third-party software
 Inventory includes build dependencies. Numbers refer to license texts below.
 Microsoft Edge WebView2 Runtime is a separate Microsoft component.
+
+Planet textures by Solar System Scope https://www.solarsystemscope.com/textures/
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Adapted for spherical projection, lighting, atmosphere, rings and previews.
 
 qrcode-generator 2.0.4 / MIT / 54
 base64 0.23.1 / MIT OR Apache-2.0 / 1, 2

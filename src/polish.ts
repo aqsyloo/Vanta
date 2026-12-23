@@ -55,6 +55,7 @@ export function preferenceReset(
     "hidden",
     "order",
     "adaptive",
+    "liquidGlass",
     "fontChoice",
     "iconWeight",
     "density",

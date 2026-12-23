@@ -75,7 +75,7 @@ export function Welcome({
       <div className="rcBanner" key={step}>
         <img src={logo} alt="" />
         <small>
-          VANTA　/　ECLIPSE　 ·　0{step + 1} {tr("ИЗ", "OF")} 07
+          VANTA　/　AURORA　 ·　0{step + 1} {tr("ИЗ", "OF")} 07
         </small>
         <h2>{steps[step]}</h2>
       </div>

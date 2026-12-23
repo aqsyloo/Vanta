@@ -222,11 +222,27 @@ export function Support({
     <>
       <div className="hero2">
         <img src={logo} alt="" />
-        <small>VANTA　 /　 ECLIPSE</small>
+        <small>VANTA　 /　 AURORA</small>
         <h2>{tr("Что нового", "What’s new")}</h2>
         <p>{build}　·　Windows x64</p>
       </div>
       {[
+        [
+          <Activity />,
+          tr("Планеты на стартовой странице", "A new view from home"),
+          tr(
+            "Откройте Wallpaper Engine 4.0 и выберите одну из семи планет.",
+            "Choose any of seven planets in Wallpaper Engine 4.0.",
+          ),
+        ],
+        [
+          <ShieldCheck />,
+          "Dynamic Island 3.0",
+          tr(
+            "Управляйте музыкой, загрузками и уведомлениями в верхней панели.",
+            "Use the top bar to control music, transfers and recent notices.",
+          ),
+        ],
         [
           <RotateCcw />,
           tr("Восстановление", "Smart recovery"),
@@ -308,7 +324,7 @@ export function Diagnostics({
   );
   return (
     <div className="support2">
-      <small>ECLIPSE　/　{build}</small>
+      <small>AURORA　/　{build}</small>
       <div className="metrics2">
         {[
           [tr("Вкладки", "Tabs"), data.regularTabs],
@@ -369,7 +385,7 @@ export function Diagnostics({
         )}
       </p>
       <label className="rcFile">
-        RC 1 / RC 2　→　Eclipse 1.0.0
+        RC 1 / RC 2　→　Aurora 1.1.0
         <input
           type="file"
           accept=".json"

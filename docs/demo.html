@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>VANTA · Interactive preview</title>
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="aurora.css" />
+    <script src="aurora.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a id="brand" href="./"><img src="mark.svg" alt="" /> VANTA</a>
+      <nav>
+        <a id="other" href="history.html">Releases</a>
+        <a id="locale" href="?lang=ru">RU</a
+        ><a id="get" href="download.html#install">Download ↓</a>
+      </nav>
+    </header>
+    <main>
+      <small>VANTA 　/　 AURORA　 1.1.0</small>
+      <h1>Try VANTA</h1>
+      <p id="lead"></p>
+
+      <section id="window">
+        <div class="bar">
+          <img src="mark.svg" alt="" /><button id="home" aria-pressed="true">
+            New tab</button
+          ><button id="film" aria-pressed="false">Film</button
+          ><button id="dl">↓　24%　Ⅱ</button>
+        </div>
+        <div class="screen">
+          <canvas aria-hidden="true"></canvas>
+          <img id="planet" src="thumb3.webp" alt="" />
+          <div class="center">
+            <img src="mark.svg" alt="" /><img src="wordmark.svg" alt="VANTA" />
+          </div>
+          <div class="controls">
+            <div id="worlds"></div>
+            <span id="name"></span>
+          </div>
+          <div id="player" hidden>
+            <video
+              src="aurora.mp4"
+              controls
+              playsinline
+              preload="none"
+              poster="social.png"
+            ></video
+            ><button id="cinema" aria-pressed="false">Cinema Mode</button>
+          </div>
+        </div>
+      </section>
+      <p id="hint"></p>
+      <footer>
+        Planet textures adapted from
+        <a href="https://www.solarsystemscope.com/textures/"
+          >Solar System Scope</a
+        >
+        · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+      </footer>
+    </main>
+  </body>
+</html>

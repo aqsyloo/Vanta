@@ -110,7 +110,7 @@ type DataStyle = {
 export function nav7(tr: Tr) {
   return {
     control: tr("Центр управления", "Control Center"),
-    engine: "Wallpaper Engine 3.0",
+    engine: "Wallpaper Engine 4.0",
     journal: tr("Блокнот", "Notebook"),
     custom: tr("Персонализация", "Customize"),
     gaming: "Gaming 4.0",

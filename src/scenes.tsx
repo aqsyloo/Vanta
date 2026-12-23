@@ -1,3 +1,5 @@
+import { orbitNames } from "./aurora";
+import { mountPlanet } from "./orbit";
 import { palette, rcScenes, readPreset } from "./candidate";
 import { renderRC } from "./artwork";
 import { download } from "./capture";
@@ -27,6 +29,7 @@ export const scenes = [
   "Nebula",
   "Meteor",
   ...rcScenes,
+  ...orbitNames,
 ];
 const colors = [
   "#9facce",
@@ -50,6 +53,13 @@ const colors = [
   "#9369e5",
   "#67dfed",
   ...palette,
+  "#7ea5fc",
+  "#ec8859",
+  "#edca9a",
+  "#7ac8ff",
+  "#c9c6c5",
+  "#f3c679",
+  "#96dfeb",
 ];
 const fract = (x: number) => x - Math.floor(x);
 const rand = (i: number) => fract(Math.sin(i * 42.54 + 2) * 2364.43);
@@ -264,6 +274,19 @@ export function Scenery({
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current!;
+    if (db.scene >= 33) {
+      if (!preview)
+        return mountPlanet(
+          c,
+          db.scene - 32,
+          paused,
+          db.pace,
+          db.fps,
+          db.cursorFx,
+          () => (db.reactive ? level?.current || 0 : 0),
+        );
+      return;
+    }
     let mx = 0,
       my = 0,
       x = 0,
@@ -321,6 +344,28 @@ export function Scenery({
     paused,
     preview,
   ]);
+  if (db.scene >= 33)
+    return (
+      <div
+        className={(preview ? "sample7" : "scene7") + " cosmos110"}
+        style={
+          {
+            "--orbit-color": db.ink || colors[db.scene - 1],
+            "--orbit-opacity": 0.38 + db.intensity * 0.0062,
+            filter: preview
+              ? "none"
+              : "brightness(" +
+                (1 - db.dim / 100) +
+                ") blur(" +
+                db.blur +
+                "px)",
+          } as React.CSSProperties
+        }
+      >
+        {!preview && <canvas key={db.scene} ref={ref} />}
+        <img alt="" src={"/orbit/" + (db.scene - 22)} />
+      </div>
+    );
   return (
     <canvas
       className={preview ? "sample7" : "scene7"}
@@ -358,7 +403,7 @@ export function SceneLab({
 }) {
   const spaceWall = db.spaceWall.map((x, i) => (i === tab.space ? -1 : x));
   const [hover, show] = useState(0);
-  const scene = hover || db.scene || 21;
+  const scene = hover || db.scene || 36;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   return (
     <div className="hz">
@@ -368,7 +413,7 @@ export function SceneLab({
           paused={reduced}
         />
         <div>
-          <small>VANTA　/　WALLPAPER ENGINE 3.0</small>
+          <small>VANTA　/　WALLPAPER ENGINE 4.0</small>
           <strong>{scenes[scene - 1]}</strong>
         </div>
         <button
@@ -549,7 +594,11 @@ export function SceneLab({
       </div>
       <div className="sceneGrid">
         {[...scenes.keys()]
-          .sort((a, b) => Number(b >= 20) - Number(a >= 20))
+          .sort(
+            (a, b) =>
+              Number(b >= 32) - Number(a >= 32) ||
+              Number(b >= 20) - Number(a >= 20),
+          )
           .map((i) => (
             <button
               key={i}
@@ -565,6 +614,7 @@ export function SceneLab({
             </button>
           ))}
       </div>
+      <p>Planet maps · Solar System Scope · CC BY 4.0</p>
       <h2>Nexus · .nexuswall</h2>
       <input
         type="file"
