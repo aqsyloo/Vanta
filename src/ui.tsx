@@ -1,3 +1,4 @@
+import { build, site as website, newer, releaseTags } from "./release";
 import { Genesis } from "./genesis";
 import { suggest, restoreTabs } from "./responsiveness";
 import { InfinityPanel, FindBar, keep } from "./infinity";
@@ -324,6 +325,8 @@ function App() {
     [auto, gaming] = useState(false),
     [weather, forecast] = useState(""),
     [version, latest] = useState(""),
+    [checking, check] = useState(false),
+    [checked, doneCheck] = useState(false),
     [text, translate] = useState(""),
     [ready, init] = useState(false);
   const [hover, over] = useState(0),
@@ -1335,15 +1338,19 @@ function App() {
       ),
     [tabs],
   );
+  const lastRegular = useRef<number>(0);
   const activeSession = privateTab || !tab.url ? 0 : id;
   useEffect(() => {
     if (!ready || locked) return;
     const items: Tab[] = JSON.parse(session);
     const active =
       activeSession ||
-      items.find((x) => x.id === last.current.sessionActive)?.id ||
+      items.find(
+        (x) => x.id === (lastRegular.current || last.current.sessionActive),
+      )?.id ||
       items[0]?.id ||
       0;
+    lastRegular.current = active;
     send("recovery", { items: db.clear ? [] : { tabs: items, active } });
     if (db.restore) {
       if (session !== JSON.stringify(last.current.session))
@@ -1541,7 +1548,10 @@ function App() {
         update((t) => (t.length === 1 && !t[0].url ? [x] : [...t, x]));
         pick(x.id);
       }
-      if (d.updates && !m.locked) send("updates");
+      if (d.updates && !m.locked) {
+        check(true);
+        send("updates");
+      }
       if (d.region && !m.locked) send("weather", { city: d.region });
       if (!m.data && !m.arg && !m.locked && !restored.length) pane("welcome");
       init(true);
@@ -1841,17 +1851,12 @@ function App() {
       sky(code || "");
     }
     if (m.op === "updates-result") {
-      latest(m.value);
-      if (
-        /^v\d+\.\d+\.\d+$/.test(m.value) &&
-        m.value
-          .slice(1)
-          .split(".")
-          .reduce((n: number, v: string) => n * 1000 + Number(v), 0) > 9000
-      ) {
-        message("GitHub · " + m.value);
-        if (db.autoInstall) send("update", { auto: true });
-      }
+      const tags = releaseTags(m.value);
+      check(false);
+      doneCheck(true);
+      latest(tags.latest);
+      if (newer(tags.latest)) message("GitHub · " + tags.latest);
+      if (db.autoInstall && newer(tags.stable)) send("update", { auto: true });
     }
     if (m.op === "blocked") {
       if (
@@ -3443,7 +3448,21 @@ function App() {
             {panel === "drop" && <Drop {...{ tr, stash, put, go, send }} />}
             {panel === "focusMode" && <Focus {...{ db, tr, save }} />}
             {panel === "hub" && (
-              <Hub {...{ tr, version, go: create, send, logo: mark }} />
+              <Hub
+                {...{
+                  tr,
+                  version,
+                  go: create,
+                  send,
+                  logo: mark,
+                  checking,
+                  checked,
+                }}
+                onCheck={() => {
+                  check(true);
+                  send("updates");
+                }}
+              />
             )}
             {panel === "sound" &&
               rows
@@ -3957,7 +3976,7 @@ function App() {
                   Horizon · {names.control}　↗
                 </button>
                 <div className="settingsNav">
-                  <small>VANTA　/　09</small>
+                  <small>VANTA　/　0.9.5 RC</small>
                   {[
                     tr("Общие", "General"),
                     tr("Дизайн", "Design"),
@@ -4312,9 +4331,13 @@ function App() {
                       create("https://github.com/aqsyloo/Vanta/releases")
                     }
                   >
-                    VANTA 0.9.0　{version || "GitHub Releases"} <ArrowRight />
+                    VANTA {build} RC　{version || "GitHub Releases"}{" "}
+                    <ArrowRight />
                   </button>
                   <button onClick={() => openPanel("hub")}>VANTA Hub</button>
+                  <button onClick={() => create(website)}>
+                    {tr("Сайт VANTA", "VANTA website")} <ArrowRight />
+                  </button>
                 </div>
               </>
             )}

@@ -1,0 +1,85 @@
+.hubHero.hub95 {
+  border-radius: 20px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 32px 38px;
+  gap: 32px;
+  border: 1px solid #ffffff1a;
+  background:
+    radial-gradient(ellipse at 87% 162%, #505568, transparent 71%),
+    linear-gradient(112deg, #0d0e12, #191b20);
+}
+.hub95::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-radial-gradient(
+    ellipse 75% 180% at 108% -46%,
+    transparent 0 9px,
+    #e6ecff25 10px,
+    transparent 11px
+  );
+  mask-image: linear-gradient(110deg, transparent 32%, black);
+}
+.hub95 img {
+  width: 103px;
+  filter: drop-shadow(0 10px 24px #0006);
+}
+.hub95 small {
+  letter-spacing: 0.14em;
+  font-size: 11px;
+  color: #c7c9d1;
+}
+.hub95 h1 {
+  font-weight: 550;
+  letter-spacing: -0.05em;
+  margin: 4px 0 16px;
+}
+.app .hubHero.hub95 button {
+  background: #f9f9fb;
+  color: #121319;
+  border-radius: 20px;
+  padding: 8px 14px;
+  gap: 9px;
+}
+.hub95 button:hover {
+  opacity: 0.86;
+}
+.check95 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 17px 0;
+  padding: 16px;
+  border: 1px solid var(--stroke);
+  border-radius: 15px;
+}
+.check95 small {
+  display: block;
+  opacity: 0.7;
+  margin-top: 6px;
+  line-height: 1.45;
+}
+.check95 button {
+  background: #8882;
+  flex-shrink: 0;
+}
+@media (max-width: 770px) {
+  .hubHero.hub95 {
+    padding: 22px;
+    gap: 18px;
+  }
+  .hub95 img {
+    width: 65px;
+  }
+  .hub95 h1 {
+    font-size: 30px;
+  }
+  .check95 {
+    flex-wrap: wrap;
+  }
+}

@@ -7,7 +7,7 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
-[assembly:AssemblyVersion("0.9.0.0")]
+[assembly:AssemblyVersion("0.9.5.0")]
 [assembly:AssemblyProduct("VANTA")]
 class Setup:Form {
  static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -20,7 +20,7 @@ class Setup:Form {
  Button install=new Button();
  bool done=false,busy=false;
  Setup(){
- Text="VANTA  /  0.9.0   /   Genesis";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);ClientSize=new Size(560,410);BackColor=Color.FromArgb(15,15,16);ForeColor=Color.White;StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;DoubleBuffered=true;
+ Text="VANTA  /  0.9.5   /   RC";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);ClientSize=new Size(560,410);BackColor=Color.FromArgb(15,15,16);ForeColor=Color.White;StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;DoubleBuffered=true;
  install.Bounds=new Rectangle(140,292,280,48);install.BackColor=Color.WhiteSmoke;install.ForeColor=Color.Black;install.FlatStyle=FlatStyle.Flat;install.Font=new Font("Segoe UI",11,FontStyle.Bold);
  install.Text=File.Exists(exe)?T("Обновить VANTA","Update VANTA"):T("Установить VANTA","Install VANTA");
  FormClosing+=delegate(object sender,FormClosingEventArgs e){if(busy)e.Cancel=true;};
@@ -45,7 +45,7 @@ class Setup:Form {
  g.DrawIcon(Icon,new Rectangle(235,50,90,90));
  var fmt=new StringFormat(){Alignment=StringAlignment.Center};
  g.DrawString("V A N T A",new Font("Segoe UI",29,FontStyle.Bold),Brushes.White,280,144,fmt);
- g.DrawString(done?T("Готово","Ready"):T("Genesis   /   Для Windows","Genesis   /   For Windows"),new Font("Segoe UI",12),Brushes.Silver,280,210,fmt);
+ g.DrawString(done?T("Готово","Ready"):T("RC   /   Для Windows","RC   /   For Windows"),new Font("Segoe UI",12),Brushes.Silver,280,210,fmt);
  g.DrawString(@"%LocalAppData%\Programs\VANTA",new Font("Segoe UI",9),Brushes.Gray,280,358,fmt);
  }
  const string caps=@"Software\VANTA\Capabilities", cls=@"Software\Classes\VANTA.URL",reg=@"Software\RegisteredApplications";
@@ -67,7 +67,7 @@ class Setup:Form {
  string helper=Path.Combine(dir,"Setup.exe");if(!String.Equals(Application.ExecutablePath,helper,StringComparison.OrdinalIgnoreCase))File.Copy(Application.ExecutablePath,helper,true);
  dynamic sh=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
  dynamic shortcut=sh.CreateShortcut(menu);shortcut.TargetPath=exe;shortcut.WorkingDirectory=dir;shortcut.Save();Register();
- using(var k=Registry.CurrentUser.CreateSubKey(key)){k.SetValue("DisplayName","VANTA");k.SetValue("DisplayVersion","0.9.0");k.SetValue("DisplayIcon",exe);k.SetValue("UninstallString","\""+helper+"\" /remove");}
+ using(var k=Registry.CurrentUser.CreateSubKey(key)){k.SetValue("DisplayName","VANTA");k.SetValue("DisplayVersion","0.9.5");k.SetValue("DisplayIcon",exe);k.SetValue("UninstallString","\""+helper+"\" /remove");}
  }
  [STAThread]static void Main(string[] args){
  Application.EnableVisualStyles();

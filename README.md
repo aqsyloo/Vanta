@@ -1,12 +1,12 @@
 <p align="center"><img width="220" src="brand.jpg" alt="VANTA"></p>
 
-# VANTA 0.9.0 for Windows
+# VANTA 0.9.5 Release Candidate for Windows
 
 A desktop browser preview built with Rust, Wry, Microsoft WebView2 and React. The interface and backgrounds run locally without a VANTA account or server.
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.9.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.9.0/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
+[Official website](https://aqsyloo.github.io/Vanta/) · [Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v0.9.5/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v0.9.5/Vanta-Windows-x64.zip) · [Telegram](https://t.me/nexusaq)
 
-![VANTA Genesis — the Performance panel in a test profile](preview.png)
+![VANTA Hub with links to the website and releases](preview.png)
 
 ## Start here
 
@@ -20,6 +20,14 @@ Use Windows x64 with the Microsoft Edge WebView2 Runtime. Close any running copy
 - The 15 animated scenes use rendering code from [Nexus](https://github.com/aqsyloo/Nexus). Studio stores a local copy of your custom photo or video in the interface profile until you replace or remove it. The screenshot below shows Aurora.
 
 ![Aurora](aurora.png)
+
+## Release Candidate
+
+Open **VANTA Hub** to check the latest release, visit the [download page](https://aqsyloo.github.io/Vanta/#install) or send feedback. Preview builds require a manual download. The automatic installer checks stable releases only.
+
+This build is unsigned. Compare the SHA-256 hash of your download with the one on the website. Both packages use the same local Windows profile. The portable ZIP needs both files in the same folder.
+
+The website is published from `main/docs` on GitHub Pages. Before releasing a new build, refresh the version and download links, then update the sizes and SHA-256 hashes in `docs/index.html` from the exact binaries you intend to publish.
 
 ## Genesis
 
@@ -121,6 +129,6 @@ Search uses the selected provider. Translation sends text or the page URL to Goo
 
 ## Build
 
-Use Node.js 24, Rust stable for Windows x64 GNU and MinGW with windres. Run npm install, npm run build, node --test genesis.test.mjs horizon.test.mjs infinity.test.mjs instruments.test.mjs, cargo test --locked and cargo build --locked --release. Run package.ps1 with the .NET Framework 4 compiler installed to bundle the x64 WebView2 loader and generate the installer and portable ZIP.
+Use Node.js 24, Rust stable for Windows x64 GNU and MinGW with windres. Run npm install, npm run build, node --test release.test.mjs genesis.test.mjs horizon.test.mjs infinity.test.mjs instruments.test.mjs, cargo test --locked and cargo build --locked --release. Run package.ps1 with the .NET Framework 4 compiler installed to bundle the x64 WebView2 loader and generate the installer and portable ZIP.
 
 Generate a monochrome release card with node art.cjs followed by the version tag, layout number (0, 1 or 2) and a quoted English headline.

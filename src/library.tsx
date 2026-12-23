@@ -1,3 +1,4 @@
+import { build, site, newer, repository } from "./release";
 import React, { useEffect, useState, useRef } from "react";
 import {
   Star,
@@ -588,32 +589,83 @@ export function Hub({
   version,
   send,
   logo,
+  checking,
+  checked,
+  onCheck,
 }: {
+  checking: boolean;
+  checked: boolean;
+  onCheck: () => void;
   tr: Tr;
   go: (s: string) => void;
   version: string;
   send: (s: string) => void;
   logo: string;
 }) {
-  const git = "https://github.com/aqsyloo/Vanta";
+  const git = repository;
   return (
     <>
-      <div className="hubHero">
-        <img src={logo} />
+      <div className="hubHero hub95">
+        <img src={logo} alt="" />
         <div>
-          <h1>Eclipse</h1>
-          <small>VANTA　/　0.9.0　·　Windows x64 Preview</small>
+          <small>WINDOWS x64　/　RELEASE CANDIDATE</small>
+          <h1>VANTA {build}</h1>
+          <button onClick={() => go(site)}>
+            <Globe />
+            {tr("Сайт VANTA", "VANTA website")}　↗
+          </button>
         </div>
       </div>
-      <div className="tools">
-        <button onClick={() => send("updates")}>
+      <div className="check95">
+        <div role="status">
+          {checking
+            ? tr("Проверяем GitHub…", "Checking GitHub…")
+            : !checked
+              ? tr("Обновления", "Updates")
+              : !version
+                ? tr("Не удалось проверить версию", "Version check failed")
+                : newer(version)
+                  ? tr("Доступна версия ", "Available ") + version
+                  : version === "v" + build
+                    ? tr(
+                        "Установлен последний выпуск",
+                        "Latest release installed",
+                      )
+                    : tr(
+                        "Последний выпуск на GitHub · ",
+                        "Latest on GitHub · ",
+                      ) + version}
+          <small>
+            {tr(
+              "Автоустановка только для стабильных версий.",
+              "Automatic installation covers stable releases only.",
+            )}
+          </small>
+        </div>
+        <button disabled={checking} onClick={onCheck}>
           {tr("Проверить обновления", "Check for updates")}
         </button>
-        <button onClick={() => go(git + "/releases")}>
-          {version || "GitHub Releases"}
-        </button>
+      </div>
+      <div className="tiles">
+        {[
+          [tr("Скачать и проверить", "Download & verify"), site + "#install"],
+          ["GitHub Releases", git + "/releases"],
+          [tr("Сообщить об ошибке", "Report a bug"), git + "/issues/new"],
+        ].map(([label, url]) => (
+          <button key={url} onClick={() => go(url)}>
+            <Link2 />
+            {label}
+          </button>
+        ))}
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
+      <p>
+        0.9.5　·　
+        {tr(
+          "Сайт VANTA, проверка версии и улучшенное восстановление сеанса.",
+          "Website, release checks and improved session recovery.",
+        )}
+      </p>
       <p>
         0.9.0　·　Genesis,{" "}
         {tr(
@@ -644,7 +696,7 @@ export function Hub({
         {[
           [tr("Новости проекта", "Project news"), "https://t.me/nexusaq"],
           ["GitHub", git],
-          [tr("Предложить идею", "Send feedback"), git + "/issues/new"],
+          [tr("Код версии", "Source code"), git + "/tree/v" + build],
         ].map(([n, url]) => (
           <button key={url} onClick={() => go(url)}>
             <Link2 />

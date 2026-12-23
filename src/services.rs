@@ -58,7 +58,7 @@ pub fn fetch(p: Proxy, weather: bool, city: String) {
         let script = if weather {
             r#"[Console]::OutputEncoding=[Text.Encoding]::UTF8; $w=(Invoke-RestMethod -TimeoutSec 7 -Uri ('https://wttr.in/'+[uri]::EscapeDataString($env:VANTA_CITY)+'?format=j1')).current_condition[0]; if($w){$w.temp_C+'°C|'+$w.weatherCode}"#
         } else {
-            r#"(Invoke-RestMethod -TimeoutSec 7 -Uri 'https://api.github.com/repos/aqsyloo/Vanta/releases'|ForEach-Object {$_}|Where-Object {!$_.draft}|Select-Object -First 1).tag_name"#
+            r#"$r=@(Invoke-RestMethod -TimeoutSec 7 -Uri 'https://api.github.com/repos/aqsyloo/Vanta/releases'|ForEach-Object {$_}|Where-Object {!$_.draft -and $_.tag_name -match '^v\d+\.\d+\.\d+$'});if($r.Count){$stable=$r|Where-Object {!$_.prerelease}|Select-Object -First 1;$r[0].tag_name+'|'+$stable.tag_name}"#
         };
         let mut value = String::new();
         if let Ok(o) = std::process::Command::new(
@@ -74,7 +74,7 @@ pub fn fetch(p: Proxy, weather: bool, city: String) {
                 value = String::from_utf8_lossy(&o.stdout)
                     .trim()
                     .chars()
-                    .take(35)
+                    .take(48)
                     .collect();
             }
         }

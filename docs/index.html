@@ -3,480 +3,367 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>VANTA — Genesis for Windows</title>
+    <title>VANTA Browser for Windows — Download 0.9.5 RC</title>
     <meta
       name="description"
-      content="Explore VANTA Genesis for Windows with tab response measurements, faster address suggestions and session recovery."
+      content="A Windows browser with separate spaces for work and games, live wallpapers, offline reading and horizontal tabs. Download VANTA as an installer or portable ZIP."
     />
+    <meta name="theme-color" content="#090a0d" />
+    <link rel="canonical" href="https://aqsyloo.github.io/Vanta/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="VANTA Browser for Windows" />
+    <meta
+      property="og:description"
+      content="Explore VANTA 0.9.5 Release Candidate. Download the installer or portable ZIP for Windows x64."
+    />
+    <meta
+      property="og:image"
+      content="https://aqsyloo.github.io/Vanta/social.png"
+    />
+    <meta property="og:url" content="https://aqsyloo.github.io/Vanta/" />
     <link rel="icon" href="mark.svg" />
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-      html {
-        background: #09090b;
-        color: #f8f8f9;
-        font:
-          16px/1.6 "Segoe UI",
-          Arial,
-          sans-serif;
-        scroll-behavior: smooth;
-        color-scheme: dark;
-      }
-      body {
-        margin: 0;
-      }
-      a,
-      button {
-        color: inherit;
-        text-decoration: none;
-        transition:
-          background 0.22s,
-          transform 0.22s,
-          color 0.22s;
-      }
-      a:hover {
-        color: white;
-      }
-      button {
-        font: inherit;
-        cursor: pointer;
-        background: none;
-        border: 0;
-      }
-      header,
-      section,
-      footer {
-        max-width: 1220px;
-        margin: auto;
-        width: 89%;
-      }
-      header,
-      nav,
-      footer,
-      .logo,
-      .actions,
-      .switch {
-        display: flex;
-        align-items: center;
-        gap: 26px;
-      }
-      header,
-      footer {
-        justify-content: space-between;
-        font-size: 14px;
-        height: 90px;
-        color: #b1b1b9;
-      }
-      header {
-        border-bottom: 1px solid #ffffff1f;
-      }
-      .logo {
-        gap: 11px;
-      }
-      .logo img {
-        width: 37px;
-      }
-      .logo img + img {
-        width: 108px;
-      }
-      main {
-        overflow: hidden;
-      }
-      .hero {
-        padding: 105px 0 34px;
-        text-align: center;
-        isolation: isolate;
-        position: relative;
-      }
-      .hero:after {
-        content: "";
-        position: absolute;
-        z-index: -1;
-        top: 401px;
-        left: 50%;
-        width: 150vw;
-        aspect-ratio: 2/1;
-        border-radius: 100%;
-        transform: translateX(-50%);
-        background: linear-gradient(#25252c, #09090b 24%);
-        border-top: 1px solid #aaaaba;
-        box-shadow:
-          0 -5px 22px #ffffff38,
-          0 -52px 150px #afaff128;
-        mask-image: linear-gradient(to bottom, #000 5%, transparent 55%);
-      }
-      small,
-      .number {
-        color: #ababb6;
-        letter-spacing: 2px;
-        text-transform: uppercase;
-        font:
-          12px Consolas,
-          monospace;
-      }
-      .dot {
-        display: inline-block;
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: #c9caff;
-        box-shadow: 0 0 9px #adaeff;
-        margin-right: 10px;
-        vertical-align: 2px;
-      }
-      h1,
-      h2,
-      h3,
-      p {
-        margin: 0;
-      }
-      h1 {
-        font-size: clamp(54px, 7vw, 114px);
-        font-weight: 550;
-        letter-spacing: -0.068em;
-        line-height: 1.04;
-        margin: 23px 0 21px;
-      }
-      p {
-        color: #b4b4c0;
-        max-width: 54ch;
-      }
-      .hero p {
-        margin: auto;
-        font-size: clamp(16px, 1.3vw, 20px);
-      }
-      .actions {
-        justify-content: center;
-        flex-wrap: wrap;
-        margin: 32px 0 16px;
-        gap: 12px;
-      }
-      .actions a {
-        padding: 13px 22px;
-        border: 1px solid #ffffff38;
-        background: #19191d;
-        border-radius: 100px;
-        font-weight: 550;
-      }
-      .actions a:first-child {
-        background: #f5f5f8;
-        color: #101014;
-      }
-      .actions a:hover,
-      .switch button:hover {
-        transform: translateY(-2px);
-      }
-      .hero .hint {
-        font-size: 13px;
-        color: #acacb4;
-      }
-      .demo {
-        max-width: 1060px;
-        margin: 66px auto 0;
-        border-radius: 22px;
-        border: 1px solid #ffffff36;
-        box-shadow: 0 30px 110px #000b;
-        padding: 7px;
-        background: #ffffff0b;
-        position: relative;
-      }
-      .demo img {
-        width: 100%;
-        display: block;
-        border-radius: 16px;
-        aspect-ratio: 1250/810;
-      }
-      .in {
-        animation: appear 0.5s ease both;
-      }
-      @keyframes appear {
-        from {
-          opacity: 0.12;
-          transform: translateY(7px);
-        }
-      }
-      .switch {
-        padding: 28px 0 5px;
-        gap: 6px;
-        flex-wrap: wrap;
-        justify-content: center;
-      }
-      .switch button {
-        border: 1px solid transparent;
-        border-radius: 30px;
-        font-size: 14px;
-        padding: 8px 18px;
-        color: #aaaab1;
-      }
-      .switch [aria-pressed="true"] {
-        border-color: #ffffff30;
-        background: #ffffff10;
-        color: white;
-      }
-      #detail {
-        font-size: 15px;
-        min-height: 50px;
-        margin-top: 12px;
-      }
-      .more {
-        padding: 84px 0;
-        border-bottom: 1px solid #ffffff21;
-      }
-      h2 {
-        letter-spacing: -0.045em;
-        font-size: clamp(38px, 4vw, 76px);
-        line-height: 1.12;
-        margin: 18px 0 38px;
-        font-weight: 500;
-      }
-      .features {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 38px;
-      }
-      article {
-        padding: 25px 0;
-        border-top: 1px solid #ffffff22;
-      }
-      h3 {
-        font-size: 24px;
-        letter-spacing: -0.04em;
-        font-weight: 550;
-        margin: 16px 0 12px;
-      }
-      .release {
-        display: grid;
-        grid-template-columns: 1fr 2fr 4fr 26px;
-        align-items: center;
-        gap: 20px;
-        padding: 24px 12px;
-        border-top: 1px solid #ffffff1f;
-      }
-      .release:hover {
-        background: #ffffff09;
-      }
-      .release b {
-        font-weight: 500;
-        font-size: 21px;
-      }
-      footer {
-        min-height: 100px;
-      }
-      footer nav {
-        gap: 16px;
-      }
-      @media (max-width: 740px) {
-        header {
-          height: 74px;
-        }
-        .logo img + img,
-        header nav a:first-child {
-          display: none;
-        }
-        nav {
-          gap: 14px;
-        }
-        .hero {
-          padding-top: 74px;
-        }
-        .hero:after {
-          top: 370px;
-          width: 210vw;
-        }
-        .demo {
-          margin-top: 46px;
-          padding: 3px;
-          border-radius: 13px;
-        }
-        .demo img {
-          border-radius: 10px;
-        }
-        .switch button {
-          font-size: 12px;
-          padding: 8px 9px;
-        }
-        .features {
-          grid-template-columns: 1fr;
-          gap: 4px;
-        }
-        .more {
-          padding: 38px 0;
-        }
-        .release {
-          grid-template-columns: 48px 1fr 20px;
-          gap: 14px;
-        }
-        .release p {
-          grid-row: 2;
-          grid-column: 2/4;
-        }
-        footer {
-          flex-wrap: wrap;
-          gap: 0;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        * {
-          scroll-behavior: auto !important;
-          animation: none !important;
-          transition: none !important;
-        }
-      }
-    </style>
+    <link rel="stylesheet" href="site.css" />
+    <script defer src="site.js"></script>
   </head>
-  <body>
+  <body id="top">
     <header>
-      <a class="logo" href="#"
+      <a class="brand" href="#top" aria-label="VANTA home"
         ><img alt="" src="mark.svg" /><img src="wordmark.svg" alt="VANTA"
       /></a>
-      <nav>
-        <a href="#tour">Explore</a><a href="#releases">Releases</a
-        ><a href="https://github.com/aqsyloo/Vanta">GitHub ↗</a>
+      <nav aria-label="Main">
+        <a href="#tour">Explore</a><a href="#install">Install</a
+        ><a href="#releases">Releases</a
+        ><a class="git" href="https://github.com/aqsyloo/Vanta">GitHub ↗</a>
       </nav>
     </header>
     <main>
       <section class="hero">
-        <small><i class="dot"></i>Genesis　/　0.9.0 preview</small>
-        <h1>Stay in your flow.</h1>
-        <p>
-          Switch between tabs, check how quickly they respond and return to your
-          last page after a restart.
+        <div class="sky" aria-hidden="true">
+          <canvas></canvas>
+          <div class="planet"></div>
+        </div>
+        <a
+          class="badge"
+          href="https://github.com/aqsyloo/Vanta/releases/tag/v0.9.5"
+          ><i></i> VANTA 0.9.5　/　Release Candidate <span>↗</span></a
+        >
+        <h1>One browser.<br />Separate spaces.</h1>
+        <p class="lead">
+          Keep work, games and everyday browsing in their own spaces on Windows.
+          No VANTA account required.
         </p>
         <div class="actions">
           <a
-            href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.0/Vanta-Setup-x64.exe"
-            >↓　Download for Windows</a
+            href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.5/Vanta-Setup-x64.exe"
+            ><svg
+              aria-hidden="true"
+              width="17"
+              height="17"
+              viewBox="0 0 17 17"
+              fill="currentColor"
+            >
+              <path d="M0 0h8v8H0zM9 0h8v8H9zM0 9h8v8H0zM9 9h8v8H9z" />
+            </svg>
+            Download for Windows</a
           ><a
-            href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.0/Vanta-Windows-x64.zip"
-            >Portable ZIP　↗</a
+            href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.5/Vanta-Windows-x64.zip"
+            ><svg
+              aria-hidden="true"
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+            </svg>
+            Portable ZIP</a
           >
         </div>
         <p class="hint">
-          Windows x64　·　WebView2 required　·　Unsigned preview
+          Windows x64　·　WebView2 required　·　<a href="#install"
+            >Unsigned build</a
+          >
         </p>
-        <div id="tour" class="demo">
-          <img
-            id="shot"
-            class="in"
-            src="genesis9.png"
-            alt="Tab response measurements in VANTA Genesis"
-          />
+        <div id="tour">
+          <div class="switch" aria-label="Browser views">
+            <button
+              aria-pressed="true"
+              aria-controls="shot"
+              data-src="start95.png"
+              data-detail="Make the start page yours with live scenes, pinned links and a clock."
+            >
+              Start page</button
+            ><button
+              aria-pressed="false"
+              aria-controls="shot"
+              data-src="control95.png"
+              data-detail="Check system load, toggle Gaming mode and adjust brightness with Ctrl + Shift + 1."
+            >
+              Control Center</button
+            ><button
+              aria-pressed="false"
+              aria-controls="shot"
+              data-src="read8.png"
+              data-detail="Save article text to this device. Search it offline and return to your reading position."
+            >
+              Offline reading</button
+            ><button
+              aria-pressed="false"
+              aria-controls="shot"
+              data-src="genesis9.png"
+              data-detail="See the response of the tab strip over 32 switches. Find pages that share a renderer."
+            >
+              Performance</button
+            ><button
+              aria-pressed="false"
+              aria-controls="shot"
+              data-src="scenes95.png"
+              data-detail="Choose from 20 animated scenes, including weather effects and audio response."
+            >
+              Wallpapers</button
+            ><button
+              aria-pressed="false"
+              aria-controls="shot"
+              data-src="hub95.png"
+              data-detail="Check for releases, open the download page or report a bug from the browser."
+            >
+              VANTA Hub
+            </button>
+          </div>
+          <button class="demo" aria-label="Enlarge browser screenshot">
+            <img
+              id="shot"
+              src="start95.png"
+              alt="VANTA — Start page"
+              width="1250"
+              height="810"
+              fetchpriority="high"
+            /><span>⤢</span>
+          </button>
+          <p aria-live="polite" id="detail">
+            Make the start page yours with live scenes, pinned links and a
+            clock.
+          </p>
         </div>
-        <div class="switch" aria-label="Browser views">
-          <button aria-pressed="true">Performance</button
-          ><button aria-pressed="false">Control Center</button
-          ><button aria-pressed="false">Wallpapers</button
-          ><button aria-pressed="false">Settings</button>
+      </section>
+      <section class="block split">
+        <div>
+          <small>Inside VANTA</small>
+          <h2>At your fingertips.</h2>
+          <p>
+            Switch tasks, keep a guide nearby or save an article for the train.
+          </p>
         </div>
-        <p aria-live="polite" id="detail">
-          Check your last 32 tab switches and see how many pages are loaded.
+        <div class="shortcuts">
+          <article>
+            <h3>Search your tabs</h3>
+            <kbd>Ctrl + Shift + A</kbd>
+            <p>
+              Find a tab by title, address or group. Use the arrow keys to
+              select it and press Enter.
+            </p>
+          </article>
+          <article>
+            <h3>Open VANTA Mini</h3>
+            <kbd>Ctrl + Alt + V</kbd>
+            <p>
+              Pin a small browser window above a windowed game or a document.
+            </p>
+          </article>
+          <article>
+            <h3>Read offline</h3>
+            <kbd>∞ / Offline</kbd>
+            <p>
+              Save the article text, adjust the font and export a TXT file.
+              Saved articles stay on this device.
+            </p>
+          </article>
+          <article>
+            <h3>Find a tool</h3>
+            <kbd>Ctrl + Space</kbd>
+            <p>
+              Open the command menu to find Performance, Notebook, recording
+              tools and settings.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section class="block" id="install">
+        <small>Get started　/　Windows x64</small>
+        <h2>Install VANTA.</h2>
+        <p class="intro">
+          Close any running copy before updating. This release candidate is
+          unsigned. Windows may show a warning. Check the source and verify the
+          file before running it.
         </p>
-      </section>
-      <section class="more">
-        <small>Inside Genesis</small>
-        <h2>A closer look.</h2>
-        <div class="features">
+        <div class="files">
           <article>
-            <small>01　/　Performance</small>
-            <h3>Measure tab response</h3>
+            <h3>Windows installer</h3>
             <p>
-              Press Ctrl + Space and choose Performance to check the median and
-              P95 times for updating your tab strip.
+              Run the installer for your Windows account. Open VANTA from the
+              Start menu when setup finishes.
             </p>
+            <a
+              href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.5/Vanta-Setup-x64.exe"
+              ><svg
+                aria-hidden="true"
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+              >Vanta-Setup-x64.exe<span>6.54 MiB</span></a
+            ><small>SHA-256</small
+            ><code
+              >8393EA45ADB3D9619CE9F933D0E64E19CB1A511B63C18D7F4F31C0A9DD63328B</code
+            ><button
+              class="copy"
+              aria-label="Copy Vanta-Setup-x64.exe checksum"
+            >
+              Copy checksum
+            </button>
           </article>
           <article>
-            <small>02　/　Library</small>
-            <h3>Search as you type</h3>
+            <h3>Portable ZIP</h3>
             <p>
-              The address bar stops after six unique matches. Duplicate checks
-              for your bookmarks run when you open Clean.
+              Extract both files to one folder. Keep WebView2Loader.dll beside
+              vanta.exe and launch vanta.exe.
             </p>
-          </article>
-          <article>
-            <small>03　/　Settings</small>
-            <h3>Resume a session</h3>
-            <p>
-              Enable Restore tabs to pick up on your last active page. Private
-              tabs stay out of saved sessions.
-            </p>
+            <a
+              href="https://github.com/aqsyloo/Vanta/releases/download/v0.9.5/Vanta-Windows-x64.zip"
+              ><svg
+                aria-hidden="true"
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+              >Vanta-Windows-x64.zip<span>2.11 MiB</span></a
+            ><small>SHA-256</small
+            ><code
+              >F35E30227A3C6EF2C15946AEEC198A46438F81B7EF88D2CA9D90466AF1948FB2</code
+            ><button
+              class="copy"
+              aria-label="Copy Vanta-Windows-x64.zip checksum"
+            >
+              Copy checksum
+            </button>
           </article>
         </div>
+        <details>
+          <summary>How can I verify a download?</summary>
+          <p>
+            Open PowerShell in your download folder. Run the command for your
+            file and compare the entire hash with the value above.
+          </p>
+          <code>Get-FileHash .\Vanta-Setup-x64.exe -Algorithm SHA256</code
+          ><code>Get-FileHash .\Vanta-Windows-x64.zip -Algorithm SHA256</code>
+          <p>
+            If the values differ, do not run the file. Download a fresh copy
+            from
+            <a href="https://github.com/aqsyloo/Vanta/releases/tag/v0.9.5"
+              >the GitHub release ↗</a
+            >.
+          </p>
+        </details>
+        <details>
+          <summary>What does VANTA need to run?</summary>
+          <p>
+            Use 64-bit Windows with the Microsoft Edge WebView2 Runtime. If the
+            runtime is missing, get it from
+            <a href="https://developer.microsoft.com/microsoft-edge/webview2/"
+              >Microsoft ↗</a
+            >. English and Russian are available in Settings.
+          </p>
+        </details>
+        <details>
+          <summary>Where is my data stored?</summary>
+          <p>
+            Both downloads use the local profile in
+            <code>%LOCALAPPDATA%\VantaBrowser</code>. Portable mode skips
+            installation. It still stores data on this PC. Bookmarks,
+            preferences and history are local. Websites, search, translation and
+            optional online services use the network.
+          </p>
+        </details>
+        <details>
+          <summary>How do I get new versions?</summary>
+          <p>
+            Open VANTA Hub to check GitHub for new releases. Download preview
+            builds manually. Automatic installation is reserved for stable
+            releases.
+          </p>
+        </details>
       </section>
-      <section class="more" id="releases">
+      <section class="block" id="releases">
         <small>Release history</small>
-        <h2>What's new</h2>
+        <h2>What's new.</h2>
         <a
+          class="release"
+          href="https://github.com/aqsyloo/Vanta/releases/tag/v0.9.5"
+          ><small>0.9.5</small><b>Release Candidate</b
+          ><span>VANTA Hub, release checks and session recovery.</span
+          ><em>↗</em></a
+        ><a
           class="release"
           href="https://github.com/aqsyloo/Vanta/releases/tag/v0.9.0"
-        >
-          <span class="number">0.9.0</span><b>Genesis</b>
-          <p>
-            Tab response measurements, background saves and active tab recovery.
-          </p>
-          <span>↗</span></a
-        >
-        <a
+          ><small>0.9.0</small><b>Genesis</b
+          ><span>Tab response measurements and background saves.</span
+          ><em>↗</em></a
+        ><a
           class="release"
           href="https://github.com/aqsyloo/Vanta/releases/tag/v0.8.0"
-          ><span class="number">0.8.0</span><b>Infinity</b>
-          <p>Tab search, page highlights, site zoom and offline reading.</p>
-          <span>↗</span></a
-        >
-        <a
+          ><small>0.8.0</small><b>Infinity</b
+          ><span
+            >Tab search, page highlights, site zoom and offline reading.</span
+          ><em>↗</em></a
+        ><a
           class="release"
           href="https://github.com/aqsyloo/Vanta/releases/tag/v0.7.0"
-          ><span class="number">0.7.0</span><b>Horizon</b>
-          <p>Control Center, encrypted backups, live scenes and Notebook.</p>
-          <span>↗</span></a
-        >
-        <a
+          ><small>0.7.0</small><b>Horizon</b
+          ><span
+            >Control Center, encrypted backups, live scenes and Notebook.</span
+          ><em>↗</em></a
+        ><a
           class="release"
           href="https://github.com/aqsyloo/Vanta/releases/tag/v0.6.0"
-          ><span class="number">0.6.0</span><b>Phantom + Spectre</b>
-          <p>Mini, Cinema, capture tools and session comparisons.</p>
-          <span>↗</span></a
-        >
-        <a
+          ><small>0.6.0</small><b>Phantom + Spectre</b
+          ><span>Mini, Cinema, capture tools and session comparisons.</span
+          ><em>↗</em></a
+        ><a
           class="release"
           href="https://github.com/aqsyloo/Vanta/releases/tag/v0.5.0"
-          ><span class="number">0.5.0</span><b>Eclipse</b>
-          <p>Sidebar, Library, Focus and Studio 3.0.</p>
-          <span>↗</span></a
+          ><small>0.5.0</small><b>Eclipse</b
+          ><span>Sidebar, Library, Focus and Studio 3.0.</span><em>↗</em></a
         >
       </section>
     </main>
     <footer>
-      <span>VANTA　/　Windows</span>
-      <nav>
-        <a href="https://github.com/aqsyloo/Vanta/issues">Feedback ↗</a
-        ><a href="https://t.me/nexusaq">Telegram ↗</a>
+      <a class="brand" href="#top" aria-label="VANTA home"
+        ><img alt="" src="mark.svg" /><img src="wordmark.svg" alt="VANTA"
+      /></a>
+      <nav aria-label="Community">
+        <a href="https://t.me/nexusaq">Telegram ↗</a
+        ><a href="https://github.com/aqsyloo/Vanta/issues">Feedback ↗</a
+        ><a href="https://github.com/aqsyloo/Vanta">GitHub ↗</a>
       </nav>
     </footer>
-    <script>
-      const shots = ["genesis9", "control7", "scenes7", "settings7"],
-        details = [
-          document.getElementById("detail").textContent,
-          "Toggle Gaming mode or adjust brightness without leaving your workspace.",
-          "Choose from 20 animated scenes, weather effects and audio response.",
-          "Customize your browser in English or Russian.",
-        ];
-      const buttons = [...document.querySelectorAll(".switch button")],
-        image = document.getElementById("shot");
-      buttons.forEach(
-        (b, i) =>
-          (b.onclick = () => {
-            image.src = shots[i] + ".png";
-            image.alt = "VANTA · " + b.textContent;
-            image.classList.remove("in");
-            void image.offsetWidth;
-            image.classList.add("in");
-            buttons.forEach((x) =>
-              x.setAttribute("aria-pressed", String(x === b)),
-            );
-            document.getElementById("detail").textContent = details[i];
-          }),
-      );
-    </script>
+    <dialog aria-label="Expanded screenshot">
+      <button autofocus aria-label="Close screenshot">×</button><img alt="" />
+    </dialog>
   </body>
 </html>

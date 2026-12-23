@@ -1,0 +1,49 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import { build, newer, releaseTags, site, repository } from "./src/release.ts";
+const text = (file) => readFileSync(file, "utf8");
+const html = text("docs/index.html");
+
+test("Release checks distinguish latest and stable versions", () => {
+  assert.deepEqual(releaseTags("v0.9.5|v0.9.1"), {
+    latest: "v0.9.5",
+    stable: "v0.9.1",
+  });
+  assert.deepEqual(releaseTags("v0.9.5|"), { latest: "v0.9.5", stable: "" });
+  assert.deepEqual(releaseTags("invalid|v1.0.0-rc"), {
+    latest: "",
+    stable: "",
+  });
+  assert.equal(newer("v" + build), false);
+  assert.equal(newer("v0.10.0", "0.9.9"), true);
+  assert.equal(newer("v0.9.5", "1.0.0"), false);
+  assert.equal(newer("v1.0.0-beta"), false);
+});
+test("Browser, installer, updater and public site use the same release", () => {
+  assert.ok(text("Cargo.toml").includes('version = "' + build + '"'));
+  assert.ok(text("Setup.cs").includes('AssemblyVersion("' + build + '.0")'));
+  assert.ok(text("src/update.ps1").includes("[version]'" + build + "'"));
+  assert.ok(html.includes('href="' + site + '"'));
+  for (const file of ["Vanta-Setup-x64.exe", "Vanta-Windows-x64.zip"]) {
+    const link = repository + "/releases/download/v" + build + "/" + file;
+    assert.equal(html.split(link).length - 1, 2);
+    assert.ok(text("README.md").includes(link));
+  }
+  assert.equal(html.match(/[A-F0-9]{64}/g)?.length, 2);
+});
+test("Gallery and navigation are self-contained", () => {
+  const images = Array.from(html.matchAll(/data-src="([^"]+)"/g), (v) => v[1]);
+  assert.equal(images.length, 6);
+  for (const src of [
+    ...images,
+    "social.png",
+    "site.css",
+    "site.js",
+    "mark.svg",
+    "wordmark.svg",
+  ])
+    assert.ok(existsSync("docs/" + src), src);
+  for (const [, anchor] of html.matchAll(/href="#([^"]+)"/g))
+    assert.ok(html.includes('id="' + anchor + '"'));
+});

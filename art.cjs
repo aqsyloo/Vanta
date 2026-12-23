@@ -1,6 +1,6 @@
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const tag = process.argv[2] || "v0.9.0",
-  variant = Number(process.argv[3] || 1) % 3;
+const tag = process.argv[2] || "v0.9.5",
+  variant = Number(process.argv[3] || 0) % 3;
 (async () => {
   let canvas = createCanvas(1440, 900),
     g = canvas.getContext("2d");
@@ -11,10 +11,7 @@ const tag = process.argv[2] || "v0.9.0",
     for (let x = 0; x <= 1440; x += 3) {
       let y =
         variant === 0
-          ? 335 +
-            Math.cos(x * 0.005 + i * 0.012) * 95 +
-            Math.abs(750 - x) * 0.28 +
-            (i - 47) * 7
+          ? 100 + i * 7.8 + (x-720)**2/2800 - 165 * Math.cos(x * .002 + i * .023)
           : variant === 1
             ? 110 + i * 7.3 + Math.sin(x/112 + i*.027)*35 + Math.cos(x/268-i*.021)*90
             : 810 - i * 7.8 - Math.sin(x/280 + i*.012)*95 - x*.14;
@@ -51,7 +48,7 @@ const tag = process.argv[2] || "v0.9.0",
   g.drawImage(await loadImage("wordmark.svg"), 1044, 444, 344, 62);
   g.font = "19px Segoe UI";
   g.fillStyle = "#cecece";
-  g.fillText("G   E   N   E   S   I   S", 1216, 558);
+  g.fillText("R E L E A S E    C A N D I D A T E", 1216, 558);
   g.textAlign = "left";
   g.font = "24px Segoe UI";
   g.fillStyle = "#bbbbbb";
@@ -61,9 +58,9 @@ const tag = process.argv[2] || "v0.9.0",
   g.textAlign = "center";
   g.fillStyle = "white";
   g.font = "500 33px Segoe UI";
-  g.fillText(process.argv[4] || "Tab response     /     Background saves     /     Session recovery", 720, 799);
+  g.fillText(process.argv[4] || "aqsyloo.github.io/Vanta", 720, 799);
   g.fillStyle = "#9b9b9b";
   g.font = "22px Segoe UI";
-  g.fillText("github.com/aqsyloo/Vanta", 720, 856);
+  g.fillText("VANTA Browser     /     Windows x64", 720, 856);
   require("fs").writeFileSync("release.png", canvas.toBuffer("image/png"));
 })();
