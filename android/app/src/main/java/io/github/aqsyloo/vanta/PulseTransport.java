@@ -11,7 +11,7 @@ import org.json.JSONObject;
 
 // A private, single-request SSL context. WebView always uses platform trust.
 final class PulseTransport {
-    static JSONObject exchange(Uri link,JSONObject body)throws Exception {
+    static JSONObject exchange(Uri link,JSONObject body,java.util.function.IntConsumer progress)throws Exception {
         if(!"vanta".equals(link.getScheme()) || !"pair".equals(link.getHost()))throw new IOException();
         String ip=link.getQueryParameter("ip"),pin=link.getQueryParameter("pin"),key=link.getQueryParameter("key");
         int port=Integer.parseInt(link.getQueryParameter("port"));
@@ -42,10 +42,20 @@ final class PulseTransport {
             byte[] out=body.put("key",key).toString().replace("\\/","/").getBytes(StandardCharsets.UTF_8);
             if(out.length>5800000)return new JSONObject().put("state","limit");
             c.setFixedLengthStreamingMode(out.length);
-            try(OutputStream stream=c.getOutputStream()){stream.write(out);}
+            try(OutputStream stream=c.getOutputStream()){
+                for(int pos=0;pos<out.length;){
+                    int count=Math.min(131072,out.length-pos);stream.write(out,pos,count);pos+=count;
+                    if(!"take".equals(body.optString("op")))progress.accept(100*pos/out.length);
+                }
+            }
             try(InputStream in=c.getInputStream();ByteArrayOutputStream data=new ByteArrayOutputStream()){
+                int total=c.getContentLength(),reported=0;
                 byte[] buf=new byte[32768];int n;
-                while((n=in.read(buf))!=-1){if(data.size()+n>5800000)throw new IOException();data.write(buf,0,n);}
+                while((n=in.read(buf))!=-1){if(data.size()+n>5800000)throw new IOException();data.write(buf,0,n);
+                    if("take".equals(body.optString("op"))&&total>0&&data.size()-reported>=131072){
+                        reported=data.size();progress.accept(100*reported/total);
+                    }
+                }
                 return new JSONObject(data.toString("UTF-8"));
             }
         }finally{c.disconnect();}

@@ -25,7 +25,7 @@ for i in {1..120}; do
 done
 sleep 12
 adb shell input keyevent 82
-adb install -t Vanta-Eclipse-X-1.6.1-Android.apk
+adb install -t Vanta-Continuum-1.7.0-Android.apk
 pkg=io.github.aqsyloo.vanta.preview
 start() {
   adb shell am start -W -n "$pkg/io.github.aqsyloo.vanta.BrowserActivity"
@@ -97,18 +97,18 @@ sleep 1
 tap phone Menu
 tap menu Wallpaper
 screen wallpaper
-tap wallpaper Nebula
+tap wallpaper 'Tidal Glass'
 screen nebula
 tap nebula Menu
 tap menu Wallpaper
 screen selected
-grep -q 'Nebula' capture/selected.xml
-tap selected Pulse
+grep -q 'Tidal Glass' capture/selected.xml
+tap selected Helix
 screen classic
 tap classic Menu
 tap menu Wallpaper
 screen choices
-tap choices 'Event Horizon'
+tap choices 'Blue Hour'
 sleep 1
 tap phone Menu
 tap menu History

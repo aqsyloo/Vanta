@@ -47,6 +47,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     }
     @Published var pinned=false
     @Published var compact=false
+    private var chromeTravel:CGFloat=0
     var idleSince=Date()
     var scrollY:CGFloat=0
     var live:Bool {surface != nil}
@@ -213,8 +214,17 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         observations.append(web.scrollView.observe(\.contentOffset,options:[.old,.new]) { [weak self] scroll,change in
             guard let self,scroll.isDragging,let old=change.oldValue?.y else{return}
             let y=scroll.contentOffset.y
-            if y<24 || y<old-2 {if self.compact {self.compact=false}}
-            else if y>80 && y>old+2 && !self.compact {self.compact=true}
+            let delta=y-old
+            guard abs(delta)<100, y<=max(0,scroll.contentSize.height-scroll.bounds.height) else{return}
+            if delta*self.chromeTravel<0 {self.chromeTravel=0}
+            self.chromeTravel += delta
+            if y<24 || self.chromeTravel < -14 {
+                if self.compact { self.compact=false }
+                self.chromeTravel=0
+            } else if y>80 && self.chromeTravel>24 && !self.compact {
+                self.compact=true
+                self.chromeTravel=0
+            }
         })
         return web
     }
@@ -396,27 +406,37 @@ final class Session: ObservableObject {
     }
     init() {
         active = Page()
-        let rows = UserDefaults.standard.array(forKey: "pulse.tabs") as? [[String:String]] ?? []
-        for record in rows.prefix(24) {
+        let defaults = UserDefaults.standard
+        let saved = defaults.dictionary(forKey:"continuum.session")
+        let rows = saved?["tabs"] as? [[String:String]] ?? defaults.array(forKey:"pulse.tabs") as? [[String:String]] ?? []
+        let current = saved?["current"] as? Int ?? defaults.integer(forKey:"pulse.current")
+        for record in rows {
             guard let str = record["url"], let url = URL(string: str), Address.valid(url) else { continue }
             let page = Page()
             page.group = record["group"] ?? ""
             page.pinned = record["pin"]=="1"
+            page.title = record["title"] ?? ""
             page.location = str
             page.pending = true
             append(page)
         }
         if tabs.isEmpty { append(active) }
-        active=tabs[min(max(0,UserDefaults.standard.integer(forKey:"pulse.current")),tabs.count-1)]
+        active=tabs[min(max(0,current),tabs.count-1)]
         active.activate()
     }
     func save() {
-        var normal = tabs.filter { !$0.secret && !$0.location.isEmpty }
-        while normal.count>24 { normal.remove(at:normal.first === active ? 1:0) }
-        UserDefaults.standard.set(normal.firstIndex(where:{$0 === active}) ?? 0,forKey:"pulse.current")
-        UserDefaults.standard.set(normal.map { ["url":$0.location, "group":$0.group,"pin":$0.pinned ? "1":"0"] }, forKey:"pulse.tabs")
+        let normal = tabs.filter { !$0.secret && !$0.location.isEmpty }
+        let defaults = UserDefaults.standard
+        let previous = defaults.dictionary(forKey:"continuum.session")?["current"] as? Int ?? 0
+        let index = normal.firstIndex(where:{$0 === active}) ?? min(previous,max(0,normal.count-1))
+        let rows = normal.map { ["url":$0.location, "title":String($0.title.prefix(256)), "group":$0.group,"pin":$0.pinned ? "1":"0"] }
+        defaults.set(["current":index,"tabs":rows] as [String:Any],forKey:"continuum.session")
+        if defaults.object(forKey:"pulse.tabs") != nil {
+            defaults.removeObject(forKey:"pulse.tabs")
+            defaults.removeObject(forKey:"pulse.current")
+        }
     }
-    func append(_ page: Page) {
+    func append(_ page: Page, activate:Bool = true) {
         page.preview = { [weak self] in self?.preview($0) }
         page.newTab = { [weak self,weak page] url in
             guard let page,self?.active===page else { return }
@@ -430,9 +450,9 @@ final class Session: ObservableObject {
             UserDefaults.standard.set(self.history,forKey:"history")
             self.save()
         }
-        if active !== page && tabs.contains(where:{$0 === active}) {active.capture();active.idleSince=Date()}
+        if activate && active !== page && tabs.contains(where:{$0 === active}) {active.capture();active.idleSince=Date()}
         tabs.append(page)
-        active = page
+        if activate { active = page }
     }
     var visibleTabs:[Page] { tabs.filter{$0.secret==active.secret} }
     func switchTo(_ page:Page) {
@@ -612,7 +632,7 @@ struct TabCard: View {
             VStack(spacing:width*0.04) {
                 Image("Mark").resizable().scaledToFit().frame(width:width*0.22,height:width*0.22)
                 Text("VANTA").font(.system(size:width*0.09,weight:.bold)).tracking(3)
-                Text("PULSE").font(.system(size:width*0.045,weight:.bold)).tracking(2).foregroundStyle(.mint)
+                Text("CONTINUUM").font(.system(size:width*0.045,weight:.bold)).tracking(2).foregroundStyle(.mint)
                 Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
                     .font(.system(size:width*0.055)).padding(.horizontal,10).padding(.vertical,6)
                     .background(.white.opacity(0.1),in:Capsule())
@@ -900,6 +920,7 @@ struct PageView: View {
     @Binding var ru: Bool
     @State private var address = ""
     @State private var invalid = false
+    @Environment(\.accessibilityReduceMotion) private var quietMotion
     @State private var showPulse = false
     @State private var showLibrary = false
     @FocusState private var focus: Bool
@@ -929,6 +950,9 @@ struct PageView: View {
                     }.disabled(page.location.isEmpty)
                 }.background(page.accent.opacity((1-glass)*0.23),in:Capsule())
                  .background(.ultraThinMaterial,in:Capsule())
+                 .shadow(color:.black.opacity(0.16),radius:10,y:4)
+                 .overlay(Capsule().strokeBorder(page.accent.opacity(focus ? 0.8 : 0),lineWidth:1.5))
+                 .animation(quietMotion ? nil : .easeOut(duration:0.18),value:focus)
                  .overlay(Capsule().strokeBorder(LinearGradient(colors:[.white.opacity(0.39),page.accent.opacity(0.15)],startPoint:.topLeading,endPoint:.bottomTrailing)))
             }.padding(.horizontal,12).padding(.vertical,5)
             .simultaneousGesture(DragGesture(minimumDistance:26).onEnded{g in
@@ -970,7 +994,13 @@ struct PageView: View {
             if !page.compact || focus || page.location.isEmpty || page.failed {
                 Capsule().fill(.white.opacity(0.24)).frame(width:34,height:3).padding(.top,4)
                 addressBar.transition(.move(edge:.bottom).combined(with:.opacity))
-                if size != .regular {tools.padding(.bottom,3)}
+                if size != .regular {
+                    tools.padding(.bottom,3).padding(.horizontal,6)
+                        .background(.ultraThinMaterial,in:Capsule())
+                        .overlay(Capsule().strokeBorder(.white.opacity(0.12)))
+                        .padding(.horizontal,10).padding(.bottom,3)
+                        .transition(.move(edge:.bottom).combined(with:.opacity))
+                }
             } else {
                 Button {page.compact=false} label:{
                     Label(URL(string:page.location)?.host ?? "VANTA",systemImage:"chevron.up")
@@ -978,7 +1008,7 @@ struct PageView: View {
                 }.background(.thinMaterial)
             }
         }
-        .animation(.easeInOut(duration:0.19),value:page.compact)
+        .animation(quietMotion ? nil : .easeInOut(duration:0.21),value:page.compact)
         .onAppear { address = page.location }
         .onChange(of: page.location) { value in if !focus { address = value } }
         .onChange(of: focus) { value in if !value { address = page.location } }
@@ -1035,7 +1065,7 @@ final class Downloads: NSObject, ObservableObject, WKDownloadDelegate {
     }
     func download(_ download:WKDownload,decideDestinationUsing response:URLResponse,suggestedFilename:String,completionHandler:@escaping(URL?)->Void) {
         let id=ObjectIdentifier(download), dest=destination(suggestedFilename)
-        transfers[id]=suggestedFilename; jobs[id]=download; paths[id]=dest
+        failed=false;transfers[id]=suggestedFilename; jobs[id]=download; paths[id]=dest
         completionHandler(dest)
     }
     func fraction(_ id:ObjectIdentifier)->Double {jobs[id]?.progress.fractionCompleted ?? 0}
@@ -1056,38 +1086,72 @@ final class Downloads: NSObject, ObservableObject, WKDownloadDelegate {
     }
 }
 
+private let continuumNames = ["Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral"]
+private struct WallpaperGallery: View {
+    @Binding var selected:Int
+    let title:String
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        ScrollView {
+            LazyVGrid(columns:[GridItem(.adaptive(minimum:138),spacing:12)],spacing:18) {
+                ForEach(continuumNames.indices,id:\.self) { i in
+                    Button {
+                        selected=i
+                        dismiss()
+                    } label: {
+                        VStack(alignment:.leading,spacing:7) {
+                            Image("mini"+String(i+1)).resizable().aspectRatio(4.0/3,contentMode:.fit)
+                                .clipShape(RoundedRectangle(cornerRadius:16,style:.continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius:16,style:.continuous)
+                                        .strokeBorder(selected==i ? Color.primary : Color.secondary.opacity(0.24),lineWidth:selected==i ? 2 : 1)
+                                }.accessibilityHidden(true)
+                            HStack {
+                                Text(continuumNames[i]).font(.subheadline.weight(.medium))
+                                Spacer(minLength:0)
+                                if selected==i { Image(systemName:"checkmark.circle.fill").accessibilityHidden(true) }
+                            }
+                        }
+                    }.buttonStyle(.plain)
+                    .accessibilityAddTraits(selected==i ? .isSelected : [])
+                }
+            }.padding()
+        }.navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 struct PulseBackground: View {
     var still=false
-    @AppStorage("sky") var sky=4
-    @AppStorage("eco") var eco=false
+    @AppStorage("continuum.sky") private var index=0
+    @AppStorage("eco") private var eco=false
     @Environment(\.accessibilityReduceMotion) var reduce
     @Environment(\.scenePhase) var phase
     var body: some View {
-        TimelineView(.animation(minimumInterval:1.0/20,paused:still || eco || ProcessInfo.processInfo.isLowPowerModeEnabled || reduce || phase != .active || sky==3)) { clock in
-            Canvas { c,s in
-                let t=clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy:120)*Double.pi/60
-                let r=min(s.width,s.height)
-                let center=CGPoint(x:s.width*0.82+cos(t)*12,y:s.height*0.69+sin(t)*19)
-                let accent=[Color.mint,Color.indigo,Color.orange,Color.gray][min(max(0,sky),3)]
-                c.fill(Path(CGRect(origin:.zero,size:s)),with:.radialGradient(Gradient(colors:[accent.opacity(0.28),.clear]),center:center,startRadius:0,endRadius:r*0.8))
-                if sky==3 { return }
-                for k in 0..<126 {
-                    let x=(Double(k)*0.618).truncatingRemainder(dividingBy:1)*s.width
-                    let y=(Double(k*k+5)*0.381).truncatingRemainder(dividingBy:1)*s.height
-                    let d=Double(k%3)/2+0.65
-                    c.fill(Path(ellipseIn:CGRect(x:x,y:y,width:d,height:d)),with:.color(.white.opacity(0.34+0.25*sin(t*4+Double(k)))))
-                }
-                if sky>=4 { eclipseSky(&c,s,t,sky);return }
-                c.translateBy(x:center.x,y:center.y)
-                c.rotate(by:.degrees(-18+5*sin(t)))
-                for i in 0..<32 {
-                    let w=r*(0.78+Double(i)*0.016)
-                    c.stroke(Path(ellipseIn:CGRect(x:-w,y:-w*0.15,width:w*2,height:w*0.30)),with:.color(accent.opacity(0.21-Double(i)*0.006)),lineWidth:0.6)
-                }
-                let rect=CGRect(x:-r*0.21,y:-r*0.21,width:r*0.42,height:r*0.42)
-                c.fill(Path(ellipseIn:rect),with:.linearGradient(Gradient(colors:[accent.opacity(0.8),Color(white:0.04),.black]),startPoint:CGPoint(x:0,y:-r*0.23),endPoint:CGPoint(x:0,y:-r*0.04)))
+        let paused=still || eco || ProcessInfo.processInfo.isLowPowerModeEnabled || reduce || phase != .active
+        let image="scene"+String(min(19,max(0,index))+1)
+        GeometryReader { proxy in
+            let size=proxy.size
+            TimelineView(.animation(minimumInterval:1.0/24,paused:paused)) { clock in
+                let t=paused ? 0 : clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy:120)*Double.pi/60
+                ZStack {
+                    Image(image).resizable().scaledToFill()
+                        .frame(width:size.width,height:size.height)
+                        .scaleEffect(paused ? 1 : 1.055)
+                        .offset(x:sin(t*3)*size.width*0.021,y:sin(t*2)*size.height*0.017)
+                    if !paused {
+                        Canvas { context,s in
+                            for j in 1...40 {
+                                let f=Double(j)
+                                let point=CGPoint(x:(0.5+0.5*cos(f*53+t))*s.width,y:(0.5+0.5*sin(f*19+t))*s.height)
+                                context.fill(Path(ellipseIn:CGRect(origin:point,size:CGSize(width:1.8,height:1.8))),
+                                    with:.color(.white.opacity(0.26+0.22*sin(t*4+f))))
+                            }
+                        }
+                    }
+                    LinearGradient(colors:[.black.opacity(0.54),.black.opacity(0.16),.black.opacity(0.30)],startPoint:.top,endPoint:.bottom)
+                }.frame(width:size.width,height:size.height).clipped()
             }
-        }.allowsHitTesting(false)
+        }.allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 
@@ -1105,7 +1169,7 @@ struct Launchpad:View {
                 VStack(spacing:16) {
                     Image("Mark").resizable().scaledToFit().frame(width:76,height:76)
                     Text("VANTA").font(.largeTitle.bold()).tracking(7)
-                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "ECLIPSE X")
+                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "CONTINUUM")
                         .font(.caption.bold()).tracking(5).foregroundStyle(Color(red:0.72,green:0.84,blue:1))
                     Button(action:search) {
                         Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
@@ -1181,7 +1245,7 @@ struct PulseSettings:View {
     @ObservedObject var page:Page
     @ObservedObject var downloads = Downloads.shared
     @Binding var ru:Bool
-    @AppStorage("sky") private var sky=4
+    @AppStorage("continuum.sky") private var sky=0
     @AppStorage("shield") private var shield=true
     @AppStorage("engine") private var engine=0
     @State private var group=""
@@ -1200,7 +1264,7 @@ struct PulseSettings:View {
         NavigationStack {
             List {
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA  /  ECLIPSE X  1.6.1") {
+                Section("VANTA  /  CONTINUUM  1.7.0") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)
@@ -1239,8 +1303,10 @@ struct PulseSettings:View {
                     Picker(tr("Search","Поиск"),selection:$engine) {
                         ForEach(0..<3,id:\.self){ i in Text(["DuckDuckGo","Google","Bing"][i]).tag(i) }
                     }
-                    Picker(tr("Wallpaper","Обои"),selection:$sky) {
-                        ForEach(0..<11,id:\.self){ i in Text(["Pulse","Nebula","Solar",tr("Still","Статика"),"Event Horizon","Lunar Surface","Deep Ocean","Cyber Tokyo","Solar Storm","Frost","Interstellar"][i]).tag(i) }
+                    NavigationLink {
+                        WallpaperGallery(selected:$sky,title:tr("Wallpaper","Обои"))
+                    } label: {
+                        LabeledContent(tr("Wallpaper","Обои"), value:continuumNames[min(19,max(0,sky))])
                     }
                     Toggle("Русский",isOn:$ru)
                 }
@@ -1316,20 +1382,27 @@ struct PulseSettings:View {
             }.navigationTitle(tr("History","История"))
         } label: {Label(tr("History","История"),systemImage:"clock")}
     }
+    @State private var downloadFilter=""
     var downloadsView:some View {
         NavigationLink {
             List {
                 if downloads.failed {Text(tr("A download failed","Не удалось загрузить файл"))}
                 ForEach(Array(downloads.transfers.keys),id:\.self){ k in
-                    HStack {Text(downloads.transfers[k] ?? "");Button(tr("Cancel","Отмена")){downloads.stop(k)}}
+                    VStack(alignment:.leading,spacing:8) {
+                        HStack {Text(downloads.transfers[k] ?? "").lineLimit(1);Spacer();Button(tr("Cancel","Отмена")){downloads.stop(k)}.buttonStyle(.borderless)}
+                        TimelineView(.periodic(from:.now,by:0.5)){ _ in
+                            let progress=downloads.fraction(k)
+                            if progress>0 {ProgressView(value:min(1,progress))} else {ProgressView()}
+                        }
+                    }
                 }
-                ForEach(downloads.files,id:\.self) { url in
+                ForEach(downloads.files.filter { downloadFilter.isEmpty || $0.lastPathComponent.localizedCaseInsensitiveContains(downloadFilter) },id:\.self) { url in
                     ShareLink(item:url){Text(url.lastPathComponent)}.swipeActions {
                         Button(role:.destructive){try? FileManager.default.removeItem(at:url);downloads.refresh()} label:{Image(systemName:"trash")}
                     }
                 }
                 if downloads.files.isEmpty && downloads.transfers.isEmpty {Text(tr("No downloads yet","Нет загрузок"))}
-            }.navigationTitle(tr("Downloads","Загрузки"))
+            }.navigationTitle(tr("Downloads","Загрузки")).searchable(text:$downloadFilter,prompt:tr("Find a file","Найти файл")).onAppear{downloads.refresh()}
         } label: {Label(tr("Downloads","Загрузки"),systemImage:"arrow.down.circle")}
     }
 }
@@ -1360,6 +1433,8 @@ final class PulseLink:ObservableObject {
     @Published var host=""
     @Published var busy=false
     @Published var offer:[String:Any]=[:]
+    @Published var events=[String]()
+    @Published var transfer:Progress?
     @Published var text=""
     private var device=UUID().uuidString
     private let recognition:String = {
@@ -1369,7 +1444,7 @@ final class PulseLink:ObservableObject {
     }()
     var identifier:String { String(device.prefix(6)) }
     func disconnect() {
-        device=UUID().uuidString;host="";code="";state="";offer=[:];text="";busy=false
+        events=[];transfer=nil;device=UUID().uuidString;host="";code="";state="";offer=[:];text="";busy=false
     }
     func request(_ op:String,kind:String="",title:String="",data:String="",received:@escaping([String:Any])->Void={_ in}) {
         if busy {return}
@@ -1394,17 +1469,27 @@ final class PulseLink:ObservableObject {
         config.timeoutIntervalForRequest=12;config.httpCookieStorage=nil;config.urlCache=nil
         let net=URLSession(configuration:config,delegate:PairTrust(pin),delegateQueue:nil)
         busy=true;host=ip
-        net.dataTask(with:req){ bytes,_,_ in
+        let task=net.dataTask(with:req){ bytes,_,_ in
             defer {net.finishTasksAndInvalidate()}
             DispatchQueue.main.async {
                 guard client==self.device else{return}
-                self.busy=false
+                self.busy=false;self.transfer=nil
                 guard let bytes,bytes.count<5800000,let packet=(try? JSONSerialization.jsonObject(with:bytes)) as? [String:Any] else { self.state="error";return }
                 self.state=packet["state"] as? String ?? "error"
                 self.offer=packet["offer"] as? [String:Any] ?? [:]
-                if let p=packet["payload"] as? [String:Any] { received(p) }
+                if op=="send", self.state=="sent" { self.record("↑",kind) }
+                if let p=packet["payload"] as? [String:Any] {
+                    self.record("↓",p["kind"] as? String ?? "")
+                    received(p)
+                }
             }
-        }.resume()
+        }
+        if op=="send" || op=="take" { transfer=task.progress }
+        task.resume()
+    }
+    private func record(_ direction:String,_ kind:String){
+        let now=Date().formatted(date:.omitted,time:.shortened)
+        events=Array((["\(direction)  \(kind)  ·  \(now)"]+events).prefix(10))
     }
 }
 
@@ -1414,6 +1499,28 @@ struct ConnectSheet:View {
     @Environment(\.dismiss) var dismiss
     var ru:Bool
     @State private var note=""
+    @State private var groupLinks:[String]=[]
+    @State private var groupName=""
+    private var outgoing:[String] {
+        let group=session.active.group
+        return session.tabs.filter { page in
+            guard !page.secret,group.isEmpty || page.group==group,let url=URL(string:page.location) else {return false}
+            return Address.valid(url)
+        }.map { $0.location }
+    }
+    private func addGroup(){
+        guard !session.active.secret else {return}
+        for link in groupLinks {
+            let page=Page()
+            page.group=groupName
+            page.location=link
+            page.title=URL(string:link)?.host ?? ""
+            page.pending=true
+            session.append(page,activate:false)
+        }
+        session.save()
+        groupLinks=[]
+    }
     @State private var file=false
     func tr(_ en:String,_ rs:String)->String{ru ? rs:en}
     var status:String {
@@ -1432,6 +1539,12 @@ struct ConnectSheet:View {
         switch kind {
         case "text":link.text=raw
         case "link":if let url=URL(string:raw),Address.valid(url){dismiss();session.open(url)}
+        case "group":
+            guard !session.active.secret,let links=try? JSONDecoder().decode([String].self,from:Data(raw.utf8)),
+                  (1...50).contains(links.count),links.allSatisfy({ URL(string:$0).map(Address.valid) == true }) else {return}
+            let title=item["title"] as? String ?? ""
+            groupName=title.isEmpty ? tr("Tab group","Группа вкладок") : String(title.prefix(36))
+            groupLinks=links
         case "marks":
             if let list=try? JSONDecoder().decode([String].self,from:Data(raw.utf8)){
                 for s in list.prefix(500) { if let u=URL(string:s),Address.valid(u),!session.bookmarks.contains(s){session.toggle(s)} }
@@ -1455,12 +1568,25 @@ struct ConnectSheet:View {
                         SecureField("vanta://pair",text:$link.code).textInputAutocapitalization(.never).autocorrectionDisabled()
                     }
                     Text(status)
+                    if let progress=link.transfer { ProgressView(progress) }
+                    if !link.events.isEmpty {
+                        DisclosureGroup(tr("This session","За сеанс")){
+                            ForEach(link.events.indices,id:\.self){i in Text(verbatim:link.events[i]).font(.caption.monospacedDigit())}
+                        }
+                    }
                     Button(link.host.isEmpty ? tr("Connect","Подключиться"):tr("Refresh","Обновить")){link.request("poll")}
                     if !link.host.isEmpty {
-                        Button(tr("Disconnect","Отключиться"),role:.destructive){link.disconnect()}
+                        Button(tr("Disconnect","Отключиться"),role:.destructive){groupLinks=[];link.disconnect()}
                     }
                 }
-                if !link.offer.isEmpty {
+                if !groupLinks.isEmpty && !session.active.secret {
+                    Section(groupName) {
+                        ForEach(groupLinks.indices,id:\.self) { index in Text(verbatim:groupLinks[index]).font(.caption) }
+                        Button(tr("Add tabs","Добавить вкладки")){addGroup()}
+                        Button(tr("Cancel","Отмена"),role:.cancel){groupLinks=[]}
+                    }
+                }
+                if !link.offer.isEmpty && groupLinks.isEmpty {
                     Section(tr("Incoming","Входящая передача")) {
                         Text(link.offer["title"] as? String ?? "VANTA").lineLimit(3)
                         Text((link.offer["kind"] as? String ?? "")+" · "+String(link.offer["size"] as? Int ?? 0)+" B")
@@ -1477,6 +1603,17 @@ struct ConnectSheet:View {
                         Button(tr("Current tab","Текущая вкладка")){
                             link.request("send",kind:"link",title:session.active.title,data:session.active.location)
                         }.disabled(session.active.location.isEmpty)
+                        let pages=outgoing
+                        if !pages.isEmpty {
+                            DisclosureGroup(session.active.group.isEmpty ? tr("Regular tabs","Обычные вкладки") : session.active.group) {
+                                ForEach(pages.indices,id:\.self) { index in Text(verbatim:pages[index]).font(.caption) }
+                                Button(pages.count>50 ? tr("Limit of 50 tabs","Максимум 50 вкладок") : tr("Send group","Отправить группу")){
+                                    if let data=try? JSONEncoder().encode(pages) {
+                                        link.request("send",kind:"group",title:session.active.group,data:String(decoding:data,as:UTF8.self))
+                                    }
+                                }.disabled(pages.count>50)
+                            }
+                        }
                         TextField(tr("Text","Текст"),text:$note)
                         Button(tr("Paste from clipboard","Вставить из буфера")){note=UIPasteboard.general.string ?? ""}
                         Button(tr("Send text","Отправить текст")){link.request("send",kind:"text",title:"Text",data:note)}.disabled(note.isEmpty)
@@ -1696,7 +1833,7 @@ private struct EclipsePreferences:View {
     @AppStorage("cookies") var cookies=false
     @Environment(\.dismiss) var dismiss
     var body:some View {
-        Section("Eclipse X"){
+        Section("Continuum"){
             Toggle("OLED",isOn:$oled)
             Label(ru ? "Прозрачность":"Transparency",systemImage:"circle.lefthalf.filled")
             Slider(value:$glass,in:0.1...0.9)
@@ -1717,65 +1854,5 @@ private struct EclipsePreferences:View {
             }
             Toggle(ru ? "Отклонять cookies · поддерживаемые сайты":"Reject optional cookies · supported sites",isOn:$cookies)
         }
-    }
-}
-
-private func eclipseSky(_ c:inout GraphicsContext,_ s:CGSize,_ t:Double,_ sky:Int){
-    let r=min(s.width,s.height*0.89)
-    let color=[Color(red:0.66,green:0.8,blue:1),.white,.cyan,.pink,.orange,.mint,.purple][min(6,max(0,sky-4))]
-    let center=CGPoint(x:s.width*0.54,y:s.height*0.82)
-    c.translateBy(x:center.x,y:center.y)
-    c.rotate(by:.degrees(sky==7 ? 0 : -14+3*cos(t)))
-    if sky==7 {
-        for i in 0..<38 {
-            let x=(Double(i)/36-0.56)*s.width
-            let y=sin(Double(i)*13)*r*0.12
-            c.fill(Path(CGRect(x:x,y:y,width:s.width/35,height:s.height)),with:.linearGradient(Gradient(colors:[color.opacity(0.38),.black]),startPoint:CGPoint(x:x,y:y),endPoint:CGPoint(x:x,y:r*0.35)))
-            for j in 0..<8 where (i+j)%3 != 0 {
-                c.fill(Path(CGRect(x:x+2,y:y+6+Double(j)*10,width:4,height:1.6)),with:.color((i%3==0 ? Color.cyan:color).opacity(0.7)))
-            }
-        }
-        for i in 1...96 {
-            let y=(Double(i)*19+t*460).truncatingRemainder(dividingBy:s.height)-s.height*0.78
-            let x=(Double(i)*75).truncatingRemainder(dividingBy:s.width)-s.width/2
-            c.fill(Path(CGRect(x:x,y:y,width:0.7,height:14)),with:.color(.white.opacity(0.23)))
-        }
-        return
-    }
-    if sky==6 || sky==9 {
-        for i in 1...48 {
-            var p=Path()
-            let y=Double(i)*2.5
-            p.move(to:CGPoint(x:-r,y:y))
-            for j in -28...28 {
-                let x=Double(j)*r/24
-                let h=sin(Double(j)*0.22+t*3+y*0.02)*r*0.1
-                p.addLine(to:CGPoint(x:x,y:y+h+(sky==9 ? cos(Double(j)*12)*30:0)))
-            }
-            c.stroke(p,with:.color(color.opacity(0.24)),lineWidth:0.9)
-        }
-        return
-    }
-    let a=r*(sky==5 ? 0.73:sky==10 ? 0.145:0.205)
-    if sky==5 {c.translateBy(x:0,y:a*0.79)}
-    let orb=CGRect(x:-a,y:-a,width:2*a,height:2*a)
-    c.fill(Path(orb.insetBy(dx:-a,dy:-a)),with:.radialGradient(Gradient(colors:[.white,color,.clear]),center:.zero,startRadius:a*0.91,endRadius:a*1.35))
-    c.fill(Path(ellipseIn:orb),with:.linearGradient(Gradient(colors:[sky==8 ? .yellow:sky==5 ? .gray:Color(white:0.085),.black]),startPoint:CGPoint(x:0,y:-a),endPoint:CGPoint(x:0,y:-a*0.33)))
-    if sky==5 {
-        var clipped=c
-        clipped.clip(to:Path(ellipseIn:orb))
-        for k in 0...210 {
-            let x=cos(Double(k)*12.6)*a,y=sin(Double(k)*1.3)*a
-            let d=Double(k%13)+2
-            clipped.stroke(Path(ellipseIn:CGRect(x:x,y:y,width:d,height:d*0.6)),with:.color(.black.opacity(0.22)))
-        }
-        return
-    }
-    for i in 0..<19 {
-        let w=r*(0.68+Double(i)*0.008)
-        var p=Path()
-        p.move(to:CGPoint(x:-w,y:0))
-        p.addQuadCurve(to:CGPoint(x:w,y:0),control:CGPoint(x:0,y:w*(0.16+sin(t)*0.02)))
-        c.stroke(p,with:.linearGradient(Gradient(colors:[.clear,color,.white,color,.clear]),startPoint:CGPoint(x:-w,y:0),endPoint:CGPoint(x:w,y:0)),lineWidth:i==0 ? 1.4:0.36)
     }
 }

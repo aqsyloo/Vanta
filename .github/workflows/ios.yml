@@ -19,12 +19,12 @@ jobs:
       - run: bash -n ios/check-simulators.sh && bash ios/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Vanta-Eclipse-X-iOS-unsigned
+          name: Vanta-Continuum-iOS-unsigned
           path: ios/build/Vanta-unsigned.ipa
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Vanta-Eclipse-X-Simulator
+          name: Vanta-Continuum-Simulator
           path: ios/build/Vanta-Simulator.zip
           if-no-files-found: error
       - name: Check the iPhone simulator
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Vanta-Eclipse-X-Screens-iPhone
+          name: Vanta-Continuum-Screens-iPhone
           path: ios/build/screens/iPhone*.png
           if-no-files-found: error
       - name: Check the iPad simulator
@@ -44,6 +44,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Vanta-Eclipse-X-Screens-iPad
+          name: Vanta-Continuum-Screens-iPad
           path: ios/build/screens/iPad*.png
           if-no-files-found: error
