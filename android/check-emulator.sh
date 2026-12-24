@@ -33,13 +33,22 @@ start() {
 }
 screen() {
   for attempt in 1 2 3; do
-    adb shell uiautomator dump /sdcard/vanta.xml
-    adb exec-out cat /sdcard/vanta.xml > "capture/$1.xml"
+    # Android's UiAutomation can exit 137 after writing a complete file.
+    # Require a fresh, parseable hierarchy on every capture.
+    local path="/sdcard/vanta-$1-$attempt-$RANDOM.xml"
+    adb shell uiautomator dump "$path" || echo "Checking dump after UiAutomation exit for $1"
+    if ! adb exec-out cat "$path" > "capture/$1.xml" ||
+       ! python3 -c 'import sys,xml.etree.ElementTree as ET; assert ET.parse(sys.argv[1]).getroot().tag=="hierarchy"' "capture/$1.xml"; then
+      if [ "$attempt" = 3 ]; then return 1; fi
+      sleep 1
+      continue
+    fi
     # The fresh AVD may display a Pixel Launcher ANR during first boot.
     if ! grep -q 'Pixel Launcher isn' "capture/$1.xml"; then break; fi
     adb shell input keyevent 4
     sleep 4
   done
+  adb shell pidof "$pkg" >/dev/null
   adb exec-out screencap -p > "capture/$1.png"
   grep -q "$pkg" "capture/$1.xml"
 }
