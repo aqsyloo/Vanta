@@ -12,9 +12,18 @@ shutdown() {
   fi
 }
 trap shutdown EXIT
+stage=all
+if (( $# == 2 )) && [[ "$2" = screens || "$2" = tests ]]; then
+  stage="$2"
+  set -- "$1"
+fi
 families=("$@")
 if [[ $# == 0 ]]; then families=(iPhone iPad); fi
 for family in "${families[@]}"; do
+  if [[ "$stage" = tests ]]; then
+    device=$(cat build/phone-udid)
+    test -n "$device"
+  else
   device=$(xcrun simctl list devices available -j | node -e '
     const devices = JSON.parse(require("fs").readFileSync(0, "utf8")).devices;
     const runtimes = Object.keys(devices).filter(k=>k.includes(".iOS-")).sort((a,b)=>b.localeCompare(a,"en",{numeric:true}));
@@ -63,6 +72,14 @@ for family in "${families[@]}"; do
   test -s "build/screens/$family-tabs.png"
   if [ "$family" = iPhone ]; then
     xcrun simctl terminate "$device" "$bundle"
+    if [[ "$stage" = screens ]]; then
+      printf '%s' "$device" > build/phone-udid
+      device=""
+      continue
+    fi
+  fi
+  fi
+  if [ "$family" = iPhone ]; then
     xcrun simctl privacy "$device" grant photos-add "$bundle"
     result="$PWD/build/Photo.xcresult"
     status=0

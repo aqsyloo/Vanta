@@ -69,5 +69,11 @@ final class TabGridUITests: XCTestCase {
         cards.firstMatch.tap()
         XCTAssertTrue(overview.waitForExistence(timeout: 8))
         XCTAssertEqual(overview.value as? String, "1")
+        XCTAssertTrue(overview.isHittable)
+        XCTAssertFalse(cards.firstMatch.exists)
+        overview.tap()
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout:15))
+        cards.firstMatch.tap()
+        XCTAssertTrue(overview.waitForExistence(timeout:15))
     }
 }

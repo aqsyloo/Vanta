@@ -7,43 +7,51 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   apple:
-    # Run natively on Apple silicon first. Keep Intel as a fallback for retries.
-    runs-on: ${{ github.run_attempt == 1 && 'macos-15' || 'macos-15-intel' }}
-    timeout-minutes: 65
+    # Separate simulator lifetimes so a slow WebKit test cannot delay iPad.
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [iPhone, iPad]
+    runs-on: macos-15-intel
+    timeout-minutes: 54
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: bash -n ios/check-simulators.sh && bash ios/build.sh
       - uses: actions/upload-artifact@v4
+        if: matrix.family == 'iPhone'
         with:
           name: Vanta-Spectra-iOS-unsigned
           path: ios/build/Vanta-unsigned.ipa
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
+        if: matrix.family == 'iPhone'
         with:
           name: Vanta-Spectra-Simulator
           path: ios/build/Vanta-Simulator.zip
           if-no-files-found: error
-      - name: Check the iPhone simulator
-        id: phone
-        run: bash ios/check-simulators.sh iPhone
-        timeout-minutes: 37
+      - name: Check ${{ matrix.family }} layout and take screenshots
+        run: bash ios/check-simulators.sh ${{ matrix.family }} screens
+        timeout-minutes: 22
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Vanta-Spectra-Screens-iPhone
-          path: ios/build/screens/iPhone*.png
+          name: Vanta-Spectra-Screens-${{ matrix.family }}
+          path: ios/build/screens/${{ matrix.family }}*.png
           if-no-files-found: error
-      - name: Check the iPad simulator
-        if: "!cancelled() && steps.phone.outcome != 'skipped'"
-        run: bash ios/check-simulators.sh iPad
-        timeout-minutes: 20
+      - name: Check card gestures, transition and saving images
+        if: matrix.family == 'iPhone'
+        run: bash ios/check-simulators.sh iPhone tests
+        timeout-minutes: 30
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.family == 'iPhone'
         with:
-          name: Vanta-Spectra-Screens-iPad
-          path: ios/build/screens/iPad*.png
+          name: Vanta-Spectra-iPhone-Tests
+          path: ios/build/screens/iPhone-photo.png
           if-no-files-found: error

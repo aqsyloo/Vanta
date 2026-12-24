@@ -598,7 +598,7 @@ struct TabCard: View {
     let current:Bool
     let ru:Bool
     let width:CGFloat
-    let choose:()->Void
+    let choose:(CGRect)->Void
     let close:()->Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var offset:CGFloat = 0
@@ -663,8 +663,13 @@ struct TabCard: View {
                 }.font(.subheadline.weight(.medium)).frame(width:width)
             }.accessibilityHidden(true)
         }.overlay {
-            CardTouchSurface(title:(ru ? "Перейти на вкладку, ":"Switch to ")+title,
-                             choose:choose,drag:{offset=$0},finish:settle)
+            GeometryReader { proxy in
+                CardTouchSurface(title:(ru ? "Перейти на вкладку, ":"Switch to ")+title,
+                    choose:{
+                        let rect=proxy.frame(in:.named("tabStage"))
+                        choose(CGRect(origin:rect.origin,size:CGSize(width:width,height:width*1.36)))
+                    },drag:{offset=$0},finish:settle)
+            }
         }
         .overlay(alignment:.topTrailing) {
             Button(action:close) {
@@ -684,11 +689,11 @@ struct TabIndex:View {
     @State private var query=""
     @State private var searching=false
     @FocusState private var focus:Bool
-    @Environment(\.dismiss) var dismiss
+    let select:(Page,CGRect)->Void
+    private func dismiss(){session.grid=false}
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var phase
     @State private var confirmClose=false
-    @State private var expanding:UUID?
     private var isPrivate:Bool {session.active.secret}
     private var countLabel:String {
         let n=session.tabs.filter{!$0.secret}.count
@@ -745,7 +750,7 @@ struct TabIndex:View {
     }
     private var dock:some View {
         HStack(spacing:7) {
-            Button(action:add) {circle("plus")}.accessibilityLabel(ru ? "Новая вкладка":"New tab")
+            Button(action:add) {circle("plus")}.accessibilityLabel(ru ? "Новая вкладка":"New tab").accessibilityIdentifier("newTab")
             Picker(ru ? "Режим":"Mode",selection:Binding(get:{isPrivate},set:changeMode)) {
                 Text(ru ? "Приватные":"Private").tag(true)
                 Text(countLabel).tag(false)
@@ -771,17 +776,10 @@ struct TabIndex:View {
                         LazyVGrid(columns:Array(repeating:GridItem(.fixed(width),spacing:14),count:columns),spacing:18) {
                             ForEach(matches) { page in
                                 TabCard(page:page,current:session.active===page,ru:ru,width:width,choose:{
-                                    session.switchTo(page)
-                                    if reduce {dismiss()} else {
-                                        withAnimation(.easeInOut(duration:0.21)){expanding=page.id}
-                                        DispatchQueue.main.asyncAfter(deadline:.now()+0.20){dismiss()}
-                                    }
+                                    rect in select(page,rect)
                                 },close:{
                                     withAnimation(reduce ? nil:.easeInOut(duration:0.22)) {session.close(page)}
                                 })
-                                .scaleEffect(expanding==page.id ? 1.65:1)
-                                .zIndex(expanding==page.id ? 1:0)
-                                .opacity(expanding==nil || expanding==page.id ? 1:0)
                                 .id(page.id)
                             }
                         }.padding(.vertical,4)
@@ -796,7 +794,6 @@ struct TabIndex:View {
             dock.padding(.horizontal,12)
         }.padding(.vertical,8).foregroundStyle(.white)
         .background(LinearGradient(colors:[Color(red:0.15,green:0.21,blue:0.23),Color(white:0.053),Color(red:0.052,green:0.15,blue:0.16)],startPoint:.topLeading,endPoint:.bottomTrailing).opacity(0.86).ignoresSafeArea())
-        .allowsHitTesting(expanding==nil)
         .confirmationDialog(ru ? "Закрыть все вкладки в этом режиме?":"Close every tab in this mode?",isPresented:$confirmClose,titleVisibility:.visible) {
             Button(ru ? "Закрыть все":"Close all",role:.destructive){session.closeMode();query=""}
         }
@@ -812,13 +809,125 @@ struct TabIndex:View {
     }
 }
 
+// Keep WebKit at its final layout size throughout the transition. The mask
+// reveals the page from the selected thumbnail without stretching text.
+private struct TabReveal: ViewModifier {
+    let source: CGRect?
+    let size: CGSize
+    let expanded: Bool
+    func body(content: Content) -> some View {
+        let start = source ?? CGRect(origin: .zero, size: size)
+        let small = source != nil && !expanded
+        let ratio = max(0.01, start.width / max(1, size.width))
+        let scale = small ? ratio : 1
+        let height = small ? min(size.height,start.height / ratio) : size.height
+        content
+            .mask(alignment: .top) {
+                RoundedRectangle(cornerRadius: small ? 17 / ratio : 0, style: .continuous)
+                    .frame(width:size.width,height:height)
+            }
+            .scaleEffect(scale,anchor:.topLeading)
+            .offset(x:small ? start.minX:0,y:small ? start.minY:0)
+    }
+}
+
+private struct OverviewButton: View {
+    @ObservedObject var session:Session
+    let ru:Bool
+    var body:some View {
+        let count=session.visibleTabs.count
+        Button {
+            session.peek=nil
+            session.active.capture()
+            session.grid=true
+        } label:{
+            Text(count>99 ? "99+" : String(count))
+                .font(.system(size:13,weight:.semibold,design:.rounded))
+                .monospacedDigit().minimumScaleFactor(0.72).lineLimit(1)
+                .frame(width:22,height:22)
+                .overlay(RoundedRectangle(cornerRadius:6).stroke(lineWidth:1.6))
+                .frame(width:44,height:44).contentShape(Rectangle())
+        }
+        .accessibilityLabel(ru ? "Все вкладки":"All tabs")
+        .accessibilityValue(String(count))
+        .accessibilityIdentifier("tabOverview")
+        .keyboardShortcut("o",modifiers:[.command,.shift])
+    }
+}
+
 struct Browser: View {
     @Environment(\.scenePhase) private var phase
     @AppStorage("oled") private var oled=false
     @StateObject private var session = Session()
     @AppStorage("ru") private var ru = Locale.preferredLanguages.first?.hasPrefix("ru") ?? false
-    var body: some View {
-        VStack(spacing: 0) {
+    @Environment(\.accessibilityReduceMotion) private var quiet
+    @State private var flight:CGRect?
+    @State private var expanded=false
+    private var tablet:Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private func select(_ page:Page,_ rect:CGRect) {
+        guard flight==nil, session.grid else{return}
+        session.switchTo(page)
+        if quiet || rect.width<1 || page.secret {
+            session.grid=false
+            return
+        }
+        // The card stays in place during the first layout pass.
+        expanded=false
+        flight=rect
+    }
+    private var content:some View {
+        VStack(spacing:0) {
+            if tablet { strip }
+            PageView(page:session.active,session:session,ru:$ru).id(session.active.id)
+        }
+        .background((oled ? Color.black:Color(red:0.038,green:0.045,blue:0.067)).ignoresSafeArea())
+        .overlay {
+            if let mini=session.peek,!session.active.secret {
+                FlowPreview(page:mini,session:session).id(mini.id).transition(.scale(scale:0.9).combined(with:.opacity))
+            }
+        }
+        .animation(quiet ? nil:.easeOut(duration:0.23),value:session.peek?.id)
+    }
+    private var stage:some View {
+        GeometryReader { geo in
+            ZStack(alignment:.topLeading) {
+                content.frame(width:geo.size.width,height:geo.size.height)
+                    .modifier(TabReveal(source:flight,size:geo.size,expanded:expanded))
+                    .opacity(flight != nil && !expanded ? 0:1)
+                    .zIndex(flight==nil ? 0:2)
+                    .allowsHitTesting(!session.grid)
+                    .accessibilityHidden(session.grid)
+                if session.grid {
+                    TabIndex(session:session,ru:ru,select:select)
+                        .frame(width:geo.size.width,height:geo.size.height)
+                        .opacity(expanded ? 0:1)
+                        .allowsHitTesting(flight==nil)
+                        .zIndex(1)
+                        .transition(quiet ? .identity:.opacity.combined(with:.scale(scale:0.975)))
+                }
+            }
+            .coordinateSpace(name:"tabStage")
+            .animation(quiet || flight != nil ? nil : .easeOut(duration:0.21),value:session.grid)
+        }
+        .task(id:flight) {
+            guard let from=flight else{return}
+            do {
+                try await Task.sleep(nanoseconds:16_000_000)
+                guard session.grid,flight==from else{return}
+                withAnimation(.timingCurve(0.22,0.82,0.24,1,duration:0.40)){expanded=true}
+                try await Task.sleep(nanoseconds:405_000_000)
+                guard flight==from else{return}
+                var t=Transaction()
+                t.disablesAnimations=true
+                withTransaction(t){session.grid=false;flight=nil;expanded=false}
+            } catch {return}
+        }
+        .onChange(of:session.grid){shown in
+            if !shown {flight=nil;expanded=false}
+        }
+    }
+    private var strip:some View {
             HStack(spacing: 6) {
                 Image("Mark").resizable().scaledToFit().frame(width: 25).padding(.leading, 12)
                 ScrollViewReader { reader in
@@ -835,28 +944,14 @@ struct Browser: View {
                         withAnimation(.easeOut(duration: 0.18)) { reader.scrollTo(id, anchor: .center) }
                     }
                 }
-                Button {session.active.capture();session.grid=true} label:{
-                    let count=session.visibleTabs.count
-                    Text(count>99 ? "99+" : String(count))
-                        .font(.system(size:13,weight:.semibold,design:.rounded))
-                        .monospacedDigit().minimumScaleFactor(0.72).lineLimit(1)
-                        .frame(width:24,height:24)
-                        .overlay(RoundedRectangle(cornerRadius:7).stroke(lineWidth:1.6))
-                        .frame(width:44,height:44).contentShape(Rectangle())
-                }
-                .accessibilityLabel(ru ? "Все вкладки":"All tabs")
-                .accessibilityValue(String(session.visibleTabs.count))
-                .accessibilityIdentifier("tabOverview")
-                .keyboardShortcut("o",modifiers:[.command,.shift])
+                OverviewButton(session:session,ru:ru)
                 Button { session.open(secret:session.active.secret,group:session.active.group) } label: {
                     Image(systemName: "plus").frame(width: 44, height: 44)
                 }.accessibilityLabel(ru ? "Новая вкладка" : "New tab").accessibilityIdentifier("newTab").keyboardShortcut("t")
             }.padding(.top, 4)
-            PageView(page: session.active, session: session, ru: $ru).id(session.active.id)
-        }
-        .background((oled ? Color.black:Color(red:0.038,green:0.045,blue:0.067)).ignoresSafeArea())
-        .overlay {if let mini=session.peek,!session.active.secret {FlowPreview(page:mini,session:session).id(mini.id).transition(.scale(scale:0.9).combined(with:.opacity))}}
-        .animation(.easeOut(duration:0.23),value:session.peek?.id)
+    }
+    var body:some View {
+        stage
         .task {
             while !Task.isCancelled {
                 do {try await Task.sleep(nanoseconds:30_000_000_000)} catch {return}
@@ -871,7 +966,6 @@ struct Browser: View {
             }
         }
         .overlay {if session.active.secret && phase != .active {Color.black.ignoresSafeArea()}}
-        .fullScreenCover(isPresented:$session.grid){TabIndex(session:session,ru:ru)}
         #if targetEnvironment(simulator)
         .task {
             if ProcessInfo.processInfo.arguments.contains("-VantaImageQA") {
@@ -943,49 +1037,135 @@ struct PageView: View {
     }
     @AppStorage("glass") var glass=0.56
     @AppStorage("addressTop") private var addressTop=false
-    private var addressBar: some View {
-            HStack(spacing: 0) {
-                if size == .regular { tools }
-                HStack(spacing: 0) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary).padding(.horizontal, 10)
-                    TextField(tr("Поиск или адрес", "Search or enter an address"), text: $address)
-                        .keyboardType(.webSearch).textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .focused($focus).submitLabel(.go)
-                        .onSubmit {
-                            if let url = Address.resolve(address) { page.visit(url); focus = false }
-                            else { invalid = true }
-                        }
-                    control(page.loading ? "xmark" : "arrow.clockwise", tr("Обновить или остановить", "Reload or stop")) {
-                        if page.loading { page.web.stopLoading() }
-                        else if page.failed, let target = URL(string: page.location) { page.visit(target) }
-                        else { page.web.reload() }
-                    }.disabled(page.location.isEmpty)
-                }.background(page.accent.opacity((1-glass)*0.23),in:Capsule())
-                 .background(.ultraThinMaterial,in:Capsule())
-                 .shadow(color:.black.opacity(0.16),radius:10,y:4)
-                 .overlay(Capsule().strokeBorder(page.accent.opacity(focus ? 0.8 : 0),lineWidth:1.5))
-                 .animation(quietMotion ? nil : .easeOut(duration:0.18),value:focus)
-                 .overlay(Capsule().strokeBorder(LinearGradient(colors:[.white.opacity(0.39),page.accent.opacity(0.15)],startPoint:.topLeading,endPoint:.bottomTrailing)))
-            }.padding(.horizontal,12).padding(.vertical,5)
-            .simultaneousGesture(DragGesture(minimumDistance:26).onEnded{g in
-                let t=g.translation
-                if !focus && -t.height>max(46,abs(t.width)*1.3){page.capture();session.grid=true}
-                else if !focus && abs(t.width)>max(54,abs(t.height)*1.5) {session.step(t.width<0 ? 1:-1)}
-            })
+    @AppStorage("compactPhoneBar") private var compactBar=true
+    private var phone:Bool {UIDevice.current.userInterfaceIdiom != .pad}
+    private var inline:Bool {phone && compactBar && !addressTop}
+    private var backButton: some View {
+        control("chevron.left",tr("Назад","Back")) { page.web.goBack() }
+            .disabled(!page.back)
     }
-    private var tools: some View {
-        HStack(spacing: size == .regular ? 0 : 3) {
-            control("chevron.left", tr("Назад", "Back")) { page.web.goBack() }.disabled(!page.back)
-            control("chevron.right", tr("Вперёд", "Forward")) { page.web.goForward() }.disabled(!page.forward)
-            control("book", tr("Закладки", "Bookmarks")) { showLibrary = true }.disabled(page.secret)
-            control(!page.secret && session.bookmarks.contains(page.location) ? "star.fill" : "star", tr("Избранное", "Favorite")) {
-                session.toggle(page.location)
-            }.disabled(page.location.isEmpty || page.secret)
-            control("ellipsis.circle",tr("Меню","Menu")){showPulse=true}
-            Button { ru.toggle() } label: {
-                Text(ru ? "EN" : "RU").font(.subheadline.bold()).frame(width: 44, height: 44)
+    private var addButton:some View {
+        control("plus",tr("Новая вкладка","New tab")){
+            session.open(secret:page.secret,group:page.group)
+        }.accessibilityIdentifier("newTab").keyboardShortcut("t")
+    }
+    private var libraryButton:some View {
+        control("book",tr("Закладки","Bookmarks")){showLibrary=true}.disabled(page.secret)
+    }
+    @ViewBuilder private var shareButton:some View {
+        if let url=URL(string:page.location),["http","https"].contains(url.scheme ?? "") {
+            ShareLink(item:url) {Image(systemName:"square.and.arrow.up").frame(width:44,height:44)}
+                .accessibilityLabel(tr("Поделиться","Share"))
+        }else{
+            control("square.and.arrow.up",tr("Поделиться","Share")){}.disabled(true)
+        }
+    }
+    private var overview:some View {
+        OverviewButton(session:session,ru:ru).contextMenu {
+            Button {session.open(secret:page.secret,group:page.group)} label:{
+                Label(tr("Новая вкладка","New tab"),systemImage:"plus")
+            }
+            Button {session.mode(!page.secret)} label:{
+                Label(page.secret ? tr("Обычные вкладки","Regular tabs"):tr("Приватные вкладки","Private tabs"),systemImage:"lock")
+            }
+            Button(role:.destructive){session.close(page)} label:{
+                Label(tr("Закрыть вкладку","Close tab"),systemImage:"xmark")
             }
         }
+    }
+    private var pageMenu:some View {
+        Menu {
+            Button {showPulse=true} label:{Label(tr("Настройки и инструменты","Settings and tools"),systemImage:"gearshape")}
+            Button {showLibrary=true} label:{Label(tr("Закладки","Bookmarks"),systemImage:"book")}.disabled(page.secret)
+            Button {session.toggle(page.location)} label:{
+                let marked=session.bookmarks.contains(page.location)
+                Label(marked ? tr("Убрать из избранного","Remove favorite"):tr("В избранное","Add favorite"),systemImage:marked ? "star.slash":"star")
+            }.disabled(page.location.isEmpty || page.secret)
+            if let url=URL(string:page.location),["https","http"].contains(url.scheme ?? ""){
+                ShareLink(item:url) {Label(tr("Поделиться","Share"),systemImage:"square.and.arrow.up")}
+            }
+            Button {page.web.goForward()} label:{Label(tr("Вперёд","Forward"),systemImage:"chevron.right")}.disabled(!page.forward)
+            Button {session.open(secret:page.secret,group:page.group)} label:{
+                Label(tr("Новая вкладка","New tab"),systemImage:"plus")
+            }
+            Button {ru.toggle()} label:{Label(ru ? "English":"Русский",systemImage:"globe")}
+        } label:{
+            Image(systemName:inline ? "ellipsis":"doc.text").frame(width:44,height:44)
+                .contentShape(Rectangle())
+        }.accessibilityLabel(tr("Меню страницы","Page menu"))
+    }
+    private var tools:some View {
+        HStack(spacing:0){
+            backButton
+            Spacer(minLength:0)
+            control("chevron.right",tr("Вперёд","Forward")){page.web.goForward()}.disabled(!page.forward)
+            Spacer(minLength:0)
+            shareButton
+            Spacer(minLength:0)
+            libraryButton
+            Spacer(minLength:0)
+            if phone {overview}
+        }.frame(maxWidth:phone ? 490:198)
+    }
+    private var addressBar: some View {
+        HStack(spacing:7) {
+            if !focus {
+                if inline {
+                    Group {
+                        if page.location.isEmpty && !page.back {addButton}
+                        else {backButton}
+                    }.background(.ultraThinMaterial,in:Circle())
+                        .overlay(Circle().strokeBorder(.white.opacity(0.18)))
+                } else if !phone && size == .regular {tools}
+            }
+            HStack(spacing:0){
+                if !inline && !focus {pageMenu}
+                else if page.secret || page.location.isEmpty || focus {
+                    Image(systemName:page.secret ? "lock.fill":"magnifyingglass").font(.footnote)
+                        .foregroundStyle(.secondary).padding(.leading,12).padding(.trailing,6)
+                }
+                TextField(inline ? tr("Поиск","Search"):tr("Поиск или адрес","Search or enter an address"),text:$address)
+                    .keyboardType(.webSearch).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .focused($focus).submitLabel(.go).font(.subheadline)
+                    .multilineTextAlignment(focus ? .leading:.center)
+                    .padding(.leading,inline && !focus && !page.secret && !page.location.isEmpty ? 14:0)
+                    .frame(maxWidth:.infinity,minHeight:46)
+                    .onSubmit {
+                        if let url=Address.resolve(address){page.visit(url);focus=false}
+                        else {invalid=true}
+                    }
+                if focus {
+                    control("xmark.circle.fill",tr("Очистить","Clear")){address=""}
+                } else {
+                    control(page.loading ? "xmark":"arrow.clockwise",tr("Обновить или остановить","Reload or stop")){
+                        if page.loading {page.web.stopLoading()}
+                        else if page.failed,let target=URL(string:page.location){page.visit(target)}
+                        else {page.web.reload()}
+                    }.disabled(page.location.isEmpty).opacity(page.location.isEmpty ? 0.3:1)
+                }
+            }
+            .background(page.accent.opacity((1-glass)*0.20),in:Capsule())
+            .background(.ultraThinMaterial,in:Capsule())
+            .overlay(Capsule().strokeBorder(focus ? page.accent.opacity(0.8):Color.white.opacity(0.21),lineWidth:1))
+            .shadow(color:.black.opacity(0.18),radius:9,y:4)
+            .simultaneousGesture(DragGesture(minimumDistance:26).onEnded{g in
+                let t=g.translation
+                guard !focus else{return}
+                if -t.height>max(46,abs(t.width)*1.3){session.peek=nil;page.capture();session.grid=true}
+                else if abs(t.width)>max(54,abs(t.height)*1.5){session.step(t.width<0 ? 1:-1)}
+            })
+            if focus {
+                control("checkmark",tr("Готово","Done")){focus=false}
+                    .background(.thinMaterial,in:Circle())
+            }else if inline {
+                HStack(spacing:0){overview;pageMenu}
+                    .background(.ultraThinMaterial,in:Capsule())
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.18)))
+            }
+        }
+        .padding(.horizontal,10).padding(.vertical,6)
+        .font(.system(size:18,weight:.medium))
+        .animation(quietMotion ? nil:.easeOut(duration:0.22),value:focus)
     }
     var body: some View {
         VStack(spacing: 0) {
@@ -1006,10 +1186,9 @@ struct PageView: View {
             }
             if !page.compact || focus || page.location.isEmpty || page.failed {
                 if !addressTop {
-                    Capsule().fill(.white.opacity(0.24)).frame(width:34,height:3).padding(.top,4)
                     addressBar.transition(.move(edge:.bottom).combined(with:.opacity))
                 }
-                if size != .regular {
+                if !inline && !focus && (phone || size != .regular) {
                     tools.padding(.bottom,3).padding(.horizontal,6)
                         .background(.ultraThinMaterial,in:Capsule())
                         .overlay(Capsule().strokeBorder(LinearGradient(colors:[.white.opacity(0.32),page.accent.opacity(0.22)],startPoint:.topLeading,endPoint:.bottomTrailing)))
@@ -1897,11 +2076,23 @@ private struct EclipsePreferences:View {
     @AppStorage("oled") var oled=false
     @AppStorage("gameEnd") var end=0.0
     @AppStorage("addressTop") private var addressTop=false
+    @AppStorage("compactPhoneBar") private var compactBar=true
     @AppStorage("cookies") var cookies=false
     @Environment(\.dismiss) var dismiss
     var body:some View {
         Section("Spectra"){
-            Toggle(ru ? "Адресная строка сверху":"Address bar at the top",isOn:$addressTop)
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                Toggle(ru ? "Адресная строка сверху":"Address bar at the top",isOn:$addressTop)
+            } else {
+                Picker(ru ? "Панель вкладок":"Tab bar",selection:Binding(
+                    get:{addressTop ? 2 : (compactBar ? 0:1)},
+                    set:{choice in addressTop=choice==2;compactBar=choice==0}
+                )){
+                    Text(ru ? "Компактная":"Compact").tag(0)
+                    Text(ru ? "Снизу":"Bottom").tag(1)
+                    Text(ru ? "Сверху":"Top").tag(2)
+                }
+            }
             Toggle("OLED",isOn:$oled)
             Label(ru ? "Прозрачность":"Transparency",systemImage:"circle.lefthalf.filled")
             Slider(value:$glass,in:0.1...0.9)
