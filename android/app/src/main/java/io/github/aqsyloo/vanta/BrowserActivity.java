@@ -1507,7 +1507,7 @@ public final class BrowserActivity extends Activity {
                 if(!dialog.isShowing() || isFinishing())return;
                 java.util.concurrent.CompletableFuture.supplyAsync(()->{
                     ArrayList<String[]> list=new ArrayList<>();
-                    try(android.database.Cursor c=dm.query(new DownloadManager.Query().orderBy(DownloadManager.COLUMN_LAST_MODIFIED_TIMESTAMP,DownloadManager.Query.ORDER_DESCENDING))){
+                    try(android.database.Cursor c=dm.query(new DownloadManager.Query())){
                         while(list.size()<40 && c.moveToNext()){
                             String title=c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE));
                             long id=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_ID));
