@@ -99,6 +99,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
             self.objectWillChange.send()
         }
     }
+    var resumePosition:(url:String,ratio:Double,seconds:Double)?
     @Published var location = "" { didSet { if location != oldValue {clearPreview()} } }
     @Published var title = ""
     @Published var loading = false
@@ -278,6 +279,12 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         }
     }
     func webView(_ view:WKWebView,didFinish navigation:WKNavigation!) {
+        if let mark=resumePosition {
+            resumePosition=nil
+            if !secret,view.url?.absoluteString==mark.url {
+                view.callAsyncJavaScript("scrollTo(0, Math.max(0,document.documentElement.scrollHeight-innerHeight)*ratio); const v=document.querySelector('video'); if(v&&seconds>0)v.currentTime=seconds",arguments:["ratio":mark.ratio,"seconds":mark.seconds],in:nil,in:.defaultClient,completionHandler:nil)
+            }
+        }
         accent=Color(uiColor:view.themeColor ?? .systemTeal)
         if protectedSite && UserDefaults.standard.bool(forKey:"cookies") {
             view.evaluateJavaScript("(()=>{const e=document.querySelector('#onetrust-reject-all-handler,#CybotCookiebotDialogBodyButtonDecline,#didomi-notice-disagree-button');if(e?.tagName==='BUTTON'&&e.offsetWidth&&e.offsetHeight&&!e.disabled&&!e.form){e.click();return true}return false})()",in:nil,in:.defaultClient,completionHandler:nil)
@@ -632,7 +639,7 @@ struct TabCard: View {
             VStack(spacing:width*0.04) {
                 Image("Mark").resizable().scaledToFit().frame(width:width*0.22,height:width*0.22)
                 Text("VANTA").font(.system(size:width*0.09,weight:.bold)).tracking(3)
-                Text("CONTINUUM").font(.system(size:width*0.045,weight:.bold)).tracking(2).foregroundStyle(.mint)
+                Text("SPECTRA").font(.system(size:width*0.045,weight:.bold)).tracking(2).foregroundStyle(.mint)
                 Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
                     .font(.system(size:width*0.055)).padding(.horizontal,10).padding(.vertical,6)
                     .background(.white.opacity(0.1),in:Capsule())
@@ -715,6 +722,10 @@ struct TabIndex:View {
                     .focused($focus).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .submitLabel(.search).font(.subheadline)
             } else { Spacer() }
+            if !isPrivate && !searching && !session.closed.isEmpty {
+                Button {session.reopen();dismiss()} label:{circle("arrow.uturn.backward")}
+                    .accessibilityLabel(ru ? "Отменить закрытие":"Undo close")
+            }
             Menu {
                 Button {session.pin(session.active)} label:{
                     Label(session.active.pinned ? (ru ? "Открепить":"Unpin tab"):(ru ? "Закрепить":"Pin tab"),systemImage:"pin")
@@ -931,6 +942,7 @@ struct PageView: View {
         Button(action: action) { Image(systemName: icon).frame(width: 44, height: 44) }.accessibilityLabel(label)
     }
     @AppStorage("glass") var glass=0.56
+    @AppStorage("addressTop") private var addressTop=false
     private var addressBar: some View {
             HStack(spacing: 0) {
                 if size == .regular { tools }
@@ -977,6 +989,7 @@ struct PageView: View {
     }
     var body: some View {
         VStack(spacing: 0) {
+            if addressTop && (!page.compact || focus || page.location.isEmpty || page.failed) { addressBar.transition(.move(edge:.top).combined(with:.opacity)) }
             FlowIsland(page:page,ru:ru)
             ProgressView(value: page.progress).opacity(page.loading ? 1 : 0).frame(height: 2)
             if page.location.isEmpty {
@@ -992,12 +1005,15 @@ struct PageView: View {
                 WebSurface(page: page).padding(.bottom,-8)
             }
             if !page.compact || focus || page.location.isEmpty || page.failed {
-                Capsule().fill(.white.opacity(0.24)).frame(width:34,height:3).padding(.top,4)
-                addressBar.transition(.move(edge:.bottom).combined(with:.opacity))
+                if !addressTop {
+                    Capsule().fill(.white.opacity(0.24)).frame(width:34,height:3).padding(.top,4)
+                    addressBar.transition(.move(edge:.bottom).combined(with:.opacity))
+                }
                 if size != .regular {
                     tools.padding(.bottom,3).padding(.horizontal,6)
                         .background(.ultraThinMaterial,in:Capsule())
-                        .overlay(Capsule().strokeBorder(.white.opacity(0.12)))
+                        .overlay(Capsule().strokeBorder(LinearGradient(colors:[.white.opacity(0.32),page.accent.opacity(0.22)],startPoint:.topLeading,endPoint:.bottomTrailing)))
+                        .shadow(color:.black.opacity(0.22),radius:10,y:4)
                         .padding(.horizontal,10).padding(.bottom,3)
                         .transition(.move(edge:.bottom).combined(with:.opacity))
                 }
@@ -1169,7 +1185,7 @@ struct Launchpad:View {
                 VStack(spacing:16) {
                     Image("Mark").resizable().scaledToFit().frame(width:76,height:76)
                     Text("VANTA").font(.largeTitle.bold()).tracking(7)
-                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "CONTINUUM")
+                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "SPECTRA")
                         .font(.caption.bold()).tracking(5).foregroundStyle(Color(red:0.72,green:0.84,blue:1))
                     Button(action:search) {
                         Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
@@ -1264,7 +1280,7 @@ struct PulseSettings:View {
         NavigationStack {
             List {
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA  /  CONTINUUM  1.7.0") {
+                Section("VANTA  /  SPECTRA  1.8.0") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)
@@ -1458,7 +1474,7 @@ final class PulseLink:ObservableObject {
               let port=UInt16(param("port")),port>1023,
               pin.count==64, pin.allSatisfy({$0.isHexDigit}),key.count==64,key.allSatisfy({$0.isHexDigit}),
               let url=URL(string:"https://\(ip):\(port)/pulse") else {state="invalid";return}
-        if data.utf8.count>5600000 {state="limit";return}
+        if data.utf8.count>11200000 {state="limit";return}
         let client=device
         var req=URLRequest(url:url)
         req.httpMethod="POST"
@@ -1474,7 +1490,7 @@ final class PulseLink:ObservableObject {
             DispatchQueue.main.async {
                 guard client==self.device else{return}
                 self.busy=false;self.transfer=nil
-                guard let bytes,bytes.count<5800000,let packet=(try? JSONSerialization.jsonObject(with:bytes)) as? [String:Any] else { self.state="error";return }
+                guard let bytes,bytes.count<11500000,let packet=(try? JSONSerialization.jsonObject(with:bytes)) as? [String:Any] else { self.state="error";return }
                 self.state=packet["state"] as? String ?? "error"
                 self.offer=packet["offer"] as? [String:Any] ?? [:]
                 if op=="send", self.state=="sent" { self.record("↑",kind) }
@@ -1501,6 +1517,47 @@ struct ConnectSheet:View {
     @State private var note=""
     @State private var groupLinks:[String]=[]
     @State private var groupName=""
+    private func sendPosition(){
+        let page=session.active, target=link.identifier
+        let address=page.location
+        guard !page.secret,let url=URL(string:address),Address.valid(url) else{return}
+        page.web.evaluateJavaScript("[Math.max(0,Math.min(1,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))),document.querySelector('video')?.currentTime||0]",in:nil,in:.defaultClient) { result in
+            guard target==link.identifier,session.active===page,page.location==address,!page.secret else{return}
+            guard case .success(let value)=result,let values=value as? [NSNumber],values.count==2,
+                  let bytes=try? JSONSerialization.data(withJSONObject:["url":address,"ratio":values[0],"seconds":values[1]] as [String:Any]) else{link.state="error";return}
+            link.request("send",kind:"resume",title:page.title,data:String(decoding:bytes,as:UTF8.self))
+        }
+    }
+    private func sendFiles(_ urls:[URL]){
+        guard (1...6).contains(urls.count),!session.active.secret,!link.busy else{link.state="limit";return}
+        let target=link.identifier
+        link.busy=true
+        DispatchQueue.global(qos:.userInitiated).async {
+            let data=Self.readFiles(urls)
+            DispatchQueue.main.async {
+                guard target==link.identifier else{return}
+                link.busy=false
+                guard !session.active.secret,let data else{link.state="limit";return}
+                link.request("send",kind:urls.count==1 ? "file":"files",title:urls.count==1 ? urls[0].lastPathComponent:"Files",data:data)
+            }
+        }
+    }
+    nonisolated private static func readFiles(_ urls:[URL])->String? {
+        var batch=[[String:String]]()
+        var left=8388608
+        for url in urls {
+            let access=url.startAccessingSecurityScopedResource()
+            defer {if access {url.stopAccessingSecurityScopedResource()}}
+            guard let file=try? FileHandle(forReadingFrom:url) else{return nil}
+            defer {try? file.close()}
+            guard let bytes=try? file.read(upToCount:left+1),bytes.count<=left else{return nil}
+            left-=bytes.count
+            batch.append(["title":String(url.lastPathComponent.prefix(96)),"data":bytes.base64EncodedString()])
+        }
+        if batch.count==1{return batch[0]["data"]}
+        guard let bytes=try? JSONSerialization.data(withJSONObject:batch,options:.withoutEscapingSlashes) else{return nil}
+        return String(decoding:bytes,as:UTF8.self)
+    }
     private var outgoing:[String] {
         let group=session.active.group
         return session.tabs.filter { page in
@@ -1529,7 +1586,7 @@ struct ConnectSheet:View {
         case "pending":return tr("Approve the device on Windows, then refresh.","Подтвердите устройство на ПК и обновите.")
         case "sent":return tr("Waiting for the recipient","Ожидание получателя")
         case "busy":return tr("Another item is pending","Есть непринятая передача")
-        case "limit":return tr("Limit is 4 MiB","Ограничение 4 МиБ")
+        case "limit":return tr("Limit is 8 MiB","Ограничение 8 МиБ")
         case "":return tr("Only pair with your own PC.","Подключайтесь только к своему ПК.")
         default:return tr("Check the pairing link and Wi-Fi.","Проверьте ссылку и Wi-Fi.")
         }
@@ -1538,6 +1595,12 @@ struct ConnectSheet:View {
         guard let kind=item["kind"] as? String,let raw=item["data"] as? String else{return}
         switch kind {
         case "text":link.text=raw
+        case "resume":
+            guard !session.active.secret,let json=try? JSONSerialization.jsonObject(with:Data(raw.utf8)) as? [String:Any],
+                let address=json["url"] as? String,let url=URL(string:address),Address.valid(url),
+                let ratio=json["ratio"] as? Double,let seconds=json["seconds"] as? Double,
+                (0...1).contains(ratio),(0...604800).contains(seconds) else {return}
+            dismiss();session.open(url);session.active.resumePosition=(url.absoluteString,ratio,seconds)
         case "link":if let url=URL(string:raw),Address.valid(url){dismiss();session.open(url)}
         case "group":
             guard !session.active.secret,let links=try? JSONDecoder().decode([String].self,from:Data(raw.utf8)),
@@ -1550,7 +1613,7 @@ struct ConnectSheet:View {
                 for s in list.prefix(500) { if let u=URL(string:s),Address.valid(u),!session.bookmarks.contains(s){session.toggle(s)} }
             }
         case "file":
-            if let bytes=Data(base64Encoded:raw),bytes.count<=4194304 {
+            if let bytes=Data(base64Encoded:raw),bytes.count<=8388608 {
                 do {try bytes.write(to:Downloads.shared.destination(item["title"] as? String ?? "file"),options:.withoutOverwriting);Downloads.shared.refresh();link.text=tr("Saved to Downloads","Сохранено в загрузках")}
                 catch {link.state="error"}
             }
@@ -1603,6 +1666,8 @@ struct ConnectSheet:View {
                         Button(tr("Current tab","Текущая вкладка")){
                             link.request("send",kind:"link",title:session.active.title,data:session.active.location)
                         }.disabled(session.active.location.isEmpty)
+                        Button(tr("Include reading or video position","Передать с позицией чтения или видео")){sendPosition()}
+                            .disabled(session.active.location.isEmpty)
                         let pages=outgoing
                         if !pages.isEmpty {
                             DisclosureGroup(session.active.group.isEmpty ? tr("Regular tabs","Обычные вкладки") : session.active.group) {
@@ -1620,19 +1685,13 @@ struct ConnectSheet:View {
                         Button(tr("Bookmarks","Закладки")){
                             if let data=try? JSONEncoder().encode(Array(session.bookmarks.prefix(500))) {link.request("send",kind:"marks",title:"Bookmarks",data:String(decoding:data,as:UTF8.self))}
                         }
-                        Button(tr("File up to 4 MiB","Файл до 4 МиБ")){file=true}
+                        Button(tr("Files · 8 MiB total","Файлы · всего до 8 МиБ")){file=true}
                     }
                 }
             }.disabled(link.busy).navigationTitle("VANTA Connect").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button(tr("Done","Готово")){dismiss()} }
-                .fileImporter(isPresented:$file,allowedContentTypes:[.data]) { value in
-                    guard case let .success(url)=value else{return}
-                    let access=url.startAccessingSecurityScopedResource()
-                    defer { if access { url.stopAccessingSecurityScopedResource() } }
-                    guard let handle=try? FileHandle(forReadingFrom:url) else {link.state="error";return}
-                    defer {try? handle.close()}
-                    guard let bytes=try? handle.read(upToCount:4194305),bytes.count<=4194304 else {link.state="limit";return}
-                    link.request("send",kind:"file",title:url.lastPathComponent,data:bytes.base64EncodedString())
+                .fileImporter(isPresented:$file,allowedContentTypes:[.data],allowsMultipleSelection:true) { value in
+                    if case let .success(urls)=value {sendFiles(urls)}
                 }
         }
     }
@@ -1802,9 +1861,11 @@ private struct FlowPreview:View {
     @ObservedObject var page:Page
     @ObservedObject var session:Session
     @State private var offset=CGSize.zero
+    @State private var anchor=CGSize.zero
+    @Environment(\.accessibilityReduceMotion) private var quiet
     var body:some View {
         GeometryReader { geo in
-            let w=min(368,geo.size.width*0.81), h=min(440,geo.size.height*0.5)
+            let w=min(520,geo.size.width*(geo.size.width>720 ? 0.46:0.81)), h=min(620,geo.size.height*0.58)
             VStack(spacing:0){
                 HStack {
                     Image(systemName:"line.3.horizontal")
@@ -1813,13 +1874,18 @@ private struct FlowPreview:View {
                     Button {if let u=URL(string:page.location),Address.valid(u){session.peek=nil;session.open(u)}} label:{Image(systemName:"arrow.up.right.square").frame(width:40,height:44)}
                     Button {session.peek=nil} label:{Image(systemName:"xmark").frame(width:40,height:44)}
                 }.padding(.horizontal,12).contentShape(Rectangle())
-                .gesture(DragGesture().onChanged{g in
-                    offset=CGSize(width:max(w-geo.size.width,min(0,g.location.x-w/2)),height:max(0,min(geo.size.height-h,g.location.y-22)))
+                .gesture(DragGesture(coordinateSpace:.global).onChanged{g in
+                    offset=CGSize(width:max(w-geo.size.width,min(0,anchor.width+g.translation.width)),height:max(0,min(geo.size.height-h,anchor.height+g.translation.height)))
+                }.onEnded{ g in
+                    let x:CGFloat=geo.size.width+offset.width-w/2 < geo.size.width/2 ? w-geo.size.width:0
+                    anchor=CGSize(width:x,height:offset.height)
+                    withAnimation(quiet ? nil:.easeOut(duration:0.2)){offset=anchor}
                 })
                 WebSurface(page:page)
             }.frame(width:w,height:h).background(.regularMaterial).clipShape(RoundedRectangle(cornerRadius:24))
             .overlay(RoundedRectangle(cornerRadius:24).stroke(.white.opacity(0.25)))
-            .shadow(radius:20).position(x:geo.size.width-w/2+offset.width,y:h/2+offset.height)
+            .shadow(radius:20).position(x:geo.size.width-w/2+max(w-geo.size.width,offset.width),y:h/2+min(geo.size.height-h,offset.height))
+            .onChange(of:geo.size){ _ in offset = .zero; anchor = .zero }
         }
     }
 }
@@ -1830,10 +1896,12 @@ private struct EclipsePreferences:View {
     @AppStorage("glass") var glass=0.56
     @AppStorage("oled") var oled=false
     @AppStorage("gameEnd") var end=0.0
+    @AppStorage("addressTop") private var addressTop=false
     @AppStorage("cookies") var cookies=false
     @Environment(\.dismiss) var dismiss
     var body:some View {
-        Section("Continuum"){
+        Section("Spectra"){
+            Toggle(ru ? "Адресная строка сверху":"Address bar at the top",isOn:$addressTop)
             Toggle("OLED",isOn:$oled)
             Label(ru ? "Прозрачность":"Transparency",systemImage:"circle.lefthalf.filled")
             Slider(value:$glass,in:0.1...0.9)
