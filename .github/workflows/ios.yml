@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: bash ios/build.sh
+      - run: bash -n ios/check-simulators.sh && bash ios/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Vanta-Eclipse-X-iOS-unsigned
@@ -36,7 +36,7 @@ jobs:
         with:
           name: Vanta-Eclipse-X-Screens-iPhone
           path: ios/build/screens/iPhone*.png
-          if-no-files-found: warn
+          if-no-files-found: error
       - name: Check the iPad simulator
         if: "!cancelled() && steps.phone.outcome != 'skipped'"
         run: bash ios/check-simulators.sh iPad
@@ -46,4 +46,4 @@ jobs:
         with:
           name: Vanta-Eclipse-X-Screens-iPad
           path: ios/build/screens/iPad*.png
-          if-no-files-found: warn
+          if-no-files-found: error
