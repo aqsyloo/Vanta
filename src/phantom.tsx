@@ -728,6 +728,16 @@ export function Phantom({
               </button>
               <button onClick={() => openPanel("rewind")}>Rewind</button>
             </div>
+            {db.captures.length>0&&!db.streamer&&<div className="session18">
+              {db.captures.slice(0,8).map((snapshot,k)=>
+                <button key={snapshot.when+"-"+k} onClick={()=>restoreSnap(snapshot)}>
+                 <div>{snapshot.tabs.slice(0,3).map((x,j)=>{
+                   const img=visits.find(v=>v.url===x.url)?.image;
+                   return img?<img alt="" key={j} src={img}/>:<span key={j}>{(x.title||x.url.replace(/^https?:\/\//,"")||"V").slice(0,1).toUpperCase()}</span>
+                 })}</div>
+                 <strong>{snapshot.name} · {snapshot.tabs.length}</strong><small>{new Date(snapshot.when).toLocaleString()}</small>
+                </button>)}
+             </div>}
             {db.captures.length > 0 && (
               <>
                 <h2>{tr("Сравнить сеансы", "Compare sessions")}</h2>

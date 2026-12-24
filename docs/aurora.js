@@ -20,11 +20,11 @@ document.title = "VANTA · " + $("h1").textContent;
 
 const explore = $("#explore");
 explore.href = "explore.html" + suffix;
-explore.textContent = t("Explore Continuum ↗", "Галерея Continuum ↗");
+explore.textContent = t("Explore Spectra ↗", "Галерея Spectra ↗");
 function demo() {
   $("#lead").textContent = t(
-    "Try 20 new live wallpapers, pause the sample download or open the Film tab and dim the lights.",
-    "Выберите одну из 20 новых живых сцен, поставьте пробную загрузку на паузу или откройте вкладку «Фильм» и приглушите свет.",
+    "Try 20 live wallpapers, pause the sample download or open the Film tab and dim the lights.",
+    "Выберите одну из 20 живых сцен, поставьте пробную загрузку на паузу или откройте вкладку «Фильм» и приглушите свет.",
   );
   $("#hint").textContent = t(
     "Interactive preview · The transfer is simulated. Nothing is installed.",
@@ -153,6 +153,7 @@ async function releases() {
     "Учитываются скачивания версий для Windows, APK и IPA с GitHub, включая тестовые сборки.",
   );
   const archive = [
+    "1.8.0 Spectra",
     "1.7.0 Continuum",
     "1.6.1 Eclipse X",
     "1.6.0 Eclipse X",
@@ -175,6 +176,7 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t("Resume reading on mobile, share files in batches and extract text with Lens on Windows.", "Продолжайте чтение на телефоне, отправляйте файлы группами и распознавайте текст в Lens на Windows."),
     t("Twenty new wallpapers, tab groups in Connect and a faster tab manager.","20 новых обоев, передача групп через Connect и ускоренный менеджер вкладок."),
     t(
       "Long press to save photos on mobile. Native image menu on Windows.",
@@ -268,7 +270,7 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.7.0"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v1.8.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {

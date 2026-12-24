@@ -55,7 +55,7 @@ export const titles13 = (tr: Tr) => ({
   site: tr("Подключение", "Connection"),
   capture: tr("Снимок и запись", "Capture"),
   link: tr("Ссылки", "Links"),
-  drop: tr("Файлы", "File shelf"),
+  drop: "VANTA Shelf",
   bench: tr("Разработчику", "Developer tools"),
   connect: "VANTA Connect",
   sync: tr("Резервная копия", "Folder backup"),

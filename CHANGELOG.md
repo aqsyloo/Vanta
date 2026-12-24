@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0 · Spectra
+
+- Move the mobile address bar, undo a tab dismissal and resize a Flow preview on iPad.
+- Connect 3 shares reading progress, compatible video positions and batches of up to six files totaling 8 MiB over a confirmed local connection. Retry the latest outgoing transfer in the Windows panel.
+- Read text in a selected area with VANTA Lens on Windows. Local recognition uses Windows OCR. Translation is a separate action.
+- Adjust mouse gestures, inspect browser frame intervals in Performance Lab and choose Calm, Cinema or Vivid in Wallpaper Studio. Recent tabs can stay awake longer under low load.
+- Explore seven planets on the redesigned website. A damped camera follows scrolling, the Earth has separate night and cloud layers, and reduced motion switches directly between chapters.
+
 ## 1.7.0 · Continuum
 
 - Redesigned Windows setup with a geometric VANTA header, rounded action buttons, keyboard focus rings, animated shortcut switches and a compact folder path.

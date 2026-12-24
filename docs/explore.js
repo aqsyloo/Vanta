@@ -19,20 +19,20 @@ $("#lead").textContent = t(
   "Drag to orbit. Zoom with the wheel or the buttons. Select a world to explore a browser feature. Sizes and distances are illustrative.",
   "Вращайте карту мышью или пальцем. Приближайте колесом или кнопками. Выберите планету, чтобы изучить функцию браузера. Масштаб условный.",
 );
-$("#gallery h2").textContent = t("20 new wallpapers", "20 новых обоев");
+$("#gallery h2").textContent = t("20 live wallpapers", "20 живых обоев");
 $("#gallery p").textContent = t(
   "Select a scene to preview it above. The Windows app adds frame-rate, motion and color controls.",
   "Выберите сцену для просмотра. В приложении можно настроить частоту кадров, движение и цвета.",
 );
 $("#speed h2").textContent = t("Switching tabs", "Переключение вкладок");
 $("#speed p").textContent = t(
-  "Continuum 1.7.0. Median and 95th percentile from click to next interface frame, in ms. 120 switches per size on one Windows PC with eight local pages loaded. Excludes network and page rendering.",
-  "Continuum 1.7.0. Медиана и 95-й процентиль от клика до следующего кадра интерфейса в мс. По 120 переключений на одном ПК с Windows. Загружено восемь локальных страниц. Без учёта сети и отрисовки сайта.",
+  "Spectra 1.8.0. Median and 95th percentile from click to next interface frame, in ms. 120 switches per size on one Windows PC with eight local pages loaded. Excludes network and page rendering.",
+  "Spectra 1.8.0. Медиана и 95-й процентиль от клика до следующего кадра интерфейса в мс. По 120 переключений на одном ПК с Windows. Загружено восемь локальных страниц. Без учёта сети и отрисовки сайта.",
 );
 for (const [size, a, b] of [
-  [100, 8.8, 12.5],
-  [500, 9.55, 13.4],
-  [1000, 9.6, 14.6],
+  [100, 9.95, 13.9],
+  [500, 9.4, 13],
+  [1000, 9.85, 14.2],
 ]) {
   const row = document.createElement("div");
   row.className = "series";
@@ -120,7 +120,7 @@ const host = $("#space"),
 function describe(i) {
   index = i;
   const f = features[i];
-  $("#where").textContent = i < 0 ? "VANTA　 /　 CONTINUUM" : name(i);
+  $("#where").textContent = i < 0 ? "VANTA　 /　 SPECTRA" : name(i);
   $("#feature h2").textContent = f
     ? f[ru ? 2 : 1]
     : current === 40

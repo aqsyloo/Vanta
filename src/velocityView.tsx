@@ -133,7 +133,7 @@ export function PerformanceLab({
     >
       <div className="mast13">
         <span>
-          <Activity size={15} /> CONTINUUM　/　1.7.0
+          <Activity size={15} /> SPECTRA　/　1.8.0
         </span>
         <button onClick={reset}>
           {tr("Сбросить замеры", "Clear samples")}

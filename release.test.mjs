@@ -25,9 +25,9 @@ test("Release checks distinguish latest and stable versions", () => {
   });
   assert.equal(newer("v" + build), false);
   assert.equal(newer("v1.0.0"), false);
-  assert.equal(newer("v1.7.1", build), true);
+  assert.equal(newer("v1.8.1", build), true);
   assert.equal(newer("v1.2.1", preview), false);
-  assert.equal(newer("v1.7.0", preview), preview.includes("-"));
+  assert.equal(newer("v1.8.0", preview), preview.includes("-"));
   assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
   assert.equal(newer("v0.10.0", "0.9.9"), true);
   assert.equal(newer("v0.9.5", "1.0.0"), false);
@@ -50,7 +50,7 @@ test("Windows installer follows the build while download links and updater remai
   for (const file of [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Continuum-1.7.0-Android.apk",
+    "Vanta-Spectra-1.8.0-Android.apk",
     "Vanta-unsigned.ipa",
   ]) {
     const link = repository + "/releases/download/v" + build + "/" + file;
@@ -59,14 +59,22 @@ test("Windows installer follows the build while download links and updater remai
     assert.ok(text("docs/index.html").includes(link));
     assert.equal(text("docs/download-ru.html").split(link).length - 1, 2);
   }
-  const files = text("SHA256SUMS.txt").trim().split(/\r?\n/).map(line=>line.split("  ")[1]);
-  assert.deepEqual(files,["Vanta-Setup-x64.exe","Vanta-Windows-x64.zip","Vanta-Continuum-"+build+"-Android.apk","Vanta-unsigned.ipa"]);
+  const files = text("SHA256SUMS.txt")
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.split("  ")[1]);
+  assert.deepEqual(files, [
+    "Vanta-Setup-x64.exe",
+    "Vanta-Windows-x64.zip",
+    "Vanta-Spectra-" + build + "-Android.apk",
+    "Vanta-unsigned.ipa",
+  ]);
   assert.equal(html.match(/[A-F0-9]{64}/g)?.length, 4);
   assert.deepEqual(
     html.match(/[A-F0-9]{64}/g),
     text("SHA256SUMS.txt").match(/[A-F0-9]{64}/g),
   );
-  assert.ok(existsSync("docs/continuum.mp4"));
+  assert.ok(existsSync("docs/spectra.mp4"));
 });
 test("Gallery and navigation are self-contained", () => {
   const images = Array.from(html.matchAll(/data-src="([^"]+)"/g), (v) => v[1]);
@@ -105,14 +113,25 @@ test("Both languages offer the same release, checksums and roadmap", () => {
   }
 });
 test("The flight embeds fonts and loads local artwork on demand", () => {
-  const page = text("docs/index.html");
+  const document = text("docs/index.html");
+  const bundles = [
+    "orbit.js",
+    "spectra.js",
+    "spectra.css",
+    "spectra-fonts.css",
+  ];
+  for (const file of bundles) {
+    assert(document.includes('"' + file + '"'));
+    if (file.endsWith(".js")) new Script(text("docs/" + file));
+  }
+  const page = [document, ...bundles.map((file) => text("docs/" + file))].join(
+    "\n",
+  );
   assert(Buffer.byteLength(page) < 250000);
   const files = new Set(page.match(/flight\/[\w.-]+/g));
   assert(files.size >= 20);
-  for (const file of files) assert(existsSync("docs/" + file),file);
-  assert.equal(page.match(/<script>/g)?.length, 1);
-  new Script(page.split("<script>")[1].split("</script>")[0]);
-  assert.equal(page.match(/<style>/g)?.length, 1);
+  for (const file of files) assert(existsSync("docs/" + file), file);
+  assert.equal((document.match(/<script defer src=/g) || []).length, 2);
   for (const name of [
     "spaces",
     "gaming",
@@ -121,7 +140,7 @@ test("The flight embeds fonts and loads local artwork on demand", () => {
     "performance",
     "shield",
     "downloads",
-    "continuum.mp4",
+    "spectra.mp4",
     "prefers-reduced-motion",
     "download-ru.html",
     "download.html",
@@ -141,15 +160,15 @@ test("The interactive preview, downloads and release archive stay connected", ()
     for (const g of [html, text("docs/download-ru.html")])
       assert.ok(g.includes(file));
   }
-  assert.ok(text("docs/demo.html").includes("continuum.mp4"));
+  assert.ok(text("docs/demo.html").includes("spectra.mp4"));
   assert.ok(text("docs/demo.html").includes("eclipse.js"));
   new Script(text("docs/eclipse.js"));
-  assert.ok(text("docs/aurora.js").includes(build + " Continuum"));
+  assert.ok(text("docs/aurora.js").includes(build + " Spectra"));
   for (let i = 1; i <= 7; i++)
     assert.ok(existsSync("docs/thumb" + i + ".webp"));
 });
 
-test("Continuum comparison uses real start and detail screens for all platforms", () => {
+test("Spectra comparison uses real start and detail screens for all platforms", () => {
   for (const language of [html, text("docs/download-ru.html")]) {
     assert.match(language, /id="pulse15"/);
     assert.ok(language.includes("pulse.js"));
@@ -157,11 +176,12 @@ test("Continuum comparison uses real start and detail screens for all platforms"
     assert.ok(language.includes("compare15"));
     assert.ok(language.includes("Xcode"));
   }
-  for(const file of ["pulse.js","live.js","aurora.js"]) new Script(text("docs/"+file));
+  for (const file of ["pulse.js", "live.js", "aurora.js"])
+    new Script(text("docs/" + file));
   for (const device of ["windows", "android", "iphone", "ipad"]) {
-    for (const state of ["","-detail"]) {
-      const file="docs/pulse/"+device+state+".png";
-      assert.equal(readFileSync(file).readUInt32BE(),0x89504e47,file);
+    for (const state of ["", "-detail"]) {
+      const file = "docs/pulse/" + device + state + ".png";
+      assert.equal(readFileSync(file).readUInt32BE(), 0x89504e47, file);
     }
   }
 });

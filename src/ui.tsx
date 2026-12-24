@@ -1,3 +1,4 @@
+import {spectra, FrameMonitor, Gestures} from "./spectra";
 import { studio, cleanStudio, sceneView, colors as sceneColors, scheduled, sceneId } from "./continuum";
 import { TabShelf } from "./TabShelf";
 import { Connect15, IslandSeek } from "./connect15";
@@ -283,7 +284,7 @@ export type Tab = Entry & {
   back?: boolean;
   next?: boolean;
 };
-export type Data = typeof controls14 &
+export type Data = typeof spectra & typeof controls14 &
   typeof studio &
   typeof compact &
   typeof velocity &
@@ -336,6 +337,7 @@ export type Data = typeof controls14 &
     log: Entry[];
   };
 const defaults: Data = {
+  ...spectra,
   remembered15: [],
   ...settings,
   ...eclipse,
@@ -836,6 +838,7 @@ function App() {
   );
   const [source14, choose14] = useState(0);
   const [content14, search14] = useState(false);
+  const position18=useRef<{id:number;url:string;ratio:number;seconds:number;until:number}|null>(null);
   const undo14 = useRef<ReturnType<typeof groupSnapshot>[]>([]);
   const [undoCount, undoChanged] = useState(0);
   const hits14 = usePageMatches(
@@ -1311,7 +1314,7 @@ function App() {
           continue;
         }
         if (
-          current - idle.current.get(x.id)! >= age * 60000 &&
+          current - idle.current.get(x.id)! >= age * 60000 * (db.smartRest && !memoryMode && !saving && !fast && recent.current.slice(0,4).includes(x.id)?1.5:1) &&
           !slept.current.has(x.id)
         ) {
           send("suspend", { id: x.id });
@@ -1333,6 +1336,7 @@ function App() {
     saving,
     memoryMode,
     db.sleepAfter,
+    db.smartRest,fast,
     db.deepSleep,
     protectedTabs,
     tabs.length,
@@ -2065,11 +2069,15 @@ function App() {
       a.onload = null;
     };
   }, [icon, light]);
+  useEffect(()=>{
+    if(locked||!ready||!tab.url||tab.busy||tab.pending)return;
+    send("gestures18",{id,actions:!safe&&db.gestures18?db.directions18:[]})
+  },[id,locked,ready,tab.url,tab.busy,tab.pending,safe,db.gestures18,db.directions18]);
   const reduced =
     safe ||
     fast ||
     saving ||
-    (db.autoEffects && stats.cpu > 85) ||
+    (db.autoEffects && (stats.cpu > 85 || (stats.gpu??0)>88 || memoryMode===2)) ||
     matchMedia("(prefers-reduced-motion: reduce)").matches;
   const order = shown.map((x) => x.id).join(",");
   React.useLayoutEffect(() => {
@@ -2257,6 +2265,11 @@ function App() {
   const [noise, setNoise] = useState(0),
     [source, sourceSet] = useState(""),
     [speedCap, cap] = useState<Record<number, number>>({});
+  useEffect(()=>{
+    function translateCapture(e:Event){if(locked||space===3||db.streamer)return;translate(String((e as CustomEvent).detail).slice(0,1500));pane("translate")}
+    window.addEventListener("translate18",translateCapture);
+    return ()=>window.removeEventListener("translate18",translateCapture)
+  },[locked,space,db.streamer])
   const capture = useCapture(id, tab.url, locked, send, pane, message, tr);
   useAmbience(fast || locked ? 0 : noise, db.noiseVolume);
   const lastPoint = useRef(Date.now()),
@@ -2416,9 +2429,7 @@ function App() {
       db.stagedRestore &&
       warmCount.current < 3 &&
       warmIds.current.size > 0;
-    const x = next?.pending
-      ? next
-      : staged
+    const x = staged
         ? chooseWarmTab(
             rows.filter((t) => t.id === id || warmIds.current.has(t.id)),
             id,
@@ -2426,14 +2437,14 @@ function App() {
             db.limit,
             loadedTabs.length,
           )
-        : null;
+        : next?.pending ? next : null;
     if (x?.pending && !barred(x.url)) {
       const handle = setTimeout(
         () => {
           if (warmIds.current.delete(x.id)) warmCount.current++;
           launch(x);
         },
-        staged ? 2300 : 1400,
+        staged ? (warmCount.current?1800:950) : 1400,
       );
       return () => clearTimeout(handle);
     }
@@ -2679,6 +2690,9 @@ function App() {
         d.later = [];
       }
       Object.assign(d,cleanStudio(d));
+      d.gestures18=d.gestures18===true;
+      d.directions18=spectra.directions18.map((v,k)=>["back","forward","up","down","reload","off"].includes(d.directions18?.[k])?d.directions18[k]:v);
+      if(![60,90,120,144,165,240].includes(d.frameTarget))d.frameTarget=60;
       d.scene = sceneId(d.scene);
       if (m.data && m.data.scene === undefined && m.data.tone !== undefined) d.scene=sceneId(m.data.tone);
       d.spaceWall = [0,1,2,3].map(i=>sceneId(d.spaceWall?.[i])||-1);
@@ -2924,6 +2938,8 @@ function App() {
       if (!["blocked", "progress", "ended", "key", "paused"].includes(m.op))
         return;
     }
+    if(m.op==="lensResult")window.dispatchEvent(new CustomEvent("lens18",{detail:m}));
+    if(m.op==="position18"&&m.id===id&&!locked&&!db.streamer&&space!==3)window.dispatchEvent(new CustomEvent("position18",{detail:m}));
     if (m.op === "pulse15")
       window.dispatchEvent(new CustomEvent("pulse15", { detail: m }));
     if (m.op === "found14")
@@ -3239,6 +3255,11 @@ function App() {
         setProblems((old) => (old[m.id] ? { ...old, [m.id]: "" } : old));
       if (m.busy === false) {
         const located = tabs.find((x) => x.id === m.id);
+        const mark=position18.current;
+        if(mark&&mark.id===m.id){
+          position18.current=null;
+          if(mark.url===m.url&&located&&located.space!==3&&!locked&&mark.until>Date.now())send("restore18",mark)
+        }
         if (located)
           send("zoom", {
             id: m.id,
@@ -3820,7 +3841,7 @@ function App() {
         (db.liquidGlass && !safe && !reduced ? "liquid110 " : "") +
         (tint ? "smart110 " : "") +
         (tab.theater && !panel && !focus ? "theater110 " : "") +
-        "app skin" +
+        "spectra18 app skin" +
         db.skin +
         (db.reflections && !reduced ? " reflect " : " ") +
         (reduced || !db.tempo ? "instant " : "") +
@@ -3904,7 +3925,7 @@ function App() {
         <div className="splash">
           <img src={mark} />
           <img src={word} />
-          <span>CONTINUUM</span>
+          <span>SPECTRA</span>
         </div>
       )}
       <aside
@@ -4592,7 +4613,7 @@ function App() {
             >
               <div className="tools">
                 <b>Dynamic Island 6.0</b>
-                <small>{fast ? "GAMING 6.0" : "CONTINUUM"}</small>
+                <small>{fast ? "GAMING 6.0" : "SPECTRA"}</small>
                 <button onClick={() => inflate(false)}>
                   <X />
                 </button>
@@ -5016,7 +5037,7 @@ function App() {
                     <img className="symbol" src={mark} />
                     <img className="type" alt="VANTA" src={word} />
                     {!studio && !privateTab && (
-                      <div className="pulseTag">CONTINUUM</div>
+                      <div className="pulseTag">SPECTRA</div>
                     )}
                     <div className="search">
                       <Search />
@@ -5398,6 +5419,12 @@ function App() {
             {panel === "connect" &&
               (!privateTab && !db.streamer && !locked ? (
                 <Connect15
+                  tabId={id}
+                  resume={(url,ratio,seconds)=>{
+                    if(locked||space===3||db.streamer)return;
+                    position18.current={id:counter.current+1,url,ratio,seconds,until:Date.now()+60000};
+                    pane("");create(url,space,true)
+                  }}
                   remembered={
                     Array.isArray(db.remembered15) ? db.remembered15 : []
                   }
@@ -5704,6 +5731,8 @@ function App() {
             )}
             {panel === "performance" && (
               <>
+                <FrameMonitor {...{db,save,tr}} />
+                <label>{tr("Дольше сохранять активность недавних вкладок","Keep recently used tabs awake longer")}<input type="checkbox" checked={db.smartRest} onChange={e=>save({smartRest:e.target.checked})}/></label>
                 <PerformanceLab
                   db={db}
                   save={save}
@@ -6345,7 +6374,7 @@ function App() {
               <>
                 <SettingsSearch tr={tr} choose={categoryPick} />
                 <div className="settingsNav">
-                  <small>VANTA　/　CONTINUUM</small>
+                  <small>VANTA　/　SPECTRA</small>
                   {[
                     tr("Общие", "General"),
                     tr("Внешний вид", "Appearance"),
@@ -6382,6 +6411,7 @@ function App() {
                   </button>
                 </div>
                 <div data-category="0" hidden={categoryView !== 0}>
+                  <Gestures {...{db,tr,save}}/>
                   <label>
                     {tr("Язык", "Language")}
                     <select

@@ -187,20 +187,41 @@ export function useCapture(
             <button onClick={() => download(clip, "Vanta.webm")}>↓ WebM</button>
           </>
         )}
-        {image && <Editor {...{ image, tr, message }} />}
+        {image && <Editor {...{ image, tr, message, send }} />}
       </>
     ),
   };
 }
 function Editor({
+  send,
   image,
   tr,
   message,
 }: {
+  send: Send;
   image: string;
   tr: Tr;
   message: (s: string) => void;
 }) {
+  const [recognized,result]=useState(""), [working,think]=useState(false);
+  const request=useRef("");
+  useEffect(()=>{
+    result("");think(false);
+    const receive=(e:Event)=>{
+      const data=(e as CustomEvent).detail;
+      if(data.request!==request.current)return;
+      think(false);result(data.text||"");
+      if(!data.text)message(data.text==null?tr("Проверьте языки распознавания Windows","Check Windows OCR language packs"):tr("Текст не найден","No text detected"));
+    };
+    window.addEventListener("lens18",receive);
+    return ()=>{request.current="";window.removeEventListener("lens18",receive)};
+  },[image]);
+  function scan(){
+    const c=ref.current;if(!c||!c.width||working)return;
+    const source=c.toDataURL("image/png").split(",")[1];
+    if(!source || source.length>16000000 || Math.max(c.width,c.height)>4096){message(tr("Сначала обрежьте область","Crop a smaller area first"));return}
+    request.current=Date.now().toString();think(true);send("lens18",{request:request.current,image:source});
+  }
   const ref = useRef<HTMLCanvasElement>(null),
     from = useRef<number[]>([]),
     undo = useRef<string[]>([]);
@@ -292,11 +313,16 @@ function Editor({
           {tr("Копировать", "Copy")}
         </button>
       </div>
-      <p>{tr("Протяните мышью по снимку", "Drag over the capture")}</p>
+      <div className="tools"><button onClick={scan} disabled={working}>{working?"…":"VANTA Lens"} · {tr("Распознать текст","Read text")}</button>
+      {recognized&&<><button onClick={()=>navigator.clipboard.writeText(recognized).catch(()=>message(tr("Не удалось скопировать","Copy failed")))}>{tr("Копировать","Copy")}</button>
+      <button onClick={()=>window.dispatchEvent(new CustomEvent("translate18",{detail:recognized}))}>{tr("Перевести","Translate")}</button></>}</div>
+      {recognized&&<textarea style={{width:"100%"}} rows={4} value={recognized} onChange={e=>result(e.target.value)}/>}
+      <p>{tr("Сначала выделите область инструментом «Обрезать». Текст распознаётся на ПК.","Crop the area first. Recognition runs on this PC.")}</p>
       <canvas
         ref={ref}
         style={{ width: "100%", cursor: "crosshair", touchAction: "none" }}
         onPointerDown={(e) => {
+          request.current=""; result(""); think(false);
           from.current = point(e);
           e.currentTarget.setPointerCapture(e.pointerId);
         }}

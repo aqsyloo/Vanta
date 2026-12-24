@@ -15,7 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const MAX: usize = 5_800_000;
+const MAX: usize = 11_500_000;
 const LIFETIME: u64 = 900;
 // Keep the compact ring backend used by rcgen on the Windows GNU target.
 #[allow(deprecated)]
@@ -39,12 +39,22 @@ fn safe_link(s: &str) -> bool {
 fn item(v: &Value, seq: u64) -> Option<Value> {
     let data = v["data"].as_str()?;
     let size = match v["kind"].as_str()? {
-        "file" if data.len() <= 5_592_408 => {
+        "file" if data.len() <= 11_184_812 => {
             let len = STANDARD.decode(data).ok()?.len();
-            if len > 4_194_304 {
+            if len > 8_388_608 {
                 return None;
             }
             len
+        }
+        "resume" if data.len() <= 16_384 => {
+            let state: Value = serde_json::from_str(data).ok()?;
+            if !safe_link(state["url"].as_str()?)
+                || !(0.0..=1.0).contains(&state["ratio"].as_f64()?)
+                || !(0.0..=604800.0).contains(&state["seconds"].as_f64()?)
+            {
+                return None;
+            }
+            data.len()
         }
         "link" if safe_link(data) => data.len(),
         "text" if !data.is_empty() && data.len() <= 262144 => data.len(),
@@ -71,6 +81,36 @@ fn item(v: &Value, seq: u64) -> Option<Value> {
         .collect();
     Some(json!({"title":title,"kind":v["kind"],"size":size,"seq":seq,"data":data}))
 }
+// Split a batch before exposing any of it. Every item still requires its own approval.
+fn queue(v: &Value, seq: &mut u64) -> Option<std::collections::VecDeque<Value>> {
+    let mut list = std::collections::VecDeque::new();
+    if v["kind"] == "files" {
+        let data = v["data"].as_str()?;
+        if data.len() > 11_250_000 {
+            return None;
+        }
+        let files: Value = serde_json::from_str(data).ok()?;
+        let rows = files.as_array()?;
+        if !(1..=6).contains(&rows.len()) {
+            return None;
+        }
+        let mut total = 0;
+        for row in rows {
+            *seq += 1;
+            let single = json!({"kind":"file","title":row["title"],"data":row["data"].as_str()?});
+            let file = item(&single, *seq)?;
+            total += file["size"].as_u64()?;
+            if total > 8_388_608 {
+                return None;
+            }
+            list.push_back(file);
+        }
+    } else {
+        *seq += 1;
+        list.push_back(item(v, *seq)?);
+    }
+    Some(list)
+}
 fn brief(v: &Value) -> Value {
     if v.is_null() {
         return Value::Null;
@@ -85,6 +125,8 @@ struct Device {
     key: String,
     inbox: Value,
     outbox: Value,
+    receiving: std::collections::VecDeque<Value>,
+    sending: std::collections::VecDeque<Value>,
     number: u64,
 }
 struct Hub {
@@ -148,6 +190,8 @@ impl Hub {
                 key: std::mem::replace(&mut self.key, next),
                 inbox: Value::Null,
                 outbox: Value::Null,
+                receiving: Default::default(),
+                sending: Default::default(),
                 number: self.seq,
             });
             return json!({"state":"pending"});
@@ -158,9 +202,9 @@ impl Hub {
         let mut res = json!({"state":"paired"});
         match v["op"].as_str().unwrap_or("") {
             "send" if dev.inbox.is_null() => {
-                self.seq += 1;
-                if let Some(packet) = item(v, self.seq) {
-                    dev.inbox = packet;
+                if let Some(mut rows) = queue(v, &mut self.seq) {
+                    dev.inbox = rows.pop_front().unwrap_or_default();
+                    dev.receiving = rows;
                     res["state"] = json!("sent")
                 } else {
                     res["state"] = json!("limit")
@@ -169,6 +213,7 @@ impl Hub {
             "send" => res["state"] = json!("busy"),
             "take" | "reject" if !dev.outbox.is_null() && dev.outbox["seq"] == v["seq"] => {
                 let packet = dev.outbox.take();
+                dev.outbox = dev.sending.pop_front().unwrap_or_default();
                 if v["op"] == "take" {
                     res["payload"] = packet
                 }
@@ -192,16 +237,20 @@ impl Hub {
             if d.approved {
                 match v["action"].as_str().unwrap_or("") {
                     "send" if d.outbox.is_null() => {
-                        self.seq += 1;
-                        if let Some(packet) = item(v, self.seq) {
-                            d.outbox = packet
+                        if let Some(mut rows) = queue(v, &mut self.seq) {
+                            d.outbox = rows.pop_front().unwrap_or_default();
+                            d.sending = rows;
                         } else {
                             result["error"] = json!("limit")
                         }
                     }
-                    "cancel" if d.outbox["seq"] == v["seq"] => d.outbox = Value::Null,
+                    "cancel" if d.outbox["seq"] == v["seq"] => {
+                        d.outbox = Value::Null;
+                        d.sending.clear();
+                    }
                     "accept" | "reject" if !d.inbox.is_null() && d.inbox["seq"] == v["seq"] => {
                         let packet = d.inbox.take();
+                        d.inbox = d.receiving.pop_front().unwrap_or_default();
                         if v["action"] == "accept" {
                             result["payload"] = packet
                         }
@@ -426,14 +475,41 @@ pub fn handle(current: &mut Option<Bridge>, v: &Value) -> Value {
 mod tests {
     use super::*;
     #[test]
+    fn spectra_batches_and_positions() {
+        let mut seq = 1;
+        let file = json!({"title":"notes","data":"eA=="});
+        let batch = |n| json!({"kind":"files","data":json!(vec![file.clone();n]).to_string()});
+        let q = queue(&batch(6), &mut seq).unwrap();
+        assert_eq!(q.len(), 6);
+        assert_eq!(q[5]["seq"], 7);
+        assert!(queue(&batch(7), &mut seq).is_none());
+        assert!(queue(&batch(0), &mut seq).is_none());
+        for (url, percent, ok) in [
+            ("https://example.org", 0.5, true),
+            ("file:///private", 0.5, false),
+            ("https://example.org", 1.01, false),
+        ] {
+            let v = json!({"url":url,"ratio":percent,"seconds":45});
+            let offer = json!({"kind":"resume","data":v.to_string()});
+            assert_eq!(queue(&offer, &mut seq).is_some(), ok);
+        }
+    }
+    #[test]
     fn tab_groups_are_bounded_and_only_accept_web_links() {
         let group = |urls: Vec<&str>| {
-            item(&json!({"kind":"group","data":serde_json::to_string(&urls).unwrap()}), 1)
+            item(
+                &json!({"kind":"group","data":serde_json::to_string(&urls).unwrap()}),
+                1,
+            )
         };
         assert!(group(vec![]).is_none());
         assert!(group(vec!["https://example.org"; 50]).is_some());
         assert!(group(vec!["https://example.org"; 51]).is_none());
-        for invalid in ["file:///etc", "https://user@site.test", "http://example.org"] {
+        for invalid in [
+            "file:///etc",
+            "https://user@site.test",
+            "http://example.org",
+        ] {
             assert!(group(vec!["https://example.org", invalid]).is_none());
         }
     }

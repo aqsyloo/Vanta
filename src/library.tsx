@@ -432,6 +432,7 @@ export function Drop({
 }) {
   const [text, write] = useState(""),
     [item, pick] = useState<Stash | null>(null);
+  const [filter,search]=useState("");
   function add(files: FileList) {
     let next = Array.from(files).map((file) => ({ file, title: file.name }));
     if (next.length) {
@@ -449,6 +450,7 @@ export function Drop({
       </p>
       <div
         className="dropArea"
+        onPaste={e=>{if(e.clipboardData.files.length){e.preventDefault();add(e.clipboardData.files)}}}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
@@ -483,12 +485,16 @@ export function Drop({
             }}
           >
             <Plus />
-            Drop
+            {tr("На полку","Add to shelf")}
           </button>
         </div>
       </div>
-      {stash.map((x, i) => (
-        <div className="entry" key={i}>
+      {stash.length>0&&<div className="tools"><input type="search" value={filter} placeholder={tr("Поиск по полке","Search shelf")} onChange={e=>search(e.target.value)}/><small>{stash.length} / 32</small></div>}
+      {stash.map((x, i) => (x.title+" "+(x.text||"")).toLowerCase().includes(filter.toLowerCase())&&(
+        <div className="entry" key={i} draggable onDragStart={e=>{
+         if(x.file)e.dataTransfer.items.add(x.file);
+         if(x.text){e.dataTransfer.setData("text/plain",x.text);if(/^https?:\/\//i.test(x.text))e.dataTransfer.setData("text/uri-list",x.text)}
+        }}>
           <button onClick={() => pick(x)}>
             <FileText />
             <span>{x.title}</span>
@@ -644,7 +650,7 @@ export function Hub({
       <div className="hubHero hub95">
         <img src={logo} alt="" />
         <div>
-          <small>WINDOWS x64　/　CONTINUUM</small>
+          <small>WINDOWS x64　/　SPECTRA</small>
           <h1>VANTA {build}</h1>
           <button onClick={() => go(site)}>
             <Globe />
@@ -696,15 +702,15 @@ export function Hub({
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
       <p>
-        1.7.0 Continuum　·　
+        1.8.0 Spectra　·　
         {tr(
-          "Вкладки, оформление и передача групп.",
-          "Tabs, appearance and group transfers.",
+          "Продолжение чтения, передача файлов и новые жесты.",
+          "Reading handoff, file batches and new gestures.",
         )}
       </p>
       <details className="advanced13">
         <summary>{tr("Предыдущие версии", "Earlier versions")}</summary>
-        <p>1.6.1　·　Eclipse X</p><p>1.5.0　·　Pulse</p>
+        <p>1.7.0　·　Continuum</p><p>1.6.1　·　Eclipse X</p><p>1.5.0　·　Pulse</p>
         <p>1.4.0　·　Phantom</p>
         <p>1.3.0　·　Velocity</p>
         <p>1.2.0　·　Nebula</p>

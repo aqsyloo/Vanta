@@ -30,8 +30,8 @@
       "windows",
       t("A scene for every space.", "Свои обои для каждого пространства."),
       t(
-        "Try Lanterns, find a favorite and tune the motion and brightness of each wallpaper.",
-        "Попробуйте Lanterns, добавьте обои в избранное и настройте движение и яркость каждой сцены.",
+        "Try the Calm, Cinema and Vivid presets, then adjust the movement and brightness.",
+        "Выберите режим «Спокойный», «Кино» или «Яркий» и настройте движение и яркость.",
       ),
       "Windows x64",
       "WebView2",
@@ -54,7 +54,7 @@
       "iphone",
       t("Find your place again.", "Вернитесь к нужной странице."),
       t(
-        "Drag tabs to reorder them. Swipe the bottom address bar to switch pages. Reopen a closed tab from the overview. The IPA requires signing.",
+        "Drag tabs to reorder them. Swipe the address bar to switch pages. Reopen a closed tab from the overview. The IPA requires signing.",
         "Перетаскивайте вкладки, переключайте страницы свайпом по адресной строке и возвращайте закрытые вкладки в меню обзора. Для IPA нужна подпись.",
       ),
       "iOS 16+",
@@ -66,8 +66,8 @@
       "ipad",
       t("Room for every tab.", "Больше места для вкладок."),
       t(
-        "Browse with a wider toolbar and keep your tab groups and history on the iPad. Private tabs stay out of session restore.",
-        "Используйте широкую панель и храните группы вкладок и историю на iPad. Приватные вкладки не восстанавливаются.",
+        "Drag a Flow preview to either edge and resize it to read two pages side by side.",
+        "Перетащите окно Flow к краю экрана и настройте ширину, чтобы читать две страницы рядом.",
       ),
       "iPadOS 16+",
       "WebKit",
@@ -111,7 +111,7 @@
     buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
     const [label, slug, heading, detail, ...features] = models[i];
     const img = new Image();
-    img.alt = "VANTA Continuum · " + label;
+    img.alt = "VANTA Spectra · " + label;
     img.src = "pulse/" + slug + (showDetail ? "-detail" : "") + ".png";
     img
       .decode()
@@ -141,7 +141,7 @@
         screen.replaceChildren(device);
         title.textContent = showDetail
           ? i === 0
-            ? t("Twenty new scenes.", "20 новых сцен.")
+            ? t("Twenty live scenes.", "20 живых сцен.")
             : t("All tabs in one tap.", "Все вкладки в одно касание.")
           : heading;
         tour.querySelector(".description15").textContent = showDetail

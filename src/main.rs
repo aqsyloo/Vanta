@@ -748,6 +748,22 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
 if let Some(ref x)=mini{let _=x.bar.evaluate_script(&format!("window.metrics?.({})",json!([msg["cpu"],msg["ram"],msg["gpu"]])));}
 notify(&ui, msg)
                     }
+                    "gestures18" if !lock && id==active => {
+                        if let Some(view)=tabs.get(&id){
+                            let actions: Vec<_>=msg["actions"].as_array().into_iter().flatten().take(4)
+                                .map(|s|match s.as_str(){Some(v @ ("up"|"down"|"back"|"forward"|"reload"))=>v,_=>"off"}).collect();
+                            let source=include_str!("gestures18.js").replace("/*directions*/", &json!(actions).to_string());
+                            let _=view.evaluate_script(&source);
+                        }
+                    }
+                    "lens18" if !lock => {
+                        let proxy=p.clone();
+                        std::thread::spawn(move || {
+                            let text=msg["image"].as_str().and_then(eclipse::lens);
+                            send(&proxy,json!({"op":"lensResult","request":msg["request"],"text":text}));
+                        });
+                    }
+                    "lensResult" if !lock=>notify(&ui,msg),
                     "connect15" if !lock && !closing => {let status=connect15::handle(&mut connect15,&msg);if !status.is_null(){notify(&ui,status)}}
                     "find14" => if let Some(view)=tabs.get(&id){phantom14::find(view,p.clone(),id,&msg)},
                     "found14" | "mediaError14" | "rules" | "answer" | "cookiesDone" => notify(&ui, msg),
@@ -823,13 +839,27 @@ notify(&ui, msg)
                             evolution::query(v, p.clone(), id, msg["op"].as_str().unwrap().into())
                         }
                     }
-                    "read12Result"=>notify(&ui,msg),
-                    "read12" | "resume12" | "siteStyle" => {
+                    "read12Result"|"position18"=>notify(&ui,msg),
+                    "read12" | "resume12" | "siteStyle" | "share18" | "restore18" => {
                         if let Some(v)=tabs.get(&id){
                             let address=msg["url"].as_str().unwrap_or_default();
                             if !valid(address)||v.url().ok().as_deref()!=Some(address){return;}
                             let expected=msg["url"].to_string();
-                            if op=="read12" {
+                            if op=="share18" && !lock {
+                                let next=p.clone();
+                                let page=address.to_string();
+                                let device=msg["device"].as_u64().unwrap_or_default();
+                                let code=format!("location.href==={expected} ? [Math.max(0,Math.min(1,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))),document.querySelector('video')?.currentTime||0] : null");
+                                let _=v.evaluate_script_with_callback(&code,move|s|{
+                                    if let Ok([ratio,seconds])=serde_json::from_str::<[f64;2]>(&s){
+                                        send(&next,json!({"op":"position18","id":id,"device":device,"address":page,"ratio":ratio,"seconds":seconds}));
+                                    }
+                                });
+                            } else if op=="restore18" && !lock {
+                                if let (Some(r),Some(t))=(msg["ratio"].as_f64(),msg["seconds"].as_f64()){
+                                    let _=v.evaluate_script(&format!("if(location.href==={expected}){{scrollTo(0,{}*Math.max(0,document.documentElement.scrollHeight-innerHeight));const v=document.querySelector('video');if(v&&{}>0)v.currentTime={}}}",r.clamp(0.,1.),t,t.clamp(0.,604800.)));
+                                }
+                            } else if op=="read12" {
                                 let next=p.clone();
                                 let page=address.to_string();
                                 let code=format!("location.href==={expected} ? scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight) : -1");

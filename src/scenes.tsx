@@ -344,7 +344,7 @@ export function SceneLab({
       <div className="rcStage">
         <Scenery db={sceneView(base, scene)} paused={reduced || !!full} />
         <div>
-          <small>VANTA　/　CONTINUUM · 20</small>
+          <small>VANTA　/　SPECTRA · 20</small>
           <strong>{scenes[scene - 1]}</strong>
         </div>
         <button
@@ -499,6 +499,16 @@ export function SceneLab({
             }}
           />
         </label>
+      </div>
+      <div className="hline presets18" role="group" aria-label={tr("Стиль обоев","Wallpaper presets")}>
+        {[
+          {caption:tr("Спокойный","Calm"), intensity:52, dim:34, blur:1, pace:.5, fps:30},
+          {caption:tr("Кино","Cinema"), intensity:76, dim:20, blur:0, pace:.75, fps:60},
+          {caption:tr("Яркий","Vivid"), intensity:95, dim:8, blur:0, pace:1.25, fps:60},
+        ].map(({caption,...settings})=>(
+          <button key={caption} aria-pressed={Object.entries(settings).every(([k,v])=>db[k as keyof typeof settings]===v)}
+            onClick={()=>save(settings)}>{caption}</button>
+        ))}
       </div>
       <div className="rcSliders">
         {(["intensity", "dim", "blur"] as const).map((k, i) => (

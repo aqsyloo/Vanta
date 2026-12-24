@@ -189,6 +189,41 @@ pub fn battery() -> bool {
     let mut data = [0u32; 3];
     unsafe { GetSystemPowerStatus(data.as_mut_ptr().cast()) != 0 && data[0] & 255 == 0 }
 }
+// Recognition runs on an isolated worker, using installed Windows language packs.
+pub fn lens(encoded:&str) -> Option<String> {
+    use windows::{
+        Graphics::Imaging::BitmapDecoder,
+        Media::Ocr::OcrEngine,
+        Storage::Streams::{DataWriter,InMemoryRandomAccessStream},
+        Win32::System::WinRT::{RoInitialize,RoUninitialize,RO_INIT_MULTITHREADED},
+    };
+    if encoded.len()>16_000_000 { return None; }
+    let bytes=STANDARD.decode(encoded).ok()?;
+    if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {return None;}
+    struct Runtime;
+    impl Drop for Runtime {
+        fn drop(&mut self){
+            // SAFETY: this guard is local to the same worker as the successful initialization.
+            unsafe { RoUninitialize() };
+        }
+    }
+    // SAFETY: a dedicated worker has no prior apartment, and releases it after all WinRT objects.
+    unsafe {RoInitialize(RO_INIT_MULTITHREADED).ok()?}
+    let _runtime=Runtime;
+    let stream=InMemoryRandomAccessStream::new().ok()?;
+    let writer=DataWriter::CreateDataWriter(&stream).ok()?;
+    writer.WriteBytes(&bytes).ok()?;
+    writer.StoreAsync().ok()?.join().ok()?;
+    writer.DetachStream().ok()?;
+    stream.Seek(0).ok()?;
+    let decoder=BitmapDecoder::CreateAsync(&stream).ok()?.join().ok()?;
+    let max=OcrEngine::MaxImageDimension().ok()?.min(4096);
+    if decoder.PixelWidth().ok()?>max || decoder.PixelHeight().ok()?>max {return None;}
+    let bitmap=decoder.GetSoftwareBitmapAsync().ok()?.join().ok()?;
+    let engine=OcrEngine::TryCreateFromUserProfileLanguages().ok()?;
+    let result=engine.RecognizeAsync(&bitmap).ok()?.join().ok()?;
+    Some(result.Text().ok()?.to_string().chars().take(32000).collect())
+}
 fn pdf(bytes: &str, index: u32) -> Option<Value> {
     use windows::{
         Data::Pdf::PdfDocument,

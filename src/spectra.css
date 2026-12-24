@@ -1,0 +1,31 @@
+.app.spectra18{--edge18:color-mix(in srgb,currentColor 13%,transparent);--ice18:color-mix(in srgb,var(--accent) 18%,transparent)}
+.app.spectra18:not(.light,.oled16) :is(header,aside){background-image:linear-gradient(112deg,#eef6ff06,transparent 58%,color-mix(in srgb,var(--accent) 4%,transparent))}
+.app.spectra18 .tabs .row.on{border-radius:14px;box-shadow:inset 0 1px 0 #ffffff17,inset 0 0 0 1px var(--ice18);background:linear-gradient(130deg,var(--ice18),transparent),var(--panel)}
+.app.spectra18 .tabs .indicator13{background:linear-gradient(90deg,transparent 1%,var(--accent) 22%,#fff 51%,var(--accent) 78%,transparent);box-shadow:0 -4px 14px 1px var(--ice18)}
+.app.spectra18:not(.instant) .address{transition:transform .21s cubic-bezier(.16,.76,.19,1),box-shadow .19s,background-color .19s}
+.app.spectra18:not(.instant) .address:focus-within{transform:translateY(-1px);box-shadow:0 2px 20px var(--ice18),inset 0 0 0 1px var(--accent)}
+.app.spectra18:not(.instant) .suggest{transform-origin:50% 0;animation:suggest18 .2s cubic-bezier(.16,.74,.18,1)}
+@keyframes suggest18{from{transform:translateY(-5px) scale(.99);opacity:.2}to{transform:none;opacity:1}}
+.app.spectra18:not(.light,.oled16) .search{border-radius:28px;background:linear-gradient(115deg,#ffffff17,#c1d9ff08 42%,var(--ice18)),#080b1466;border:1px solid #ffffff3b;box-shadow:0 12px 40px #02061742,inset 0 1px 0 #ffffff19}
+.app.spectra18.liquid110 .search{backdrop-filter:blur(min(24px,var(--blur))) saturate(135%)}
+.app.spectra18 section .search button{border-radius:50%;background:linear-gradient(150deg,#fff,color-mix(in srgb,var(--accent) 35%,#fff));color:#08121c}
+.app.spectra18 .pulseTag{display:flex;align-items:center;justify-content:center;letter-spacing:.42em;font-size:11px;font-weight:600;opacity:.94;text-shadow:0 1px 6px #030613;margin-top:8px}
+.pulseTag:before,.pulseTag:after{content:"";height:1px;width:28px;background:linear-gradient(90deg,transparent,currentColor);opacity:.65;margin-right:12px}
+.pulseTag:after{transform:scaleX(-1);margin:0 0 0 8px}
+.app.spectra18 :is(.suggest,.context,.siteMenu){border:1px solid var(--edge18);box-shadow:0 18px 54px #05081855,inset 0 1px 0 #ffffff11;border-radius:20px;padding:8px}
+.app.spectra18 :is(.context,.siteMenu,.suggest) button{border-radius:12px;text-align:left}
+.app.spectra18 :is(.context,.siteMenu,.suggest) button:hover{background:var(--ice18)}
+.app.spectra18 article .settingsNav button{border-radius:12px}
+.app.spectra18 article .settingsNav button.on{background:var(--ice18)}
+.app.spectra18 .controls18 summary{cursor:pointer;min-height:32px}
+.controls18 summary svg{vertical-align:middle;color:var(--accent);margin-right:5px}
+.frame18{display:block;width:100%;margin:12px 0;padding:16px;border:1px solid var(--edge18);border-radius:20px;background:linear-gradient(115deg,var(--ice18),transparent 72%)}
+.frame18>div,.frame18 strong{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.frame18 strong{margin-right:auto}.frame18 p{margin:8px 0 0}
+.frame18 .bars18{height:60px;display:flex;flex-wrap:nowrap;gap:2px;align-items:end;overflow:hidden;border-bottom:1px solid var(--edge18);margin:6px 0}.bars18 i{flex:1;max-width:12px;border-radius:3px}
+.session18{display:grid;grid-template-columns:repeat(auto-fit,minmax(174px,1fr));gap:10px;margin:14px 0}
+.app .session18 button{display:grid;gap:7px;min-width:0;padding:12px;text-align:left;border:1px solid var(--edge18);border-radius:17px}
+.session18 button>div{display:flex;height:64px;gap:4px}.session18 :is(img,span){flex:1;min-width:0;object-fit:cover;object-position:top;border-radius:9px;display:grid;place-items:center;background:var(--ice18);font-size:20px}
+.session18 strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.session18 small{opacity:.7}
+@media (prefers-reduced-motion:reduce){.app.spectra18 *{animation-duration:0s!important;transition-duration:0s!important}}
+.presets18 button[aria-pressed=true]{background:var(--ice18);box-shadow:inset 0 0 0 1px var(--accent)}
+.frame18 .bars18 i{min-width:0;width:auto;flex-basis:0;background-image:none}

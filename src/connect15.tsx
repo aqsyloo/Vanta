@@ -48,6 +48,7 @@ const safe = (s: string) => {
 };
 const PairQR = React.memo(QR);
 export function Connect15({
+  tabId, resume,
   tr,
   send,
   url,
@@ -59,6 +60,7 @@ export function Connect15({
   add,
   open,
 }: {
+  tabId:number; resume:(url:string,ratio:number,seconds:number)=>void;
   tr: Tr;
   send: (op: string, data: object) => void;
   url: string;
@@ -79,6 +81,8 @@ export function Connect15({
     [text, note] = useState(""),
     [received, output] = useState(""),
     [info, tell] = useState("");
+  const retry=useRef(new Map<number,{kind:string;data:string;title:string}>());
+  const lastFiles=useRef<number|undefined>(undefined);
   const latestSeq = useRef(new Set<number>());
   function track(direction: string, item: Item) {
     if (latestSeq.current.has(item.seq)) return;
@@ -95,12 +99,13 @@ export function Connect15({
     );
   }
   const live = useRef(false),
-    latest = useRef({ add, open, tr });
-  latest.current = { add, open, tr };
+    latest = useRef({ add, open, tr, resume });
+  latest.current = { add, open, tr, resume };
   const post = (action: string, device = 0, params = {}) =>
     send("connect15", { action, device, ...params });
   const names: Record<string, string> = {
     link: tr("Вкладка", "Tab"),
+    resume:tr("С позицией", "With position"),
     text: tr("Текст", "Text"),
     group: tr("Группа вкладок", "Tab group"),
     marks: tr("Закладки", "Bookmarks"),
@@ -112,7 +117,7 @@ export function Connect15({
       live.current = s.state === "ready";
       set(s);
       if (!live.current) {
-        latestSeq.current.clear();
+        latestSeq.current.clear();retry.current.clear();
         log([]);
         review(undefined);
         output("");
@@ -120,6 +125,7 @@ export function Connect15({
         tell("");
         return;
       }
+      for(const id of retry.current.keys())if(!s.devices.some(d=>d.approved&&d.id===id))retry.current.delete(id);
       for (const device of s.devices)
         if (device.outgoing) track("↑", device.outgoing);
       if (s.payload) track("↓", s.payload);
@@ -129,6 +135,11 @@ export function Connect15({
       if (!p) return;
       try {
         if (p.kind === "link" && safe(p.data)) latest.current.open(p.data);
+        if(p.kind==="resume"){
+          const v=JSON.parse(p.data);
+          if(!safe(v.url)||!(v.ratio>=0&&v.ratio<=1&&v.seconds>=0&&v.seconds<=604800))throw Error();
+          latest.current.resume(v.url,v.ratio,v.seconds)
+        }
         if (p.kind === "text") output(p.data);
         if (p.kind === "group") {
           const links = JSON.parse(p.data);
@@ -173,7 +184,43 @@ export function Connect15({
   const active = state?.state === "ready";
   function deliver(d: Device, kind: string, data: string, title = names[kind]) {
     tell("");
+    if(!live.current||!d.approved||d.outgoing)return;
+    if(kind==="files"||kind==="file"){
+      const prev=lastFiles.current;
+      if(prev!=null&&["file","files"].includes(retry.current.get(prev)?.kind||""))retry.current.delete(prev)
+      lastFiles.current=d.id
+    }
+    retry.current.set(d.id,{kind,data,title});
     post("send", d.id, { kind, data, title });
+  }
+  useEffect(()=>{
+    function position(e:Event){
+      const m=(e as CustomEvent).detail,d=state?.devices.find(row=>row.id===m.device);
+      if(!d||m.address!==url||m.id!==tabId||!safe(url))return;
+      deliver(d,"resume",JSON.stringify({url,ratio:m.ratio,seconds:m.seconds}),new URL(url).hostname);
+    }
+    window.addEventListener("position18",position);
+    return ()=>window.removeEventListener("position18",position);
+  },[state,url,tabId])
+  async function files(d:Device,items:File[]){
+    if(!items.length)return;
+    if(items.length>6||items.reduce((sum,f)=>sum+f.size,0)>8388608){tell(tr("До 6 файлов общим размером 8 МиБ","Up to 6 files, 8 MiB total"));return}
+    progress(0);
+    try{
+      const batch:{title:string;data:string}[]=[];
+      for(const file of items){
+        const data=await new Promise<string>((ok,fail)=>{
+          const r=new FileReader();r.onerror=fail;r.onabort=fail;
+          r.onload=()=>ok(String(r.result).split(",")[1]);
+          r.readAsDataURL(file);
+        })
+        batch.push({title:file.name.slice(0,96),data});
+        progress(Math.round(100*batch.length/items.length))
+      }
+      if(batch.length===1)deliver(d,"file",batch[0].data,batch[0].title);
+      else deliver(d,"files",JSON.stringify(batch),"Files");
+    }catch{tell(tr("Не удалось прочитать файл","File read failed"))}
+    finally{progress(undefined)}
   }
   const pages = group.links.filter(safe);
   const links = stars
@@ -189,12 +236,12 @@ export function Connect15({
             <ArrowLeftRight />
             <Smartphone />
           </div>
-          <small>VANTA / CONNECT</small>
+          <small>VANTA / CONNECT 3.0</small>
           <h2>{tr("С компьютера на телефон", "From desktop to mobile")}</h2>
           <p>
             {tr(
-              "Отправляйте вкладки, текст, закладки и файлы до 4 МиБ в одной сети Wi-Fi. Облачный аккаунт не нужен.",
-              "Share tabs, text, bookmarks and files up to 4 MiB on the same Wi-Fi network. No cloud account needed.",
+              "Отправляйте вкладки, текст, закладки и до 6 файлов общим размером 8 МиБ в одной сети Wi-Fi. Облачный аккаунт не нужен.",
+              "Share tabs, text, bookmarks and up to 6 files (8 MiB total) on the same Wi-Fi network. No cloud account needed.",
             )}
           </p>
           <button className="primary15" onClick={() => post("start")}>
@@ -427,6 +474,8 @@ export function Connect15({
                           <Link />
                           {names.link}
                         </button>
+                        <button disabled={!safe(url)} onClick={()=>send("share18",{id:tabId,url,device:d.id})}>{names.resume}</button>
+                        {retry.current.has(d.id)&&<button onClick={()=>{const x=retry.current.get(d.id);if(x)deliver(d,x.kind,x.data,x.title)}}>{tr("Повторить","Resend")} · {retry.current.get(d.id)?.title}</button>}
                         <button
                           disabled={!links.length}
                           onClick={() =>
@@ -440,42 +489,8 @@ export function Connect15({
                           <Paperclip />
                           {names.file}
                           <input
-                            type="file"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              e.target.value = "";
-                              if (!file) return;
-                              if (file.size > 4194304) {
-                                tell(tr("Лимит 4 МиБ", "4 MiB limit"));
-                                return;
-                              }
-                              const reader = new FileReader();
-                              progress(0);
-                              reader.onprogress = (e) => {
-                                if (e.lengthComputable)
-                                  progress(
-                                    Math.round((100 * e.loaded) / e.total),
-                                  );
-                              };
-                              reader.onloadend = () => progress(undefined);
-                              reader.onload = () => {
-                                if (live.current)
-                                  deliver(
-                                    d,
-                                    "file",
-                                    String(reader.result).split(",")[1],
-                                    file.name,
-                                  );
-                              };
-                              reader.onerror = () =>
-                                tell(
-                                  tr(
-                                    "Не удалось прочитать файл",
-                                    "File read failed",
-                                  ),
-                                );
-                              reader.readAsDataURL(file);
-                            }}
+                            type="file" multiple
+                            onChange={e=>{const batch=Array.from(e.target.files||[]);e.target.value="";void files(d,batch)}}
                           />
                         </label>
                       </div>

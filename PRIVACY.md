@@ -1,10 +1,10 @@
-# Privacy in VANTA 1.7.0 Continuum
+# Privacy in VANTA 1.8.0 Spectra
 
 ## Image saving
 
 Saving from a regular Android tab writes a selected image to Pictures/VANTA or a document you choose. HTTPS images are requested separately without copying your WebView cookies. Android uses a temporary file in app cache during the operation. On Apple devices, VANTA requests add-only Photos access. If WebKit omits the menu for a small embedded image in a regular tab, VANTA can save the image directly from memory with your confirmation. Files you explicitly save outside the browser are independent of browsing history.
 
-## Continuum controls
+## Browser controls
 
 Vault stores user-entered records locally. Apple devices use Keychain with current biometrics, Android 9+ uses Android Keystore and a biometric prompt, and Windows uses DPAPI and Windows Hello. Vault does not sync. Changing biometrics or removing a device passcode can make saved records inaccessible. Keep recoverable backups independently. Fill is an explicit action on a matching HTTPS origin in a top-level login form. The site can read filled fields. Review the origin before filling. No automatic form submission.
 
@@ -38,7 +38,13 @@ The installer and ZIP use the same Windows account profile at `%LOCALAPPDATA%\Va
 - Performance Lab keeps up to an hour of resource samples and a short series of tab switch timings in memory. Gaming can show the detected game name, session times, Nexus connection state, tab counts and resource usage for up to eight sessions. Turn on Streamer Mode to clear this list and suppress game names in new reports.
 - The automatic sleep guard uses two flags for edits and active media capture in the top-level document. The toolbar also uses the document language tag to offer translation. The link preview listens for a Shift press. When enabled, it can open the hovered link in a temporary private view, which contacts the destination. The Mini window shortcut is registered with Windows only after you choose a combination. The sleep guard does not collect typed text, field names, audio or video. Embedded frames and custom editors may escape detection. Save work before closing or unloading a tab.
 
+## VANTA Lens
+
+On Windows, Lens uses the installed Windows OCR languages to recognize text in a selected image locally. Choosing Translate sends the extracted text to Google. Check it for personal details first.
+
 ## VANTA Connect
+
+Sharing progress includes the HTTPS address, relative reading position and, where available, video time. Only share public pages you trust. A batch can include up to six files totaling 8 MiB. Windows can retain the latest outgoing item per device in memory for manual retry until you close the panel.
 
 You can send groups of up to 50 HTTPS tabs. Review the addresses before importing. Windows keeps the most recent 12 transfer events in the panel, including direction, type, size and time. Closing the panel clears that list.
 
