@@ -23,6 +23,7 @@ public final class BrowserActivity extends Activity {
     private static final int INK=0xff0c0d10, PANEL=0xff202126, WHITE=0xfffafafa,
             FAINT=0xff999aa1, MINT=0xffbddcff, FILL=-1, WRAP=-2;
     private static final class Tab {
+        String resumeUrl=""; double resumeRatio,resumeTime;
         String url="", title="";
         WebView page;
         boolean failed, loading, secret, pinned;
@@ -167,7 +168,8 @@ public final class BrowserActivity extends Activity {
         addressBar=bar;tools=nav;chromeHidden=false;scrollTravel=0;
         if(!wide){
             GradientDrawable dock=pill(0xee191e25,26);
-            dock.setStroke(dp(1),0x33ffffff);
+            dock.setOrientation(GradientDrawable.Orientation.TL_BR);dock.setColors(new int[]{0xe8333849,0xee15181e,0xe5232836});
+            dock.setStroke(dp(1),0x42ffffff);
             nav.setBackground(dock);nav.setElevation(dp(4));
         }
         bar.setPadding(dp(8),dp(4),dp(8),dp(4));
@@ -245,7 +247,7 @@ public final class BrowserActivity extends Activity {
         root.addView(progress,FILL,dp(2));
         content=new FrameLayout(this);
         root.addView(content,new LinearLayout.LayoutParams(FILL,0,1f));
-        root.addView(bar,FILL,dp(56));
+        if(prefs.getBoolean("addressTop",false))root.addView(bar,1,new LinearLayout.LayoutParams(FILL,dp(56)));else root.addView(bar,FILL,dp(56));
         if(!wide){
             LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(FILL,dp(52));
             slot.setMargins(dp(8),dp(2),dp(8),dp(6));root.addView(nav,slot);
@@ -513,7 +515,7 @@ public final class BrowserActivity extends Activity {
             tr("Reject optional cookies","Отклонять необязательные cookies")+(prefs.getBoolean("cookies",false)?"  ✓":""),
             gameEnd>0?tr("Stop timer","Сбросить таймер"):tr("Game timer · 25 min","Игровой таймер · 25 мин"),
             tr("Preferences","Настройки"),"Vault","Flow · "+tr("Preview","Мини-окно"),"Shield · "+site+(prefs.getBoolean(key,false)?"":"  ✓")};
-        showMenu(new AlertDialog.Builder(this).setTitle("Continuum  /  "+hits.get()+tr(" blocked"," заблокировано"))
+        showMenu(new AlertDialog.Builder(this).setTitle("Spectra  /  "+hits.get()+tr(" blocked"," заблокировано"))
             .setItems(java.util.Arrays.copyOf(items,active.secret||site.isEmpty()?5:8),(dlg,i)->{
                 if(i==0){
                     SeekBar slider=new SeekBar(this);slider.setMax(95);slider.setProgress(prefs.getInt("glass",44));
@@ -635,15 +637,15 @@ public final class BrowserActivity extends Activity {
 
     private void preferences(){
         String[] labels={tr("Energy saver","Энергосбережение"),tr("Haptics","Тактильная отдача"),
-            tr("Favorites on Home","Избранное на главной"),tr("Biometric lock for private tabs","Биометрия для приватных вкладок")};
-        String[] keys={"eco","touch","tiles","bio"};
-        boolean[] checked={eco(),prefs.getBoolean("touch",true),prefs.getBoolean("tiles",true),prefs.getBoolean("bio",false)};
+            tr("Favorites on Home","Избранное на главной"),tr("Biometric lock for private tabs","Биометрия для приватных вкладок"),tr("Address bar at the top","Адресная строка сверху")};
+        String[] keys={"eco","touch","tiles","bio","addressTop"};
+        boolean[] checked={eco(),prefs.getBoolean("touch",true),prefs.getBoolean("tiles",true),prefs.getBoolean("bio",false),prefs.getBoolean("addressTop",false)};
         new AlertDialog.Builder(this).setTitle(tr("Settings and tools","Настройки и инструменты"))
             .setMultiChoiceItems(labels,checked,(d,i,on)->{
                 if(i==3){
                     d.dismiss();
                     authenticate(()->{prefs.edit().putBoolean("bio",on).apply();preferences();});
-                }else{prefs.edit().putBoolean(keys[i],on).apply();rate();feedback();display();}
+                }else{prefs.edit().putBoolean(keys[i],on).apply();rate();feedback();if(i==4)layout();else display();}
             }).setPositiveButton(android.R.string.ok,null).setNeutralButton(tr("Blocked hosts","Список доменов"),(d,i)->domains()).show();
     }
     private void switchMode(){
@@ -737,7 +739,7 @@ public final class BrowserActivity extends Activity {
             home.addView(mark,width/4,width/4);
             TextView word=text("VANTA",16,WHITE);word.setLetterSpacing(.18f);word.setTypeface(Typeface.DEFAULT_BOLD);
             home.addView(word,FILL,dp(27));
-            TextView pulse=text("CONTINUUM",9,MINT);pulse.setLetterSpacing(.26f);
+            TextView pulse=text("SPECTRA",9,MINT);pulse.setLetterSpacing(.26f);
             home.addView(pulse,FILL,dp(22));
             TextView search=text(tr("Search the web","Начать поиск"),10,WHITE);
             search.setBackground(pill(0x20ffffff,24));
@@ -814,6 +816,11 @@ public final class BrowserActivity extends Activity {
             else{query.setText("");sheet.requestFocus();keyboard.hideSoftInputFromWindow(sheet.getWindowToken(),0);}
         });
         head.addView(search);head.addView(query,flex());
+        TextView undo=text("↶",26,MINT);
+        undo.setContentDescription(tr("Undo close","Отменить закрытие"));
+        undo.setVisibility(View.GONE);
+        head.addView(undo,dp(48),dp(48));
+        undo.setOnClickListener(v->{dialog.dismiss();reopen();});
         Runnable create=()->{dialog.dismiss();open();};
         TextView more=text("•••",17,WHITE);more.setBackground(pill(0x1fffffff,30));
         more.setContentDescription(tr("More","Ещё"));
@@ -880,6 +887,7 @@ public final class BrowserActivity extends Activity {
                 },()->{
                     if(!dialog.isShowing() || tab.secret!=active.secret || !tabs.contains(tab))return;
                     BrowserActivity.this.close(tab);
+                    if(!tab.secret)undo.setVisibility(View.VISIBLE);
                     filter();
                 });
             }
@@ -891,6 +899,7 @@ public final class BrowserActivity extends Activity {
         grid.setSelection(adapter.found.indexOf(active));
         View.OnClickListener mode=v->{
             if((v==secret)==active.secret)return;
+            undo.setVisibility(View.GONE);
             if(v==secret && prefs.getBoolean("bio",false)){
                 authenticate(()->{if(dialog.isShowing()){dialog.dismiss();switchModeNow();overview();}});return;
             }
@@ -910,6 +919,7 @@ public final class BrowserActivity extends Activity {
         sheet.requestFocus();
         dialog.show();
         window.setLayout(FILL,FILL);
+        if(!eco()){sheet.setPivotY(getResources().getDisplayMetrics().heightPixels*.6f);sheet.setScaleX(.95f);sheet.setScaleY(.95f);sheet.setAlpha(.2f);sheet.animate().scaleX(1).scaleY(1).alpha(1).setDuration(210).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();}
     }
     private void tabsView() {
         strip.removeAllViews();
@@ -1036,7 +1046,7 @@ public final class BrowserActivity extends Activity {
             word.setTypeface(Typeface.DEFAULT_BOLD);
             word.setLetterSpacing(.18f);
             home.addView(word,WRAP,dp(64));
-            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"CONTINUUM"),12,MINT);
+            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"SPECTRA"),12,MINT);
             if(!active.failed)subtitle.setLetterSpacing(.34f);
             home.addView(subtitle,WRAP,dp(28));
             TextView action=text(active.failed?tr("Try again","Повторить"):tr("Search the web","Начать поиск"),16,MINT);
@@ -1178,6 +1188,11 @@ public final class BrowserActivity extends Activity {
             @Override public void onPageFinished(WebView w,String url) {
                 if(w!=tab.page) return;
                 tab.loading=false;record(tab,url);
+                if(!tab.resumeUrl.isEmpty()){
+                    boolean matches=tab.resumeUrl.equals(url)&&url.equals(w.getUrl())&&!tab.secret;
+                    tab.resumeUrl="";
+                    if(matches)w.evaluateJavascript("(()=>{scrollTo(0,Math.max(0,document.documentElement.scrollHeight-innerHeight)*"+tab.resumeRatio+");const v=document.querySelector('video');if(v&&"+tab.resumeTime+">0)v.currentTime="+tab.resumeTime+"})()",null);
+                }
                 if(!tab.secret&&!tab.except&&prefs.getBoolean("cookies",false))w.evaluateJavascript("(()=>{const e=document.querySelector('#onetrust-reject-all-handler,#CybotCookiebotDialogBodyButtonDecline,#didomi-notice-disagree-button');if(e?.tagName==='BUTTON'&&e.offsetWidth&&e.offsetHeight&&!e.disabled&&!e.form)e.click()})()",null);
                 w.evaluateJavascript("document.querySelector('meta[name=theme-color]')?.content",raw->{
                     if(tab.page!=w||!url.equals(w.getUrl()))return;
@@ -1315,7 +1330,7 @@ public final class BrowserActivity extends Activity {
         entries.add(tr("Settings and tools","Настройки и инструменты"));
         entries.add(tr("Reader","Чтение"));
         if(!active.secret)entries.add(tr("Offline reading","Без интернета"));
-        showMenu(new AlertDialog.Builder(this).setTitle("VANTA   /   CONTINUUM").setItems(entries.toArray(new String[0]),(d,i)->{
+        showMenu(new AlertDialog.Builder(this).setTitle("VANTA   /   SPECTRA").setItems(entries.toArray(new String[0]),(d,i)->{
             if(i==more){advanced();return;}
             if(i==more+1){reader();return;}
             if(i==more+2){offline();return;}
@@ -1513,7 +1528,7 @@ public final class BrowserActivity extends Activity {
                 }).start();
             }
         }
-        if(request==15 && result==RESULT_OK && i!=null && i.getData()!=null && !active.secret)connect.upload(i.getData());
+        if(request==15 && result==RESULT_OK && i!=null && !active.secret)connect.upload(i);
     }
     private final class Connect{
         String code="",client=java.util.UUID.randomUUID().toString(),state="";
@@ -1567,7 +1582,20 @@ public final class BrowserActivity extends Activity {
                 }
                 if("paired".equals(state)||"sent".equals(state)||"busy".equals(state)||"limit".equals(state)){
                     if(allowed(active.url)){
-                        items.add(tr("Send current tab","Отправить вкладку"));tasks.add(()->send("link",active.title,active.url));
+                        if(active.page!=null&&allowed(active.url)){
+                        items.add(tr("Send with reading or video position","Передать с позицией чтения или видео"));
+                        tasks.add(()->{
+                            Tab source=active;String url=source.url;String recipient=client;
+                            if(source.secret||source.page==null)return;
+                            source.page.evaluateJavascript("[Math.max(0,Math.min(1,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))),document.querySelector('video')?.currentTime||0]",v->{
+                                if(active!=source||source.secret||!url.equals(source.url)||!client.equals(recipient))return;
+                                try{JSONArray values=new JSONArray(v);
+                                    send("resume",source.title,new JSONObject().put("url",url).put("ratio",values.getDouble(0)).put("seconds",values.getDouble(1)).toString());
+                                }catch(Exception e){flash(tr("Position unavailable","Позиция недоступна"));}
+                            });
+                        });
+                    }
+                    items.add(tr("Send current tab","Отправить вкладку"));tasks.add(()->send("link",active.title,active.url));
                     }
                     final String label=active.group;
                     ArrayList<String> groupLinks=new ArrayList<>();
@@ -1598,28 +1626,41 @@ public final class BrowserActivity extends Activity {
                             .setPositiveButton(tr("Send","Отправить"),(d,n)->send("text","Text",text)).show();
                     });
                     items.add(tr("Send bookmarks","Отправить закладки"));tasks.add(()->send("marks","Bookmarks",new JSONArray(marks.subList(0,Math.min(500,marks.size()))).toString()));
-                    items.add(tr("Send file up to 4 MiB","Отправить файл до 4 МиБ"));
-                    tasks.add(()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),15));
+                    items.add(tr("Send files · 8 MiB total","Отправить файлы · всего до 8 МиБ"));
+                    tasks.add(()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),15));
                 }
                 b.setItems(items.toArray(new String[0]),(d,n)->tasks.get(n).run())
                     .setNegativeButton(tr("Disconnect","Отключиться"),(d,i)->reset());
             }
             dialog=b.show();
         }
-        void upload(Uri uri){
+        void upload(Intent intent){
+            ArrayList<Uri> uris=new ArrayList<>();
+            ClipData clip=intent.getClipData();
+            if(clip!=null)for(int n=0;n<clip.getItemCount();n++)uris.add(clip.getItemAt(n).getUri());
+            else if(intent.getData()!=null)uris.add(intent.getData());
+            if(uris.size()<1||uris.size()>6){flash(tr("Choose 1–6 files","Выберите 1–6 файлов"));return;}
             String id=client;
             new Thread(()->{
-                try(java.io.InputStream stream=getContentResolver().openInputStream(uri);
-                    java.io.ByteArrayOutputStream data=new java.io.ByteArrayOutputStream()){
-                    byte[] buf=new byte[32768];int n;
-                    while((n=stream.read(buf))!=-1){if(data.size()+n>4194304)throw new java.io.IOException();data.write(buf,0,n);}
-                    String title="Vanta.bin";
-                    try(android.database.Cursor c=getContentResolver().query(uri,new String[]{"_display_name"},null,null,null)){
-                        if(c!=null && c.moveToFirst() && !c.isNull(0))title=c.getString(0);
+                try{
+                    int remaining=8388608;JSONArray batch=new JSONArray();
+                    for(Uri uri:uris){
+                        if(uri==null||!"content".equals(uri.getScheme()))throw new java.io.IOException();
+                        try(java.io.InputStream stream=getContentResolver().openInputStream(uri);
+                            java.io.ByteArrayOutputStream data=new java.io.ByteArrayOutputStream()){
+                            byte[] buf=new byte[32768];int n;
+                            while((n=stream.read(buf))!=-1){remaining-=n;if(remaining<0)throw new java.io.IOException();data.write(buf,0,n);}
+                            String title="Vanta.bin";
+                            try(android.database.Cursor c=getContentResolver().query(uri,new String[]{"_display_name"},null,null,null)){
+                                if(c!=null&&c.moveToFirst()&&!c.isNull(0))title=c.getString(0);
+                            }
+                            batch.put(new JSONObject().put("title",title.substring(0,Math.min(96,title.length()))).put("data",android.util.Base64.encodeToString(data.toByteArray(),android.util.Base64.NO_WRAP)));
+                        }
                     }
-                    String name=title,body=android.util.Base64.encodeToString(data.toByteArray(),android.util.Base64.NO_WRAP);
-                    runOnUiThread(()->{if(id.equals(client))send("file",name,body);});
-                }catch(Exception e){runOnUiThread(()->flash(tr("Cannot read file or over 4 MiB","Файл недоступен или больше 4 МиБ")));}
+                    String body=batch.length()==1?batch.getJSONObject(0).getString("data"):batch.toString();
+                    String name=batch.length()==1?batch.getJSONObject(0).getString("title"):"Files";
+                    runOnUiThread(()->{if(id.equals(client)&&!active.secret)send(batch.length()==1?"file":"files",name,body);});
+                }catch(Exception e){runOnUiThread(()->flash(tr("Cannot read files or over 8 MiB","Файлы недоступны или больше 8 МиБ")));}
             }).start();
         }
         void accept(JSONObject p)throws Exception{
@@ -1630,6 +1671,14 @@ public final class BrowserActivity extends Activity {
                     ScrollView scroll=new ScrollView(BrowserActivity.this);scroll.addView(text);
                     new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Connect").setView(scroll).setNeutralButton(tr("Copy","Копировать"),(d,i)->getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("VANTA",data))).setPositiveButton(android.R.string.ok,null).show();break;
                 case "link":if(allowed(data)){open();visit(data);}break;
+                case "resume":{
+                    JSONObject j=new JSONObject(data);String url=j.getString("url");
+                    double r=j.getDouble("ratio"),t=j.getDouble("seconds");
+                    if(!active.secret&&allowed(url)&&r>=0&&r<=1&&t>=0&&t<=604800){
+                        open();active.resumeUrl=url;active.resumeRatio=r;active.resumeTime=t;visit(url);
+                    }
+                    break;
+                }
                 case "group":{
                     JSONArray links=new JSONArray(data);
                     if(links.length()<1 || links.length()>50)throw new java.io.IOException();
@@ -1661,7 +1710,7 @@ public final class BrowserActivity extends Activity {
                     prefs.edit().putString("marks",new JSONArray(marks).toString()).apply();display();break;
                 case "file":
                     byte[] bytes=android.util.Base64.decode(data,android.util.Base64.NO_WRAP);
-                    if(bytes.length>4194304)throw new java.io.IOException();
+                    if(bytes.length>8388608)throw new java.io.IOException();
                     String name=p.optString("title","Vanta.bin").replaceAll("[^\\p{L}\\p{N}._ -]","_");
                     startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,name),16);
@@ -1678,7 +1727,7 @@ public final class BrowserActivity extends Activity {
             int seq=offer==null?0:offer.optInt("seq");
             ProgressBar meter=new ProgressBar(BrowserActivity.this,null,android.R.attr.progressBarStyleHorizontal);
             meter.setMax(100);
-            boolean file="file".equals(kind)||("take".equals(op)&&offer!=null&&"file".equals(offer.optString("kind")));
+            boolean file="files".equals(kind)||"file".equals(kind)||("take".equals(op)&&offer!=null&&"file".equals(offer.optString("kind")));
             AlertDialog progressDialog=file?new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Connect").setView(meter).create():null;
             if(file)progressDialog.show();
             new Thread(()->{

@@ -40,7 +40,7 @@ final class PulseTransport {
             c.setInstanceFollowRedirects(false);c.setConnectTimeout(6000);c.setReadTimeout(12000);
             c.setDoOutput(true);c.setRequestMethod("POST");c.setRequestProperty("Content-Type","application/json");
             byte[] out=body.put("key",key).toString().replace("\\/","/").getBytes(StandardCharsets.UTF_8);
-            if(out.length>5800000)return new JSONObject().put("state","limit");
+            if(out.length>11500000)return new JSONObject().put("state","limit");
             c.setFixedLengthStreamingMode(out.length);
             try(OutputStream stream=c.getOutputStream()){
                 for(int pos=0;pos<out.length;){
@@ -51,7 +51,7 @@ final class PulseTransport {
             try(InputStream in=c.getInputStream();ByteArrayOutputStream data=new ByteArrayOutputStream()){
                 int total=c.getContentLength(),reported=0;
                 byte[] buf=new byte[32768];int n;
-                while((n=in.read(buf))!=-1){if(data.size()+n>5800000)throw new IOException();data.write(buf,0,n);
+                while((n=in.read(buf))!=-1){if(data.size()+n>11500000)throw new IOException();data.write(buf,0,n);
                     if("take".equals(body.optString("op"))&&total>0&&data.size()-reported>=131072){
                         reported=data.size();progress.accept(100*reported/total);
                     }
