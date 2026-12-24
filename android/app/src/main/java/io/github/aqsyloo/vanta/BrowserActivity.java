@@ -62,6 +62,28 @@ public final class BrowserActivity extends Activity {
         bg.setCornerRadius(dp(radius));
         return bg;
     }
+    // A baked gradient keeps the toolbar inexpensive over a live WebView.
+    private GradientDrawable lens(int radius,int tint,int opacity){
+        GradientDrawable surface=new GradientDrawable();
+        surface.setCornerRadius(dp(radius));
+        surface.setOrientation(GradientDrawable.Orientation.TL_BR);
+        tintLens(surface,tint,opacity);
+        surface.setStroke(dp(1),0x51ffffff);
+        return surface;
+    }
+    private void tintLens(GradientDrawable surface,int tint,int alpha){
+        int r=Color.red(tint)/12,g=Color.green(tint)/12,b=Color.blue(tint)/12;
+        surface.setColors(new int[]{
+            Color.argb(alpha,48+r,52+g,61+b),Color.argb(alpha,19+r,21+g,29+b),
+            Color.argb(alpha,28+r,31+g,43+b)});
+    }
+    private android.graphics.drawable.Drawable softPress(){
+        android.graphics.drawable.StateListDrawable state=new android.graphics.drawable.StateListDrawable();
+        state.addState(new int[]{android.R.attr.state_pressed},pill(0x24ffffff,24));
+        state.addState(new int[]{android.R.attr.state_focused},pill(0x454fd9bf,24));
+        state.addState(new int[]{},pill(Color.TRANSPARENT,24));
+        return state;
+    }
     private TextView text(String label,int size,int color) {
         TextView t=new TextView(this);
         t.setText(label);
@@ -79,7 +101,7 @@ public final class BrowserActivity extends Activity {
         int p=dp(icon==R.drawable.mark ? 10 : 13);
         b.setPadding(p,p,p,p);
         b.setContentDescription(label);
-        b.setBackgroundResource(android.R.drawable.list_selector_background);
+        b.setBackground(softPress());
         b.setOnClickListener(v->task.run());
         b.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
         return b;
@@ -155,7 +177,7 @@ public final class BrowserActivity extends Activity {
         tally.setBackground(edge);
         counter.addView(tally,new FrameLayout.LayoutParams(dp(25),dp(25),Gravity.CENTER));
         counter.setFocusable(true);
-        counter.setBackgroundResource(android.R.drawable.list_selector_background);
+        counter.setBackground(softPress());
         counter.setOnClickListener(v->overview());
         boolean left=prefs.getBoolean("leftTabs",false);
         top.addView(counter,left?0:top.getChildCount(),new LinearLayout.LayoutParams(dp(48),dp(48)));
@@ -168,9 +190,7 @@ public final class BrowserActivity extends Activity {
         LinearLayout bar=row(false), nav=row(false), field=row(false);
         addressBar=bar;tools=nav;chromeHidden=false;scrollTravel=0;
         if(!wide){
-            GradientDrawable dock=pill(0xee191e25,26);
-            dock.setOrientation(GradientDrawable.Orientation.TL_BR);dock.setColors(new int[]{0xe8333849,0xee15181e,0xe5232836});
-            dock.setStroke(dp(1),0x42ffffff);
+            GradientDrawable dock=lens(26,MINT,225);
             nav.setBackground(dock);nav.setElevation(dp(4));
         }
         bar.setPadding(dp(8),dp(4),dp(8),dp(4));
@@ -191,14 +211,16 @@ public final class BrowserActivity extends Activity {
         });
         nav.addView(language,dp(48),FILL);
         if(wide) bar.addView(nav,WRAP,FILL);
-        GradientDrawable glass=addressGlass=pill(0xee20272c,26);
-        glass.setStroke(dp(1),0x27ffffff);field.setBackground(glass);field.setElevation(dp(6));
+        GradientDrawable glass=addressGlass=lens(26,MINT,218);
+        field.setBackground(glass);field.setElevation(dp(6));
         ImageButton find=button(R.drawable.find,tr("Search","Поиск"),this::focusAddress);
         find.setColorFilter(FAINT);
         field.addView(find);
         address=new EditText(this);
         address.setTextColor(WHITE);
-        address.setHintTextColor(0xff93959e);
+        address.setHintTextColor(0xffc2c7d1);
+        address.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+        address.setHighlightColor(0x665ccdc0);
         address.setHint(tr("Search or enter an address","Поиск или адрес"));
         address.setSingleLine(true);
         address.setTextSize(15);
@@ -213,9 +235,9 @@ public final class BrowserActivity extends Activity {
             return true;
         });
         address.setOnFocusChangeListener((v,focused)->{
-            glass.setStroke(dp(1),focused?MINT:0x27ffffff);
+            glass.setStroke(dp(1),focused?MINT:0x51ffffff);
             // The caret must stay under the pointer when the keyboard opens.
-            if(!focused) address.setText(active.url);
+            if(!focused && !TextUtils.equals(address.getText(),active.url)) address.setText(active.url);
         });
         address.setOnTouchListener(new View.OnTouchListener(){
             float startX,startY;
@@ -546,8 +568,9 @@ public final class BrowserActivity extends Activity {
     }
     private void updateGlass(){
         int accent=active.accent;
-        addressGlass.setColor(Color.argb(255-prefs.getInt("glass",44)*2,24+Color.red(accent)/13,26+Color.green(accent)/13,33+Color.blue(accent)/12));
-        addressGlass.setStroke(dp(1),(accent&0xffffff)|0x62000000);
+        int opacity=prefs.getBoolean("oled",false)?255:255-prefs.getInt("glass",44);
+        tintLens(addressGlass,accent,opacity);
+        addressGlass.setStroke(dp(1),address.hasFocus()?MINT:0x51ffffff);
     }
     private void advanced(){
         String site=EclipseVault.site(active.url),key="except:"+site;
@@ -555,7 +578,7 @@ public final class BrowserActivity extends Activity {
             tr("Reject optional cookies","Отклонять необязательные cookies")+(prefs.getBoolean("cookies",false)?"  ✓":""),
             gameEnd>0?tr("Stop timer","Сбросить таймер"):tr("Game timer · 25 min","Игровой таймер · 25 мин"),
             tr("Preferences","Настройки"),"Vault","Flow · "+tr("Preview","Мини-окно"),"Shield · "+site+(prefs.getBoolean(key,false)?"":"  ✓")};
-        showMenu(new AlertDialog.Builder(this).setTitle("Aurora  /  "+hits.get()+tr(" blocked"," заблокировано"))
+        showMenu(new AlertDialog.Builder(this).setTitle("Glass  /  "+hits.get()+tr(" blocked"," заблокировано"))
             .setItems(java.util.Arrays.copyOf(items,active.secret||site.isEmpty()?5:8),(dlg,i)->{
                 if(i==0){
                     SeekBar slider=new SeekBar(this);slider.setMax(95);slider.setProgress(prefs.getInt("glass",44));
@@ -790,7 +813,7 @@ public final class BrowserActivity extends Activity {
             home.addView(mark,width/4,width/4);
             TextView word=text("VANTA",16,WHITE);word.setLetterSpacing(.18f);word.setTypeface(Typeface.DEFAULT_BOLD);
             home.addView(word,FILL,dp(27));
-            TextView pulse=text("AURORA",9,MINT);pulse.setLetterSpacing(.26f);
+            TextView pulse=text("GLASS",9,MINT);pulse.setLetterSpacing(.26f);
             home.addView(pulse,FILL,dp(22));
             TextView search=text(tr("Search the web","Начать поиск"),10,WHITE);
             search.setBackground(pill(0x20ffffff,24));
@@ -913,7 +936,7 @@ public final class BrowserActivity extends Activity {
         ImageButton add=button(R.drawable.add,tr("New tab","Новая вкладка"),create);
         add.setBackground(pill(0x20ffffff,30));
         dock.addView(add);
-        LinearLayout modes=row(false);modes.setPadding(dp(4),dp(4),dp(4),dp(4));modes.setBackground(pill(0x14ffffff,28));
+        LinearLayout modes=row(false);modes.setPadding(dp(4),dp(4),dp(4),dp(4));modes.setBackground(lens(28,MINT,195));
         TextView secret=text(tr("Private","Приватные"),13,WHITE),normal=text("",13,WHITE);
         modes.addView(secret,flex());modes.addView(normal,flex());
         LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,dp(46),1f);
@@ -1032,7 +1055,7 @@ public final class BrowserActivity extends Activity {
             chip.addView(tab.caption,dp(wide?154:112),FILL);
             chip.addView(button(R.drawable.close,tr("Close tab","Закрыть вкладку"),()->close(tab)));
             LinearLayout wrap=row(true);
-            chip.setBackground(pill(tab==active?0xff26282e:INK,15));
+            chip.setBackground(tab==active?lens(22,tab.accent,215):pill(INK,22));
             wrap.addView(chip,WRAP,dp(46));
             View indicator=new View(this);
             indicator.setBackgroundColor(tab==active?MINT:INK);
@@ -1059,7 +1082,11 @@ public final class BrowserActivity extends Activity {
         }
         active=tab;scrollTravel=0;save();
         if(active.page!=null) active.page.onResume();
-        display();content.setAlpha(.65f);content.setScaleY(.987f);content.setScaleX(.987f);content.animate().alpha(1).scaleX(1).scaleY(1).setDuration(180).start();
+        // Do not dim and rescale an entire WebView on every tap.
+        content.animate().cancel();
+        content.setTranslationX(0);content.setTranslationY(0);
+        content.setScaleX(1);content.setScaleY(1);
+        display();
     }
     private void dispose(Tab tab) {
         previews.remove(tab);
@@ -1105,8 +1132,13 @@ public final class BrowserActivity extends Activity {
         address.setImeOptions(EditorInfo.IME_ACTION_GO|EditorInfo.IME_FLAG_NO_EXTRACT_UI|(active.secret?EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING:0));
         if(active.page==null && !active.failed && allowed(active.url)){visit(active.url);return;}
         tabsView();
+        if(!address.hasFocus() && !TextUtils.equals(address.getText(),active.url))
+            address.setText(active.url);
+        if(active.page!=null && !active.failed && active.page.getParent()==content){
+            sync();
+            return;
+        }
         content.removeAllViews();
-        address.setText(active.url);
         if(active.page!=null && !active.failed) {
             content.addView(active.page,FILL,FILL);
         } else {
@@ -1120,11 +1152,11 @@ public final class BrowserActivity extends Activity {
             word.setTypeface(Typeface.DEFAULT_BOLD);
             word.setLetterSpacing(.18f);
             home.addView(word,WRAP,dp(64));
-            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"AURORA"),12,MINT);
+            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"GLASS"),12,MINT);
             if(!active.failed)subtitle.setLetterSpacing(.34f);
             home.addView(subtitle,WRAP,dp(28));
             TextView action=text(active.failed?tr("Try again","Повторить"):tr("Search the web","Начать поиск"),16,MINT);
-            action.setBackground(pill(0xb3324054,24));
+            action.setBackground(lens(24,MINT,190));
             action.setPadding(dp(18),0,dp(18),0);
             action.setOnClickListener(v->{if(active.failed) visit(active.url);else focusAddress();});
             LinearLayout.LayoutParams button=new LinearLayout.LayoutParams(WRAP,dp(48));
@@ -1138,7 +1170,7 @@ public final class BrowserActivity extends Activity {
     }
     private void sync() {
         WebView w=active.page;
-        if(!address.hasFocus() && !address.getText().toString().equals(active.url))
+        if(!address.hasFocus() && !TextUtils.equals(address.getText(),active.url))
             address.setText(active.url);
         enabled(back,w!=null && w.canGoBack());
         enabled(next,w!=null && w.canGoForward());
@@ -1404,7 +1436,7 @@ public final class BrowserActivity extends Activity {
         entries.add(tr("Settings and tools","Настройки и инструменты"));
         entries.add(tr("Reader","Чтение"));
         if(!active.secret)entries.add(tr("Offline reading","Без интернета"));
-        showMenu(new AlertDialog.Builder(this).setTitle("VANTA   /   AURORA").setItems(entries.toArray(new String[0]),(d,i)->{
+        showMenu(new AlertDialog.Builder(this).setTitle("VANTA   /   GLASS").setItems(entries.toArray(new String[0]),(d,i)->{
             if(i==more){advanced();return;}
             if(i==more+1){reader();return;}
             if(i==more+2){offline();return;}
@@ -1536,7 +1568,11 @@ public final class BrowserActivity extends Activity {
             col.setOnClickListener(v->visit(url));
             links.addView(col,dp(86),WRAP);
         }
-        links.setPadding(0,dp(26),0,0);home.addView(links);
+        links.setPadding(dp(8),dp(10),dp(8),dp(4));
+        links.setBackground(lens(30,MINT,162));
+        LinearLayout.LayoutParams dock=new LinearLayout.LayoutParams(WRAP,WRAP);
+        dock.topMargin=dp(18);
+        home.addView(links,dock);
     }
     private static final String[] WALL_NAMES={"Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion"};
     private static final int[] WALL_ART={R.drawable.scene1,R.drawable.scene2,R.drawable.scene3,R.drawable.scene4,R.drawable.scene5,R.drawable.scene6,R.drawable.scene7,R.drawable.scene8,R.drawable.scene9,R.drawable.scene10,R.drawable.scene11,R.drawable.scene12,R.drawable.scene13,R.drawable.scene14,R.drawable.scene15,R.drawable.scene16,R.drawable.scene17,R.drawable.scene18,R.drawable.scene19,R.drawable.scene20,R.drawable.scene21,R.drawable.scene22,R.drawable.scene23,R.drawable.scene24,R.drawable.scene25,R.drawable.scene26,R.drawable.scene27,R.drawable.scene28,R.drawable.scene29,R.drawable.scene30,R.drawable.scene31,R.drawable.scene32,R.drawable.scene33,R.drawable.scene34,R.drawable.scene35};
