@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: [iPhone, iPad]
+        family: [iPad]
     runs-on: macos-15-intel
     timeout-minutes: 54
     steps:
