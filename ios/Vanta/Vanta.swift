@@ -779,6 +779,19 @@ struct Browser: View {
         .fullScreenCover(isPresented:$session.grid){TabIndex(session:session,ru:ru)}
         #if targetEnvironment(simulator)
         .task {
+            if ProcessInfo.processInfo.arguments.contains("-VantaImageQA") {
+                let image=UIGraphicsImageRenderer(size:CGSize(width:240,height:240)).pngData { ctx in
+                    UIColor.systemIndigo.setFill()
+                    ctx.fill(CGRect(x:0,y:0,width:240,height:240))
+                    UIColor.white.setFill()
+                    ctx.fill(CGRect(x:72,y:72,width:96,height:96))
+                }
+                let base=URL(string:"https://photo.invalid/")!
+                session.active.location=base.absoluteString
+                let html="<meta name='viewport' content='width=device-width'><body style='margin:0'><img alt='VANTA test image' style='width:100%;height:100vh' src='data:image/png;base64,"+image.base64EncodedString()+"'>"
+                session.active.web.loadHTMLString(html,baseURL:base)
+                return
+            }
             // The disposable simulator takes the start screenshot first.
             // Keep the same process alive so a slow relaunch cannot capture SpringBoard.
             guard ProcessInfo.processInfo.arguments.contains("-VantaTabsQA") else { return }
@@ -1116,7 +1129,7 @@ struct PulseSettings:View {
         NavigationStack {
             List {
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA  /  ECLIPSE X  1.6.0") {
+                Section("VANTA  /  ECLIPSE X  1.6.1") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)

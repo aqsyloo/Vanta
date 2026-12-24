@@ -1,6 +1,6 @@
 # VANTA Eclipse X for iPhone and iPad
 
-Eclipse X 1.6.0 uses SwiftUI and WKWebView on iOS and iPadOS 16 or later. The numbered button beside + opens the searchable grid in your current browsing mode. Tap a card to switch. Swipe it left or right, or use ×, to close it. Normal page snapshots are cached in memory only. Private tabs show a lock. Open the menu for private tabs, groups, history, downloads, search engines, wallpapers and the optional third-party host filter. Normal sessions restore up to 24 URLs. Inactive pages load on selection. Private tabs use nonpersistent data stores. Translation is opt-in and shares the current URL with Google.
+Eclipse X 1.6.1 uses SwiftUI and WKWebView on iOS and iPadOS 16 or later. The numbered button beside + opens the searchable grid in your current browsing mode. Tap a card to switch. Swipe it left or right, or use ×, to close it. Normal page snapshots are cached in memory only. Private tabs show a lock. Open the menu for private tabs, groups, history, downloads, search engines, wallpapers and the optional third-party host filter. Normal sessions restore up to 24 URLs. Inactive pages load on selection. Private tabs use nonpersistent data stores. Translation is opt-in and shares the current URL with Google.
 
 For Connect, scan the one-time Windows QR with Camera or paste the private link. Check that the device code matches before approving on the desktop. Tap Refresh for pending transfers. See [Privacy](../PRIVACY.md).
 
@@ -15,3 +15,5 @@ To prepare an archive with a local Xcode account, set APPLE_TEAM_ID and BUNDLE_I
 ## Eclipse X controls
 
 Drag a top tab to reorder its section. Pin the active page, reopen a normal tab or close all tabs in this mode from the overview menu. Swipe along the bottom address bar to switch. Reader saves plain text from normal pages for offline use. Energy saver freezes the sky and releases eligible inactive pages sooner. Biometric locking is optional and requires enrollment. Custom hosts extend the third-party filter. Clipboard sharing requires an explicit action.
+
+Long press an image and use the system Save to Photos action. The app declares add-only access. If access was previously denied, review Photos access for VANTA in Settings.

@@ -1,6 +1,24 @@
 import XCTest
 
 final class TabGridUITests: XCTestCase {
+    func testSavePhotoFromLongPress() {
+        continueAfterFailure=false
+        let browser=XCUIApplication()
+        browser.launchArguments=["-AppleLanguages","(en)","-ru","NO","-VantaImageQA","YES"]
+        browser.launch()
+        let web=browser.webViews.firstMatch
+        XCTAssertTrue(web.waitForExistence(timeout:35))
+        let image=web.images.firstMatch
+        XCTAssertTrue(image.waitForExistence(timeout:20))
+        image.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.43)).press(forDuration:1.6)
+        let save=browser.buttons.matching(NSPredicate(format:"label CONTAINS[c] 'Save' OR label CONTAINS[c] 'Add to Photos'")).firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout:15),browser.debugDescription)
+        save.tap()
+        sleep(4)
+        XCTAssertEqual(browser.state,.runningForeground)
+        XCTAssertTrue(browser.buttons["tabOverview"].waitForExistence(timeout:10))
+    }
+
     func testCardGestures() {
         continueAfterFailure = false
         let browser = XCUIApplication()
