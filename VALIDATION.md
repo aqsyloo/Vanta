@@ -20,7 +20,7 @@
 ## Mobile
 
 - [Android](https://github.com/aqsyloo/Vanta/actions/runs/51662598846) built both variants. On the emulator the preview build passed launch, search, bidirectional tab swipes, close, bookmarks, language persistence, tablet layout and long-press image saving. The release APK uses the same signing certificate as 1.10.0. Verified v2 and v3 signatures.
-- [iPhone simulator](https://github.com/aqsyloo/Vanta/actions/runs/51661787593/job/159692583360) passed tab gestures and long-press image saving on iPhone 16 Pro with iOS 18.6. The device build was checked for arm64, phone and tablet support, version, photo permission text and the embedded widget. The iPad job originally failed to acquire a hosted runner.
+- [iPhone simulator](https://github.com/aqsyloo/Vanta/actions/runs/51661787593/job/159692583360) passed tab gestures and long-press image saving on iPhone 16 Pro with iOS 18.6. The device build was checked for arm64, phone and tablet support, version, photo permission text and the embedded widget. [Apple follow-up](https://github.com/aqsyloo/Vanta/actions/runs/51664696358) repeated both iPhone tests successfully and verified the start page and tab grid on an iPad Pro 11-inch M4 simulator with iPadOS 18.6.
 - Physical mobile devices and the iOS 26 native glass rendering path were not tested. The unsigned IPA requires signing the application and its embedded widget. The Windows packages have no Authenticode signature.
 
 ## Website and film
