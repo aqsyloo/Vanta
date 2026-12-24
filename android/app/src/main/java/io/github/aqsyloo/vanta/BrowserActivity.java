@@ -193,7 +193,8 @@ public final class BrowserActivity extends Activity {
             GradientDrawable dock=lens(26,MINT,225);
             nav.setBackground(dock);nav.setElevation(dp(4));
         }
-        bar.setPadding(dp(8),dp(4),dp(8),dp(4));
+        int inset=wide?dp(Math.max(16,(getResources().getConfiguration().screenWidthDp-1200)/2)):dp(8);
+        bar.setPadding(inset,dp(4),inset,dp(4));
         back=button(R.drawable.back,tr("Back","Назад"),this::goBack);
         next=button(R.drawable.forward,tr("Forward","Вперёд"),()->active.page.goForward());
         nav.addView(back); nav.addView(next);
@@ -349,11 +350,15 @@ public final class BrowserActivity extends Activity {
         counter.setContentDescription(tr("All tabs","Все вкладки")+", "+count);
     }
     // Only the visible WebView is sampled. Never render private tabs into a bitmap.
-    private final android.util.LruCache<Tab,Bitmap> previews=new android.util.LruCache<>(16);
+    private final android.util.LruCache<Tab,Bitmap> previews=new android.util.LruCache<Tab,Bitmap>(12*1024){
+        @Override protected int sizeOf(Tab tab,Bitmap bitmap){
+            return (bitmap.getAllocationByteCount()+1023)/1024;
+        }
+    };
     private void capture(Tab tab){
         WebView web=tab.page;
         if(tab.secret || tab.failed || web==null || !web.isShown() || web.getWidth()<1 || web.getHeight()<1)return;
-        float scale=Math.min(1f,360f/web.getWidth());
+        float scale=Math.min(1f,(wide ? 600f : 416f)/web.getWidth());
         int w=Math.round(scale*web.getWidth()),h=Math.min(Math.round(scale*web.getHeight()),Math.round(w*1.4f));
         if(w<1 || h<1)return;
         Bitmap image=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
@@ -394,8 +399,10 @@ public final class BrowserActivity extends Activity {
         for(View part:wide?new View[]{addressBar}:new View[]{addressBar,tools}){
             part.animate().cancel();
             part.setVisibility(View.VISIBLE);
-            part.animate().alpha(hide?0f:1f).translationY(hide?dp(12):0)
-                .setDuration(eco()?0:165).withEndAction(()->{
+            boolean upper=part==addressBar && prefs.getBoolean("addressTop",false);
+            part.animate().alpha(hide?0f:1f).translationY(hide?dp(upper?-10:14):0)
+                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.82f,.3f,1f))
+                .setDuration(eco()?0:(hide?165:225)).withEndAction(()->{
                     if(hide&&chromeHidden)part.setVisibility(View.GONE);
                 }).start();
         }
@@ -813,7 +820,7 @@ public final class BrowserActivity extends Activity {
             home.addView(mark,width/4,width/4);
             TextView word=text("VANTA",16,WHITE);word.setLetterSpacing(.18f);word.setTypeface(Typeface.DEFAULT_BOLD);
             home.addView(word,FILL,dp(27));
-            TextView pulse=text("GLASS",9,MINT);pulse.setLetterSpacing(.26f);
+            TextView pulse=text("PRISM",9,MINT);pulse.setLetterSpacing(.26f);
             home.addView(pulse,FILL,dp(22));
             TextView search=text(tr("Search the web","Начать поиск"),10,WHITE);
             search.setBackground(pill(0x20ffffff,24));
@@ -1152,7 +1159,7 @@ public final class BrowserActivity extends Activity {
             word.setTypeface(Typeface.DEFAULT_BOLD);
             word.setLetterSpacing(.18f);
             home.addView(word,WRAP,dp(64));
-            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"GLASS"),12,MINT);
+            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"PRISM"),12,MINT);
             if(!active.failed)subtitle.setLetterSpacing(.34f);
             home.addView(subtitle,WRAP,dp(28));
             TextView action=text(active.failed?tr("Try again","Повторить"):tr("Search the web","Начать поиск"),16,MINT);
@@ -1436,7 +1443,7 @@ public final class BrowserActivity extends Activity {
         entries.add(tr("Settings and tools","Настройки и инструменты"));
         entries.add(tr("Reader","Чтение"));
         if(!active.secret)entries.add(tr("Offline reading","Без интернета"));
-        showMenu(new AlertDialog.Builder(this).setTitle("VANTA   /   GLASS").setItems(entries.toArray(new String[0]),(d,i)->{
+        showMenu(new AlertDialog.Builder(this).setTitle("VANTA   /   PRISM").setItems(entries.toArray(new String[0]),(d,i)->{
             if(i==more){advanced();return;}
             if(i==more+1){reader();return;}
             if(i==more+2){offline();return;}
@@ -1500,14 +1507,14 @@ public final class BrowserActivity extends Activity {
                 if(!dialog.isShowing() || isFinishing())return;
                 java.util.concurrent.CompletableFuture.supplyAsync(()->{
                     ArrayList<String[]> list=new ArrayList<>();
-                    try(android.database.Cursor c=dm.query(new DownloadManager.Query())){
+                    try(android.database.Cursor c=dm.query(new DownloadManager.Query().orderBy(DownloadManager.COLUMN_LAST_MODIFIED_TIMESTAMP,DownloadManager.Query.ORDER_DESCENDING))){
                         while(list.size()<40 && c.moveToNext()){
                             String title=c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE));
                             long id=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_ID));
                             long total=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
                             long read=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
                             int state=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-                            list.add(new String[]{String.valueOf(id),title,String.valueOf(state),String.valueOf(total<=0?0:100*read/total)});
+                            list.add(new String[]{String.valueOf(id),title,String.valueOf(state),String.valueOf(total<=0?0:100*read/total),String.valueOf(Math.max(0,read)),String.valueOf(total)});
                         }
                     }catch(Exception ignored){}
                     return list;
@@ -1523,7 +1530,18 @@ public final class BrowserActivity extends Activity {
                         String status=busy?job[3]+"%":state==DownloadManager.STATUS_SUCCESSFUL?"✓":tr("Failed","Ошибка");
                         LinearLayout line=row(false);
                         line.setPadding(dp(18),0,dp(14),0);
-                        line.addView(text(job[1],14,WHITE),flex());
+                        LinearLayout file=row(true);
+                        TextView heading=text(job[1],14,WHITE);
+                        heading.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                        heading.setSingleLine(true);heading.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+                        file.addView(heading,FILL,dp(25));
+                        long bytes=Long.parseLong(job[4]),length=Long.parseLong(job[5]);
+                        String sizes=android.text.format.Formatter.formatShortFileSize(BrowserActivity.this,bytes);
+                        if(busy && length>0)sizes+=" / "+android.text.format.Formatter.formatShortFileSize(BrowserActivity.this,length);
+                        TextView detail=text(sizes,12,FAINT);
+                        detail.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                        file.addView(detail,FILL,dp(22));
+                        line.addView(file,flex());
                         line.addView(text(status,13,MINT),dp(68),FILL);
                         if(busy)line.addView(button(R.drawable.close,tr("Cancel","Отмена"),()->{
                             new AlertDialog.Builder(BrowserActivity.this).setTitle(tr("Cancel download?","Отменить загрузку?"))
@@ -1533,7 +1551,13 @@ public final class BrowserActivity extends Activity {
                                     }catch(Exception ignored){}
                                 }).show();
                         }));
-                        rows.addView(line,FILL,dp(54));
+                        rows.addView(line,FILL,dp(64));
+                        if(busy){
+                            android.widget.ProgressBar progress=new android.widget.ProgressBar(BrowserActivity.this,null,android.R.attr.progressBarStyleHorizontal);
+                            progress.setIndeterminate(length<=0);
+                            progress.setProgress(Integer.parseInt(job[3]));
+                            rows.addView(progress,FILL,dp(4));
+                        }
                     }
                     if(running)timer.postDelayed(this,1100);
                 }));
