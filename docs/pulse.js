@@ -28,26 +28,26 @@
     [
       "Windows",
       "windows",
-      t("Keep a tab within reach.", "Вкладка всегда под рукой."),
+      t("Beyond the horizon.", "За горизонтом."),
       t(
-        "Use the desktop as a transfer hub. Pick a tab or a file, check the device code and approve the connection.",
-        "Отправьте с компьютера вкладку или файл. Сверьте код устройства и подтвердите подключение.",
+        "Explore Event Horizon, switch to a moonlit landscape or watch rain fall over Cyber Tokyo.",
+        "Откройте Event Horizon, выберите лунный пейзаж или посмотрите, как идёт дождь над Токио.",
       ),
       "Windows x64",
       "WebView2",
-      "50",
+      "57",
     ],
     [
       "Android",
       "android",
-      t("Take your reading with you.", "Продолжайте читать в дороге."),
+      t("Preview a link in Flow.", "Мини-окно Flow."),
       t(
-        "Save the text of an article for offline reading. Swipe across the bottom address bar to switch tabs, or pin a page in the overview menu.",
-        "Сохраните текст статьи для чтения без интернета. Переключайте вкладки свайпом по нижней адресной строке или закрепите страницу в меню обзора.",
+        "Long press a link for a floating preview. Swipe up from the address bar to see all tabs.",
+        "Удерживайте ссылку, чтобы открыть мини-окно. Проведите вверх от адресной строки для обзора вкладок.",
       ),
       "Android 8+",
       "WebView",
-      "4",
+      "11",
     ],
     [
       "iPhone",
@@ -59,7 +59,7 @@
       ),
       "iOS 16+",
       "WebKit",
-      "4",
+      "11",
     ],
     [
       "iPad",
@@ -71,11 +71,26 @@
       ),
       "iPadOS 16+",
       "WebKit",
-      "4",
+      "11",
     ],
   ];
   const buttons = Array.from(tour.querySelectorAll("button"));
   const screen = tour.querySelector(".model15");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const tilt = (x, y) => {
+    screen.style.setProperty("--ax", x + "deg");
+    screen.style.setProperty("--ay", y + "deg");
+  };
+  screen.addEventListener("pointermove", (e) => {
+    if (motion.matches || e.pointerType !== "mouse") return;
+    const rect = screen.getBoundingClientRect();
+    tilt(
+      9 * (0.5 - (e.clientY - rect.top) / rect.height),
+      14 * ((e.clientX - rect.left) / rect.width - 0.5),
+    );
+  });
+  screen.addEventListener("pointerleave", () => tilt(0, 0));
+  motion.addEventListener("change", () => tilt(0, 0));
   const title = tour.querySelector("h3");
   const toggle = document.createElement("button");
   toggle.type = "button";
@@ -96,7 +111,7 @@
     buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
     const [label, slug, heading, detail, ...features] = models[i];
     const img = new Image();
-    img.alt = "VANTA Pulse · " + label;
+    img.alt = "VANTA Eclipse X · " + label;
     img.src = "pulse/" + slug + (showDetail ? "-detail" : "") + ".png";
     img
       .decode()
@@ -120,17 +135,20 @@
               ? t("Wallpaper settings", "Настройки обоев")
               : t("All tabs", "Все вкладки")
             : t("New tab", "Новая вкладка"));
-        screen.replaceChildren(img);
+        const device = document.createElement("div");
+        device.className = "frame16";
+        device.append(img);
+        screen.replaceChildren(device);
         title.textContent = showDetail
           ? i === 0
-            ? t("From dawn to dusk.", "От рассвета до заката.")
+            ? t("Seven new scenes.", "Семь новых сцен.")
             : t("All tabs in one tap.", "Все вкладки в одно касание.")
           : heading;
         tour.querySelector(".description15").textContent = showDetail
           ? i === 0
             ? t(
-                "Choose the Pulse schedule to cycle through five live scenes over the course of the day.",
-                "Выберите расписание Pulse, чтобы пять живых сцен сменяли друг друга в течение дня.",
+                "Set the intensity, dimming and frame rate. Hidden wallpapers pause automatically.",
+                "Настройте яркость, затемнение и частоту кадров. Скрытые обои приостанавливаются.",
               )
             : t(
                 "Tap the number beside + to see your tabs. Search by title, address or group. Tap a card to open it. Swipe left or right to close it, or tap ×.",

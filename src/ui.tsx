@@ -297,6 +297,8 @@ export type Data = typeof controls14 &
   typeof settings & {
     layout: typeof layout;
     glass: number;
+    oled16: boolean;
+    reject16: boolean;
     adaptive: boolean;
     hidden: string[];
     allow: string[];
@@ -345,12 +347,14 @@ const defaults: Data = {
   ...velocity,
   ...compact,
   ...controls14,
-  scene: 46,
+  scene: 51,
 
   magnify: {},
   ...phantom,
   layout,
   glass: 2,
+  oled16: false,
+  reject16: false,
   adaptive: true,
   hidden: [],
   allow: [],
@@ -2948,6 +2952,12 @@ function App() {
         seal();
     }
     if (m.op === "rules") rules(m);
+    if (m.op === "fill16Done")
+      message(
+        m.ok
+          ? tr("Форма заполнена", "Form filled")
+          : tr("Нет подходящей формы", "No matching form"),
+      );
     if (m.op === "cookiesDone")
       message(tr("Удалено cookie", "Cookies removed") + " · " + m.count);
     if (m.op === "sound") {
@@ -3321,6 +3331,8 @@ function App() {
       | "filters"
       | "popups"
       | "liquidGlass"
+      | "oled16"
+      | "reject16"
       | "adaptive"
       | "block"
       | "deny"
@@ -3474,6 +3486,29 @@ function App() {
   useEffect(() => {
     if (ready && db.later.length) wakeLater();
   }, [time, ready, locked, recover, db.later]);
+  useEffect(() => {
+    if (
+      !db.reject16 ||
+      privateTab ||
+      locked ||
+      !ready ||
+      !origin.startsWith("https:") ||
+      tab.pending ||
+      tab.busy
+    )
+      return;
+    const h = setTimeout(() => send("reject16", { id }), 750);
+    return () => clearTimeout(h);
+  }, [
+    db.reject16,
+    id,
+    tab.url,
+    tab.pending,
+    tab.busy,
+    locked,
+    ready,
+    privateTab,
+  ]);
   const stylesApplied = useRef(new Set<number>());
   useEffect(() => {
     if (locked || !ready || !tab.url || tab.pending || tab.busy) return;
@@ -3782,7 +3817,8 @@ function App() {
         (hidden ? "hiddenChrome " : "") +
         (fast ? "boosted " : "") +
         db.theme +
-        (db.glass !== 1 ? " glass" : "")
+        (db.glass !== 1 ? " glass" : "") +
+        (db.oled16 ? " oled16" : "")
       }
       style={
         {
@@ -3854,7 +3890,7 @@ function App() {
         <div className="splash">
           <img src={mark} />
           <img src={word} />
-          <span>PULSE</span>
+          <span>ECLIPSE X</span>
         </div>
       )}
       <aside
@@ -4158,6 +4194,15 @@ function App() {
                   <img width="23" src={current.track?.png || current.icon} />
                 )}
                 <span>{current.track?.title || current.title}</span>
+                {current.playing && !reduced && !background && (
+                  <i className="wave16" aria-hidden="true">
+                    <b />
+                    <b />
+                    <b />
+                    <b />
+                    <b />
+                  </i>
+                )}
               </>
             ) : (
               <>
@@ -4532,8 +4577,8 @@ function App() {
               onMouseLeave={islandLeave}
             >
               <div className="tools">
-                <b>Dynamic Island 5.0</b>
-                <small>{fast ? "GAMING 6.0" : "PULSE"}</small>
+                <b>Dynamic Island 6.0</b>
+                <small>{fast ? "GAMING 6.0" : "ECLIPSE X"}</small>
                 <button onClick={() => inflate(false)}>
                   <X />
                 </button>
@@ -4972,7 +5017,7 @@ function App() {
                     <img className="symbol" src={mark} />
                     <img className="type" alt="VANTA" src={word} />
                     {!studio && !privateTab && (
-                      <div className="pulseTag">PULSE</div>
+                      <div className="pulseTag">ECLIPSE X</div>
                     )}
                     <div className="search">
                       <Search />
@@ -6019,7 +6064,12 @@ function App() {
                   tr,
                   url: tab.url,
                   go: (url: string) => create(url, 3),
-                  send: (op, data) => (op === "seal" ? seal() : send(op, data)),
+                  send: (op, data) =>
+                    op === "seal"
+                      ? seal()
+                      : op === "fill16"
+                        ? send(op, { ...data, id })
+                        : send(op, data),
                 }}
               />
             )}
@@ -6572,7 +6622,8 @@ function App() {
                       <option value="3">Acrylic</option>
                     </select>
                   </label>
-                  {flag("liquidGlass", "Liquid Glass")}
+                  {flag("oled16", "OLED")}
+                  {flag("liquidGlass", "Liquid Glass 2.0")}
                   <label>
                     {tr("Непрозрачность стекла", "Glass opacity")} ·{" "}
                     {db.glassAlpha}%
@@ -6813,6 +6864,13 @@ function App() {
                   </button>
                 </div>
                 <div data-category="4" hidden={categoryView !== 4}>
+                  {flag(
+                    "reject16",
+                    tr(
+                      "Отклонять cookies на поддерживаемых сайтах",
+                      "Reject optional cookies on supported sites",
+                    ),
+                  )}
                   <button onClick={() => openPanel("vault")}>
                     <KeyRound />
                     VANTA Vault

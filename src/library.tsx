@@ -644,7 +644,7 @@ export function Hub({
       <div className="hubHero hub95">
         <img src={logo} alt="" />
         <div>
-          <small>WINDOWS x64　/　PULSE</small>
+          <small>WINDOWS x64　/　ECLIPSE X</small>
           <h1>VANTA {build}</h1>
           <button onClick={() => go(site)}>
             <Globe />
@@ -696,10 +696,10 @@ export function Hub({
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
       <p>
-        1.5.0 Pulse　·　
+        1.6.0 Eclipse X　·　
         {tr(
-          "VANTA Connect 2.0, обои 7.0 и Dynamic Island 5.0.",
-          "VANTA Connect 2.0, Wallpaper Engine 7.0 and Dynamic Island 5.0.",
+          "VANTA Connect 2.0, обои 8.0 и Dynamic Island 6.0.",
+          "VANTA Connect 2.0, Wallpaper Engine 8.0 and Dynamic Island 6.0.",
         )}
       </p>
       <details className="advanced13">

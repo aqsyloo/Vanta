@@ -45,6 +45,13 @@ export const scenes = [
   "Rain Glass",
   "Mist",
   "Nebula Drift",
+  "Event Horizon",
+  "Lunar Surface",
+  "Deep Ocean",
+  "Cyber Tokyo",
+  "Solar Storm",
+  "Frost",
+  "Interstellar",
 ];
 const colors = [
   "#9facce",
@@ -81,6 +88,13 @@ const colors = [
   "#89f1cc",
   "#b9a2ff",
   "#f0b887",
+  "#b8d5ff",
+  "#dee1ed",
+  "#64bbe3",
+  "#fc79b4",
+  "#ffad62",
+  "#a5efff",
+  "#d4b8ff",
 ];
 const fract = (x: number) => x - Math.floor(x);
 const rand = (i: number) => fract(Math.sin(i * 42.54 + 2) * 2364.43);
@@ -521,7 +535,7 @@ export function SceneLab({
           paused={reduced}
         />
         <div>
-          <small>VANTA　/　WALLPAPER ENGINE 7.0</small>
+          <small>VANTA　/　WALLPAPER ENGINE 8.0</small>
           <strong>{scenes[scene - 1]}</strong>
         </div>
         <button
@@ -733,6 +747,7 @@ export function SceneLab({
         {[...scenes.keys()]
           .sort(
             (a, b) =>
+              Number(b >= 50) - Number(a >= 50) ||
               Number(b >= 45) - Number(a >= 45) ||
               Number(b >= 39) - Number(a >= 39) ||
               Number(b >= 32) - Number(a >= 32) ||

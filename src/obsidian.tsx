@@ -58,7 +58,22 @@ export const settings = {
   pulse: false,
   usage: {} as Record<string, number>,
 };
-export type Secret = { url: string; login: string; password: string };
+export type Secret = {
+  url: string;
+  login: string;
+  password: string;
+  notes?: string;
+};
+function sameOrigin16(a: string, b: string) {
+  try {
+    return (
+      new URL(a).protocol === "https:" &&
+      new URL(a).origin === new URL(b).origin
+    );
+  } catch {
+    return false;
+  }
+}
 export function Vault({
   items,
   send,
@@ -153,6 +168,30 @@ export function Vault({
             : tr("Защитить закладку", "Save bookmark")}
         </button>
       </div>
+      <div className="tools">
+        <input
+          style={{ flex: 1 }}
+          placeholder={tr("Защищённая заметка", "Protected note")}
+          autoComplete="off"
+          maxLength={4096}
+          value={edit.notes || ""}
+          onChange={(e) => set({ ...edit, notes: e.target.value })}
+        />
+        <button
+          onClick={() =>
+            set({
+              ...edit,
+              password: btoa(
+                String.fromCharCode(
+                  ...crypto.getRandomValues(new Uint8Array(18)),
+                ),
+              ),
+            })
+          }
+        >
+          {tr("Создать пароль", "Generate password")}
+        </button>
+      </div>
       {items.map((x, i) => (
         <div className="entry" key={i}>
           <button onClick={() => go(x.url)}>
@@ -164,6 +203,11 @@ export function Vault({
           </button>
           {x.password && (
             <>
+              {sameOrigin16(url, x.url) && (
+                <button onClick={() => send("fill16", { index: i })}>
+                  {tr("Заполнить", "Fill")}
+                </button>
+              )}
               <code>{reveal === i ? x.password : "••••••"}</code>
               <button onClick={() => show(reveal === i ? -1 : i)}>
                 {reveal === i ? <EyeOff /> : <Eye />}

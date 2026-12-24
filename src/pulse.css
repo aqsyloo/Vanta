@@ -1,7 +1,7 @@
 .app:not(.light) {
   --surface: #121418;
   --stroke: #ffffff17;
-  --pulse: #7bf3dd;
+  --pulse: #b7d4ff;
   background-color: #0a0b0e;
 }
 .app:not(.light) > aside,
@@ -52,7 +52,7 @@
 .app .pulseTag {
   font: 600 10px/1.2 "Segoe UI";
   letter-spacing: 0.42em;
-  color: #d0f7f0;
+  color: #d0e1fc;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -64,7 +64,7 @@
   content: "";
   width: 32px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, #80c5c090);
+  background: linear-gradient(90deg, transparent, #accfff90);
 }
 .app .pulseTag:after {
   transform: rotate(180deg);
@@ -404,4 +404,81 @@
 }
 .app .islandBody .entry {
   border-radius: 15px;
+}
+
+.app.oled16:not(.light),
+.app.oled16:not(.light) > aside,
+.app.oled16:not(.light) > header {
+  --base: #000;
+  --panel: #000;
+  --surface: #000;
+  background: #000;
+}
+.app:not(.light) .island.live {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.app:not(.instant) :is(.context, .siteMenu, .islandBody) {
+  animation: glassOpen16 var(--speed) var(--curve) both;
+}
+@keyframes glassOpen16 {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.98;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+.app .wave16 {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 17px;
+}
+.wave16 b {
+  width: 2px;
+  height: 14px;
+  background: var(--accent);
+  border-radius: 8px;
+  animation: wave16 0.52s ease-in-out infinite alternate;
+}
+.wave16 b:nth-child(2) {
+  animation-delay: -0.21s;
+}
+.wave16 b:nth-child(3) {
+  animation-delay: -0.34s;
+}
+.wave16 b:nth-child(4) {
+  animation-delay: -0.15s;
+}
+.wave16 b:nth-child(5) {
+  animation-delay: -0.48s;
+}
+@keyframes wave16 {
+  from {
+    transform: scaleY(0.21);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.app.instant .wave16 b {
+  animation: none;
+}
+.app:not(.light) .search {
+  border-radius: 30px;
+  background: linear-gradient(112deg, #eef6ff0b, #fff0), #090e18a1;
+  border: 1px solid #d6e7ff42;
+  box-shadow:
+    0 12px 50px #01081785,
+    inset 0 1px #fff1;
+}
+.app:not(.light) .search > button {
+  border-radius: 50%;
+}
+.app .pulseTag {
+  letter-spacing: 0.5em;
 }

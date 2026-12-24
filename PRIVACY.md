@@ -1,4 +1,10 @@
-# Privacy in VANTA 1.5.0 Pulse
+# Privacy in VANTA 1.6.0 Eclipse X
+
+## Eclipse X controls
+
+Vault stores user-entered records locally. Apple devices use Keychain with current biometrics, Android 9+ uses Android Keystore and a biometric prompt, and Windows uses DPAPI and Windows Hello. Vault does not sync. Changing biometrics or removing a device passcode can make saved records inaccessible. Keep recoverable backups independently. Fill is an explicit action on a matching HTTPS origin in a top-level login form. The site can read filled fields. Review the origin before filling. No automatic form submission.
+
+Flow previews contact the selected site. The preview on Android is a simplified WebView with scripting off and a dedicated profile where supported. Optional cookie rejection attempts to activate known reject buttons on supported consent banners. It cannot cover all sites. Android counts filtered requests in memory. The media controls read playback state locally.
 
 VANTA runs without a VANTA account or a dedicated backend. This page covers Windows and the mobile tab overview. The website and downloads are hosted on GitHub.
 

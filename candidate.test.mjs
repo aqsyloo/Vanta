@@ -101,9 +101,11 @@ test("Only validated wallpaper settings are imported", () => {
   };
   const file = { type: "vanta.wallpaper.1", ...scene, updates: true };
   assert.deepEqual(readPreset(file), scene);
+  for (let id = 51; id <= 57; id++)
+    assert.equal(readPreset({ ...file, scene: id }).scene, id);
   for (const bad of [
     { type: "backup" },
-    { scene: 51 },
+    { scene: 58 },
     { pace: NaN },
     { particles: 9 },
     { fps: 900 },

@@ -6,6 +6,7 @@
     <title>VANTA · Interactive preview</title>
     <link rel="icon" href="mark.svg" />
     <link rel="stylesheet" href="aurora.css" />
+    <script src="eclipse.js" defer></script>
     <script src="aurora.js" defer></script>
   </head>
   <body>
@@ -18,7 +19,7 @@
       </nav>
     </header>
     <main>
-      <small>VANTA 　/　 PULSE　 1.5.0</small>
+      <small>VANTA 　/　 ECLIPSE X　 1.6.0</small>
       <h1>Try VANTA</h1>
       <p id="lead"></p>
 
@@ -31,12 +32,14 @@
         </div>
         <div class="screen">
           <canvas aria-hidden="true"></canvas>
+          <canvas id="eclipse" aria-hidden="true"></canvas>
           <img id="planet" src="thumb3.webp" alt="" />
           <div class="center">
             <img src="mark.svg" alt="" /><img src="wordmark.svg" alt="VANTA" />
           </div>
           <div class="controls">
             <div id="worlds"></div>
+            <div class="picker16"><select id="scene16" aria-label="Wallpaper"></select><button id="pause16" type="button">Ⅱ</button></div>
             <span id="name"></span>
           </div>
           <div id="player" hidden>

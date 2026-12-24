@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0 · Eclipse X
+
+- **Flow** opens a movable preview on mobile. Swipe up from the address bar for your tabs or swipe sideways to switch.
+- **Vault** stores sign-ins and private notes on this device. Generate a password, then use Fill on a matching HTTPS login form. Android Vault needs Android 9+ and compatible biometrics. Apple devices use Keychain with biometrics. Windows uses Windows Hello and DPAPI.
+- **Wallpaper Engine 8.0** adds Event Horizon, Lunar Surface, Deep Ocean, Cyber Tokyo, Solar Storm, Frost and Interstellar. Mobile versions use lighter artwork.
+- **Eclipse X controls** include OLED, glass transparency, opt-in cookie rejection on supported sites and a mobile game timer.
+
 ## 1.5.0 · Pulse
 
 - Switch tabs from the bottom address bar or use the numbered overview. Drag top tabs to reorder them, pin a page, reopen closed regular tabs and confirm closing the current mode.

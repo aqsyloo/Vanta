@@ -25,9 +25,9 @@ test("Release checks distinguish latest and stable versions", () => {
   });
   assert.equal(newer("v" + build), false);
   assert.equal(newer("v1.0.0"), false);
-  assert.equal(newer("v1.5.1", build), true);
+  assert.equal(newer("v1.6.1", build), true);
   assert.equal(newer("v1.2.1", preview), false);
-  assert.equal(newer("v1.5.0", preview), preview.includes("-"));
+  assert.equal(newer("v1.6.0", preview), preview.includes("-"));
   assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
   assert.equal(newer("v0.10.0", "0.9.9"), true);
   assert.equal(newer("v0.9.5", "1.0.0"), false);
@@ -50,7 +50,7 @@ test("Windows installer follows the build while download links and updater remai
   for (const file of [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Pulse-1.5.0-Android.apk",
+    "Vanta-Eclipse-X-1.6.0-Android.apk",
     "Vanta-unsigned.ipa",
   ]) {
     const link = repository + "/releases/download/v" + build + "/" + file;
@@ -60,7 +60,7 @@ test("Windows installer follows the build while download links and updater remai
     assert.equal(text("docs/download-ru.html").split(link).length - 1, 2);
   }
   const files = text("SHA256SUMS.txt").trim().split(/\r?\n/).map(line=>line.split("  ")[1]);
-  assert.deepEqual(files,["Vanta-Setup-x64.exe","Vanta-Windows-x64.zip","Vanta-Pulse-"+build+"-Android.apk","Vanta-unsigned.ipa"]);
+  assert.deepEqual(files,["Vanta-Setup-x64.exe","Vanta-Windows-x64.zip","Vanta-Eclipse-X-"+build+"-Android.apk","Vanta-unsigned.ipa"]);
   assert.equal(html.match(/[A-F0-9]{64}/g)?.length, 4);
   assert.deepEqual(
     html.match(/[A-F0-9]{64}/g),
@@ -138,12 +138,14 @@ test("The interactive preview, downloads and release archive stay connected", ()
       assert.ok(g.includes(file));
   }
   assert.ok(text("docs/demo.html").includes("velocity.mp4"));
-  assert.ok(text("docs/aurora.js").includes(build + " Pulse"));
+  assert.ok(text("docs/demo.html").includes("eclipse.js"));
+  new Script(text("docs/eclipse.js"));
+  assert.ok(text("docs/aurora.js").includes(build + " Eclipse X"));
   for (let i = 1; i <= 7; i++)
     assert.ok(existsSync("docs/thumb" + i + ".webp"));
 });
 
-test("Pulse comparison uses real start and detail screens for all platforms", () => {
+test("Eclipse X comparison uses real start and detail screens for all platforms", () => {
   for (const language of [html, text("docs/download-ru.html")]) {
     assert.match(language, /id="pulse15"/);
     assert.ok(language.includes("pulse.js"));

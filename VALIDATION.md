@@ -1,3 +1,12 @@
+# VANTA 1.6.0 Eclipse X validation
+
+- Windows x64 passed the TypeScript check, the locked Rust release build, 16 Rust tests, 73 Node tests, WebView2 checks for active tabs, duplicate tabs, independent playback, editing and background protection, and an isolated installer upgrade, rollback and uninstall. Connect transferred 4 MiB, merged bookmarks and tested approval and device removal. The gallery presented 57 scenes.
+- The Android 15 emulator opened the grid by swiping up on the address bar. It exercised the browser menu, wallpaper selection, short and full card swipes, pinning, undo, offline reading and the tablet layout. The release signature matches the existing Android identity.
+- The iPhone and iPad simulators captured the start page and tab grid. The Apple device build requires signing.
+- The Windows release executable SHA-256 is `1480BFF7C69B9D894515111A07709E226B140EA91029810468877BBEA8FC7371`. The [Android emulator run](https://github.com/aqsyloo/Vanta/actions/runs/51467601758) and [Apple simulator run](https://github.com/aqsyloo/Vanta/actions/runs/51455694722) tested the mobile sources included here.
+- The interactive demo rendered seven distinct scenes in Edge at desktop and mobile sizes. The Vault form checks used synthetic records and intercepted requests in Edge. They cover the three platform scripts, matching origins, ports, hidden fields, disabled fields and off-site form actions.
+- No physical biometrics, real-device battery life, sustained high-refresh performance or four-hour soak were measured for this release. Android Flow previews are script-free. Apple preview and Android browser storage differ. Android and Apple use simplified versions of the desktop scenes.
+
 # VANTA 1.4.0 Phantom validation
 
 ## Windows x64

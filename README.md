@@ -1,20 +1,24 @@
 <p align="center"><img width="112" src="mark.svg" alt="VANTA"></p>
 
-# VANTA 1.5.0 · Pulse
+# VANTA 1.6.0 · Eclipse X
 
-[Download Pulse](https://aqsyloo.github.io/Vanta/download.html#install) for Windows, Android, iPhone and iPad.
+[Download Eclipse X](https://aqsyloo.github.io/Vanta/download.html#install) for Windows, Android, iPhone and iPad.
 
-![VANTA Pulse on Windows](docs/pulse/windows.png)
+![VANTA Eclipse X on Windows](docs/pulse/windows.png)
+
+- **Flow** opens a movable preview on mobile. Swipe up from the address bar for your tabs or swipe sideways to switch.
+- **Vault** stores sign-ins and private notes on this device. Generate a password, then use Fill on a matching HTTPS login form. Android Vault needs Android 9+ and compatible biometrics. Apple devices use Keychain with biometrics. Windows uses Windows Hello and DPAPI.
+- **Wallpaper Engine 8.0** adds Event Horizon, Lunar Surface, Deep Ocean, Cyber Tokyo, Solar Storm, Frost and Interstellar. Mobile versions use lighter artwork.
+- **Eclipse X controls** include OLED, glass transparency, opt-in cookie rejection on supported sites and a mobile game timer.
 
 - **Connect 2.0** transfers an HTTPS tab, text, bookmarks or one file up to 4 MiB on the same local network. Open Connect from the command menu, scan the one-time QR, compare device IDs and approve on Windows. Tap Refresh on the phone to receive an offer. The session ends when the desktop panel closes or after 15 minutes. Remember devices, share clipboard text on request or merge bookmarks without propagating deletions.
-- **Wallpaper Engine 7** adds Singularity, Asteroid Belt, Rain Glass, Mist and Nebula Drift. Choose Pulse under Match time of day to use these five scenes on a daily schedule.
-- **Dynamic Island 5** shows track art, artist, seek controls and download speed. The indicator shrinks when idle.
-- **Mobile** adds a numbered button beside + that opens a searchable grid. Tap a card to switch. Swipe left or right, or tap ×, to close it. Previews stay in memory and private pages show a lock. Drag the top tabs to reorder them. Pin pages, reopen closed tabs or save articles for offline reading. Pulse also includes tab groups, session restore, private browsing, a local host filter, downloads, wallpapers, search settings and opt-in translation. See [Android](android/README.md) and [iPhone and iPad](ios/README.md) for platform limitations and signing instructions.
+- **Dynamic Island 6** shows track art, artist, seek controls and download speed. The indicator shrinks when idle.
+- **Mobile** adds a numbered button beside + that opens a searchable grid. Tap a card to switch. Swipe left or right, or tap ×, to close it. Previews stay in memory and private pages show a lock. Drag the top tabs to reorder them. Pin pages, reopen closed tabs or save articles for offline reading. Eclipse X also includes tab groups, session restore, private browsing, a local host filter, downloads, wallpapers, search settings and opt-in translation. See [Android](android/README.md) and [iPhone and iPad](ios/README.md) for platform limitations and signing instructions.
 - **Windows** reuses session snapshots during media and progress updates and skips redundant tab grouping.
 
-## Current public release · Pulse
+## Current public release · Eclipse X
 
-[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.5.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.5.0/Vanta-Pulse-1.5.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.5.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
+[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.6.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.6.0/Vanta-Eclipse-X-1.6.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.6.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
 
 Windows x64 is the stable desktop release. The signed Android 8+ APK installs separately from the 1.4 preview. Its bookmarks remain in that app. The iOS and iPadOS 16+ build needs Apple signing before installation.
 
@@ -37,28 +41,28 @@ The [Android project](android/README.md) runs on Android 8.0 and up with the sys
 
 ## VANTA for Windows
 
-**1.5.0 Pulse** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
+**1.6.0 Eclipse X** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
 
 A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separate work and gaming tabs, put idle pages to sleep and recover only the tabs you need. The start page works offline. No VANTA account is required.
 
-[Explore seven planets](https://aqsyloo.github.io/Vanta/) · [Solar System and 45 wallpapers](https://aqsyloo.github.io/Vanta/explore.html) · [Tab switching results](https://aqsyloo.github.io/Vanta/explore.html#speed) · [Try the demo](https://aqsyloo.github.io/Vanta/demo.html) · [Release history](https://aqsyloo.github.io/Vanta/history.html) · [Watch the Velocity film](https://aqsyloo.github.io/Vanta/velocity.mp4) · [Telegram](https://t.me/nexusaq) · [Changelog](CHANGELOG.md)
+[Explore seven planets](https://aqsyloo.github.io/Vanta/) · [Solar System and classic wallpapers](https://aqsyloo.github.io/Vanta/explore.html) · [Tab switching results](https://aqsyloo.github.io/Vanta/explore.html#speed) · [Try the demo](https://aqsyloo.github.io/Vanta/demo.html) · [Release history](https://aqsyloo.github.io/Vanta/history.html) · [Watch the Velocity film](https://aqsyloo.github.io/Vanta/velocity.mp4) · [Telegram](https://t.me/nexusaq) · [Changelog](CHANGELOG.md)
 
 ![VANTA for Windows](docs/home140.png)
 
-## Download 1.5.0 · Pulse
+## Download 1.6.0 · Eclipse X
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.5.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.5.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.6.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.6.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
 
 Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These binaries are unsigned. Compare the output of `Get-FileHash .\Vanta-Setup-x64.exe -Algorithm SHA256` with the published checksum. Close VANTA before installing or replacing files. For the ZIP, extract all files together and launch vanta.exe.
 
-## Pulse upgrade and privacy
+## Eclipse X upgrade and privacy
 
 - The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with versions 1.0 through 1.4. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
-- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Pulse privacy](https://github.com/aqsyloo/Vanta/blob/v1.5.0/PRIVACY.md).
+- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Eclipse X privacy](https://github.com/aqsyloo/Vanta/blob/v1.6.0/PRIVACY.md).
 - Legacy Windows beta builds have separate profiles. Use Diagnostics to import bookmarks from a preview library.json.
 - Check for updates in About. In General settings, opt into automatic installation on exit at the standard install location. Use manual downloads for custom paths or portable copies.
 
-## Explore Pulse
+## Explore Eclipse X
 
 - Memory Engine 2.0 adjusts to system pressure. Edited forms, calls and playing media are protected from automatic unloading.
 - Review [benchmark results and test limits](VALIDATION.md) before comparing machines.
@@ -66,7 +70,7 @@ Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microso
 - The tab strip and address bar now have a continuous background. This fixes a rectangular patch and duplicate window controls showing through on Windows.
 - Right-click a tab and open Tab Overview to search across pages, spot duplicates and idle tabs, snooze a URL or reopen a page from Time Machine. Snoozing saves the URL only. Save your work first.
 - In Tab Overview → Site rules, choose a color, request dark styling, keep a site awake or opt into local reading progress. Use Continue when you return to a saved page.
-- Explore eight planets in Solar System and choose from 45 wallpapers. New scenes include Jupiter, a black hole, an eclipse, polar lights, a galaxy flight and the orbital map. Set a daily schedule or choose a frame rate up to 240 fps where supported.
+- Explore eight planets in Solar System and choose from 57 wallpapers. Scenes include Jupiter, a black hole, an eclipse, polar lights, a galaxy flight and the orbital map. Set a daily schedule or choose a frame rate up to 240 fps where supported.
 - Try floating tabs, Liquid Glass effects, a quieter launch and adaptive colors. Use Dynamic Island 4.0 for media, timers, transfers and quick actions.
 - Gaming 6.0 adds per-game settings, background bandwidth controls and a resource comparison. WebView2 applies network limits per supported background tab. CPU and GPU readings describe the system.
 - Calculate expressions with parentheses, powers and percentages in the address bar. Tab switches now update the active recovery entry without rewriting the full session on every switch.
@@ -89,13 +93,15 @@ Use Node.js 24, stable Rust for Windows x64 GNU and MinGW with windres. Install 
 npm install
 npm run build
 node build-gallery.mjs
+node demo.mjs
 node --test *.test.mjs
+node check-vault.cjs
 cargo test --release --locked
 cargo build --release --locked
 ./package.ps1 -Preview
 ```
 
-The preview switch keeps the installer, ZIP and checksums under qa-pulse-1.5.0 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
+The preview switch keeps the installer, ZIP and checksums under qa-pulse-1.6.0 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
 
 With Microsoft Edge and playwright-core installed, run `node check-tour.cjs`, `node check-tour.cjs motion` and `node check-nebula.cjs` to validate the website.
 

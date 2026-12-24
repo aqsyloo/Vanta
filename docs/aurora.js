@@ -21,13 +21,13 @@ document.title = "VANTA · " + $("h1").textContent;
 const explore = $("#explore");
 explore.href = "explore.html" + suffix;
 explore.textContent = t(
-  "Explore all 45 wallpapers ↗",
-  "Открыть все 45 обоев ↗",
+  "Explore the classic gallery ↗",
+  "Галерея классических обоев ↗",
 );
 function demo() {
   $("#lead").textContent = t(
-    "Choose a planet, pause the sample download or open the Film tab and dim the lights.",
-    "Выберите планету, поставьте пробную загрузку на паузу или откройте вкладку «Фильм» и приглушите свет.",
+    "Try seven live wallpapers, pause the sample download or open the Film tab and dim the lights.",
+    "Выберите одну из семи живых сцен, поставьте пробную загрузку на паузу или откройте вкладку «Фильм» и приглушите свет.",
   );
   $("#hint").textContent = t(
     "Interactive preview · The transfer is simulated. Nothing is installed.",
@@ -91,6 +91,34 @@ function demo() {
     );
     g.fill();
   }
+  const selector=$("#scene16"),pause=$("#pause16"),layer=$("#eclipse");
+  selector.setAttribute("aria-label",t("Wallpaper","Обои"));
+  [t("Planets","Планеты"),"Event Horizon","Lunar Surface","Deep Ocean","Cyber Tokyo","Solar Storm","Frost","Interstellar"].forEach((label,i)=>selector.add(new Option(label,i)));
+  let active=null, frozen=reduce.matches;
+  function refreshMotion(){
+    active?.setPaused(frozen || !$("#player").hidden);
+    pause.textContent=frozen?"▶":"Ⅱ";
+    pause.setAttribute("aria-label",frozen?t("Play","Запустить"):t("Pause","Пауза"));
+  }
+  function showScene(){
+    active?.dispose();
+    active=null;
+    const i=selector.selectedIndex;
+    layer.hidden=!i;
+    planet.hidden=worlds.hidden=$("#name").hidden=!!i;
+    pause.hidden=!i;
+    if(i){
+      active=window.VantaScenes.mountPulse(layer,50+i,true,false,30,1,true);
+      if(!reduce.matches)layer.animate([{opacity:.32},{opacity:1}],{duration:480,easing:"ease-out"});
+    }
+    refreshMotion();
+  }
+  selector.onchange=showScene;
+  pause.onclick=()=>{frozen=!frozen;refreshMotion()};
+  reduce.addEventListener("change",()=>{frozen=reduce.matches;refreshMotion()});
+  if(window.VantaScenes && document.createElement('canvas').getContext('webgl2'))selector.selectedIndex=1;
+  else selector.parentElement.hidden=true;
+  showScene();
   const dl = $("#dl"),
     cinema = $("#cinema"),
     home = $("#home"),
@@ -129,7 +157,7 @@ function demo() {
   function tab(video) {
     home.setAttribute("aria-pressed", !video);
     film.setAttribute("aria-pressed", video);
-    $("#player").hidden = !video;
+    $("#player").hidden = !video;refreshMotion();
     $(".controls").inert = video;
     if (!video) {
       $("video").pause();
@@ -152,6 +180,7 @@ async function releases() {
     "Учитываются скачивания версий для Windows, APK и IPA с GitHub, включая тестовые сборки.",
   );
   const archive = [
+    "1.6.0 Eclipse X",
     "1.5.0 Pulse",
     "1.4.0 Phantom",
     "1.3.0 Velocity",
@@ -171,6 +200,7 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t("Swipe up for tabs, preview links in Flow and explore seven new scenes.", "Свайп вверх для вкладок, мини-окна Flow и семь новых сцен."),
     t("Connect 2.0, a mobile tab grid, offline reading and five wallpapers.", "Connect 2.0, карточки вкладок, офлайн-чтение и пять обоев."),
     t("Search tab content, control media and try the mobile previews.", "Поиск по содержимому вкладок, медиаплеер и мобильные версии."),
     t("Performance Lab, Memory Engine 2.0, Gaming 6.0 and a simpler toolbar.", "Performance Lab, управление памятью, игровой режим 6.0 и компактная панель."),
@@ -246,7 +276,7 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.5.0"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v1.6.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {

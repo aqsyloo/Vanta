@@ -380,3 +380,9 @@ footer a {
     }
   }
 }
+
+.controls [hidden],#eclipse[hidden],#planet[hidden]{display:none!important}
+.picker16{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:8px}
+.picker16 select,.picker16 button{font:500 14px system-ui;color:#fff;background:#15191fe0;border:1px solid #ffffff47;border-radius:22px;min-height:42px;padding:0 16px;cursor:pointer;backdrop-filter:blur(16px)}
+.picker16 button{width:42px;padding:0}
+#eclipse{opacity:.9}

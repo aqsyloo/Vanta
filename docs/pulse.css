@@ -268,3 +268,65 @@
     min-height: 665px;
   }
 }
+
+.model15 {
+  perspective: 1050px;
+  background: radial-gradient(ellipse at 50% 50%, #8caee323, transparent 71%);
+}
+.frame16 {
+  position: relative;
+  max-width: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--ax, 0deg)) rotateY(var(--ay, 0deg));
+  transition: transform 0.38s cubic-bezier(0.18, 0.76, 0.22, 1);
+}
+.frame16 img {
+  display: block;
+  position: relative;
+  transform: translateZ(4px);
+}
+.frame16:before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 29px;
+  transform: translateZ(-4px);
+  background: linear-gradient(
+    115deg,
+    #c9d4df,
+    #262e38 36%,
+    #050609 62%,
+    #8c93a2
+  );
+  box-shadow: 0 20px 46px #000b;
+}
+.model15[data-device="windows"] .frame16:before {
+  border-radius: 13px;
+  inset: -5px;
+}
+.model15[data-device="windows"] .frame16:after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  height: clamp(18px, 3vw, 40px);
+  width: 38%;
+  left: 31%;
+  transform: translateZ(-5px);
+  background: linear-gradient(90deg, #181d22, #69747c, #14161c);
+  clip-path: polygon(
+    35% 0,
+    65% 0,
+    69% 86%,
+    99% 92%,
+    100% 100%,
+    0 100%,
+    1% 92%,
+    31% 86%
+  );
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame16 {
+    transition: none;
+    transform: none;
+  }
+}

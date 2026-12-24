@@ -242,7 +242,7 @@ export function ShieldRC({
       <div className="rcIntro">
         <ShieldCheck />
         <div>
-          <b>Shield 3.0</b>
+          <b>Shield 4.0</b>
           <p>
             {tr(
               "Блокировки за день, неделю и месяц. Приватные вкладки исключены.",

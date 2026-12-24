@@ -518,6 +518,39 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                         unlocked = false;
                         epoch += 1;
                     }
+                    "reject16" => {
+                        if let Some(v) = tabs.get(&id) {
+                            if !features::is_private(v) && v.url().is_ok_and(|s| s.starts_with("https://")) {
+                                let _ = v.evaluate_script(r#"(()=>{const e=document.querySelector('#onetrust-reject-all-handler,#CybotCookiebotDialogBodyButtonDecline,#didomi-notice-disagree-button');if(e?.tagName==='BUTTON'&&e.offsetWidth&&e.offsetHeight&&!e.disabled&&!e.form)e.click()})()"#);
+                            }
+                        }
+                    }
+                    "fill16" if unlocked => {
+                        let Some(v)=tabs.get(&id) else{return};
+                        let Some(index)=msg["index"].as_u64() else{return};
+                        let Some(entries)=vault::read(&root) else{return};
+                        let Some(record)=entries.get(index as usize) else{return};
+                        let Some(site)=record["url"].as_str().and_then(|s|url::Url::parse(s).ok()) else{return};
+                        if site.scheme()!="https" || !site.username().is_empty() || site.password().is_some() ||
+                            !v.url().ok().and_then(|s|url::Url::parse(&s).ok()).is_some_and(|u|u.origin()==site.origin()) {return}
+                        let Some(pass)=record["password"].as_str().filter(|s|!s.is_empty()) else{return};
+                        let args=json!([site.origin().ascii_serialization(),record["login"],pass]);
+                        let script=r#"(([origin,user,pass])=>{
+                            if(window!==top || location.origin!==origin || window.origin!==origin)return false;
+                            const live=e=>e.offsetWidth&&e.offsetHeight&&!e.disabled&&!e.readOnly;
+                            const p=[...document.querySelectorAll('input[type=password]')].find(live);
+                            if(!p?.form||p.autocomplete==='new-password'||new URL(p.form.action).origin!==origin)return false;
+                            const u=[...p.form.querySelectorAll('input[type=email],input[type=text],input:not([type])')].find(live);
+                            p.value=pass;if(u)u.value=user;
+                            for(const e of [p,u])e?.dispatchEvent(new Event('input',{bubbles:true}));
+                            return true;
+                        })(ARGS)"#.replace("ARGS",&args.to_string());
+                        let proxy=p.clone();
+                        let _=v.evaluate_script_with_callback(&script,move|ok|{
+                            send(&proxy,json!({"op":"fill16Done","ok":ok=="true"}));
+                        });
+                    }
+                    "fill16Done"=>notify(&ui,msg),
                     "vaultSave" => {
                         if unlocked {
                             if vault::write(&root, &msg["items"]).is_some() {
