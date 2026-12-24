@@ -91,7 +91,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         revision += 1
         let request=revision
         let options=WKSnapshotConfiguration()
-        options.snapshotWidth=NSNumber(value:360/web.traitCollection.displayScale)
+        options.snapshotWidth=NSNumber(value: min(web.bounds.width, (web.bounds.width > 600 ? 640.0 : 416.0)/web.traitCollection.displayScale))
         options.afterScreenUpdates=false
         web.takeSnapshot(with:options) { [weak self] image,_ in
             guard let self,request==self.revision,let image,let bitmap=image.cgImage else{return}
@@ -648,7 +648,7 @@ struct TabCard: View {
             VStack(spacing:width*0.04) {
                 Image("Mark").resizable().scaledToFit().frame(width:width*0.22,height:width*0.22)
                 Text("VANTA").font(.system(size:width*0.09,weight:.bold)).tracking(3)
-                Text("GLASS").font(.system(size:width*0.045,weight:.bold)).tracking(2).foregroundStyle(.mint)
+                Text("PRISM").font(.system(size:width*0.045,weight:.bold)).tracking(2).foregroundStyle(.mint)
                 Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
                     .font(.system(size:width*0.055)).padding(.horizontal,10).padding(.vertical,6)
                     .background(.white.opacity(0.1),in:Capsule())
@@ -766,7 +766,7 @@ struct TabIndex:View {
                 Text(countLabel).tag(false)
             }.pickerStyle(.segmented).padding(5).glassSurface(Capsule())
             Button { dismiss() } label:{circle("checkmark",accent:true)}.accessibilityLabel(ru ? "Готово":"Done")
-        }.frame(maxWidth:430)
+        }.prismGroup().frame(maxWidth:430)
     }
     var matches:[Page] {
         let needle=query.trimmingCharacters(in:.whitespacesAndNewlines)
@@ -1079,6 +1079,26 @@ private struct NeighborPreview:View {
             .shadow(color:.black.opacity(0.3),radius:14)
     }
 }
+private struct PrismDownloadRow: View {
+    let url:URL
+    var body: some View {
+        let info=try? url.resourceValues(forKeys:[.fileSizeKey,.contentModificationDateKey])
+        HStack(spacing:12) {
+            Image(systemName:["png","jpg","jpeg","webp","heic"].contains(url.pathExtension.lowercased()) ? "photo":"doc")
+                .frame(width:40,height:40).background(.secondary.opacity(0.12),in:RoundedRectangle(cornerRadius:12))
+            VStack(alignment:.leading,spacing:4) {
+                Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                HStack {
+                    if let size=info?.fileSize { Text(ByteCountFormatter.string(fromByteCount:Int64(size),countStyle:.file)) }
+                    if let date=info?.contentModificationDate { Text(date,style:.date) }
+                }.font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Image(systemName:"square.and.arrow.up")
+        }.padding(.vertical,4)
+    }
+}
+
 // The glass and its rim never participate in hit testing. Keep a single
 // material behind each group, including on earlier iOS and iPadOS versions.
 private struct GlassSurface<S: InsettableShape>: ViewModifier {
@@ -1124,6 +1144,18 @@ private extension View {
     func glassSurface<S: InsettableShape>(_ shape: S, tint: Color = .white.opacity(0.05),
                                          active: Bool = false) -> some View {
         modifier(GlassSurface(shape: shape, tint: tint, active: active))
+    }
+}
+
+private extension View {
+    @ViewBuilder func prismGroup() -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: 6) { self }
+        } else { self }
+        #else
+        self
+        #endif
     }
 }
 
@@ -1280,7 +1312,9 @@ struct PageView: View {
                     .glassSurface(Capsule())
             }
         }
-        .padding(.horizontal,10).padding(.vertical,6)
+        .prismGroup()
+        .padding(.horizontal,phone ? 10 : 18).padding(.vertical,7)
+        .frame(maxWidth:1240)
         .font(.system(size:18,weight:.medium))
         .animation(quietMotion ? nil:.easeOut(duration:0.22),value:focus)
     }
@@ -1315,8 +1349,18 @@ struct PageView: View {
             } else {
                 Button {page.compact=false} label:{
                     Label(URL(string:page.location)?.host ?? "VANTA",systemImage:"chevron.up")
-                        .font(.caption).lineLimit(1).frame(maxWidth:.infinity,minHeight:33)
-                }.background(.thinMaterial)
+                        .font(.caption.weight(.medium)).lineLimit(1).truncationMode(.middle)
+                        .padding(.horizontal,18).frame(maxWidth:320,minHeight:34)
+                }
+                .buttonStyle(.plain)
+                .glassSurface(Capsule(), tint:page.accent.opacity(0.10))
+                .padding(.vertical,5)
+                .contentShape(Rectangle())
+                .simultaneousGesture(DragGesture(minimumDistance:24).onEnded { g in
+                    let d=g.translation
+                    if abs(d.width)>max(54,abs(d.height)*1.5) {session.step(d.width<0 ? 1:-1)}
+                })
+                .transition(.opacity.combined(with:.move(edge:.bottom)))
             }
         }
         .overlay(alignment:addressTop ? .top:.bottom) {
@@ -1328,7 +1372,7 @@ struct PageView: View {
                     .allowsHitTesting(false)
             }
         }
-        .animation(quietMotion ? nil : .easeInOut(duration:0.21),value:page.compact)
+        .animation(quietMotion ? nil : .timingCurve(0.22,0.82,0.3,1,duration:0.26),value:page.compact)
         .onAppear { if !focus { address = page.location } }
         .task(id:session.searchTarget){
             if session.searchTarget==page.id {focus=true;session.searchTarget=nil}
@@ -1380,7 +1424,11 @@ final class Downloads: NSObject, ObservableObject, WKDownloadDelegate {
         refresh()
     }
     func refresh() {
-        files=((try? FileManager.default.contentsOfDirectory(at:dir,includingPropertiesForKeys:nil)) ?? []).filter{!paths.values.contains($0)}.sorted{$0.lastPathComponent < $1.lastPathComponent}
+        files=((try? FileManager.default.contentsOfDirectory(at:dir,includingPropertiesForKeys:[.fileSizeKey,.contentModificationDateKey])) ?? [])
+            .filter{!paths.values.contains($0)}.sorted{modified($0)>modified($1)}
+    }
+    private func modified(_ url: URL) -> Date {
+        (try? url.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate) ?? .distantPast
     }
     func destination(_ proposed:String)->URL {
         let safe=String((proposed as NSString).lastPathComponent.filter { $0.isLetter || $0.isNumber || "-_. ".contains($0) }.prefix(48))
@@ -1492,7 +1540,7 @@ struct Launchpad:View {
                 VStack(spacing:16) {
                     Image("Mark").resizable().scaledToFit().frame(width:76,height:76)
                     Text("VANTA").font(.largeTitle.bold()).tracking(7)
-                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "GLASS")
+                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "PRISM")
                         .font(.caption.bold()).tracking(5).foregroundStyle(Color(red:0.72,green:0.84,blue:1))
                     Button(action:search) {
                         Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
@@ -1587,7 +1635,7 @@ struct PulseSettings:View {
         NavigationStack {
             List {
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA  /  GLASS  1.10.0") {
+                Section("VANTA  /  PRISM  1.11.0") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)
@@ -1720,7 +1768,7 @@ struct PulseSettings:View {
                     }
                 }
                 ForEach(downloads.files.filter { downloadFilter.isEmpty || $0.lastPathComponent.localizedCaseInsensitiveContains(downloadFilter) },id:\.self) { url in
-                    ShareLink(item:url){Text(url.lastPathComponent)}.swipeActions {
+                    ShareLink(item:url){PrismDownloadRow(url:url)}.swipeActions {
                         Button(role:.destructive){try? FileManager.default.removeItem(at:url);downloads.refresh()} label:{Image(systemName:"trash")}
                     }
                 }
