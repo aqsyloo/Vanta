@@ -1644,6 +1644,7 @@ public final class BrowserActivity extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent i){
         super.onActivityResult(request,result,i);
         if(request==PhotoSave.REQUEST){photos.result(result==RESULT_OK&&i!=null?i.getData():null);return;}
+        if(request==19 && result==RESULT_OK && i!=null && i.getData()!=null)connect.largeDestination(i.getData());
         if(request==16){
             byte[] data=connect.pending;connect.pending=null;
             if(result==RESULT_OK && data!=null && i!=null && i.getData()!=null){
@@ -1656,7 +1657,7 @@ public final class BrowserActivity extends Activity {
         if(request==15 && result==RESULT_OK && i!=null && !active.secret)connect.upload(i);
     }
     private final class Connect{
-        String code="",client=java.util.UUID.randomUUID().toString(),state="";
+        String code="",state="";volatile String client=java.util.UUID.randomUUID().toString();
         boolean busy=false;
         JSONObject offer;
         AlertDialog dialog;
@@ -1702,7 +1703,14 @@ public final class BrowserActivity extends Activity {
                 }
                 if(offer!=null){
                     items.add(tr("Accept","Принять")+" · "+offer.optString("kind")+" · "+offer.optString("title")+" ("+offer.optInt("size")+" B)");
-                    tasks.add(()->request("take","","",""));
+                    tasks.add(()->{
+                        if(!"large".equals(offer.optString("kind"))){request("take","","","");return;}
+                        waitingSeq=offer.optLong("seq");
+                        String name=offer.optString("title","Vanta.bin").replaceAll("[^a-zA-Z0-9._ -]","_");
+                        try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,"Vanta-"+name),19);}
+                        catch(ActivityNotFoundException e){flash(tr("File picker unavailable","Выбор файла недоступен"));}
+                    });
                     items.add(tr("Decline","Отклонить"));tasks.add(()->request("reject","","",""));
                 }
                 if("paired".equals(state)||"sent".equals(state)||"busy".equals(state)||"limit".equals(state)){
@@ -1751,7 +1759,7 @@ public final class BrowserActivity extends Activity {
                             .setPositiveButton(tr("Send","Отправить"),(d,n)->send("text","Text",text)).show();
                     });
                     items.add(tr("Send bookmarks","Отправить закладки"));tasks.add(()->send("marks","Bookmarks",new JSONArray(marks.subList(0,Math.min(500,marks.size()))).toString()));
-                    items.add(tr("Send files · 8 MiB total","Отправить файлы · всего до 8 МиБ"));
+                    items.add(tr("File · 100 MiB or batch · 8 MiB","Файл до 100 МиБ или пакет до 8 МиБ"));
                     tasks.add(()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),15));
                 }
                 b.setItems(items.toArray(new String[0]),(d,n)->tasks.get(n).run())
@@ -1759,11 +1767,104 @@ public final class BrowserActivity extends Activity {
             }
             dialog=b.show();
         }
+        // Keep only one decoded 1 MiB block in memory. Confirm the destination
+        // before asking the desktop for any bytes.
+        long waitingSeq;
+        void largeDestination(Uri dest){
+            if(offer==null || offer.optLong("seq")!=waitingSeq || busy || active.secret || !"content".equals(dest.getScheme()))return;
+            int total=offer.optInt("size");
+            if(total<=8388608 || total>104857600)return;
+            streamFile(dest,null,total,false);
+        }
+        void streamFile(Uri uri,String title,int total,boolean upload){
+            if(busy||active.secret||isDestroyed())return;
+            busy=true;
+            String id=client,link=code;
+            long seq=waitingSeq;
+            ProgressBar meter=new ProgressBar(BrowserActivity.this,null,android.R.attr.progressBarStyleHorizontal);
+            meter.setMax(total);
+            java.util.concurrent.atomic.AtomicBoolean cancelled=new java.util.concurrent.atomic.AtomicBoolean(false);
+            AlertDialog box=new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Connect").setView(meter)
+                .setNegativeButton(android.R.string.cancel,(d,n)->cancelled.set(true)).setCancelable(false).show();
+            new Thread(()->{
+                boolean ok=false;
+                java.io.File staging=null;
+                try{
+                if(!upload)staging=java.io.File.createTempFile("vanta-",".part",getCacheDir());
+                try(java.io.InputStream in=upload?getContentResolver().openInputStream(uri):null;
+                    java.io.OutputStream out=upload?null:new java.io.FileOutputStream(staging)){
+                    byte[] buf=new byte[1048576];
+                    for(int pos=0;pos<total;pos+=buf.length){
+                        if(cancelled.get()||!id.equals(client)||isDestroyed())throw new java.io.IOException();
+                        int count=Math.min(buf.length,total-pos);
+                        JSONObject req=new JSONObject().put("client",id).put("op",upload?"send":"take").put("kind","part").put("seq",seq);
+                        if(upload){
+                            int read=0;
+                            while(read<count){
+                                int n=in.read(buf,read,count-read);
+                                if(n<=0)throw new java.io.IOException();
+                                read+=n;
+                            }
+                            req.put("title",title).put("data",total+":"+pos+":"+android.util.Base64.encodeToString(buf,0,count,android.util.Base64.NO_WRAP));
+                        }else req.put("data",String.valueOf(pos));
+                        JSONObject reply=PulseTransport.exchange(Uri.parse(link),req,p->{});
+                        if(upload){
+                            if(!(pos+count==total?"sent":"continue").equals(reply.optString("state")))throw new java.io.IOException();
+                        }else{
+                            JSONObject part=reply.getJSONObject("payload");
+                            if(part.getLong("seq")!=seq || part.getInt("offset")!=pos || part.getInt("size")!=total || !"part".equals(part.getString("kind")))throw new java.io.IOException();
+                            byte[] bytes=android.util.Base64.decode(part.getString("data"),android.util.Base64.NO_WRAP);
+                            if(bytes.length!=count)throw new java.io.IOException();
+                            out.write(bytes);
+                        }
+                        int done=pos+count;
+                        runOnUiThread(()->meter.setProgress(done));
+                    }
+                    if(out!=null)out.flush();
+                }
+                if(cancelled.get()||!id.equals(client)||isDestroyed())throw new java.io.IOException();
+                if(!upload)try(java.io.InputStream saved=new java.io.FileInputStream(staging);
+                    java.io.OutputStream target=getContentResolver().openOutputStream(uri,"wt")){
+                    byte[] copy=new byte[65536];int length;
+                    while((length=saved.read(copy))!=-1)target.write(copy,0,length);
+                }
+                ok=true;
+                }catch(Exception e){ok=false;}finally{if(staging!=null)staging.delete();}
+                boolean sent=ok;
+                runOnUiThread(()->{
+                    if(isDestroyed())return;
+                    box.dismiss();
+                    if(!id.equals(client))return;
+                    busy=false;
+                    if(sent){
+                        if(!upload)offer=null;
+                        record(upload?"↑":"↓","file");
+                        state=upload?"sent":"paired";
+                    }
+                    if(!sent)flash(tr("Transfer interrupted. Check the destination file.","Передача прервана. Проверьте файл назначения."));
+                    if(!active.secret)show();
+                });
+            }).start();
+        }
+        boolean largeUpload(Uri uri){
+            if(uri==null||!"content".equals(uri.getScheme()))return false;
+            try(android.database.Cursor c=getContentResolver().query(uri,new String[]{"_display_name","_size"},null,null,null)){
+                if(c!=null&&c.moveToFirst()&&!c.isNull(1)&&c.getLong(1)>8388608){
+                    long n=c.getLong(1);
+                    if(n>104857600){flash(tr("100 MiB maximum","Максимум 100 МиБ"));return true;}
+                    String name=c.isNull(0)?"Vanta.bin":c.getString(0);
+                    streamFile(uri,name.substring(0,Math.min(96,name.length())),(int)n,true);
+                    return true;
+                }
+            }catch(Exception ignored){}
+            return false;
+        }
         void upload(Intent intent){
             ArrayList<Uri> uris=new ArrayList<>();
             ClipData clip=intent.getClipData();
             if(clip!=null)for(int n=0;n<clip.getItemCount();n++)uris.add(clip.getItemAt(n).getUri());
             else if(intent.getData()!=null)uris.add(intent.getData());
+            if(uris.size()==1 && largeUpload(uris.get(0)))return;
             if(uris.size()<1||uris.size()>6){flash(tr("Choose 1–6 files","Выберите 1–6 файлов"));return;}
             String id=client;
             new Thread(()->{
