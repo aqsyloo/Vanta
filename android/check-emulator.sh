@@ -25,7 +25,7 @@ for i in {1..120}; do
 done
 sleep 12
 adb shell input keyevent 82
-adb install -t Vanta-Eclipse-X-1.6.0-Android.apk
+adb install -t Vanta-Eclipse-X-1.6.1-Android.apk
 pkg=io.github.aqsyloo.vanta.preview
 start() {
   adb shell am start -W -n "$pkg/io.github.aqsyloo.vanta.BrowserActivity"
@@ -69,6 +69,20 @@ subprocess.run(["adb","shell","input","swipe",str(cx),str(cy),str(target),str(cy
 PY
   sleep 1
 }
+adb shell am start -W -n "$pkg/io.github.aqsyloo.vanta.BrowserActivity" --ez VantaPhotoQA true
+sleep 5
+screen photoPage
+adb shell input swipe 490 880 490 880 1300
+sleep 2
+screen photoMenu
+tap photoMenu "Save image"
+sleep 3
+screen photoSaved
+grep -q 'content-desc="Menu"' capture/photoSaved.xml
+adb shell ls /sdcard/Pictures/VANTA | grep -E '^VANTA-.*[.]png'
+echo 'Long press image, Save image, visible PNG and live browser passed'
+adb shell am force-stop "$pkg"
+adb shell pm clear "$pkg"
 start
 screen phone
 grep -q 'Search the web' capture/phone.xml

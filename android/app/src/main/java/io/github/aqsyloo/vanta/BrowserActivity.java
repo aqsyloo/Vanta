@@ -104,6 +104,22 @@ public final class BrowserActivity extends Activity {
         if(Build.VERSION.SDK_INT>=30) getWindow().setDecorFitsSystemWindows(false);
         layout();
         handleLink(getIntent());
+        if((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0
+                && getIntent().getBooleanExtra("VantaPhotoQA",false)){
+            open();
+            Tab test=active;
+            test.url="https://photo.invalid/";
+            test.page=buildPage(test);
+            display();
+            Bitmap sample=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);
+            sample.eraseColor(0xff4861aa);
+            java.io.ByteArrayOutputStream data=new java.io.ByteArrayOutputStream();
+            sample.compress(Bitmap.CompressFormat.PNG,100,data);
+            sample.recycle();
+            String png=android.util.Base64.encodeToString(data.toByteArray(),android.util.Base64.NO_WRAP);
+            String html="<meta name='viewport' content='width=device-width'><body style='margin:0'><img style='width:100%;height:100vh' src='data:image/png;base64,"+png+"'>";
+            test.page.loadDataWithBaseURL(test.url,html,"text/html","UTF-8",null);
+        }
     }
 
     @Override public void onConfigurationChanged(Configuration c) {
@@ -449,6 +465,15 @@ public final class BrowserActivity extends Activity {
                 extraHosts=valid.toArray(new String[0]);
                 prefs.edit().putString("blocked",TextUtils.join("\n",valid)).apply();
             }).show();
+    }
+    private final PhotoSave photos=new PhotoSave(this);
+    private void photoMenu(String src,String link){
+        if(isDestroyed()||isFinishing()||active.secret)return;
+        AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(tr("Image","Изображение"))
+            .setPositiveButton(tr("Save image","Сохранить изображение"),(d,i)->photos.save(src))
+            .setNegativeButton(android.R.string.cancel,null);
+        if(allowed(link))b.setNeutralButton("Flow",(d,i)->preview(link));
+        showMenu(b);
     }
     private EclipseVault vault;
     private GradientDrawable addressGlass;
@@ -1069,8 +1094,23 @@ public final class BrowserActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.setOnLongClickListener(v->{
             WebView.HitTestResult hit=web.getHitTestResult();
-            if(tab!=active||tab.secret||hit==null||!allowed(hit.getExtra())||(hit.getType()!=WebView.HitTestResult.SRC_ANCHOR_TYPE&&hit.getType()!=WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE))return false;
-            preview(hit.getExtra());return true;
+            if(tab!=active||tab.secret||hit==null)return false;
+            String value=hit.getExtra();
+            if(hit.getType()==WebView.HitTestResult.IMAGE_TYPE){
+                photoMenu(value,null);
+                return true;
+            }
+            if(hit.getType()==WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE){
+                Handler handler=new Handler(Looper.getMainLooper(),m->{
+                    if(tab==active&&tab.page==web&&web.isAttachedToWindow())
+                        photoMenu(m.getData().getString("src"),value);
+                    return true;
+                });
+                web.requestFocusNodeHref(handler.obtainMessage());
+                return true;
+            }
+            if(hit.getType()!=WebView.HitTestResult.SRC_ANCHOR_TYPE||!allowed(value))return false;
+            preview(value);return true;
         });
         web.setOnScrollChangeListener((v,x,y,oldX,oldY)->{
             if(tab!=active || !web.isShown())return;
@@ -1411,6 +1451,7 @@ public final class BrowserActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent i){
         super.onActivityResult(request,result,i);
+        if(request==PhotoSave.REQUEST){photos.result(result==RESULT_OK&&i!=null?i.getData():null);return;}
         if(request==16){
             byte[] data=connect.pending;connect.pending=null;
             if(result==RESULT_OK && data!=null && i!=null && i.getData()!=null){
