@@ -64,9 +64,19 @@ for family in "${families[@]}"; do
   if [ "$family" = iPhone ]; then
     xcrun simctl terminate "$device" "$bundle"
     xcrun simctl privacy "$device" grant photos-add "$bundle"
-    xcodebuild test -project Vanta.xcodeproj -scheme Vanta -configuration Debug \
+    result="$PWD/build/Photo.xcresult"
+    status=0
+    touch "$PWD/build/before-save"
+    xcodebuild test -resultBundlePath "$result" -project Vanta.xcodeproj -scheme Vanta -configuration Debug \
       -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO \
-      -only-testing:VantaUITests/TabGridUITests
+      -only-testing:VantaUITests/TabGridUITests || status=$?
+    dcim="$HOME/Library/Developer/CoreSimulator/Devices/$device/data/Media/DCIM"
+    if [ -d "$dcim" ]; then find "$dcim" -type f -newer "$PWD/build/before-save" -print; fi
+    if xcrun xcresulttool export attachments --path "$result" --output-path "$PWD/build/attachments"; then
+      menu=$(find "$PWD/build/attachments" -iname '*PhotoMenu*.png' -print -quit)
+      if [ -n "$menu" ]; then cp "$menu" build/screens/iPhone-photo.png; fi
+    fi
+    if [ "$status" -ne 0 ]; then exit "$status"; fi
   fi
   shutdown
 done

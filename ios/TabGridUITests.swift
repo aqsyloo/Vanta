@@ -10,9 +10,19 @@ final class TabGridUITests: XCTestCase {
         XCTAssertTrue(web.waitForExistence(timeout:35))
         let image=web.images.firstMatch
         XCTAssertTrue(image.waitForExistence(timeout:20))
-        image.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.43)).press(forDuration:1.6)
-        let save=browser.buttons.matching(NSPredicate(format:"label CONTAINS[c] 'Save' OR label CONTAINS[c] 'Add to Photos'")).firstMatch
-        XCTAssertTrue(save.waitForExistence(timeout:15),browser.debugDescription)
+        // Wait for WebKit to paint before starting the gesture on a cold simulator.
+        sleep(3)
+        let save=browser.descendants(matching:.any).matching(NSPredicate(format:"label CONTAINS[c] 'Save' OR label CONTAINS[c] 'Add to Photos'")).firstMatch
+        for duration in [2.4, 3.5] {
+            image.press(forDuration:duration)
+            if save.waitForExistence(timeout:10) { break }
+            print(browser.debugDescription)
+        }
+        let menu=XCTAttachment(screenshot:XCUIScreen.main.screenshot())
+        menu.name="PhotoMenu"
+        menu.lifetime = .keepAlways
+        add(menu)
+        XCTAssertTrue(save.exists,browser.debugDescription)
         save.tap()
         sleep(4)
         XCTAssertEqual(browser.state,.runningForeground)

@@ -788,7 +788,7 @@ struct Browser: View {
                 }
                 let base=URL(string:"https://photo.invalid/")!
                 session.active.location=base.absoluteString
-                let html="<meta name='viewport' content='width=device-width'><body style='margin:0'><img alt='VANTA test image' style='width:100%;height:100vh' src='data:image/png;base64,"+image.base64EncodedString()+"'>"
+                let html="<meta name='viewport' content='width=device-width'><body style='margin:0'><img alt='VANTA test image' style='display:block;width:70%;height:auto;margin:40px auto' src='data:image/png;base64,"+image.base64EncodedString()+"'>"
                 session.active.web.loadHTMLString(html,baseURL:base)
                 return
             }
