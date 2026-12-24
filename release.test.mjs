@@ -59,8 +59,16 @@ test("Windows installer follows the build while download links and updater remai
     assert.ok(text("docs/index.html").includes(link));
     assert.equal(text("docs/download-ru.html").split(link).length - 1, 2);
   }
-  const files = text("SHA256SUMS.txt").trim().split(/\r?\n/).map(line=>line.split("  ")[1]);
-  assert.deepEqual(files,["Vanta-Setup-x64.exe","Vanta-Windows-x64.zip","Vanta-Continuum-"+build+"-Android.apk","Vanta-unsigned.ipa"]);
+  const files = text("SHA256SUMS.txt")
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.split("  ")[1]);
+  assert.deepEqual(files, [
+    "Vanta-Setup-x64.exe",
+    "Vanta-Windows-x64.zip",
+    "Vanta-Continuum-" + build + "-Android.apk",
+    "Vanta-unsigned.ipa",
+  ]);
   assert.equal(html.match(/[A-F0-9]{64}/g)?.length, 4);
   assert.deepEqual(
     html.match(/[A-F0-9]{64}/g),
@@ -105,14 +113,25 @@ test("Both languages offer the same release, checksums and roadmap", () => {
   }
 });
 test("The flight embeds fonts and loads local artwork on demand", () => {
-  const page = text("docs/index.html");
+  const document = text("docs/index.html");
+  const bundles = [
+    "orbit.js",
+    "spectra.js",
+    "spectra.css",
+    "spectra-fonts.css",
+  ];
+  for (const file of bundles) {
+    assert(document.includes('"' + file + '"'));
+    if (file.endsWith(".js")) new Script(text("docs/" + file));
+  }
+  const page = [document, ...bundles.map((file) => text("docs/" + file))].join(
+    "\n",
+  );
   assert(Buffer.byteLength(page) < 250000);
   const files = new Set(page.match(/flight\/[\w.-]+/g));
   assert(files.size >= 20);
-  for (const file of files) assert(existsSync("docs/" + file),file);
-  assert.equal(page.match(/<script>/g)?.length, 1);
-  new Script(page.split("<script>")[1].split("</script>")[0]);
-  assert.equal(page.match(/<style>/g)?.length, 1);
+  for (const file of files) assert(existsSync("docs/" + file), file);
+  assert.equal((document.match(/<script defer src=/g) || []).length, 2);
   for (const name of [
     "spaces",
     "gaming",
@@ -157,11 +176,12 @@ test("Continuum comparison uses real start and detail screens for all platforms"
     assert.ok(language.includes("compare15"));
     assert.ok(language.includes("Xcode"));
   }
-  for(const file of ["pulse.js","live.js","aurora.js"]) new Script(text("docs/"+file));
+  for (const file of ["pulse.js", "live.js", "aurora.js"])
+    new Script(text("docs/" + file));
   for (const device of ["windows", "android", "iphone", "ipad"]) {
-    for (const state of ["","-detail"]) {
-      const file="docs/pulse/"+device+state+".png";
-      assert.equal(readFileSync(file).readUInt32BE(),0x89504e47,file);
+    for (const state of ["", "-detail"]) {
+      const file = "docs/pulse/" + device + state + ".png";
+      assert.equal(readFileSync(file).readUInt32BE(), 0x89504e47, file);
     }
   }
 });

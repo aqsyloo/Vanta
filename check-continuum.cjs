@@ -4,7 +4,7 @@ const fs = require("node:fs"),
   http = require("node:http"),
   assert = require("node:assert/strict");
 const root = path.resolve("docs"),
-  out = path.resolve(process.argv[2] || "../VANTA-Continuum");
+  out = path.resolve(process.argv[2] || "../VANTA-Spectra");
 const server = http.createServer((req, res) => {
   const file = path.resolve(
     root,
@@ -150,13 +150,13 @@ server.listen(0, "127.0.0.1", async () => {
           });
         if (file === "index") {
           await p.click(".get");
-          const packages = await p.locator("#download14 a[href*='/download/v1.7.0/']").evaluateAll(nodes=>nodes.map(el=>el.href.split("/").pop()).sort());
+          const packages = await p.locator("#downloads a[href*='/download/v1.7.0/']").evaluateAll(nodes=>nodes.map(el=>el.href.split("/").pop()).sort());
           assert.deepEqual(packages, fs.readFileSync("SHA256SUMS.txt","utf8").trim().split(/\r?\n/).map(line=>line.split("  ")[1]).sort());
-          await p.click("#dClose");
-          await p.click("#trailer");
+          await p.click("#downloads .exit");
+          await p.click("#filmOpen");
           await p.waitForFunction(()=>document.querySelector("#film")?.currentTime>0.1);
           assert.deepEqual(await p.locator("#film").evaluate(v=>[v.videoWidth,v.videoHeight]),[1920,1080]);
-          await p.click("#dismiss");
+          await p.click("#preview .exit");
           await p.evaluate(() =>
             window.scrollTo(0, document.documentElement.scrollHeight * 0.41),
           );
