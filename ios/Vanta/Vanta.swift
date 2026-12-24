@@ -648,7 +648,7 @@ struct TabCard: View {
             VStack(spacing:width*0.04) {
                 Image("Mark").resizable().scaledToFit().frame(width:width*0.22,height:width*0.22)
                 Text("VANTA").font(.system(size:width*0.09,weight:.bold)).tracking(3)
-                Text("AURORA").font(.system(size:width*0.045,weight:.bold)).tracking(2).foregroundStyle(.mint)
+                Text("GLASS").font(.system(size:width*0.045,weight:.bold)).tracking(2).foregroundStyle(.mint)
                 Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
                     .font(.system(size:width*0.055)).padding(.horizontal,10).padding(.vertical,6)
                     .background(.white.opacity(0.1),in:Capsule())
@@ -764,7 +764,7 @@ struct TabIndex:View {
             Picker(ru ? "Режим":"Mode",selection:Binding(get:{isPrivate},set:changeMode)) {
                 Text(ru ? "Приватные":"Private").tag(true)
                 Text(countLabel).tag(false)
-            }.pickerStyle(.segmented).padding(5).background(.ultraThinMaterial,in:Capsule())
+            }.pickerStyle(.segmented).padding(5).glassSurface(Capsule())
             Button { dismiss() } label:{circle("checkmark",accent:true)}.accessibilityLabel(ru ? "Готово":"Done")
         }.frame(maxWidth:430)
     }
@@ -1079,6 +1079,54 @@ private struct NeighborPreview:View {
             .shadow(color:.black.opacity(0.3),radius:14)
     }
 }
+// The glass and its rim never participate in hit testing. Keep a single
+// material behind each group, including on earlier iOS and iPadOS versions.
+private struct GlassSurface<S: InsettableShape>: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var solid
+    @Environment(\.colorSchemeContrast) private var contrast
+    let shape: S
+    let tint: Color
+    let active: Bool
+
+    @ViewBuilder private func surface(_ content: Content) -> some View {
+        if solid || contrast == .increased {
+            content.background(Color(white: 0.12), in: shape)
+        } else {
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, *) {
+                content.glassEffect(.regular.tint(tint), in: shape)
+            } else {
+                content.background(tint, in: shape).background(.ultraThinMaterial, in: shape)
+            }
+            #else
+            content.background(tint, in: shape).background(.ultraThinMaterial, in: shape)
+            #endif
+        }
+    }
+
+    func body(content: Content) -> some View {
+        let light = LinearGradient(
+            colors: [.white.opacity(0.52), .white.opacity(0.09), .white.opacity(0.29)],
+            startPoint: .topLeading, endPoint: .bottomTrailing)
+        return surface(content)
+            .overlay {
+                shape.strokeBorder(light, lineWidth: contrast == .increased ? 2 : 1)
+                    .allowsHitTesting(false)
+                if active {
+                    shape.strokeBorder(Color.mint.opacity(0.85), lineWidth: 2)
+                        .allowsHitTesting(false)
+                }
+            }
+    }
+}
+
+private extension View {
+    func glassSurface<S: InsettableShape>(_ shape: S, tint: Color = .white.opacity(0.05),
+                                         active: Bool = false) -> some View {
+        modifier(GlassSurface(shape: shape, tint: tint, active: active))
+    }
+}
+
 struct PageView: View {
     @ObservedObject var page: Page
     @ObservedObject var session: Session
@@ -1177,8 +1225,7 @@ struct PageView: View {
                         if leftOverview {overview}
                         else if page.location.isEmpty && !page.back {addButton}
                         else {backButton}
-                    }.background(.ultraThinMaterial,in:Circle())
-                        .overlay(Circle().strokeBorder(.white.opacity(0.18)))
+                    }.glassSurface(Circle())
                 } else if !phone && size == .regular {tools}
             }
             HStack(spacing:0){
@@ -1190,9 +1237,11 @@ struct PageView: View {
                 TextField(inline ? tr("Поиск","Search"):tr("Поиск или адрес","Search or enter an address"),text:$address)
                     .keyboardType(.webSearch).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($focus).submitLabel(.go).font(.subheadline)
-                    .multilineTextAlignment(focus ? .leading:.center)
+                    .multilineTextAlignment(.leading)
                     .padding(.leading,inline && !focus && !page.secret && !page.location.isEmpty ? 14:0)
                     .frame(maxWidth:.infinity,minHeight:46)
+                    .contentShape(Rectangle())
+                    .accessibilityIdentifier("addressField")
                     .onSubmit {
                         if let url=Address.resolve(address){page.visit(url);focus=false}
                         else {invalid=true}
@@ -1207,9 +1256,7 @@ struct PageView: View {
                     }.disabled(page.location.isEmpty).opacity(page.location.isEmpty ? 0.3:1)
                 }
             }
-            .background(page.accent.opacity((1-glass)*0.20),in:Capsule())
-            .background(.ultraThinMaterial,in:Capsule())
-            .overlay(Capsule().strokeBorder(focus ? page.accent.opacity(0.8):Color.white.opacity(0.21),lineWidth:1))
+            .glassSurface(Capsule(), tint:page.accent.opacity((1-glass)*0.20), active:focus)
             .shadow(color:.black.opacity(0.18),radius:9,y:4)
             .simultaneousGesture(DragGesture(minimumDistance:15).updating($swipe){g,value,_ in
                 let t=g.translation
@@ -1222,7 +1269,7 @@ struct PageView: View {
             })
             if focus {
                 control("checkmark",tr("Готово","Done")){focus=false}
-                    .background(.thinMaterial,in:Circle())
+                    .glassSurface(Circle())
             }else if inline {
                 HStack(spacing:0){
                     if leftOverview {
@@ -1230,8 +1277,7 @@ struct PageView: View {
                     } else {overview}
                     pageMenu
                 }
-                    .background(.ultraThinMaterial,in:Capsule())
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.18)))
+                    .glassSurface(Capsule())
             }
         }
         .padding(.horizontal,10).padding(.vertical,6)
@@ -1261,8 +1307,7 @@ struct PageView: View {
                 }
                 if !inline && !focus && (phone || size != .regular) {
                     tools.padding(.bottom,3).padding(.horizontal,6)
-                        .background(.ultraThinMaterial,in:Capsule())
-                        .overlay(Capsule().strokeBorder(LinearGradient(colors:[.white.opacity(0.32),page.accent.opacity(0.22)],startPoint:.topLeading,endPoint:.bottomTrailing)))
+                        .glassSurface(Capsule())
                         .shadow(color:.black.opacity(0.22),radius:10,y:4)
                         .padding(.horizontal,10).padding(.bottom,3)
                         .transition(.move(edge:.bottom).combined(with:.opacity))
@@ -1284,7 +1329,7 @@ struct PageView: View {
             }
         }
         .animation(quietMotion ? nil : .easeInOut(duration:0.21),value:page.compact)
-        .onAppear { address = page.location }
+        .onAppear { if !focus { address = page.location } }
         .task(id:session.searchTarget){
             if session.searchTarget==page.id {focus=true;session.searchTarget=nil}
         }
@@ -1447,12 +1492,12 @@ struct Launchpad:View {
                 VStack(spacing:16) {
                     Image("Mark").resizable().scaledToFit().frame(width:76,height:76)
                     Text("VANTA").font(.largeTitle.bold()).tracking(7)
-                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "AURORA")
+                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "GLASS")
                         .font(.caption.bold()).tracking(5).foregroundStyle(Color(red:0.72,green:0.84,blue:1))
                     Button(action:search) {
                         Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
                             .padding(.horizontal,22).frame(height:50)
-                    }.background(.ultraThinMaterial,in:Capsule())
+                    }.glassSurface(Capsule())
                     if !page.secret && tiles {
                         HStack(spacing:16) {
                             ForEach(Array((session.bookmarks.isEmpty ? ["https://github.com","https://www.youtube.com","https://wikipedia.org"] : session.bookmarks).prefix(3)),id:\.self) { link in
@@ -1460,12 +1505,12 @@ struct Launchpad:View {
                                     let host=URL(string:link)?.host?.replacingOccurrences(of:"www.",with:"") ?? ""
                                     VStack(spacing:7) {
                                         Text(String(host.prefix(1)).uppercased()).font(.headline).frame(width:44,height:44)
-                                            .background(.thinMaterial,in:RoundedRectangle(cornerRadius:15))
+                                            .background(.white.opacity(0.10),in:RoundedRectangle(cornerRadius:15))
                                         Text(host.components(separatedBy:".").first ?? host).font(.caption).lineLimit(1)
                                     }.frame(width:74)
                                 }.foregroundStyle(.white)
                             }
-                        }.padding(.top,12)
+                        }.padding(12).glassSurface(RoundedRectangle(cornerRadius:29,style:.continuous))
                     }
                 }.frame(maxWidth:.infinity).padding(.top,vertical == .compact ? 12 : 36)
             }
@@ -1542,7 +1587,7 @@ struct PulseSettings:View {
         NavigationStack {
             List {
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA  /  AURORA  1.9.0") {
+                Section("VANTA  /  GLASS  1.10.0") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)
@@ -2172,7 +2217,7 @@ private struct FlowIsland:View {
                         }
                     }
                 }.font(.caption.bold().monospacedDigit()).padding(.horizontal,18).padding(.vertical,10)
-                    .background(.ultraThinMaterial,in:Capsule()).padding(6)
+                    .glassSurface(Capsule()).padding(6)
                     .transition(.scale(scale:0.93).combined(with:.opacity))
             }
         }.animation(.easeOut(duration:0.22),value:media.isEmpty)
@@ -2239,7 +2284,7 @@ private struct EclipsePreferences:View {
     @AppStorage("cookies") var cookies=false
     @Environment(\.dismiss) var dismiss
     var body:some View {
-        Section("Aurora"){
+        Section("Glass"){
             if UIDevice.current.userInterfaceIdiom == .phone && compactBar && !addressTop {Toggle(ru ? "Вкладки слева":"Tabs on the left",isOn:$leftTabs)}
             if UIDevice.current.userInterfaceIdiom == .pad {
                 Toggle(ru ? "Адресная строка сверху":"Address bar at the top",isOn:$addressTop)
