@@ -157,7 +157,8 @@ public final class BrowserActivity extends Activity {
         counter.setFocusable(true);
         counter.setBackgroundResource(android.R.drawable.list_selector_background);
         counter.setOnClickListener(v->overview());
-        top.addView(counter,dp(48),dp(48));
+        boolean left=prefs.getBoolean("leftTabs",false);
+        top.addView(counter,left?0:top.getChildCount(),new LinearLayout.LayoutParams(dp(48),dp(48)));
         ImageButton plus=button(R.drawable.add,tr("New tab","Новая вкладка"),this::open);
         plus.setColorFilter(MINT);
         top.addView(plus);
@@ -213,16 +214,55 @@ public final class BrowserActivity extends Activity {
         });
         address.setOnFocusChangeListener((v,focused)->{
             glass.setStroke(dp(1),focused?MINT:0x27ffffff);
-            field.animate().translationY(focused?-dp(2):0).setDuration(150).start();
+            // The caret must stay under the pointer when the keyboard opens.
             if(!focused) address.setText(active.url);
         });
         address.setOnTouchListener(new View.OnTouchListener(){
             float startX,startY;
             boolean listening;
+            View hint;
+            Tab adjacent;
+            private void hideHint(){
+                if(hint!=null && hint.getParent() instanceof ViewGroup parent)parent.removeView(hint);
+                hint=null;adjacent=null;
+            }
+            private void previewNeighbor(float dx){
+                ArrayList<Tab> list=visibleTabs();
+                int index=list.indexOf(active)+(dx<0?1:-1);
+                if(index<0||index>=list.size()){hideHint();return;}
+                Tab tab=list.get(index);
+                if(tab!=adjacent){
+                    hideHint();
+                    adjacent=tab;
+                    LinearLayout chip=row(true);
+                    chip.setBackground(pill(0xf21b202a,18));
+                    chip.setPadding(dp(9),dp(8),dp(9),dp(8));
+                    Bitmap b=tab.secret?null:previews.get(tab);
+                    if(b!=null){
+                        ImageView pic=new ImageView(BrowserActivity.this);
+                        pic.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        pic.setImageBitmap(b);chip.addView(pic,dp(190),dp(98));
+                    }
+                    chip.addView(text(tab.secret?tr("Private","Приватная"):tabTitle(tab),14,WHITE),dp(190),dp(34));
+                    FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(WRAP,WRAP,Gravity.CENTER_HORIZONTAL|(prefs.getBoolean("addressTop",false)?Gravity.TOP:Gravity.BOTTOM));
+                    pos.setMargins(0,dp(8),0,dp(8));chip.setElevation(dp(9));
+                    hint=chip;content.addView(chip,pos);
+                }
+                if(android.animation.ValueAnimator.areAnimatorsEnabled()){
+                    hint.setTranslationX(-Math.copySign(Math.max(0,dp(108)-Math.abs(dx)),dx));
+                    hint.setAlpha(Math.min(1,Math.abs(dx)/dp(60)));
+                }
+            }
             public boolean onTouch(View view,MotionEvent event){
                 if(event.getActionMasked()==MotionEvent.ACTION_DOWN){
                     startX=event.getRawX();startY=event.getRawY();listening=!address.hasFocus();
                 }
+                if(listening && event.getActionMasked()==MotionEvent.ACTION_MOVE){
+                    float dx=event.getRawX()-startX;
+                    if(Math.abs(dx)>Math.max(dp(15),1.5f*Math.abs(event.getRawY()-startY)))previewNeighbor(dx);
+                    else hideHint();
+                }
+                if(event.getActionMasked()==MotionEvent.ACTION_CANCEL||event.getActionMasked()==MotionEvent.ACTION_UP)hideHint();
                 if(listening && event.getActionMasked()==MotionEvent.ACTION_UP){
                     float dx=event.getRawX()-startX; if(startY-event.getRawY()>Math.max(dp(44),Math.abs(dx)*1.3f)){unfocus();overview();return true;}
                     if(Math.abs(dx)>Math.max(dp(54),1.5f*Math.abs(event.getRawY()-startY))){
@@ -515,7 +555,7 @@ public final class BrowserActivity extends Activity {
             tr("Reject optional cookies","Отклонять необязательные cookies")+(prefs.getBoolean("cookies",false)?"  ✓":""),
             gameEnd>0?tr("Stop timer","Сбросить таймер"):tr("Game timer · 25 min","Игровой таймер · 25 мин"),
             tr("Preferences","Настройки"),"Vault","Flow · "+tr("Preview","Мини-окно"),"Shield · "+site+(prefs.getBoolean(key,false)?"":"  ✓")};
-        showMenu(new AlertDialog.Builder(this).setTitle("Spectra  /  "+hits.get()+tr(" blocked"," заблокировано"))
+        showMenu(new AlertDialog.Builder(this).setTitle("Aurora  /  "+hits.get()+tr(" blocked"," заблокировано"))
             .setItems(java.util.Arrays.copyOf(items,active.secret||site.isEmpty()?5:8),(dlg,i)->{
                 if(i==0){
                     SeekBar slider=new SeekBar(this);slider.setMax(95);slider.setProgress(prefs.getInt("glass",44));
@@ -637,15 +677,15 @@ public final class BrowserActivity extends Activity {
 
     private void preferences(){
         String[] labels={tr("Energy saver","Энергосбережение"),tr("Haptics","Тактильная отдача"),
-            tr("Favorites on Home","Избранное на главной"),tr("Biometric lock for private tabs","Биометрия для приватных вкладок"),tr("Address bar at the top","Адресная строка сверху")};
-        String[] keys={"eco","touch","tiles","bio","addressTop"};
-        boolean[] checked={eco(),prefs.getBoolean("touch",true),prefs.getBoolean("tiles",true),prefs.getBoolean("bio",false),prefs.getBoolean("addressTop",false)};
+            tr("Favorites on Home","Избранное на главной"),tr("Biometric lock for private tabs","Биометрия для приватных вкладок"),tr("Address bar at the top","Адресная строка сверху"),tr("Tabs on the left","Вкладки слева")};
+        String[] keys={"eco","touch","tiles","bio","addressTop","leftTabs"};
+        boolean[] checked={eco(),prefs.getBoolean("touch",true),prefs.getBoolean("tiles",true),prefs.getBoolean("bio",false),prefs.getBoolean("addressTop",false),prefs.getBoolean("leftTabs",false)};
         new AlertDialog.Builder(this).setTitle(tr("Settings and tools","Настройки и инструменты"))
             .setMultiChoiceItems(labels,checked,(d,i,on)->{
                 if(i==3){
                     d.dismiss();
                     authenticate(()->{prefs.edit().putBoolean("bio",on).apply();preferences();});
-                }else{prefs.edit().putBoolean(keys[i],on).apply();rate();feedback();if(i==4)layout();else display();}
+                }else{prefs.edit().putBoolean(keys[i],on).apply();rate();feedback();if(i>=4)layout();else display();}
             }).setPositiveButton(android.R.string.ok,null).setNeutralButton(tr("Blocked hosts","Список доменов"),(d,i)->domains()).show();
     }
     private void switchMode(){
@@ -672,7 +712,13 @@ public final class BrowserActivity extends Activity {
         final int slop=ViewConfiguration.get(this).getScaledTouchSlop();
         item.setOnTouchListener(new View.OnTouchListener(){
             float startX,startY;
-            boolean horizontal,vertical,closing;
+            boolean horizontal,vertical,closing,held;
+            final Runnable rearrange=()->{
+                if(!horizontal&&!vertical&&!closing && item.isAttachedToWindow()){
+                    held=item.startDragAndDrop(ClipData.newPlainText("VANTA","tab"),new View.DragShadowBuilder(item),item.getTag(),0);
+                    if(held)feedback();
+                }
+            };
             @Override public boolean onTouch(View view,MotionEvent event){
                 if(closing)return true;
                 float dx=event.getRawX()-startX,dy=event.getRawY()-startY;
@@ -680,9 +726,12 @@ public final class BrowserActivity extends Activity {
                     case MotionEvent.ACTION_DOWN:
                         view.animate().cancel();
                         startX=event.getRawX();startY=event.getRawY();
-                        horizontal=vertical=false;
+                        held=horizontal=vertical=false;
+                        view.removeCallbacks(rearrange);
+                        view.postDelayed(rearrange,ViewConfiguration.getLongPressTimeout());
                         return true;
                     case MotionEvent.ACTION_MOVE:
+                        if(held)return true;
                         if(!horizontal && !vertical && Math.max(Math.abs(dx),Math.abs(dy))>slop){
                             horizontal=Math.abs(dx)>Math.abs(dy)*1.3f;
                             vertical=!horizontal;
@@ -695,6 +744,8 @@ public final class BrowserActivity extends Activity {
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
+                        view.removeCallbacks(rearrange);
+                        if(held)return true;
                         view.getParent().requestDisallowInterceptTouchEvent(false);
                         if(event.getActionMasked()==MotionEvent.ACTION_UP){
                             boolean flick=Math.abs(dx)>dp(32) && event.getEventTime()-event.getDownTime()<175;
@@ -704,7 +755,7 @@ public final class BrowserActivity extends Activity {
                                         .alpha(0).setDuration(180).withEndAction(remove).start();
                                 return true;
                             }
-                            if(!horizontal && !vertical && Math.max(Math.abs(dx),Math.abs(dy))<=slop)view.performClick();
+                            if(!horizontal && !vertical && Math.max(Math.abs(dx),Math.abs(dy))<=slop){view.performClick();return true;}
                         }
                         view.animate().translationX(0).alpha(1).setDuration(160).start();
                         return true;
@@ -739,7 +790,7 @@ public final class BrowserActivity extends Activity {
             home.addView(mark,width/4,width/4);
             TextView word=text("VANTA",16,WHITE);word.setLetterSpacing(.18f);word.setTypeface(Typeface.DEFAULT_BOLD);
             home.addView(word,FILL,dp(27));
-            TextView pulse=text("SPECTRA",9,MINT);pulse.setLetterSpacing(.26f);
+            TextView pulse=text("AURORA",9,MINT);pulse.setLetterSpacing(.26f);
             home.addView(pulse,FILL,dp(22));
             TextView search=text(tr("Search the web","Начать поиск"),10,WHITE);
             search.setBackground(pill(0x20ffffff,24));
@@ -763,8 +814,20 @@ public final class BrowserActivity extends Activity {
         item.setContentDescription(tr("Switch to ","Перейти на ")+tabTitle(tab));
         item.setOnClickListener(v->{
             feedback();
-            v.animate().scaleX(1.48f).scaleY(1.48f).alpha(.32f).setDuration(185).withEndAction(choose).start();
+            if(tab.secret || eco() || !android.animation.ValueAnimator.areAnimatorsEnabled()){choose.run();return;}
+            int[] at=new int[2],origin=new int[2];
+            v.getLocationOnScreen(at);content.getLocationOnScreen(origin);
+            float ratio=v.getWidth()/(float)Math.max(1,content.getWidth());
+            choose.run();
+            if(active!=tab)return;
+            content.animate().cancel();
+            content.setPivotX(0);content.setPivotY(0);
+            content.setScaleX(ratio);content.setScaleY(ratio);
+            content.setTranslationX(at[0]-origin[0]);content.setTranslationY(at[1]-origin[1]);
+            content.animate().translationX(0).translationY(0).scaleX(1).scaleY(1)
+                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.82f,.24f,1f)).setDuration(370).start();
         });
+        item.setTag(tab);
         makeSwipeable(item,remove);
         return item;
     }
@@ -882,7 +945,7 @@ public final class BrowserActivity extends Activity {
             public long getItemId(int position){return position;}
             public View getView(int position,View convert,ViewGroup parent){
                 Tab tab=getItem(position);
-                return card(tab,Math.max(1,grid.getColumnWidth()),()->{
+                View cell=card(tab,Math.max(1,grid.getColumnWidth()),()->{
                     if(dialog.isShowing() && tabs.contains(tab) && tab.secret==active.secret){dialog.dismiss();switchTo(tab);}
                 },()->{
                     if(!dialog.isShowing() || tab.secret!=active.secret || !tabs.contains(tab))return;
@@ -890,6 +953,17 @@ public final class BrowserActivity extends Activity {
                     if(!tab.secret)undo.setVisibility(View.VISIBLE);
                     filter();
                 });
+                cell.setOnDragListener((v,e)->{
+                    if(!(e.getLocalState() instanceof Tab from)||from.secret!=tab.secret||from.pinned!=tab.pinned)return false;
+                    if(e.getAction()==DragEvent.ACTION_DRAG_ENTERED)v.setAlpha(.56f);
+                    if(e.getAction()==DragEvent.ACTION_DRAG_EXITED||e.getAction()==DragEvent.ACTION_DRAG_ENDED)v.setAlpha(1);
+                    if(e.getAction()==DragEvent.ACTION_DROP && tab!=from){
+                        int to=tabs.indexOf(tab);
+                        if(to>=0&&tabs.remove(from)){tabs.add(to,from);tabsView();save();feedback();filter();}
+                    }
+                    return true;
+                });
+                return cell;
             }
         }
         TabAdapter adapter=new TabAdapter();
@@ -1046,7 +1120,7 @@ public final class BrowserActivity extends Activity {
             word.setTypeface(Typeface.DEFAULT_BOLD);
             word.setLetterSpacing(.18f);
             home.addView(word,WRAP,dp(64));
-            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"SPECTRA"),12,MINT);
+            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"AURORA"),12,MINT);
             if(!active.failed)subtitle.setLetterSpacing(.34f);
             home.addView(subtitle,WRAP,dp(28));
             TextView action=text(active.failed?tr("Try again","Повторить"):tr("Search the web","Начать поиск"),16,MINT);
@@ -1330,7 +1404,7 @@ public final class BrowserActivity extends Activity {
         entries.add(tr("Settings and tools","Настройки и инструменты"));
         entries.add(tr("Reader","Чтение"));
         if(!active.secret)entries.add(tr("Offline reading","Без интернета"));
-        showMenu(new AlertDialog.Builder(this).setTitle("VANTA   /   SPECTRA").setItems(entries.toArray(new String[0]),(d,i)->{
+        showMenu(new AlertDialog.Builder(this).setTitle("VANTA   /   AURORA").setItems(entries.toArray(new String[0]),(d,i)->{
             if(i==more){advanced();return;}
             if(i==more+1){reader();return;}
             if(i==more+2){offline();return;}
@@ -1383,11 +1457,57 @@ public final class BrowserActivity extends Activity {
         catch(ActivityNotFoundException e){flash(tr("Open Downloads in Files","Откройте загрузки в Файлах"));}
     }
     private void downloads(){
-        long job=lastDownload;
-        if(job==0){systemDownloads();return;}
-        new AlertDialog.Builder(this).setTitle(tr("Downloading","Идёт загрузка")).setMessage(tr("Manage or cancel downloads in Android Downloads.","Остановить загрузку можно в разделе загрузок Android."))
+        LinearLayout rows=row(true);
+        ScrollView scroll=new ScrollView(this);scroll.addView(rows);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(tr("Downloads","Загрузки")).setView(scroll)
             .setPositiveButton(tr("All files","Все файлы"),(d,n)->systemDownloads())
             .setNegativeButton(android.R.string.cancel,null).show();
+        DownloadManager dm=getSystemService(DownloadManager.class);
+        Runnable refreshList=new Runnable(){
+            public void run(){
+                if(!dialog.isShowing() || isFinishing())return;
+                java.util.concurrent.CompletableFuture.supplyAsync(()->{
+                    ArrayList<String[]> list=new ArrayList<>();
+                    try(android.database.Cursor c=dm.query(new DownloadManager.Query())){
+                        while(list.size()<40 && c.moveToNext()){
+                            String title=c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE));
+                            long id=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_ID));
+                            long total=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                            long read=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                            int state=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                            list.add(new String[]{String.valueOf(id),title,String.valueOf(state),String.valueOf(total<=0?0:100*read/total)});
+                        }
+                    }catch(Exception ignored){}
+                    return list;
+                }).thenAccept(list->timer.post(()->{
+                    if(!dialog.isShowing())return;
+                    rows.removeAllViews();
+                    if(list.isEmpty())rows.addView(text(tr("No downloads yet","Нет загрузок"),15,FAINT),FILL,dp(54));
+                    boolean running=false;
+                    for(String[] job:list){
+                        long id=Long.parseLong(job[0]);int state=Integer.parseInt(job[2]);
+                        boolean busy=state<DownloadManager.STATUS_SUCCESSFUL;
+                        running|=busy;
+                        String status=busy?job[3]+"%":state==DownloadManager.STATUS_SUCCESSFUL?"✓":tr("Failed","Ошибка");
+                        LinearLayout line=row(false);
+                        line.setPadding(dp(18),0,dp(14),0);
+                        line.addView(text(job[1],14,WHITE),flex());
+                        line.addView(text(status,13,MINT),dp(68),FILL);
+                        if(busy)line.addView(button(R.drawable.close,tr("Cancel","Отмена"),()->{
+                            new AlertDialog.Builder(BrowserActivity.this).setTitle(tr("Cancel download?","Отменить загрузку?"))
+                                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,n)->{
+                                    try(android.database.Cursor c=dm.query(new DownloadManager.Query().setFilterById(id))){
+                                        if(c.moveToFirst() && c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))<DownloadManager.STATUS_SUCCESSFUL)dm.remove(id);
+                                    }catch(Exception ignored){}
+                                }).show();
+                        }));
+                        rows.addView(line,FILL,dp(54));
+                    }
+                    if(running)timer.postDelayed(this,1100);
+                }));
+            }
+        };
+        refreshList.run();
     }
     private void download(String url,String agent,String disposition,String mime,long size){
         if(active.secret || !allowed(url))return;
@@ -1418,9 +1538,9 @@ public final class BrowserActivity extends Activity {
         }
         links.setPadding(0,dp(26),0,0);home.addView(links);
     }
-    private static final String[] WALL_NAMES={"Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral"};
-    private static final int[] WALL_ART={R.drawable.scene1,R.drawable.scene2,R.drawable.scene3,R.drawable.scene4,R.drawable.scene5,R.drawable.scene6,R.drawable.scene7,R.drawable.scene8,R.drawable.scene9,R.drawable.scene10,R.drawable.scene11,R.drawable.scene12,R.drawable.scene13,R.drawable.scene14,R.drawable.scene15,R.drawable.scene16,R.drawable.scene17,R.drawable.scene18,R.drawable.scene19,R.drawable.scene20};
-    private static final int[] WALL_MINI={R.drawable.mini1,R.drawable.mini2,R.drawable.mini3,R.drawable.mini4,R.drawable.mini5,R.drawable.mini6,R.drawable.mini7,R.drawable.mini8,R.drawable.mini9,R.drawable.mini10,R.drawable.mini11,R.drawable.mini12,R.drawable.mini13,R.drawable.mini14,R.drawable.mini15,R.drawable.mini16,R.drawable.mini17,R.drawable.mini18,R.drawable.mini19,R.drawable.mini20};
+    private static final String[] WALL_NAMES={"Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion"};
+    private static final int[] WALL_ART={R.drawable.scene1,R.drawable.scene2,R.drawable.scene3,R.drawable.scene4,R.drawable.scene5,R.drawable.scene6,R.drawable.scene7,R.drawable.scene8,R.drawable.scene9,R.drawable.scene10,R.drawable.scene11,R.drawable.scene12,R.drawable.scene13,R.drawable.scene14,R.drawable.scene15,R.drawable.scene16,R.drawable.scene17,R.drawable.scene18,R.drawable.scene19,R.drawable.scene20,R.drawable.scene21,R.drawable.scene22,R.drawable.scene23,R.drawable.scene24,R.drawable.scene25,R.drawable.scene26,R.drawable.scene27,R.drawable.scene28,R.drawable.scene29,R.drawable.scene30,R.drawable.scene31,R.drawable.scene32,R.drawable.scene33,R.drawable.scene34,R.drawable.scene35};
+    private static final int[] WALL_MINI={R.drawable.mini1,R.drawable.mini2,R.drawable.mini3,R.drawable.mini4,R.drawable.mini5,R.drawable.mini6,R.drawable.mini7,R.drawable.mini8,R.drawable.mini9,R.drawable.mini10,R.drawable.mini11,R.drawable.mini12,R.drawable.mini13,R.drawable.mini14,R.drawable.mini15,R.drawable.mini16,R.drawable.mini17,R.drawable.mini18,R.drawable.mini19,R.drawable.mini20,R.drawable.mini21,R.drawable.mini22,R.drawable.mini23,R.drawable.mini24,R.drawable.mini25,R.drawable.mini26,R.drawable.mini27,R.drawable.mini28,R.drawable.mini29,R.drawable.mini30,R.drawable.mini31,R.drawable.mini32,R.drawable.mini33,R.drawable.mini34,R.drawable.mini35};
     private void wallpaperGallery(String title){
         final int selected=prefs.getInt("continuum.sky",0);
         GridView grid=new GridView(this);
@@ -1511,6 +1631,11 @@ public final class BrowserActivity extends Activity {
     private final Connect connect=new Connect();
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);handleLink(intent);}
     private void handleLink(Intent intent){
+        if(SearchWidget.ACTION.equals(intent.getAction())){
+            intent.setAction(Intent.ACTION_MAIN);
+            if(!active.secret){open();address.post(this::focusAddress);}
+            return;
+        }
         Uri u=intent.getData();
         if(u!=null && "vanta".equals(u.getScheme()) && "pair".equals(u.getHost()) && !active.secret){
             connect.reset();connect.code=u.toString();intent.setData(null);connect.show();
