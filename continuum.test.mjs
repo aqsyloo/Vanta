@@ -6,8 +6,8 @@ import { shelfRange } from "./src/shelf.ts";
 const text = (path) => file(path, "utf8");
 const ios = "ios/Vanta/Assets.xcassets/";
 const android = "android/app/src/main/res/drawable-nodpi/";
-test("Continuum ships the same 20 unique scenes in each picker and static fallback", async () => {
-  assert.equal(new Set(scenes).size, 20);
+test("Continuum ships the same 35 unique scenes in each picker and static fallback", async () => {
+  assert.equal(new Set(scenes).size, 35);
   assert.equal(colors.length, scenes.length);
   const site = await import(
     "data:text/javascript;base64," +
@@ -26,7 +26,7 @@ test("Continuum ships the same 20 unique scenes in each picker and static fallba
     assert.deepEqual(JSON.parse("[" + labels + "]"), scenes);
   }
   for (const path of [ios, android, "docs/continuum"])
-    assert.equal(ls(path).filter((x) => /^scene\d+\./.test(x)).length, 20);
+    assert.equal(ls(path).filter((x) => /^scene\d+\./.test(x)).length, 35);
   for (const [i, name] of scenes.entries()) {
     const mini = "mini" + (i + 1);
     const thumbs = ios + mini + ".imageset/";
@@ -77,7 +77,7 @@ test("Tab shelf windows very large sessions and clamps a filtered search", () =>
 test("Wallpaper preferences stay local to each scene and accept only bounded display options", async () => {
   const { cleanStudio, sceneView } = await import("./src/continuum.ts");
   const prefs = cleanStudio({
-    starredScenes: [1, 3, 3, 21, -4],
+    starredScenes: [1, 3, 3, 36, -4],
     sceneProfiles: {
       2: {
         fps: 144,

@@ -34,7 +34,9 @@ type State = {
   code: string;
   devices: Device[];
   ttl: number;
-  payload?: Item;
+  payload?: Item & { offset?: number };
+  uploaded?: number;
+  device?: number;
   error?: string;
 };
 type Tr = (ru: string, en: string) => string;
@@ -48,7 +50,8 @@ const safe = (s: string) => {
 };
 const PairQR = React.memo(QR);
 export function Connect15({
-  tabId, resume,
+  tabId,
+  resume,
   tr,
   send,
   url,
@@ -60,7 +63,8 @@ export function Connect15({
   add,
   open,
 }: {
-  tabId:number; resume:(url:string,ratio:number,seconds:number)=>void;
+  tabId: number;
+  resume: (url: string, ratio: number, seconds: number) => void;
   tr: Tr;
   send: (op: string, data: object) => void;
   url: string;
@@ -81,8 +85,23 @@ export function Connect15({
     [text, note] = useState(""),
     [received, output] = useState(""),
     [info, tell] = useState("");
-  const retry=useRef(new Map<number,{kind:string;data:string;title:string}>());
-  const lastFiles=useRef<number|undefined>(undefined);
+  const recent19 = useRef(
+    new Map<number, Array<{ kind: string; data: string; title: string }>>(),
+  );
+  const retry = useRef(
+    new Map<number, { kind: string; data: string; title: string }>(),
+  );
+  const receive19 = useRef<{
+    seq: number;
+    length: number;
+    parts: Blob[];
+  } | null>(null);
+  const tx19 = useRef<{
+    token: number;
+    complete: (ok: boolean) => void;
+  } | null>(null);
+  const serial19 = useRef(0);
+  const lastFiles = useRef<number | undefined>(undefined);
   const latestSeq = useRef(new Set<number>());
   function track(direction: string, item: Item) {
     if (latestSeq.current.has(item.seq)) return;
@@ -105,10 +124,12 @@ export function Connect15({
     send("connect15", { action, device, ...params });
   const names: Record<string, string> = {
     link: tr("Вкладка", "Tab"),
-    resume:tr("С позицией", "With position"),
+    resume: tr("С позицией", "With position"),
     text: tr("Текст", "Text"),
     group: tr("Группа вкладок", "Tab group"),
     marks: tr("Закладки", "Bookmarks"),
+    large: tr("Большой файл", "Large file"),
+    part: tr("Файл", "File"),
     file: tr("Файл", "File"),
   };
   useEffect(() => {
@@ -116,8 +137,23 @@ export function Connect15({
       const s = (e as CustomEvent<State>).detail;
       live.current = s.state === "ready";
       set(s);
+      if (
+        tx19.current &&
+        (s.uploaded === tx19.current.token || s.error || !live.current)
+      ) {
+        tx19.current.complete(s.uploaded === tx19.current.token);
+        tx19.current = null;
+      }
+      if (
+        receive19.current &&
+        !s.devices?.some((d) => d.incoming?.seq === receive19.current?.seq) &&
+        s.payload?.kind !== "part"
+      )
+        receive19.current = null;
       if (!live.current) {
-        latestSeq.current.clear();retry.current.clear();
+        latestSeq.current.clear();
+        retry.current.clear();
+        recent19.current.clear();
         log([]);
         review(undefined);
         output("");
@@ -125,7 +161,12 @@ export function Connect15({
         tell("");
         return;
       }
-      for(const id of retry.current.keys())if(!s.devices.some(d=>d.approved&&d.id===id))retry.current.delete(id);
+      for (const id of recent19.current.keys())
+        if (!s.devices.some((d) => d.approved && d.id === id))
+          recent19.current.delete(id);
+      for (const id of retry.current.keys())
+        if (!s.devices.some((d) => d.approved && d.id === id))
+          retry.current.delete(id);
       for (const device of s.devices)
         if (device.outgoing) track("↑", device.outgoing);
       if (s.payload) track("↓", s.payload);
@@ -135,10 +176,19 @@ export function Connect15({
       if (!p) return;
       try {
         if (p.kind === "link" && safe(p.data)) latest.current.open(p.data);
-        if(p.kind==="resume"){
-          const v=JSON.parse(p.data);
-          if(!safe(v.url)||!(v.ratio>=0&&v.ratio<=1&&v.seconds>=0&&v.seconds<=604800))throw Error();
-          latest.current.resume(v.url,v.ratio,v.seconds)
+        if (p.kind === "resume") {
+          const v = JSON.parse(p.data);
+          if (
+            !safe(v.url) ||
+            !(
+              v.ratio >= 0 &&
+              v.ratio <= 1 &&
+              v.seconds >= 0 &&
+              v.seconds <= 604800
+            )
+          )
+            throw Error();
+          latest.current.resume(v.url, v.ratio, v.seconds);
         }
         if (p.kind === "text") output(p.data);
         if (p.kind === "group") {
@@ -156,13 +206,38 @@ export function Connect15({
           latest.current.add([
             ...new Set<string>((JSON.parse(p.data) as string[]).filter(safe)),
           ]);
-        if (p.kind === "file") {
+        if (p.kind === "file" || p.kind === "part") {
           const bytes = Uint8Array.from(atob(p.data), (c) => c.charCodeAt(0));
+          let parts = [new Blob([bytes])];
+          if (p.kind === "part") {
+            if (p.offset === 0)
+              receive19.current = { seq: p.seq, length: 0, parts: [] };
+            const rx = receive19.current;
+            if (
+              !rx ||
+              p.seq !== rx.seq ||
+              p.offset !== rx.length ||
+              !s.device ||
+              p.size > 104857600 ||
+              bytes.length !== Math.min(1048576, p.size - rx.length)
+            )
+              throw Error();
+            rx.parts.push(parts[0]);
+            rx.length += bytes.length;
+            progress(Math.round((100 * rx.length) / p.size));
+            if (rx.length < p.size) {
+              post("accept", s.device, { seq: p.seq, data: String(rx.length) });
+              return;
+            }
+            progress(undefined);
+            parts = rx.parts;
+            receive19.current = null;
+          }
           const a = document.createElement("a");
           a.download =
             "Vanta-" + (p.title.replace(/[^\p{L}\p{N}_. -]/gu, "_") || "file");
           a.href = URL.createObjectURL(
-            new Blob([bytes], { type: "application/octet-stream" }),
+            new Blob(parts, { type: "application/octet-stream" }),
           );
           a.click();
           setTimeout(() => URL.revokeObjectURL(a.href), 30000);
@@ -176,6 +251,10 @@ export function Connect15({
       if (live.current) post("poll");
     }, 1300);
     return () => {
+      live.current = false;
+      tx19.current?.complete(false);
+      tx19.current = null;
+      receive19.current = null;
       clearInterval(timer);
       window.removeEventListener("pulse15", onMessage);
       post("stop");
@@ -184,43 +263,125 @@ export function Connect15({
   const active = state?.state === "ready";
   function deliver(d: Device, kind: string, data: string, title = names[kind]) {
     tell("");
-    if(!live.current||!d.approved||d.outgoing)return;
-    if(kind==="files"||kind==="file"){
-      const prev=lastFiles.current;
-      if(prev!=null&&["file","files"].includes(retry.current.get(prev)?.kind||""))retry.current.delete(prev)
-      lastFiles.current=d.id
+    if (!live.current || !d.approved || d.outgoing) return;
+    if (kind === "files" || kind === "file") {
+      const prev = lastFiles.current;
+      if (
+        prev != null &&
+        ["file", "files"].includes(retry.current.get(prev)?.kind || "")
+      )
+        retry.current.delete(prev);
+      lastFiles.current = d.id;
     }
-    retry.current.set(d.id,{kind,data,title});
+    if (["text", "link"].includes(kind) && data.length <= 4096) {
+      const past = recent19.current.get(d.id) || [];
+      recent19.current.set(
+        d.id,
+        [{ kind, data, title }, ...past.filter((it) => it.data !== data)].slice(
+          0,
+          4,
+        ),
+      );
+    }
+    retry.current.set(d.id, { kind, data, title });
     post("send", d.id, { kind, data, title });
   }
-  useEffect(()=>{
-    function position(e:Event){
-      const m=(e as CustomEvent).detail,d=state?.devices.find(row=>row.id===m.device);
-      if(!d||m.address!==url||m.id!==tabId||!safe(url))return;
-      deliver(d,"resume",JSON.stringify({url,ratio:m.ratio,seconds:m.seconds}),new URL(url).hostname);
+  useEffect(() => {
+    function position(e: Event) {
+      const m = (e as CustomEvent).detail,
+        d = state?.devices.find((row) => row.id === m.device);
+      if (!d || m.address !== url || m.id !== tabId || !safe(url)) return;
+      deliver(
+        d,
+        "resume",
+        JSON.stringify({ url, ratio: m.ratio, seconds: m.seconds }),
+        new URL(url).hostname,
+      );
     }
-    window.addEventListener("position18",position);
-    return ()=>window.removeEventListener("position18",position);
-  },[state,url,tabId])
-  async function files(d:Device,items:File[]){
-    if(!items.length)return;
-    if(items.length>6||items.reduce((sum,f)=>sum+f.size,0)>8388608){tell(tr("До 6 файлов общим размером 8 МиБ","Up to 6 files, 8 MiB total"));return}
-    progress(0);
-    try{
-      const batch:{title:string;data:string}[]=[];
-      for(const file of items){
-        const data=await new Promise<string>((ok,fail)=>{
-          const r=new FileReader();r.onerror=fail;r.onabort=fail;
-          r.onload=()=>ok(String(r.result).split(",")[1]);
-          r.readAsDataURL(file);
-        })
-        batch.push({title:file.name.slice(0,96),data});
-        progress(Math.round(100*batch.length/items.length))
+    window.addEventListener("position18", position);
+    return () => window.removeEventListener("position18", position);
+  }, [state, url, tabId]);
+  async function files(d: Device, items: File[]) {
+    if (!items.length || tx19.current) return;
+    const file = items[0];
+    if (items.length === 1 && file.size > 8388608) {
+      if (file.size > 104857600) {
+        tell(tr("Максимум 100 МиБ", "100 MiB maximum"));
+        return;
       }
-      if(batch.length===1)deliver(d,"file",batch[0].data,batch[0].title);
-      else deliver(d,"files",JSON.stringify(batch),"Files");
-    }catch{tell(tr("Не удалось прочитать файл","File read failed"))}
-    finally{progress(undefined)}
+      progress(0);
+      try {
+        for (let pos = 0; pos < file.size; pos += 1048576) {
+          const bytes = await new Promise<string>((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result).split(",")[1]);
+            r.onerror = reject;
+            r.readAsDataURL(file.slice(pos, pos + 1048576));
+          });
+          if (!live.current) return;
+          const token = ++serial19.current;
+          const ok = await new Promise<boolean>((resolve) => {
+            const timer = setTimeout(() => {
+              if (tx19.current?.token === token) tx19.current = null;
+              resolve(false);
+            }, 15000);
+            tx19.current = {
+              token,
+              complete: (flag) => {
+                clearTimeout(timer);
+                resolve(flag);
+              },
+            };
+            post("send", d.id, {
+              kind: "part",
+              token,
+              title: file.name.slice(0, 96),
+              data: file.size + ":" + pos + ":" + bytes,
+            });
+          });
+          if (!ok) throw Error();
+          progress(
+            Math.min(100, Math.round(((pos + 1048576) * 100) / file.size)),
+          );
+        }
+        retry.current.delete(d.id);
+      } catch {
+        tell(tr("Не удалось передать файл", "File transfer failed"));
+      } finally {
+        progress(undefined);
+      }
+      return;
+    }
+    if (
+      items.length > 6 ||
+      items.reduce((sum, f) => sum + f.size, 0) > 8388608
+    ) {
+      tell(
+        tr("До 6 файлов общим размером 8 МиБ", "Up to 6 files, 8 MiB total"),
+      );
+      return;
+    }
+    progress(0);
+    try {
+      const batch: { title: string; data: string }[] = [];
+      for (const file of items) {
+        const data = await new Promise<string>((ok, fail) => {
+          const r = new FileReader();
+          r.onerror = fail;
+          r.onabort = fail;
+          r.onload = () => ok(String(r.result).split(",")[1]);
+          r.readAsDataURL(file);
+        });
+        batch.push({ title: file.name.slice(0, 96), data });
+        progress(Math.round((100 * batch.length) / items.length));
+      }
+      if (batch.length === 1) deliver(d, "file", batch[0].data, batch[0].title);
+      else deliver(d, "files", JSON.stringify(batch), "Files");
+    } catch {
+      tell(tr("Не удалось прочитать файл", "File read failed"));
+    } finally {
+      progress(undefined);
+    }
   }
   const pages = group.links.filter(safe);
   const links = stars
@@ -236,12 +397,12 @@ export function Connect15({
             <ArrowLeftRight />
             <Smartphone />
           </div>
-          <small>VANTA / CONNECT 3.0</small>
+          <small>VANTA / CONNECT 4.0</small>
           <h2>{tr("С компьютера на телефон", "From desktop to mobile")}</h2>
           <p>
             {tr(
-              "Отправляйте вкладки, текст, закладки и до 6 файлов общим размером 8 МиБ в одной сети Wi-Fi. Облачный аккаунт не нужен.",
-              "Share tabs, text, bookmarks and up to 6 files (8 MiB total) on the same Wi-Fi network. No cloud account needed.",
+              "Отправляйте вкладки, текст, закладки и файл до 100 МиБ или до 6 файлов общим размером 8 МиБ в одной сети Wi-Fi. Облачный аккаунт не нужен.",
+              "Share tabs, text, bookmarks and one file up to 100 MiB or 6 files (8 MiB total) on the same Wi-Fi network. No cloud account needed.",
             )}
           </p>
           <button className="primary15" onClick={() => post("start")}>
@@ -292,7 +453,7 @@ export function Connect15({
           </div>
           {reading !== undefined && (
             <label>
-              {tr("Чтение файла", "Reading file")}{" "}
+              {tr("Передача файла", "Transferring file")}{" "}
               <progress max={100} value={reading} />
             </label>
           )}
@@ -474,8 +635,25 @@ export function Connect15({
                           <Link />
                           {names.link}
                         </button>
-                        <button disabled={!safe(url)} onClick={()=>send("share18",{id:tabId,url,device:d.id})}>{names.resume}</button>
-                        {retry.current.has(d.id)&&<button onClick={()=>{const x=retry.current.get(d.id);if(x)deliver(d,x.kind,x.data,x.title)}}>{tr("Повторить","Resend")} · {retry.current.get(d.id)?.title}</button>}
+                        <button
+                          disabled={!safe(url)}
+                          onClick={() =>
+                            send("share18", { id: tabId, url, device: d.id })
+                          }
+                        >
+                          {names.resume}
+                        </button>
+                        {retry.current.has(d.id) && (
+                          <button
+                            onClick={() => {
+                              const x = retry.current.get(d.id);
+                              if (x) deliver(d, x.kind, x.data, x.title);
+                            }}
+                          >
+                            {tr("Повторить", "Resend")} ·{" "}
+                            {retry.current.get(d.id)?.title}
+                          </button>
+                        )}
                         <button
                           disabled={!links.length}
                           onClick={() =>
@@ -489,8 +667,14 @@ export function Connect15({
                           <Paperclip />
                           {names.file}
                           <input
-                            type="file" multiple
-                            onChange={e=>{const batch=Array.from(e.target.files||[]);e.target.value="";void files(d,batch)}}
+                            type="file"
+                            disabled={reading !== undefined}
+                            multiple
+                            onChange={(e) => {
+                              const batch = Array.from(e.target.files || []);
+                              e.target.value = "";
+                              void files(d, batch);
+                            }}
                           />
                         </label>
                       </div>
@@ -509,9 +693,10 @@ export function Connect15({
                             }
                           }}
                         >
-                          {tr("Вставить", "Paste")}
+                          {tr("Из буфера", "Paste clipboard")}
                         </button>
                         <input
+                          aria-label={names.text}
                           value={text}
                           placeholder={names.text}
                           onChange={(e) => note(e.target.value)}
@@ -524,6 +709,31 @@ export function Connect15({
                           <Send />
                         </button>
                       </div>
+                      {(recent19.current.get(d.id)?.length || 0) > 1 && (
+                        <details>
+                          <summary>
+                            {tr(
+                              "Недавние отправки на это устройство",
+                              "Recent transfers to this device",
+                            )}
+                          </summary>
+                          {recent19.current.get(d.id)?.map((x) => (
+                            <button
+                              key={x.data}
+                              style={{
+                                display: "block",
+                                maxWidth: "100%",
+                                overflow: "hidden",
+                                whiteSpace: "nowrap",
+                                textOverflow: "ellipsis",
+                              }}
+                              onClick={() => note(x.data)}
+                            >
+                              {x.data.slice(0, 72)}
+                            </button>
+                          ))}
+                        </details>
+                      )}
                     </>
                   )}
                 </>
@@ -561,8 +771,8 @@ export function Connect15({
             <PairQR url={state.code} />
             <p>
               {tr(
-                "Откройте QR-код камерой телефона с VANTA 1.7. Сверьте код устройства, подтвердите его здесь и нажмите «Обновить» на телефоне.",
-                "Scan with the phone camera and open in VANTA 1.7. Match the device code, approve it here, then tap Refresh on mobile.",
+                "Откройте QR-код камерой телефона с VANTA 1.9. Сверьте код устройства, подтвердите его здесь и нажмите «Обновить» на телефоне.",
+                "Scan with the phone camera and open in VANTA 1.9. Match the device code, approve it here, then tap Refresh on mobile.",
               )}
             </p>
             <button

@@ -18,7 +18,7 @@ export function destinationFor(key: string) {
 }
 export const sections13 = [
   ["tabs", "infinity", "overview", "spaces", "replay", "snapshot", "rewind"],
-  ["library", "stars", "log", "offline"],
+  ["library", "quotes19", "stars", "log", "offline"],
   ["media", "studioAudio", "sound", "cinema"],
   ["gaming", "performance"],
   ["engine", "gallery", "custom", "motion", "portal", "ambience"],
@@ -98,6 +98,7 @@ const aliases: Record<string, string> = {
   drop: "drop quick look",
   infinity: "vanta infinity",
   capture: "скриншот webm",
+  quotes19: "clips выделение цитаты фрагменты заметки",
   replay: "replay контрольные точки",
   searchPlus: "vanta search конвертер валют",
   configure: "домашняя страница home оформление стартовая",
@@ -120,7 +121,7 @@ export function commands13(
   const q = query.trim().toLowerCase();
   const accessible = (key: string) =>
     !privateTab ||
-    !["connect", "log", "offline", "rewind", "pulse"].includes(key);
+    !["quotes19","connect", "log", "offline", "rewind", "pulse"].includes(key);
   const list = Object.keys(names).filter(
     (k) => !Object.hasOwn(redirects, k) && k !== "reader" && accessible(k),
   );

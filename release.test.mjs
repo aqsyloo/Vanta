@@ -25,9 +25,9 @@ test("Release checks distinguish latest and stable versions", () => {
   });
   assert.equal(newer("v" + build), false);
   assert.equal(newer("v1.0.0"), false);
-  assert.equal(newer("v1.8.1", build), true);
+  assert.equal(newer("v1.9.1", build), true);
   assert.equal(newer("v1.2.1", preview), false);
-  assert.equal(newer("v1.8.0", preview), preview.includes("-"));
+  assert.equal(newer("v1.9.0", preview), preview.includes("-"));
   assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
   assert.equal(newer("v0.10.0", "0.9.9"), true);
   assert.equal(newer("v0.9.5", "1.0.0"), false);
@@ -50,7 +50,7 @@ test("Windows installer follows the build while download links and updater remai
   for (const file of [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Spectra-1.8.0-Android.apk",
+    "Vanta-Aurora-1.9.0-Android.apk",
     "Vanta-unsigned.ipa",
   ]) {
     const link = repository + "/releases/download/v" + build + "/" + file;
@@ -66,7 +66,7 @@ test("Windows installer follows the build while download links and updater remai
   assert.deepEqual(files, [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Spectra-" + build + "-Android.apk",
+    "Vanta-Aurora-" + build + "-Android.apk",
     "Vanta-unsigned.ipa",
   ]);
   assert.equal(html.match(/[A-F0-9]{64}/g)?.length, 4);
@@ -145,7 +145,8 @@ test("The flight embeds fonts and loads local artwork on demand", () => {
     "download-ru.html",
     "download.html",
     "data:font/woff2",
-    "flight/panel3.png",
+    "pulse/windows-detail.png",
+    "screens17/privacy.png",
     "webgl",
   ])
     assert(page.includes(name), name);
@@ -163,12 +164,12 @@ test("The interactive preview, downloads and release archive stay connected", ()
   assert.ok(text("docs/demo.html").includes("spectra.mp4"));
   assert.ok(text("docs/demo.html").includes("eclipse.js"));
   new Script(text("docs/eclipse.js"));
-  assert.ok(text("docs/aurora.js").includes(build + " Spectra"));
+  assert.ok(text("docs/aurora.js").includes(build + " Aurora"));
   for (let i = 1; i <= 7; i++)
     assert.ok(existsSync("docs/thumb" + i + ".webp"));
 });
 
-test("Spectra comparison uses real start and detail screens for all platforms", () => {
+test("Aurora comparison uses real start and detail screens for all platforms", () => {
   for (const language of [html, text("docs/download-ru.html")]) {
     assert.match(language, /id="pulse15"/);
     assert.ok(language.includes("pulse.js"));
@@ -182,6 +183,9 @@ test("Spectra comparison uses real start and detail screens for all platforms", 
     for (const state of ["", "-detail"]) {
       const file = "docs/pulse/" + device + state + ".png";
       assert.equal(readFileSync(file).readUInt32BE(), 0x89504e47, file);
+      const encoded=readFileSync(file.replace(".png",".webp"));
+      assert.equal(encoded.toString("ascii",8,12), "WEBP");
+      assert.ok(encoded.length < 400000, file);
     }
   }
 });

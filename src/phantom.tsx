@@ -53,7 +53,7 @@ export function sections(tr: Tr) {
     capture: "Capture",
     spaces: "Spaces 2.0",
     ghostMode: "Ghost",
-    replay: "Replay",
+    replay: "VANTA Replay",
     mini: "Mini",
     ambience: "Sound",
     link: "Link",
@@ -714,6 +714,18 @@ export function Phantom({
       case "replay":
         return (
           <>
+            {db.captures.length>0 && !db.streamer && <div className="time19">
+              <strong>{tr("Восстановить сеанс","Restore session")}</strong>
+              <select aria-label={tr("Выберите время","Choose time")} value="" onChange={e=>{
+                if(e.target.value==="")return;
+                const point=db.captures[Number(e.target.value)];
+                if(point?.tabs.length)restoreSnap(point);
+              }}>
+                <option value="">{tr("Выберите снимок","Choose a checkpoint")}</option>
+                {db.captures.map((entry,i)=><option key={i} value={i}>{new Date(entry.when).toLocaleString()} · {entry.tabs.length}</option>)}
+              </select>
+              <small>{tr("Откроет вкладки рядом с текущими.","Opens tabs alongside your current session.")}</small>
+            </div>}
             {check(
               "checkpoints",
               tr(

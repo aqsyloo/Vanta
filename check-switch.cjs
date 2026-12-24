@@ -54,7 +54,7 @@ async function measure(size, guards = false) {
     JSON.stringify({
       lang: "en",
       onboard: true,
-      seenBuild: "1.7.0",
+      seenBuild: require("node:fs").readFileSync(path.join(__dirname, "src/release.ts"),"utf8").match(/build = "([^"]+)"/)[1],
       updates: false,
       filters: false,
       limit: 8,

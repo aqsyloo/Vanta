@@ -4,7 +4,7 @@ const fs = require("node:fs"),
   http = require("node:http"),
   assert = require("node:assert/strict");
 const root = path.resolve("docs"),
-  out = path.resolve(process.argv[2] || "../VANTA-Spectra");
+  out = path.resolve(process.argv[2] || "../VANTA-Aurora");
 const server = http.createServer((req, res) => {
   const file = path.resolve(
     root,
@@ -78,12 +78,39 @@ server.listen(0, "127.0.0.1", async () => {
             (file.startsWith("download") ? "#eclipse" : ""),
         );
         if (file === "demo") {
-          assert.equal(await p.locator("#scene16 option").count(), 20);
+          // A loaded still can mask a shader error. Require two actual worker
+          // frames from every scene before running static poster checks.
+          if (!mobile) {
+            await p.evaluate(() => {
+              const draw = CanvasRenderingContext2D.prototype.drawImage;
+              window.frameCount = 0;
+              CanvasRenderingContext2D.prototype.drawImage = function (...args) {
+                if (this.canvas.id === "eclipse" && args[0] instanceof ImageBitmap) window.frameCount++;
+                return draw.apply(this, args);
+              };
+            });
+            for (let id=1; id<=35; id++) {
+              await p.selectOption("#scene16",String(id));
+              await p.evaluate(()=>{window.frameCount=0});
+              await p.waitForFunction(()=>window.frameCount>=2,undefined,{timeout:25000});
+            }
+            console.log("35 live scenes delivered worker frames");
+          }
+          assert.equal(await p.locator("#scene16 option").count(), 35);
           const fingerprints = new Set();
           const canvas = p.locator("#eclipse");
           if (!mobile) await p.click("#pause16");
-          for (let index = 1; index <= 20; index++) {
+          await p.evaluate(() => {
+            const draw = CanvasRenderingContext2D.prototype.drawImage;
+            CanvasRenderingContext2D.prototype.drawImage = function (...args) {
+              if (this.canvas.id==="eclipse" && args[0] instanceof HTMLImageElement)
+                window.paintedURL=args[0].src;
+              return draw.apply(this,args);
+            };
+          });
+          for (let index = 1; index <= 35; index++) {
             await p.selectOption("#scene16", String(index));
+            await p.waitForFunction(id=>window.paintedURL?.endsWith("/scene"+id+".webp"), index);
             const sample = await canvas.evaluate((c) => {
               const thumb = document.createElement("canvas");
               thumb.width = 32;
@@ -93,13 +120,13 @@ server.listen(0, "127.0.0.1", async () => {
             });
             fingerprints.add(sample);
           }
-          assert.equal(fingerprints.size, 20);
+          assert.equal(fingerprints.size, 35);
           await p.selectOption("#scene16", "19");
           await p.click("#pause16");
           await p.click("#pause16");
         }
         if (file === "explore") {
-          assert.equal(await p.locator("#scenes button").count(), 20);
+          assert.equal(await p.locator("#scenes button").count(), 35);
           await p
             .locator("#scenes")
             .screenshot({
@@ -112,6 +139,8 @@ server.listen(0, "127.0.0.1", async () => {
           assert.equal(await p.locator('[aria-label="Alloy"]').count(), 1);
         }
         if (file.startsWith("download")) {
+          await p.locator('[data-scene="23"]').click();
+          await p.waitForSelector('[data-scene="23"][aria-pressed=true]');
           await p.locator('[data-scene="13"]').click();
           await p.waitForSelector('[data-scene="13"][aria-pressed=true]');
           assert.equal(await p.locator("main").evaluate((el) => el.scrollLeft), 0);
@@ -125,6 +154,8 @@ server.listen(0, "127.0.0.1", async () => {
             await p.waitForSelector('.model15 img[src="pulse/'+device+'.png"]');
             await p.click(".modelSwitch15");
             await p.waitForSelector('.model15 img[src="pulse/'+device+'-detail.png"]');
+            await p.click(".screenAction19");
+            await p.waitForSelector('.model15 img[src="pulse/'+device+'.png"]');
           }
           await p.locator("#eclipse").evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
         }
@@ -150,7 +181,7 @@ server.listen(0, "127.0.0.1", async () => {
           });
         if (file === "index") {
           await p.click(".get");
-          const packages = await p.locator("#downloads a[href*='/download/v1.8.0/']").evaluateAll(nodes=>nodes.map(el=>el.href.split("/").pop()).sort());
+          const packages = await p.locator("#downloads a[href*='/download/v1.9.0/']").evaluateAll(nodes=>nodes.map(el=>el.href.split("/").pop()).sort());
           assert.deepEqual(packages, fs.readFileSync("SHA256SUMS.txt","utf8").trim().split(/\r?\n/).map(line=>line.split("  ")[1]).sort());
           await p.click("#downloads .exit");
           await p.click("#filmOpen");

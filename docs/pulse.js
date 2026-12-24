@@ -35,7 +35,7 @@
       ),
       "Windows x64",
       "WebView2",
-      "20",
+      "35",
     ],
     [
       "Android",
@@ -47,7 +47,7 @@
       ),
       "Android 8+",
       "WebView",
-      "20",
+      "35",
     ],
     [
       "iPhone",
@@ -59,7 +59,7 @@
       ),
       "iOS 16+",
       "WebKit",
-      "20",
+      "35",
     ],
     [
       "iPad",
@@ -71,7 +71,7 @@
       ),
       "iPadOS 16+",
       "WebKit",
-      "20",
+      "35",
     ],
   ];
   const buttons = Array.from(tour.querySelectorAll("button"));
@@ -111,8 +111,10 @@
     buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
     const [label, slug, heading, detail, ...features] = models[i];
     const img = new Image();
-    img.alt = "VANTA Spectra · " + label;
-    img.src = "pulse/" + slug + (showDetail ? "-detail" : "") + ".png";
+    img.alt = "VANTA Aurora · " + label;
+    const preview = "pulse/" + slug + (showDetail ? "-detail" : "");
+    img.srcset = preview + ".webp 1x";
+    img.src = preview + ".png";
     img
       .decode()
       .then(() => {
@@ -138,10 +140,18 @@
         const device = document.createElement("div");
         device.className = "frame16";
         device.append(img);
+        const activate = document.createElement("button");
+        activate.className = "screenAction19";
+        activate.type = "button";
+        activate.setAttribute("aria-label", label + " · " + toggle.textContent);
+        activate.onclick = () => choose(i, !showDetail);
+        const restore = screen.contains(document.activeElement);
+        device.append(activate);
         screen.replaceChildren(device);
+        if (restore) activate.focus({preventScroll:true});
         title.textContent = showDetail
           ? i === 0
-            ? t("Twenty live scenes.", "20 живых сцен.")
+            ? t("35 live scenes.", "35 живых сцен.")
             : t("All tabs in one tap.", "Все вкладки в одно касание.")
           : heading;
         tour.querySelector(".description15").textContent = showDetail
@@ -162,7 +172,7 @@
           for (const el of [img, tour.querySelector(".copy15")])
             el.animate(
               [
-                { opacity: 0, transform: "translateY(10px)" },
+                { opacity: 0, transform: el === img && i > 0 ? (showDetail ? "scale(1.05)" : "scale(.93)") : "translateY(10px)" },
                 { opacity: 1, transform: "none" },
               ],
               { duration: 420, easing: "cubic-bezier(.16,.76,.2,1)" },

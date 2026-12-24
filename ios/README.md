@@ -1,6 +1,8 @@
-# VANTA Spectra for iPhone and iPad
+# VANTA Aurora for iPhone and iPad
 
-Spectra 1.8.0 uses SwiftUI and WKWebView on iOS and iPadOS 16 or later. The numbered button opens a searchable tab grid. On iPhone, the page menu opens Settings and tools, where you can choose Compact, Bottom or Top. iPad keeps a horizontal tab strip. Selecting a card expands the page from the card position. Reduce Motion skips the zoom. Tap a card to switch. Swipe it left or right, or use ×, to close it. Normal page snapshots are cached in memory only. Private tabs show a lock. Open the menu for private tabs, groups, history, downloads, search engines, wallpapers and the optional third-party host filter. Normal sessions restore saved URLs on demand. Inactive pages load on selection. Private tabs use nonpersistent data stores. Translation is opt-in and shares the current URL with Google.
+Sign both the Vanta app and the embedded VantaSearch widget with matching provisioning profiles. Use Connect 4 on both devices for a single file up to 100 MiB. Batches share an 8 MiB limit.
+
+Aurora 1.9.0 uses SwiftUI and WKWebView on iOS and iPadOS 16 or later. The numbered button opens a searchable tab grid. On iPhone, the page menu opens Settings and tools, where you can choose Compact, Bottom or Top. iPad keeps a horizontal tab strip. Selecting a card expands the page from the card position. Reduce Motion skips the zoom. Tap a card to switch. Swipe it left or right, or use ×, to close it. Normal page snapshots are cached in memory only. Private tabs show a lock. Open the menu for private tabs, groups, history, downloads, search engines, wallpapers and the optional third-party host filter. Normal sessions restore saved URLs on demand. Inactive pages load on selection. Private tabs use nonpersistent data stores. Translation is opt-in and shares the current URL with Google.
 
 For Connect, scan the one-time Windows QR with Camera or paste the private link. Check that the device code matches before approving on the desktop. Tap Refresh for pending transfers. See [Privacy](../PRIVACY.md).
 
@@ -12,7 +14,7 @@ Select the appropriate Apple Developer team in Signing & Capabilities and use a 
 
 To prepare an archive with a local Xcode account, set APPLE_TEAM_ID and BUNDLE_ID and run `bash ios/archive.sh` from the repository root. Open ios/build/Vanta.xcarchive in Organizer. Archiving alone does not publish to TestFlight.
 
-## Spectra controls
+## Aurora controls
 
 Drag a top tab to reorder its section. Pin the active page, reopen a normal tab or close all tabs in this mode from the overview menu. Swipe along the bottom address bar to switch. Reader saves plain text from normal pages for offline use. Energy saver freezes the sky and releases eligible inactive pages sooner. Biometric locking is optional and requires enrollment. Custom hosts extend the third-party filter. Clipboard sharing requires an explicit action.
 

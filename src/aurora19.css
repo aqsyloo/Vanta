@@ -1,0 +1,138 @@
+.app.aurora19 {
+  --halo19: color-mix(in srgb, var(--accent) 21%, transparent);
+  --frost19: color-mix(in srgb, var(--panel) 86%, transparent);
+}
+/* Search, site information and the HTTP warning share one stable icon slot. */
+.app.aurora19 header .address > span:first-child {
+  flex: 0 0 18px;
+  justify-content: center;
+  align-items: center;
+}
+.aurora19 .results19 {
+  display: grid;
+  gap: 3px;
+  max-height: 34vh;
+  overflow-y: auto;
+  margin-block: 8px;
+}
+.aurora19 .results19 button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  min-width: 0;
+  text-align: left;
+}
+.results19 span {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.results19 :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.results19 small {
+  opacity: 0.72;
+}
+.aurora19 .results19 button:is(:hover, :focus-visible) {
+  background: var(--halo19);
+}
+.aurora19 .time19,
+.aurora19 .quote19 {
+  display: grid;
+  gap: 12px;
+  background: var(--shine);
+  border: 1px solid var(--edge18);
+  padding: 16px;
+  border-radius: 18px;
+  margin-block: 10px;
+  overflow-wrap: anywhere;
+}
+.aurora19 .quote19 blockquote {
+  margin: 0;
+  line-height: 1.55;
+  border-inline-start: 2px solid var(--accent);
+  padding-inline-start: 14px;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.aurora19 .quote19 > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.aurora19 .quote19 small {
+  margin-inline-end: auto;
+}
+.aurora19 .quote19 > button {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  text-align: start;
+  white-space: nowrap;
+  min-width: 0;
+}
+.aurora19 .quote19 > button:hover {
+  text-decoration: underline;
+}
+.aurora19 .tabs .row.on {
+  border-radius: 15px;
+  box-shadow:
+    inset 0 1px 0 #ffffff24,
+    inset 0 -8px 18px -8px var(--halo19);
+}
+.aurora19 .tabs .row.on:before {
+  display: none;
+}
+.aurora19 .tabs.moving13 .row.on:after {
+  transition: none;
+}
+.app.aurora19:not(.instant)
+  :is(header, .tabs, .address, .searchA, article, .settingsNav button) {
+  transition:
+    background-color 0.19s,
+    border-color 0.17s,
+    box-shadow 0.19s,
+    color 0.14s;
+}
+.app.aurora19 .address:focus-within,
+.app.aurora19 .searchA:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--accent) 64%, currentColor);
+  outline-offset: 0;
+  box-shadow:
+    0 0 0 5px var(--halo19),
+    0 6px 24px #0002;
+}
+.aurora19.liquid110:not(.oled16)
+  :is(.palette13 .omni, .settingsNav button.on, .searchA) {
+  background:
+    linear-gradient(125deg, var(--halo19), transparent 42%), var(--frost19);
+  border: 1px solid var(--edge18);
+}
+.aurora19 .settingsNav button.on {
+  box-shadow: inset 2px 0 var(--accent);
+}
+.aurora19:not(.instant) :is(.context, .siteMenu, .results19) {
+  animation: rise19 0.16s cubic-bezier(0.16, 0.76, 0.19, 1);
+}
+@keyframes rise19 {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .app.aurora19 :is(.address, .searchA, .search):focus-within {
+    outline: 2px solid Highlight;
+  }
+}

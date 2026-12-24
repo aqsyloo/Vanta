@@ -7,7 +7,7 @@ const shaders = [literal("vertex"), literal("source")];
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 try {
   const page = await browser.newPage();
-  await page.evaluate(([vert, frag]) => {
+  await page.evaluate(async ([vert, frag, data]) => {
     const c = document.createElement("canvas");
     const gl = c.getContext("webgl2", {
       preserveDrawingBuffer: true,
@@ -30,6 +30,12 @@ try {
     if (!gl.getProgramParameter(p, gl.LINK_STATUS))
       throw Error(gl.getProgramInfoLog(p));
     gl.useProgram(p);
+    const im=new Image();
+    im.src="data:image/jpeg;base64,"+data;
+    await im.decode();
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
     const loc = (k) => gl.getUniformLocation(p, k);
     window.render = (id, mobile) => {
       const w = (c.width = mobile === "mini" ? 280 : mobile ? 896 : 1280),
@@ -45,13 +51,13 @@ try {
         .toDataURL(mobile ? "image/jpeg" : "image/webp", 0.92)
         .split(",")[1];
     };
-  }, shaders);
+  }, [...shaders,fs.readFileSync("src/orbit/2k_earth_nightmap.jpg","base64")]);
   const save = (path, data) => {
     fs.mkdirSync(path.slice(0, path.lastIndexOf("/")), { recursive: true });
     fs.writeFileSync(path, data);
   };
   const output = "ios/Vanta/Assets.xcassets/";
-  for (let id = 1; id <= 20; id++) {
+  for (let id = 1; id <= 35; id++) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(String(id)))
       continue;
     const name = "scene" + id;

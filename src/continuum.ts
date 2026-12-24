@@ -19,6 +19,7 @@ export const scenes = [
   "Orbitals",
   "Lanterns",
   "Cathedral",
+  "Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion",
 ];
 export const colors = [
   "#ae9aff",
@@ -41,6 +42,7 @@ export const colors = [
   "#92bdff",
   "#ff996f",
   "#deb775",
+  "#64ffb9","#ffad62","#8ebfff","#7fe0ff","#b7cfef","#ffecc4","#978eff","#d481ff","#f58c74","#52dadc","#8a72ff","#20f5be","#fc7044","#f69ae3","#95c7ff",
 ];
 
 export function sceneId(n: unknown) {

@@ -20,11 +20,11 @@ document.title = "VANTA · " + $("h1").textContent;
 
 const explore = $("#explore");
 explore.href = "explore.html" + suffix;
-explore.textContent = t("Explore Spectra ↗", "Галерея Spectra ↗");
+explore.textContent = t("Explore Aurora ↗", "Галерея Aurora ↗");
 function demo() {
   $("#lead").textContent = t(
-    "Try 20 live wallpapers, pause the sample download or open the Film tab and dim the lights.",
-    "Выберите одну из 20 живых сцен, поставьте пробную загрузку на паузу или откройте вкладку «Фильм» и приглушите свет.",
+    "Try 35 live wallpapers, pause the sample download or open the Film tab and dim the lights.",
+    "Выберите одну из 35 живых сцен, поставьте пробную загрузку на паузу или откройте вкладку «Фильм» и приглушите свет.",
   );
   $("#hint").textContent = t(
     "Interactive preview · The transfer is simulated. Nothing is installed.",
@@ -55,7 +55,7 @@ function demo() {
     "Alloy",
     "Orbitals",
     "Lanterns",
-    "Cathedral",
+    "Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion",
   ].forEach((label, i) => selector.add(new Option(label, i + 1)));
   let active = null,
     frozen = reduce.matches;
@@ -89,7 +89,7 @@ function demo() {
     frozen = reduce.matches;
     refreshMotion();
   });
-  selector.selectedIndex = 0;
+  selector.value = "21";
   showScene();
   const dl = $("#dl"),
     cinema = $("#cinema"),
@@ -153,6 +153,7 @@ async function releases() {
     "Учитываются скачивания версий для Windows, APK и IPA с GitHub, включая тестовые сборки.",
   );
   const archive = [
+    "1.9.0 Aurora",
     "1.8.0 Spectra",
     "1.7.0 Continuum",
     "1.6.1 Eclipse X",
@@ -176,6 +177,7 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t("Find open tabs with Spotlight, save quotes in Clips and share a file up to 100 MiB with Connect 4.","Ищите вкладки в Spotlight, сохраняйте цитаты в Clips и передавайте файлы до 100 МиБ через Connect 4."),
     t("Resume reading on mobile, share files in batches and extract text with Lens on Windows.", "Продолжайте чтение на телефоне, отправляйте файлы группами и распознавайте текст в Lens на Windows."),
     t("Twenty new wallpapers, tab groups in Connect and a faster tab manager.","20 новых обоев, передача групп через Connect и ускоренный менеджер вкладок."),
     t(
@@ -270,7 +272,7 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.8.0"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v1.9.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {

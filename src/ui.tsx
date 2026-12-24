@@ -171,6 +171,7 @@ import {
   AppWindow,
   LayoutGrid,
 } from "lucide-react";
+import {spotlight19, keepClips, neighbor19, web19, type Hit19} from "./aurora19";
 import React, { useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -1210,6 +1211,7 @@ function App() {
         until: db.focusEnd,
         menus: db.customMenus,
         gaming: fast,
+        sessionPermissions:db.sessionPermissions,
         sortDownloads: db.sortDownloads,
         directories: db.directories,
         receipts: db.keepDownloads && !db.clear,
@@ -1230,6 +1232,7 @@ function App() {
     db.focusList,
     db.focusEnd,
     db.customMenus,
+    db.sessionPermissions,
     fast,
     db.sortDownloads,
     db.directories,
@@ -1384,6 +1387,7 @@ function App() {
     ...nav7(tr),
     ...sections(tr),
     ...titles13(tr),
+    quotes19: "VANTA Clips",
     solar: tr("Солнечная система", "Solar System"),
     pdf: tr("Чтение PDF", "PDF Reader"),
     diagnostics: tr("Диагностика", "Diagnostics"),
@@ -2442,7 +2446,7 @@ function App() {
       (db.limit > 0 && loadedTabs.length >= db.limit)
     )
       return;
-    const next = db.preload ? rows[rows.indexOf(tab) + 1] : null;
+    const next = db.preload ? neighbor19(rows,id) : null;
     const staged =
       db.restore &&
       !db.clear &&
@@ -2710,6 +2714,7 @@ function App() {
         d.later = [];
       }
       Object.assign(d,cleanStudio(d));
+      d.savedClips=keepClips(d.savedClips);
       d.gestures18=d.gestures18===true;
       d.directions18=spectra.directions18.map((v,k)=>["back","forward","up","down","reload","off"].includes(d.directions18?.[k])?d.directions18[k]:v);
       if(![60,90,120,144,165,240].includes(d.frameTarget))d.frameTarget=60;
@@ -3043,12 +3048,18 @@ function App() {
         if (
           m.kind === "selection" &&
           clipRequest.current === id &&
-          panel === "journal" &&
+          (panel === "journal" || panel === "quotes19") &&
           !privateTab
         ) {
           clipRequest.current = 0;
           let quote = m.data.trim().slice(0, 1500);
-          if (quote) {
+          if(panel==="quotes19"){
+            if(quote && web19(tab.url) && !db.streamer){
+              const entry={quote,title:tab.title||tab.url,url:tab.url,time:Date.now()};
+              save({savedClips:[entry,...db.savedClips.filter(x=>x.url!==entry.url||x.quote!==quote)].slice(0,100)});
+              message(tr("Фрагмент сохранён","Clip saved"));
+            }else message(tr("Сначала выделите текст на странице","Select text on a page first"));
+          }else if (quote) {
             saveDesk({
               note: (desk.note + "\n\n" + quote + "\n" + tab.url).trim(),
             });
@@ -3371,6 +3382,7 @@ function App() {
   );
   const flag = (
     k:
+      | "sessionPermissions"
       | "customMenus"
       | "peek"
       | "effects"
@@ -3661,6 +3673,12 @@ function App() {
     }, 500);
     return () => clearInterval(t);
   }, [end]);
+  const hits19=React.useMemo(()=>panel==="command"?spotlight19(cmd,privateTab||db.streamer,tabs,db.stars,db.log,db.savedClips):[],
+    [cmd,panel,privateTab,db.streamer,tabs,db.stars,db.log,db.savedClips]);
+  function followHit19(x:Hit19){
+    if(x.kind==="tab"&&x.id!==undefined)select(x.id);
+    else go(x.url);
+  }
   const menuKeys =
     panel === "command" ? commands13(names, cmd, privateTab) : [];
   const commands =
@@ -3857,7 +3875,7 @@ function App() {
         (db.liquidGlass && !safe && !reduced ? "liquid110 " : "") +
         (tint ? "smart110 " : "") +
         (tab.theater && !panel && !focus ? "theater110 " : "") +
-        "spectra18 app skin" +
+        "aurora19 spectra18 app skin" +
         db.skin +
         (db.reflections && !reduced ? " reflect " : " ") +
         (reduced || !db.tempo ? "instant " : "") +
@@ -3941,7 +3959,7 @@ function App() {
         <div className="splash">
           <img src={mark} />
           <img src={word} />
-          <span>SPECTRA</span>
+          <span>AURORA</span>
         </div>
       )}
       <aside
@@ -4629,7 +4647,7 @@ function App() {
             >
               <div className="tools">
                 <b>Dynamic Island 6.0</b>
-                <small>{fast ? "GAMING 6.0" : "SPECTRA"}</small>
+                <small>{fast ? "GAMING 6.0" : "AURORA"}</small>
                 <button onClick={() => inflate(false)}>
                   <X />
                 </button>
@@ -5053,7 +5071,7 @@ function App() {
                     <img className="symbol" src={mark} />
                     <img className="type" alt="VANTA" src={word} />
                     {!studio && !privateTab && (
-                      <div className="pulseTag">SPECTRA</div>
+                      <div className="pulseTag">AURORA</div>
                     )}
                     <div className="search" key={id}>
                       <Search />
@@ -5407,7 +5425,7 @@ function App() {
             }
           >
             <div className="head">
-              <h1>{panel === "command" ? tr("Меню", "Menu") : names[panel]}</h1>
+              <h1>{panel === "command" ? "VANTA Spotlight" : names[panel]}</h1>
               <button aria-label={tr("Закрыть","Close")} onClick={() => pane("")}>
                 <X />
               </button>
@@ -6134,16 +6152,33 @@ function App() {
                 }}
               />
             )}
+            {panel==="quotes19" && !privateTab && !db.streamer && <>
+              <p>{tr("Выделите фразу на сайте и сохраните её вместе со ссылкой. Здесь останутся 100 последних фрагментов.","Select text on a site to keep it with its source. The last 100 clips stay here.")}</p>
+              <button className="primary" disabled={!tab.url} onClick={()=>{clipRequest.current=id;send("selection",{id})}}>
+                + {tr("Сохранить выделение","Save selection")}
+              </button>
+              <div className="quotes19">{db.savedClips.map((c,index)=>
+                <div className="quote19" key={c.time}>
+                  <blockquote>{c.quote}</blockquote>
+                  <button onClick={()=>go(c.url)}>{c.title}</button>
+                  <div><small>{new Date(c.time).toLocaleString()}</small>
+                  <button onClick={()=>navigator.clipboard.writeText(c.quote+"\n"+c.url).then(()=>message("✓")).catch(()=>message(tr("Ошибка копирования","Copy failed")))}>{tr("Копировать","Copy")}</button>
+                  <button onClick={()=>save({savedClips:db.savedClips.filter((_,k)=>k!==index)})}>{tr("Удалить","Delete")}</button></div>
+                </div>
+              )}</div>
+            </>}
             {panel === "command" && (
               <div className="palette13">
                 <div className="omni">
                   <Search />
                   <input
                     autoFocus
-                    placeholder={tr("Найти действие", "Find an action")}
+                    aria-label="VANTA Spotlight" placeholder={tr("Вкладки, закладки, история и команды","Tabs, bookmarks, history and actions")}
                     value={cmd}
                     onChange={(e) => searchCmd(e.target.value)}
                     onKeyDown={(e) => {
+                      if(e.nativeEvent.isComposing)return;
+                      if(e.key==="Enter" && !commands.length && hits19.length){followHit19(hits19[0]);return}
                       if (e.key === "Enter" && commands.length) {
                         const target = commands[0];
                         if (target === "command") {
@@ -6198,7 +6233,7 @@ function App() {
                 <div className="bar13">
                   <small>
                     {cmd.trim()
-                      ? tr("Найдено", "Results") + " · " + commands.length
+                      ? tr("Найдено", "Results") + " · " + (commands.length+hits19.length)
                       : allCommands
                         ? tr("Все действия", "All actions")
                         : tr("Быстрый доступ", "Quick access")}
@@ -6217,6 +6252,12 @@ function App() {
                     <ChevronDown />
                   </button>
                 </div>
+                {!!hits19.length&&<div className="results19">{hits19.map(x=>
+                  <button key={x.url} onClick={()=>followHit19(x)}>
+                    <span><strong>{x.title}</strong><small>{x.url}</small></span>
+                    <small>{{tab:tr("Вкладка","Tab"),clip:tr("Цитата","Clip"),mark:tr("Закладка","Bookmark"),visit:tr("История","History")}[x.kind]}</small>
+                  </button>
+                )}</div>}
                 {catalog.map(({ label, ids }) => (
                   <React.Fragment key={label}>
                     {label && <h3 className="section13">{label}</h3>}
@@ -6255,7 +6296,7 @@ function App() {
                     </div>
                   </React.Fragment>
                 ))}
-                {!commands.length && (
+                {!commands.length && !hits19.length && (
                   <p>
                     {tr(
                       "Нет совпадений. Попробуйте другое название.",
@@ -6382,7 +6423,7 @@ function App() {
                     }}
                   />
                 )}
-                <button onClick={()=>openPanel("engine")}>{tr("20 новых обоев","20 new wallpapers")} ↗</button>
+                <button onClick={()=>openPanel("engine")}>{tr("15 новых обоев","15 new wallpapers")} ↗</button>
                 {!privateTab && <Links desk={desk} save={saveDesk} tr={tr} />}
               </>
             )}
@@ -6390,7 +6431,7 @@ function App() {
               <>
                 <SettingsSearch tr={tr} choose={categoryPick} />
                 <div className="settingsNav">
-                  <small>VANTA　/　SPECTRA</small>
+                  <small>VANTA　/　AURORA</small>
                   {[
                     tr("Общие", "General"),
                     tr("Внешний вид", "Appearance"),
@@ -6975,6 +7016,8 @@ function App() {
             )}
             {panel === "privacy" && (
               <>
+                {flag("sessionPermissions",tr("Не сохранять ответы на новые запросы разрешений","Forget new permission decisions"))}
+                <small>{tr("Ранее выданные разрешения можно сбросить в настройках сайта.","Reset previously saved permissions in Site settings.")}</small>
                 <ShieldRC
                   {...{ db, save, tr }}
                   reset={resetCounts}

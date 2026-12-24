@@ -14,8 +14,8 @@ const $ = (q) => document.querySelector(q),
 const chapters = [
   [
     "home",
-    "Spectra",
-    "Spectra",
+    "Aurora",
+    "Aurora",
     "",
     "",
     "Separate work and play. Carry your tabs from desktop to phone over your own Wi-Fi.",
@@ -48,9 +48,9 @@ const chapters = [
     "Сатурн",
     "Live wallpapers",
     "Живые обои",
-    "Choose from 20 animated scenes. Adjust the light, speed and color of each one.",
-    "Выберите одну из 20 живых сцен. Настройте её яркость, цвет и скорость движения.",
-    "flight/panel3.png",
+    "Choose from 35 animated scenes. Adjust the light, speed and color of each one.",
+    "Выберите одну из 35 живых сцен. Настройте её яркость, цвет и скорость движения.",
+    "pulse/windows-detail.png",
   ],
   [
     "connect",
@@ -58,8 +58,8 @@ const chapters = [
     "Земля",
     "VANTA Connect",
     "VANTA Connect",
-    "Scan a QR code to send tabs and files over Wi-Fi. Continue reading on your phone from the same spot.",
-    "Отсканируйте QR-код и отправьте вкладки и файлы по Wi-Fi. Продолжайте читать на телефоне с того же места.",
+    "Send a file up to 100 MiB over Wi-Fi or pick up a page on your phone where you left off.",
+    "Передайте файл до 100 МиБ по Wi-Fi или продолжите чтение на телефоне с того же места.",
     "screens17/connect.png",
   ],
   [
@@ -80,7 +80,7 @@ const chapters = [
     "Защита",
     "Review blocked requests, adjust permissions and decide what to allow for each website.",
     "Посмотрите, какие запросы заблокированы. Настраивайте разрешения отдельно для каждого сайта.",
-    "flight/panel6.png",
+    "screens17/privacy.png",
   ],
   [
     "downloads",
@@ -127,7 +127,7 @@ let gl,
 const modal = () => !!$("dialog[open]");
 if (ru) {
   document.documentElement.lang = "ru";
-  document.title = "Браузер VANTA — Spectra";
+  document.title = "Браузер VANTA — Aurora";
   $("#credits").href = "explore.html?lang=ru#credits";
   $("#help").href = "download-ru.html#install";
   for (const el of all('a[href$=".html"]')) el.href += "?lang=ru";
@@ -174,7 +174,7 @@ function view(film) {
   $("#film").hidden = !film;
   $("#panel").hidden = film;
   $("#caption").textContent = film
-    ? tr("VANTA · Spectra film", "VANTA · Фильм Spectra")
+    ? tr("VANTA · Aurora film", "VANTA · Фильм Aurora")
     : $("#feature").textContent;
   if (!film) {
     $("#panel").src = chapters[cur][7];
@@ -237,7 +237,7 @@ function title(n) {
   $("#lead").textContent = ch[ru ? 6 : 5];
   $("#label").textContent = n
     ? "0" + n + "　/　" + ch[ru ? 2 : 1]
-    : "Spectra　/　1.8.0";
+    : "Aurora　/　1.9.0";
   $("#cta span").textContent =
     n === 3
       ? tr("Try wallpapers", "Выбрать обои")
@@ -306,6 +306,39 @@ const dots = Array.from({ length: 2500 }, () => [
   random(),
   random(),
 ]);
+// Project a thin band of Saturn's ring into the camera as we cross it.
+// Positions are a pure function of travel, so reversing a swipe retraces the path.
+const belt = $("#belt19"), ice = belt.getContext("2d");
+const shards = Array.from({length: 620}, () => [
+  (random() - .5) * 2.5, (random() - .5) * .18, random(), random(), random()
+]);
+function crossRings(v, still) {
+  const t = (v - 3.09) / .81;
+  if (still || t <= 0 || t >= 1) {
+    if (!belt.hidden) {belt.hidden = true; belt.width = belt.height = 1}
+    return;
+  }
+  belt.hidden = false;
+  const w = Math.round(W * Math.min(D,1.35)), h = Math.round(H * Math.min(D,1.35));
+  if (belt.width !== w || belt.height !== h) {belt.width = w;belt.height = h}
+  ice.clearRect(0,0,w,h);
+  const a = smooth(t*4) * smooth((1-t)*4), dim = Math.max(w,h);
+  for (const [px,py,depth,luma,b] of shards) {
+    const z = .53 + depth - t * 1.1;
+    if (z <= .05) continue;
+    const x = w * .55 + dim * px / z,
+      y = h * (.71 - .46*t) + dim * (py - .16*px) / z;
+    if (x < -40 || x > w+40 || y < -40 || y > h+40) continue;
+    const r = (.3 + 1.5*b*b) / z;
+    ice.globalAlpha = a * (.16+.62*luma) * smooth((z-.05)*6);
+    ice.fillStyle = luma>.44 ? "#ffeace" : "#b5b4b1";
+    ice.beginPath();ice.ellipse(x,y,r,.55*r,luma*5,0,Math.PI*2);ice.fill();
+    if (r>2) {
+      ice.fillStyle="#433f3c";ice.beginPath();ice.ellipse(x+.27*r,y+.21*r,.85*r,.46*r,luma*5,0,Math.PI*2);ice.fill();
+    }
+  }
+  ice.globalAlpha = 1;
+}
 function background(v, speed) {
   // Group streaks by luminous intensity to keep the canvas draw count bounded.
   const streaks =
@@ -472,6 +505,7 @@ function draw(now) {
     Math.abs(aimX - yaw) + Math.abs(aimY - pitch) > 0.001
   )
     background(p, Math.abs(velocity));
+  crossRings(p, still);
   dirty = false;
   if (gl) gl.clear(gl.COLOR_BUFFER_BIT);
   else fallback.getContext("2d").clearRect(0, 0, W, H);

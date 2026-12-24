@@ -129,7 +129,123 @@ struct Device {
     sending: std::collections::VecDeque<Value>,
     number: u64,
 }
+// A hub keeps at most one large transfer. Never queue a partially uploaded file.
+// Clients use the existing pinned connection and per-device approval in both directions.
+const PIECE: usize = 1024 * 1024;
+const MAX_FILE: usize = 100 * PIECE;
+struct Parts {
+    device: u64,
+    to_pc: bool,
+    name: String,
+    size: usize,
+    bytes: Vec<u8>,
+    last: Instant,
+    sent: usize,
+    seq: u64,
+}
+impl Parts {
+    fn append(
+        slot: &mut Option<Self>,
+        v: &Value,
+        device: u64,
+        to_pc: bool,
+        seq: &mut u64,
+    ) -> Option<Value> {
+        let data = v["data"].as_str()?;
+        if data.len() > 1_398_160 {
+            return None;
+        }
+        let mut fields = data.splitn(3, ':');
+        let total = fields.next()?.parse::<usize>().ok()?;
+        let pos = fields.next()?.parse::<usize>().ok()?;
+        let bytes = STANDARD.decode(fields.next()?).ok()?;
+        if !(1..=MAX_FILE).contains(&total) || pos >= total || bytes.len() != PIECE.min(total - pos)
+        {
+            return None;
+        }
+        let title: String = v["title"]
+            .as_str()?
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(96)
+            .collect();
+        if pos == 0 {
+            if slot.as_ref().is_some_and(|s| {
+                s.bytes.len() == s.size
+                    || ((device != s.device || to_pc != s.to_pc) && s.last.elapsed().as_secs() < 45)
+            }) {
+                return None;
+            }
+            let mut buffer = Vec::new();
+            buffer.try_reserve_exact(total).ok()?;
+            *seq += 1;
+            *slot = Some(Self {
+                device,
+                to_pc,
+                name: title.clone(),
+                size: total,
+                bytes: buffer,
+                last: Instant::now(),
+                sent: 0,
+                seq: *seq,
+            });
+        }
+        let s = slot.as_mut()?;
+        if s.device != device
+            || s.to_pc != to_pc
+            || s.size != total
+            || s.name != title
+            || pos != s.bytes.len()
+        {
+            return None;
+        }
+        s.bytes.extend(bytes);
+        s.last = Instant::now();
+        Some(if s.bytes.len() == total {
+            json!({"title":s.name,"size":total,"kind":"large","seq":s.seq})
+        } else {
+            Value::Null
+        })
+    }
+    fn read(
+        slot: &mut Option<Self>,
+        offer: &mut Value,
+        v: &Value,
+        device: u64,
+        to_pc: bool,
+        reject: bool,
+    ) -> Option<Value> {
+        let s = slot.as_mut()?;
+        if s.device != device
+            || s.to_pc != to_pc
+            || s.bytes.len() != s.size
+            || v["seq"] != s.seq
+            || offer["seq"] != s.seq
+        {
+            return None;
+        }
+        if reject {
+            *slot = None;
+            *offer = Value::Null;
+            return None;
+        }
+        let pos = v["data"].as_str().unwrap_or("0").parse::<usize>().ok()?;
+        // A newly accepted offer can restart from byte zero after an interrupted read.
+        if pos != 0 && pos != s.sent {
+            return None;
+        }
+        let end = (pos + PIECE).min(s.size);
+        let result = json!({"kind":"part","seq":s.seq,"title":s.name,"size":s.size,"offset":pos,"data":STANDARD.encode(&s.bytes[pos..end])});
+        s.sent = end;
+        if end == s.size {
+            *slot = None;
+            *offer = Value::Null
+        }
+        Some(result)
+    }
+}
 struct Hub {
+    parts: Option<Parts>,
     key: String,
     prefix: String,
     devices: Vec<Device>,
@@ -201,6 +317,32 @@ impl Hub {
         }
         let mut res = json!({"state":"paired"});
         match v["op"].as_str().unwrap_or("") {
+            "send" if v["kind"] == "part" && dev.inbox.is_null() => {
+                if let Some(offer) =
+                    Parts::append(&mut self.parts, v, dev.number, true, &mut self.seq)
+                {
+                    dev.inbox = offer;
+                    res["state"] = json!(if dev.inbox.is_null() {
+                        "continue"
+                    } else {
+                        "sent"
+                    });
+                } else {
+                    res["state"] = json!("limit")
+                }
+            }
+            "take" | "reject" if dev.outbox["kind"] == "large" => {
+                if let Some(chunk) = Parts::read(
+                    &mut self.parts,
+                    &mut dev.outbox,
+                    v,
+                    dev.number,
+                    false,
+                    v["op"] == "reject",
+                ) {
+                    res["payload"] = chunk;
+                }
+            }
             "send" if dev.inbox.is_null() => {
                 if let Some(mut rows) = queue(v, &mut self.seq) {
                     dev.inbox = rows.pop_front().unwrap_or_default();
@@ -228,6 +370,9 @@ impl Hub {
         let num = v["device"].as_u64().unwrap_or(0);
         let mut result = json!({"op":"pulse15","state":"ready"});
         if v["action"] == "remove" {
+            if self.parts.as_ref().is_some_and(|p| p.device == num) {
+                self.parts = None
+            }
             self.devices.retain(|d| d.number != num)
         }
         if let Some(d) = self.devices.iter_mut().find(|d| d.number == num) {
@@ -236,6 +381,32 @@ impl Hub {
             }
             if d.approved {
                 match v["action"].as_str().unwrap_or("") {
+                    "send" if v["kind"] == "part" => {
+                        if let Some(offer) = d
+                            .outbox
+                            .is_null()
+                            .then(|| Parts::append(&mut self.parts, v, num, false, &mut self.seq))
+                            .flatten()
+                        {
+                            d.outbox = offer;
+                            result["uploaded"] = v["token"].clone();
+                        } else {
+                            result["error"] = json!("limit")
+                        }
+                    }
+                    "accept" | "reject" if d.inbox["kind"] == "large" => {
+                        if let Some(chunk) = Parts::read(
+                            &mut self.parts,
+                            &mut d.inbox,
+                            v,
+                            num,
+                            true,
+                            v["action"] == "reject",
+                        ) {
+                            result["payload"] = chunk;
+                            result["device"] = json!(num);
+                        }
+                    }
                     "send" if d.outbox.is_null() => {
                         if let Some(mut rows) = queue(v, &mut self.seq) {
                             d.outbox = rows.pop_front().unwrap_or_default();
@@ -245,6 +416,9 @@ impl Hub {
                         }
                     }
                     "cancel" if d.outbox["seq"] == v["seq"] => {
+                        if d.outbox["kind"] == "large" {
+                            self.parts = None;
+                        }
                         d.outbox = Value::Null;
                         d.sending.clear();
                     }
@@ -417,6 +591,7 @@ impl Bridge {
         let state = Arc::new(Mutex::new(Hub {
             key: random_key()?,
             prefix: format!("vanta://pair?ip={ip}&port={port}&pin={pin}&key="),
+            parts: None,
             devices: vec![],
             seq: 0,
             start: Instant::now(),
@@ -475,6 +650,63 @@ pub fn handle(current: &mut Option<Bridge>, v: &Value) -> Value {
 mod tests {
     use super::*;
     #[test]
+    fn aurora_large_file_boundaries() {
+        let mut slot = None;
+        let mut seq = 9;
+        let size = PIECE + 3;
+        let head =
+            json!({"title":"sample","data":format!("{size}:0:{}",STANDARD.encode(vec![8;PIECE]))});
+        let tail = json!({"title":"sample","data":format!("{size}:{PIECE}:AQID")});
+        assert!(Parts::append(&mut slot, &tail, 1, true, &mut seq).is_none());
+        assert!(Parts::append(&mut slot, &head, 1, true, &mut seq)
+            .unwrap()
+            .is_null());
+        assert!(Parts::append(&mut slot, &tail, 2, true, &mut seq).is_none());
+        assert!(Parts::append(&mut slot, &tail, 1, false, &mut seq).is_none());
+        let mut offer = Parts::append(&mut slot, &tail, 1, true, &mut seq).unwrap();
+        assert_eq!(offer["size"], size);
+        let a = json!({"seq":10});
+        let b = json!({"seq":10,"data":PIECE.to_string()});
+        assert!(Parts::read(&mut slot, &mut offer, &b, 1, true, false).is_none());
+        assert!(Parts::read(&mut slot, &mut offer, &a, 2, true, false).is_none());
+        assert!(Parts::read(&mut slot, &mut offer, &a, 1, true, false).is_some());
+        assert_eq!(
+            Parts::read(&mut slot, &mut offer, &b, 1, true, false).unwrap()["data"],
+            "AQID"
+        );
+        assert!(slot.is_none() && offer.is_null());
+        assert!(Parts::append(
+            &mut slot,
+            &json!({"title":"a","data":"104857601:104857600:AA=="}),
+            1,
+            true,
+            &mut seq
+        )
+        .is_none());
+    }
+    #[test]
+    fn aurora_maximum_file_round_trip() {
+        let mut slot = None;
+        let mut seq = 0;
+        let mut offer = Value::Null;
+        for pos in (0..MAX_FILE).step_by(PIECE) {
+            let bytes = vec![(pos / PIECE) as u8; PIECE];
+            let message = json!({"title":"limit.bin","data":format!("{MAX_FILE}:{pos}:{}", STANDARD.encode(bytes))});
+            offer = Parts::append(&mut slot, &message, 1, false, &mut seq).unwrap();
+            assert_eq!(offer.is_null(), pos + PIECE < MAX_FILE);
+        }
+        assert_eq!(offer["size"], 104857600);
+        for pos in (0..MAX_FILE).step_by(PIECE) {
+            let take = json!({"seq":seq,"data":pos.to_string()});
+            let result = Parts::read(&mut slot, &mut offer, &take, 1, false, false).unwrap();
+            assert_eq!(result["offset"], pos);
+            let block = STANDARD.decode(result["data"].as_str().unwrap()).unwrap();
+            assert_eq!(block.len(), PIECE);
+            assert!(block.iter().all(|n| *n == (pos / PIECE) as u8));
+        }
+        assert!(offer.is_null() && slot.is_none());
+    }
+    #[test]
     fn spectra_batches_and_positions() {
         let mut seq = 1;
         let file = json!({"title":"notes","data":"eA=="});
@@ -519,6 +751,7 @@ mod tests {
         let mut hub = Hub {
             key: "secret".into(),
             prefix: "".into(),
+            parts: None,
             devices: vec![],
             seq: 0,
             start: Instant::now(),
@@ -584,6 +817,73 @@ mod tests {
         hub.desktop(&json!({"action":"remove","device":1}));
         assert_eq!(hub.mobile(&phone)["state"], "denied");
     }
+    #[test]
+    fn aurora_parts_both_ways() {
+        let mut hub = Hub {
+            key: "session".into(),
+            prefix: "".into(),
+            parts: None,
+            devices: vec![],
+            seq: 0,
+            start: Instant::now(),
+        };
+        let mobile =
+            json!({"op":"poll","client":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","key":"session"});
+        assert_eq!(hub.mobile(&mobile)["state"], "pending");
+        hub.desktop(&json!({"action":"approve","device":1}));
+        for to_pc in [true, false] {
+            let mut up = if to_pc {
+                mobile.clone()
+            } else {
+                json!({"device":1})
+            };
+            up["action"] = json!("send");
+            up["op"] = json!("send");
+            up["kind"] = json!("part");
+            up["title"] = json!("test.dat");
+            let mut seq = Value::Null;
+            for (pos, bytes) in [(0, vec![4u8; PIECE]), (PIECE, vec![5])] {
+                up["data"] = json!(format!("{}:{}:{}", PIECE + 1, pos, STANDARD.encode(bytes)));
+                let offer = if to_pc {
+                    hub.mobile(&up);
+                    hub.desktop(&json!({"action":"poll"}))["devices"][0]["incoming"].clone()
+                } else {
+                    hub.desktop(&up);
+                    hub.mobile(&mobile)["offer"].clone()
+                };
+                assert!(offer["data"].is_null());
+                if pos == 0 {
+                    assert!(offer.is_null())
+                } else {
+                    assert_eq!(offer["kind"], "large");
+                    seq = offer["seq"].clone()
+                }
+            }
+            let mut down = if to_pc {
+                json!({"device":1,"action":"accept"})
+            } else {
+                mobile.clone()
+            };
+            down["op"] = json!("take");
+            down["seq"] = seq;
+            for pos in [0, PIECE] {
+                down["data"] = json!(pos.to_string());
+                let answer = if to_pc {
+                    hub.desktop(&down)
+                } else {
+                    hub.mobile(&down)
+                };
+                let part = &answer["payload"];
+                assert_eq!(part["offset"], pos);
+                assert_eq!(
+                    STANDARD.decode(part["data"].as_str().unwrap()).unwrap(),
+                    if pos == 0 { vec![4; PIECE] } else { vec![5] }
+                );
+            }
+            assert!(hub.parts.is_none())
+        }
+    }
+
     #[test]
     fn pulse_tls_on_loopback() {
         let bridge = Bridge::bind(Ipv4Addr::LOCALHOST).unwrap();

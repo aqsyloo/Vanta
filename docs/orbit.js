@@ -207,7 +207,7 @@ void main(){
  float haze=atmosphere*(.04+.96*lit)*(.78*exp(-max(0.,r-1.)*94.)+.22*exp(-max(0.,r-1.)*18.))*(1.-coverage);
  rgb+=air*haze*.8;alpha+=haze*.8;
  if(r>1.){
-   float scatter=atmosphere*exp(-(r-1.)*7.)*(.018+.25*pow(sat(nd),2.));
+   float scatter=atmosphere*exp(-(r-1.)*7.)*(.021+.28*pow(sat(nd),2.));
    rgb+=air*scatter;alpha=sat(alpha+scatter);
  }
  if(saturn||ice){
@@ -224,7 +224,7 @@ void main(){
      float shadow=(1.-smoothstep(.94,1.,length(ringPt-behind*sun)))*step(behind,0.);
      float amount=min(1.,ring.a*(hero?1.12:1.04))*(ringZ>0.?1.:1.-coverage);
      float grain=hsh(floor(vec2(q*1450.,atan(p.x,ringZ)*260.)));
-     float gaps=.9175+(.055*cos(q*310.)+.042*(grain-.5))*smoothstep(330.,920.,radius);
+     float gaps=.9175+(.053*cos(q*310.)+.029*cos(q*716.+sin(q*48.))+.058*(grain-.5))*smoothstep(330.,920.,radius);
      if(hero){
        ring.rgb=mix(vec3(.13,.25,.49),vec3(.89,.94,1.),pow(luma(ring.rgb),.88));
        ring.rgb*=1.24;

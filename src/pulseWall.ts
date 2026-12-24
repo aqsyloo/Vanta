@@ -114,7 +114,109 @@ vec3 dusk(vec2 p,float t,int n){
  }
  return c;
 }
+uniform sampler2D earthLights;
+vec3 aurora19(vec2 p,float t,int n){
+ vec3 bg=sky17(p,t);
+ vec2 q=p+cursor*.038;
+ float w=smoothstep(.57,1.35,size.x/size.y);
+ if(n==21 || n==27){
+   vec3 c=bg+vec3(.012,.036,.085)*exp(-abs(q.y+.16)*3.);
+   for(int i=0;i<3;i++){
+     float j=float(i),x=q.x+j*3.;
+     float y=q.y+.12-.13*j+.16*sin(4.*x+t*.13)+.043*sin(13.*x+t*.23);
+     float f=fbm(vec2(x*7.+t*.22,1.+y*.7));
+     float l=y+.21*f;
+     c+=mix(n==21?vec3(.04,1.,.61):vec3(.18,.44,1.),vec3(.61,.15,.98),smoothstep(.0,.32,l))*
+         smoothstep(-.05,.02,l)*exp(-max(l,0.)*7.)*(.08+f*f*1.6)*(.58+.42*noise(vec2(x*180.+t*.3,y)));
+   }
+   float ground=q.y+.26+.05*sin(q.x*10.)-.17*fbm(q*vec2(8.,1.));
+   return mix(vec3(.006,.011,.021)+.023*fbm(p*24.),c,smoothstep(.0,.004,ground));
+ }
+ if(n==22||n==26){
+   vec2 v=rot(n==22?.19:-.07)*(q-vec2(.26*w,-.08));float r=length(v);
+   vec3 gold=n==22?vec3(1.,.42,.12):vec3(.81,.89,1.);
+   float a=atan(v.y,v.x);
+   float corona=noise(vec2(a*30.,t*.11))+.25*noise(vec2(a*220.,t*.31));
+   vec3 c=bg+gold*(.18+corona*.32)*glow(r-.195,.068);
+   if(n==22){
+     float lens=.23*exp(-abs(v.x)*6.8);
+     float d=length(vec2(v.x,v.y*7.));
+     float arc=length(v*vec2(.88,1.12));
+     float ring=min(abs(v.y)*.86,abs(arc-.21)*.51);
+     float swirls=noise(vec2(ring*590.+sin(13.*a),cos(a+t*.35)*2.));
+     c+=gold*(glow(ring,.037)*(.4+swirls)+glow(ring,.003))*(1.-smoothstep(.12,.7,abs(v.x)));
+     c+=vec3(1.,.84,.61)*glow(v.y,.007)*exp(-abs(v.x)*3.2);
+     c*=smoothstep(.165,.173,r);
+     c+=gold*glow(r-.173,.003);
+     c+=vec3(1.,.8,.47)*glow(v.y+.05*lens,.004)*glow(d-.19,.28);
+   }else{
+     c*=smoothstep(.191,.193,r);
+     c+=gold*glow(r-.193,.003);
+     vec2 b=v-vec2(-.155,.115);
+     c+=vec3(1.,.85,.59)*(glow(length(b),.028)*2.+glow(b.y,.0017)*glow(b.x,.42));
+   }
+   return c;
+ }
+ if(n==23){
+   vec2 v=rot(-.26)*(q-vec2(.24*w,-.19))/.43;
+   float r=length(v),z=sqrt(max(0.,1.-r*r));
+   vec2 uv=vec2(atan(v.x,z)*.159155+.52+t*.003, .5-asin(clamp(v.y,-1.,1.))*.31831);
+   vec3 lights=texture(earthLights,uv).rgb;
+   vec3 air=vec3(.15,.55,1.);
+   vec3 c=mix(lights*1.6+air*(.012+.21*pow(1.-z,5.)),bg,smoothstep(.998,1.,r));
+   return c+air*(.42*glow(r-1.,.018)+.12*glow(r-1.,.13));
+ }
+ if(n==24){
+   vec3 c=vec3(.013,.029,.08);
+   for(int i=0;i<3;i++){
+     float k=float(i);
+     vec2 h=q*vec2(14.+k*9.,7.+k*6.);
+     h.y+=hash(vec2(floor(h.x)))*5.+t*(.3+k*.48);
+     vec2 v=fract(h)-.5;
+     v.x+=.22*sin(hash(floor(h))*84.);
+     float d=length(v*vec2(1.,1.7));
+     c+=mix(vec3(.035,.59,1.),vec3(1.,.25,.1),hash(floor(h)+.02))*glow(d,.23)*(.15+step(.75,hash(floor(h))))*.55;
+     c+=vec3(.63,.8,1.)*glow(d-.144,.021)*smoothstep(-.12,.1,-v.y)*.65;
+   }
+   return c;
+ }
+ if(n==25||n==29){
+   vec2 v=q*3.1;
+   for(int i=1;i<=5;i++){float k=float(i);v+=.56/k*sin(v.yx*k+vec2(.3,1.1)*t*.25+k);}
+   float m=.5+.5*cos(v.x*2.+v.y*3.);
+   vec3 metal=n==25?vec3(.63,.73,.83):vec3(.91,.34,.22);
+   return metal*(.03+.31*m*m+.54*pow(m,9.))+vec3(1.,.93,.84)*glow(m-.83,.037);
+ }
+ if(n==28){
+   float h=fbm(q*5.+t*.05);
+   float u=fbm(q*vec2(4.,8.)+h*5.-t*.04);
+   return bg+mix(vec3(.04,.31,.89),vec3(.97,.22,.46),smoothstep(-.4,.4,q.x))*pow(u,3.)*3.4+vec3(.6,.81,1.)*pow(u,9.)*5.;
+ }
+ if(n==30){
+   vec3 c=vec3(.008,.04,.063)*(.9+q.y);
+   for(int i=0;i<3;i++){
+     float x=q.x+q.y*.38+float(i);
+     c+=vec3(.02,.49,.59)*pow(noise(vec2(x*15.,t*.19)),3.)*pow(max(q.y+.58,0.),2.)*.52;
+   }
+   c+=vec3(.12,.7,.87)*glow(q.y-.41,.023)*fbm(q*vec2(14.,55.)+t*.4);
+   return c+vec3(.39,.92,.89)*stars(q+vec2(.0,-t*.008),18.);
+ }
+ vec3 ink=n==31?vec3(.41,.21,.97):n==32?vec3(.02,.88,.64):n==33?vec3(.99,.31,.12):n==34?vec3(.94,.39,.84):vec3(.45,.66,1.);
+ vec3 c=vec3(0.);
+ for(int i=0;i<6;i++){
+   float k=float(i);
+   vec2 v=rot(.11*k+.16*sin(t*.17)+float(n))*(q-vec2(.13*w,.08));
+   float r=n==31?abs(v.y+.15*sin(v.x*4.+t*.24)-.029*k):
+      n==32?abs(length(v*vec2(.52,1.4))-.27-.006*k):
+      n==33?abs(max(abs(v.x)*.83+v.y*.5,-v.y)-.14-k*.016):
+      n==34?abs(length(v)-.29-.12*cos(3.*atan(v.y,v.x)+t*.16)):
+      abs(v.y-.22*cos(v.x*2.+k*.52+t*.2));
+   c+=mix(ink,ink.bgr,k*.08)*(.64*glow(r,.0017)+.09*glow(r,.016));
+ }
+ return c;
+}
 vec3 continuum(vec2 p,float t,int n){
+ if(n>20)return aurora19(p,t,n);
  vec3 c=sky17(p,t);
  vec2 q=p+cursor*.034;
  float wide=smoothstep(.52,1.42,size.x/size.y);
@@ -271,62 +373,102 @@ void main(){
  color=vec4(c,1.);
 }`;
 
-function renderer() {
-  const c = document.createElement("canvas");
-  const gl = c.getContext("webgl2", {
-    alpha: false,
-    antialias: false,
-    powerPreference: "low-power",
-  });
-  if (!gl) return;
-  const p = gl.createProgram()!;
-  for (const [type, body] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, source],
-  ] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, body);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      console.warn(gl.getShaderInfoLog(shader));
+// Run shader compilation away from the address field. Each client owns at most
+// one pending frame. Drop stale results after switching, pausing or resizing.
+function workerMain() {
+  const c = new OffscreenCanvas(1,1);
+  const gl = c.getContext("webgl2",{alpha:false,antialias:false,powerPreference:"low-power"});
+  if(!gl) { self.postMessage(null);return; }
+  let frag="", vert="", active=0;
+  let size:WebGLUniformLocation|null,time:WebGLUniformLocation|null,cursor:WebGLUniformLocation|null;
+  const cache=new Map<number,WebGLProgram>();
+  self.onmessage=({data})=>{
+    if(data.source){
+      frag=data.source; vert=data.vertex;
+      gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
       return;
     }
-    gl.attachShader(p, shader);
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return;
-  gl.useProgram(p);
-  const loc = (name: string) => gl.getUniformLocation(p, name),
-    size = loc("size"),
-    time = loc("time"),
-    scene = loc("scene"),
-    cursor = loc("cursor");
-  return {
-    paint(
-      ctx: CanvasRenderingContext2D,
-      id: number,
-      t: number,
-      x: number,
-      y: number,
-    ) {
-      const { width: w, height: h } = ctx.canvas;
-      if (c.width !== w || c.height !== h) {
-        c.width = w;
-        c.height = h;
-        gl.viewport(0, 0, w, h);
+    if(data.map){
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,data.map);
+      data.map.close();return;
+    }
+    const {w,h,id,t,x,y}=data;
+    if(!frag || !Number.isInteger(id) || id<1 || id>35 || gl.isContextLost()){self.postMessage(null);return}
+    if(active!==id){
+      let program=cache.get(id);
+      if(!program){
+        // Feed the driver a constant so it can discard the other 34 scene paths.
+        const specialized=frag.replace("uniform int scene;", "const int scene = "+id+";");
+        program=gl.createProgram()!;
+        for(const [type,body] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,specialized]] as const){
+          const shader=gl.createShader(type)!;
+          gl.shaderSource(shader,body);
+          gl.compileShader(shader);
+          gl.attachShader(program,shader);
+          gl.deleteShader(shader);
+        }
+        gl.linkProgram(program);
+        if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+          console.warn(gl.getProgramInfoLog(program));
+          gl.deleteProgram(program);self.postMessage(null);return;
+        }
+        if(cache.size>=3){
+          const oldest=cache.keys().next().value!;
+          gl.deleteProgram(cache.get(oldest)!);cache.delete(oldest);
+        }
       }
-      gl.uniform2f(size, w, h);
-      gl.uniform1i(scene, id);
-      gl.uniform1f(time, t);
-      gl.uniform2f(cursor, x, y);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      ctx.drawImage(c, 0, 0);
-    },
-    dispose() {
-      gl.deleteProgram(p);
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
-    },
+      cache.delete(id);cache.set(id,program);
+      gl.useProgram(program);
+      active=id;
+      size=gl.getUniformLocation(program,"size");time=gl.getUniformLocation(program,"time");cursor=gl.getUniformLocation(program,"cursor");
+    }
+    if(c.width!==w||c.height!==h){c.width=w;c.height=h;gl.viewport(0,0,w,h)}
+    gl.uniform2f(size,w,h);
+    gl.uniform1f(time,t);gl.uniform2f(cursor,x,y);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    const bitmap=c.transferToImageBitmap();
+    self.postMessage(bitmap,{transfer:[bitmap]});
+  };
+}
+function renderer(){
+  if(!window.Worker||!window.OffscreenCanvas)return;
+  const url=URL.createObjectURL(new Blob(["("+workerMain.toString()+")()"],{type:"text/javascript"}));
+  let worker:Worker;
+  try {worker=new Worker(url)} catch{return} finally {URL.revokeObjectURL(url)}
+  let done:((frame:ImageBitmap)=>void)|undefined;
+  let dead=false,loading=false,loaded=false;
+  function dispose(){
+    dead=true;
+    done=undefined;
+    worker.terminate()
+  }
+  worker.onerror=dispose;
+  worker.onmessage=({data})=>{
+    const receive=done;done=undefined;
+    if(!data){dispose();return}
+    try{receive?.(data)}finally{data.close()}
+  }
+  worker.postMessage({source,vertex});
+  return {
+    paint(ctx:CanvasRenderingContext2D,id:number,t:number,x:number,y:number,receive:(frame:ImageBitmap)=>void){
+      if(dead||done)return;
+      if(id===23 && !loaded){
+        if(!loading){
+          loading=true;
+          const im=new Image();
+          im.src=location.hostname==="vanta.shell" || location.protocol==="vanta:" ? "orbit/9" : "flight/texture9.jpg";
+          im.decode().then(()=>createImageBitmap(im)).then(map=>{
+            if(dead){map.close();return}
+            worker.postMessage({map},[map]);loaded=true;
+          }).catch(()=>{});
+        }
+        return;
+      }
+      done=receive;
+      worker.postMessage({w:ctx.canvas.width,h:ctx.canvas.height,id,t,x,y});
+    },get failed(){return dead},dispose
   };
 }
 let shared: ReturnType<typeof renderer>,
@@ -345,7 +487,8 @@ export function mountPulse(
   const ctx = c.getContext("2d", { alpha: false })!;
   clearTimeout(cleanup);
   clients++;
-  const device = shared ?? (shared = renderer());
+  const device = small ? undefined : shared ?? (shared = renderer());
+  let generation = 0, liveFrame = false, posterDrawn = false;
   let raf = 0,
     deadline = 0,
     t = 3.2,
@@ -355,10 +498,21 @@ export function mountPulse(
     dx = 0,
     dy = 0;
   // Static artwork is shipped in the app as well as on the preview site.
-  const poster = device ? null : new Image();
+  const poster = new Image();
   function paint() {
-    if (device) device.paint(ctx, id, t, x, y);
-    else if (poster?.naturalWidth) {
+    if (device && !stopped && visible && !document.hidden) {
+      const current=generation, at=t;
+      device.paint(ctx,id,t,x,y,frame=>{
+        if(current!==generation||frame.width!==c.width||frame.height!==c.height)return;
+        ctx.drawImage(frame,0,0);
+        liveFrame=true;
+        overlay?.(at);
+      });
+      if (liveFrame)return;
+    }
+    if (posterDrawn) return;
+    if (poster.naturalWidth) {
+      posterDrawn = true;
       const zoom = Math.max(
         c.width / poster.naturalWidth,
         c.height / poster.naturalHeight,
@@ -399,6 +553,7 @@ export function mountPulse(
     const width = Math.max(1, Math.floor(w * k)),
       height = Math.max(1, Math.floor(h * k));
     if (initialized && c.width === width && c.height === height) return;
+    liveFrame=false;posterDrawn=false;
     initialized = true;
     c.width = width;
     c.height = height;
@@ -409,6 +564,7 @@ export function mountPulse(
     dy = e.clientY / innerHeight - 0.5;
   }
   function tick(now: number) {
+    if(device?.failed){pause(true);return;}
     const next = nextFrame(now, deadline, fps);
     if (next !== null) {
       deadline = next;
@@ -439,6 +595,7 @@ export function mountPulse(
     raf = requestAnimationFrame(tick);
   }
   function pause(value: boolean) {
+    generation++;
     cancelAnimationFrame(raf);
     window.removeEventListener("pointermove", pointer);
     if (value || small || !device) return;
@@ -447,15 +604,15 @@ export function mountPulse(
     if (follow) window.addEventListener("pointermove", pointer);
     raf = requestAnimationFrame(tick);
   }
+  let stopped = paused, visible = true;
   if (poster) {
-    poster.onload = paint;
+    poster.onload = () => {if(!liveFrame)paint()};
     poster.src = "continuum/scene" + id + ".webp";
   }
   if (!small) resize();
   const observer = new ResizeObserver(resize);
   if (!small) observer.observe(c);
-  let stopped = paused,
-    visible = true;
+
   const refresh = () => pause(stopped || !visible || document.hidden);
   const visibility = new IntersectionObserver(
     ([entry]) => {

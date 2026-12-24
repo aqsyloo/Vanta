@@ -1,5 +1,7 @@
 export const candidate = {
   liquidGlass: true,
+  sessionPermissions:false,
+  savedClips: [] as import("./aurora19").Clip19[],
   seenBuild: "",
   intensity: 85,
   cursorFx: true,
@@ -70,7 +72,7 @@ export function cleanTracking(raw: string) {
     const rows = base.slice(start + 1).split("&"),
       left = rows.filter(
         (v) =>
-          !/^(utm_[a-z0-9_]+|gclid|dclid|fbclid|msclkid|yclid|mc_cid|mc_eid|igshid|_openstat)$/i.test(
+          !/^(utm_[a-z0-9_]+|gclid|dclid|fbclid|ttclid|twclid|gbraid|wbraid|srsltid|msclkid|yclid|mc_cid|mc_eid|igshid|_openstat)$/i.test(
             v.split("=")[0],
           ),
       );

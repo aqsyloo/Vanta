@@ -162,6 +162,14 @@ pub fn attach(
                     let mut kind = Default::default();
                     a.PermissionKind(&mut kind)?;
                     let origin = take_pwstr(uri);
+                    // Never auto-grant. Ask the runtime to forget new prompt decisions.
+                    if private || permission.option("sessionPermissions") {
+                        if a.cast::<ICoreWebView2PermissionRequestedEventArgs3>()
+                            .and_then(|v| v.SetSavesInProfile(false)).is_err() {
+                            a.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)?;
+                            return Ok(());
+                        }
+                    }
                     if private
                         || (permission.option("gaming")
                             && kind == COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS)

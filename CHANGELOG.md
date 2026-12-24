@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.0 · Aurora
+
+- Keep the Windows address field in place across focus changes, site warnings and new tabs. Late native messages no longer take the selection away from the start page.
+- Search tabs, bookmarks, history and saved excerpts in Spotlight with Ctrl+Space. Save selected text with the original link in VANTA Clips.
+- Choose session-only site permission decisions on supported WebView2 builds. Pick a recorded session checkpoint in Replay.
+- Add 15 scenes to Wallpaper Studio. Windows runs the shader in a worker and shows a still while the first frame loads.
+- Reorder mobile tab cards, preview the next page while swiping and move the tab counter. Add a home screen search widget. Android shows download progress and cancellation.
+- Send one file of up to 100 MiB with Connect 4. A transfer uses 1 MiB chunks and requires receiver confirmation. Multi-file batches retain the shared 8 MiB limit.
+- Explore Saturn's rings on the website, tap a device preview for details and play the updated 1080p product film.
+
 ## 1.8.0 · Spectra
 
 - Expand an iPhone or iPad tab directly from its card. The live page keeps its layout size throughout the transition. Reduce Motion skips the zoom.

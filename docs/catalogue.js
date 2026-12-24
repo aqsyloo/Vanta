@@ -1,47 +1,5 @@
 // src/continuum.ts
-var e = [
-	"Helix",
-	"Tidal Glass",
-	"Blue Hour",
-	"Copper Dunes",
-	"Opaline",
-	"Echo Chamber",
-	"Solaris",
-	"Viridian",
-	"Prism",
-	"Vesper Drive",
-	"Cloud Atlas",
-	"Silica",
-	"Bloom",
-	"Cinder",
-	"Highline",
-	"Frost Moon",
-	"Alloy",
-	"Orbitals",
-	"Lanterns",
-	"Cathedral"
-], t = [
-	"#ae9aff",
-	"#efb0c5",
-	"#8aceff",
-	"#ffa479",
-	"#f0b2f6",
-	"#be99ff",
-	"#ff9f72",
-	"#7fdcc6",
-	"#cfd6ff",
-	"#ff87bc",
-	"#ffb5a1",
-	"#c9d49e",
-	"#df95fd",
-	"#ff7b5f",
-	"#80d7ec",
-	"#91d5fb",
-	"#b3c9df",
-	"#92bdff",
-	"#ff996f",
-	"#deb775"
-];
+var e = /* @__PURE__ */ "Helix.Tidal Glass.Blue Hour.Copper Dunes.Opaline.Echo Chamber.Solaris.Viridian.Prism.Vesper Drive.Cloud Atlas.Silica.Bloom.Cinder.Highline.Frost Moon.Alloy.Orbitals.Lanterns.Cathedral.Aurora Borealis.Singularity.Earth at Night.Rain on Glass.Mercury Pool.Totality.Polar Night.Carina.Rose Titanium.Abyss.Iris.Jade Rings.Ember.Petal.Ion".split("."), t = /* @__PURE__ */ "#ae9aff.#efb0c5.#8aceff.#ffa479.#f0b2f6.#be99ff.#ff9f72.#7fdcc6.#cfd6ff.#ff87bc.#ffb5a1.#c9d49e.#df95fd.#ff7b5f.#80d7ec.#91d5fb.#b3c9df.#92bdff.#ff996f.#deb775.#64ffb9.#ffad62.#8ebfff.#7fe0ff.#b7cfef.#ffecc4.#978eff.#d481ff.#f58c74.#52dadc.#8a72ff.#20f5be.#fc7044.#f69ae3.#95c7ff".split(".");
 function n(t) {
 	return typeof t != "number" || !Number.isInteger(t) || t < 1 ? 0 : (t - 1) % e.length + 1;
 }
@@ -60,4 +18,53 @@ function r(e, t) {
 		15
 	])[e < 6 ? 0 : e < 10 ? 1 : e < 17 ? 2 : e < 21 ? 3 : 4];
 }
-export { t as colors, n as sceneId, e as scenes, r as scheduled };
+var i = [
+	"fps",
+	"pace",
+	"blur",
+	"dim",
+	"particles",
+	"intensity",
+	"cycle",
+	"ink",
+	"cursorFx",
+	"reactive"
+], a = {
+	starredScenes: [],
+	sceneProfiles: {}
+};
+function o(t) {
+	let r = Array.isArray(t.starredScenes) ? [...new Set(t.starredScenes.filter((e) => e > 0 && n(e) === e))] : [], a = {};
+	for (let n = 1; n <= e.length; n++) {
+		let e = t.sceneProfiles?.[n];
+		if (!e || typeof e != "object") continue;
+		let r = {};
+		for (let t of i) {
+			let n = e[t];
+			t === "ink" ? typeof n == "string" && /^($|#[0-9a-f]{6}$)/i.test(n) && (r.ink = n) : t === "cycle" || t === "cursorFx" || t === "reactive" ? typeof n == "boolean" && (r[t] = n) : typeof n == "number" && Number.isFinite(n) && (t === "fps" ? [
+				15,
+				24,
+				30,
+				60,
+				90,
+				120,
+				144,
+				165,
+				240
+			].includes(n) && (r.fps = n) : t === "pace" ? n >= .25 && n <= 3 && (r.pace = n) : Number.isInteger(n) && n >= 0 && n <= (t === "particles" ? 4 : t === "blur" ? 30 : 100) && (r[t] = n));
+		}
+		Object.keys(r).length && (a[n] = r);
+	}
+	return {
+		starredScenes: r,
+		sceneProfiles: a
+	};
+}
+function s(e, t) {
+	return e.scene === t && !e.sceneProfiles[t] ? e : {
+		...e,
+		...e.sceneProfiles[t],
+		scene: t
+	};
+}
+export { o as cleanStudio, t as colors, i as knobs, n as sceneId, s as sceneView, e as scenes, r as scheduled, a as studio };

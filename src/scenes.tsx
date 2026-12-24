@@ -330,7 +330,7 @@ export function SceneLab({
       </dialog>
       <div className="line17">
         <button aria-pressed={!favorites} onClick={() => filter(false)}>
-          {tr("Все обои", "All wallpapers")} · 20
+          {tr("Все обои", "All wallpapers")} · {scenes.length}
         </button>
         <button aria-pressed={favorites} onClick={() => filter(true)}>
           <Star size={15} />
@@ -344,7 +344,7 @@ export function SceneLab({
       <div className="rcStage">
         <Scenery db={sceneView(base, scene)} paused={reduced || !!full} />
         <div>
-          <small>VANTA　/　SPECTRA · 20</small>
+          <small>VANTA　/　AURORA · {scenes.length}</small>
           <strong>{scenes[scene - 1]}</strong>
         </div>
         <button

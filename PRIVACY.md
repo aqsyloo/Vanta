@@ -1,4 +1,8 @@
-# Privacy in VANTA 1.8.0 Spectra
+# Privacy in VANTA 1.9.0 Aurora
+
+## Search and saved quotes
+
+Spotlight searches local data. Clips keeps excerpts with their titles and source addresses in the Windows library. Remove quotes from Clips when you no longer need them. Session permissions prevent new supported WebView2 decisions from being saved to the profile. They do not clear previous grants.
 
 ## Image saving
 
@@ -44,7 +48,7 @@ On Windows, Lens uses the installed Windows OCR languages to recognize text in a
 
 ## VANTA Connect
 
-Sharing progress includes the HTTPS address, relative reading position and, where available, video time. Only share public pages you trust. A batch can include up to six files totaling 8 MiB. Windows can retain the latest outgoing item per device in memory for manual retry until you close the panel.
+Sharing progress includes the HTTPS address, relative reading position and, where available, video time. Only share public pages you trust. Connect 4 supports one file up to 100 MiB. The Windows host buffers one large transfer in memory. Phones stage incoming chunks in temporary storage until complete. A batch can include up to six files totaling 8 MiB. Windows can retain the latest outgoing item and up to four recent short links or texts per device in memory for manual retry until you close the panel.
 
 You can send groups of up to 50 HTTPS tabs. Review the addresses before importing. Windows keeps the most recent 12 transfer events in the panel, including direction, type, size and time. Closing the panel clears that list.
 

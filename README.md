@@ -1,28 +1,30 @@
 <p align="center"><img width="112" src="mark.svg" alt="VANTA"></p>
 
-# VANTA 1.8.0 · Spectra
+# VANTA 1.9.0 · Aurora
 
-[Download Spectra](https://aqsyloo.github.io/Vanta/download.html#install) for Windows, Android, iPhone and iPad.
+[Download Aurora](https://aqsyloo.github.io/Vanta/download.html#install) for Windows, Android, iPhone and iPad.
 
-![VANTA Spectra on Windows](docs/pulse/windows.png)
+![VANTA Aurora on Windows](docs/pulse/windows.png)
 
 - **Save images** by holding an image on iPhone, iPad or Android. Use Save Image or Save to Photos. Android 10+ uses Pictures/VANTA. Older Android devices open the file picker. On Windows, right-click the image and choose Save image as.
 - **Flow** opens a movable preview on mobile. Swipe up from the address bar for your tabs or swipe sideways to switch.
+- **Spotlight** searches commands, open tabs, bookmarks, history and saved excerpts on Windows. Press Ctrl+Space to search. **VANTA Clips** keeps selected text with its source.
+- **Mobile tabs** support drag reordering in the overview and a choice of tab button position. Launch a search from the home screen widget.
 - **Vault** stores sign-ins and private notes on this device. Generate a password, then use Fill on a matching HTTPS login form. Android Vault needs Android 9+ and compatible biometrics. Apple devices use Keychain with biometrics. Windows uses Windows Hello and DPAPI.
-- **Wallpaper Studio** offers 20 live scenes. Windows adds favorites, a full-screen preview, per-scene controls and static fallback images. Android and Apple use the same artwork with lighter motion.
-- **Spectra controls** include OLED, glass transparency, opt-in cookie rejection on supported sites and a mobile game timer.
+- **Wallpaper Studio** offers 35 live scenes. Windows adds favorites, a full-screen preview, per-scene controls and static fallback images. Android and Apple use the same artwork with lighter motion.
+- **Aurora controls** include OLED, glass transparency, opt-in cookie rejection on supported sites and a mobile game timer.
 
-- **Connect 3** shares reading progress and compatible video positions. It transfers groups of up to 50 HTTPS tabs, a single tab, text, bookmarks or up to six files totaling 8 MiB on the same local network. Open Connect from the command menu, scan the one-time QR, compare device IDs and approve on Windows. Tap Refresh on the phone to receive an offer. The session ends when the desktop panel closes or after 15 minutes. Remember devices, share clipboard text on request or merge bookmarks without propagating deletions.
+- **Connect 4** shares reading progress and compatible video positions. It transfers groups of up to 50 HTTPS tabs, a single tab, text, bookmarks, one file up to 100 MiB or up to six files totaling 8 MiB on the same local network. Open Connect from the command menu, scan the one-time QR, compare device IDs and approve on Windows. Tap Refresh on the phone to receive an offer. The session ends when the desktop panel closes or after 15 minutes. Remember devices, share clipboard text on request or merge bookmarks without propagating deletions.
 - **Dynamic Island 6** shows track art, artist, seek controls and download speed. The indicator shrinks when idle.
-- **Mobile** lets you move the address bar and undo closing a tab. Tap the tab count to open a searchable grid. On iPhone, the page menu lets you choose Compact, Bottom or Top in Settings. The iPad keeps a horizontal tab strip. Tap a card to switch. Swipe left or right, or tap ×, to close it. Previews stay in memory and private pages show a lock. On iPad and Android, drag the top tabs to reorder them. Pin pages, reopen closed tabs or save articles for offline reading. Spectra also includes tab groups, session restore, private browsing, a local host filter, downloads, wallpapers, search settings and opt-in translation. See [Android](android/README.md) and [iPhone and iPad](ios/README.md) for platform limitations and signing instructions.
+- **Mobile** lets you move the address bar and undo closing a tab. Tap the tab count to open a searchable grid. On iPhone, the page menu lets you choose Compact, Bottom or Top in Settings. The iPad keeps a horizontal tab strip. Tap a card to switch. Swipe left or right, or tap ×, to close it. Previews stay in memory and private pages show a lock. On iPad and Android, drag the top tabs to reorder them. Pin pages, reopen closed tabs or save articles for offline reading. Aurora also includes tab groups, session restore, private browsing, a local host filter, downloads, wallpapers, search settings and opt-in translation. See [Android](android/README.md) and [iPhone and iPad](ios/README.md) for platform limitations and signing instructions.
 - **Lens** recognizes text from an area of the screen with the Windows OCR languages installed on your PC. Translation is optional and sends text to Google.
 - **Windows** offers configurable mouse gestures, a frame monitor and adjustable tab sleep. It reuses session snapshots during media and progress updates and skips redundant tab grouping.
 
-## Current public release · Spectra
+## Current public release · Aurora
 
-[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.8.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.8.0/Vanta-Spectra-1.8.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.8.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
+[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.9.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.9.0/Vanta-Aurora-1.9.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.9.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
 
-Windows x64 is the stable desktop release. The signed Android 8+ APK uses the same signing certificate as 1.7.0. The 1.4 preview has a separate app identity. The unsigned IPA needs signing before installation on iOS or iPadOS 16+.
+Windows x64 is the stable desktop release. The signed Android 8+ APK uses the same signing certificate as 1.8.0. The 1.4 preview has a separate app identity. The unsigned IPA requires signing both the app and its search widget before installation on iOS or iPadOS 16+.
 
 - In Tabs, find a phrase inside loaded pages, save a set or bring back a recently closed group. Duplicate warnings help you switch to an existing tab.
 - In Media, choose a source, seek, adjust its volume or float a video above other windows. Site support varies.
@@ -43,28 +45,28 @@ The [Android project](android/README.md) runs on Android 8.0 and up with the sys
 
 ## VANTA for Windows
 
-**1.8.0 Spectra** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
+**1.9.0 Aurora** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
 
 A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separate work and gaming tabs, put idle pages to sleep and recover only the tabs you need. The start page works offline. No VANTA account is required.
 
-[Explore seven planets](https://aqsyloo.github.io/Vanta/) · [Solar System and Spectra wallpapers](https://aqsyloo.github.io/Vanta/explore.html) · [Tab switching results](https://aqsyloo.github.io/Vanta/explore.html#speed) · [Try the demo](https://aqsyloo.github.io/Vanta/demo.html) · [Release history](https://aqsyloo.github.io/Vanta/history.html) · [Watch the Spectra film](https://aqsyloo.github.io/Vanta/continuum.mp4) · [Telegram](https://t.me/nexusaq) · [Changelog](CHANGELOG.md)
+[Explore seven planets](https://aqsyloo.github.io/Vanta/) · [Solar System and Aurora wallpapers](https://aqsyloo.github.io/Vanta/explore.html) · [Tab switching results](https://aqsyloo.github.io/Vanta/explore.html#speed) · [Try the demo](https://aqsyloo.github.io/Vanta/demo.html) · [Release history](https://aqsyloo.github.io/Vanta/history.html) · [Watch the Aurora film](https://aqsyloo.github.io/Vanta/continuum.mp4) · [Telegram](https://t.me/nexusaq) · [Changelog](CHANGELOG.md)
 
-![VANTA for Windows](docs/home140.png)
+![Aurora wallpaper collection on Windows](docs/pulse/windows-detail.png)
 
-## Download 1.8.0 · Spectra
+## Download 1.9.0 · Aurora
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.8.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.8.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.9.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.9.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
 
 Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These binaries are unsigned. Compare the output of `Get-FileHash .\Vanta-Setup-x64.exe -Algorithm SHA256` with the published checksum. Close VANTA before installing or replacing files. For the ZIP, extract all files together and launch vanta.exe.
 
-## Spectra upgrade and privacy
+## Aurora upgrade and privacy
 
-- The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with versions 1.0 through 1.4. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
-- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Spectra privacy](https://github.com/aqsyloo/Vanta/blob/v1.8.0/PRIVACY.md).
+- The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with earlier stable versions. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
+- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Aurora privacy](https://github.com/aqsyloo/Vanta/blob/v1.9.0/PRIVACY.md).
 - Legacy Windows beta builds have separate profiles. Use Diagnostics to import bookmarks from a preview library.json.
 - Check for updates in About. In General settings, opt into automatic installation on exit at the standard install location. Use manual downloads for custom paths or portable copies.
 
-## Explore Spectra
+## Explore Aurora
 
 - Memory Engine 2.0 adjusts to system pressure. Edited forms, calls and playing media are protected from automatic unloading.
 - Review [benchmark results and test limits](VALIDATION.md) before comparing machines.
@@ -72,7 +74,7 @@ Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microso
 - The tab strip and address bar now have a continuous background. This fixes a rectangular patch and duplicate window controls showing through on Windows.
 - Right-click a tab and open Tab Overview to search across pages, spot duplicates and idle tabs, snooze a URL or reopen a page from Time Machine. Snoozing saves the URL only. Save your work first.
 - In Tab Overview → Site rules, choose a color, request dark styling, keep a site awake or opt into local reading progress. Use Continue when you return to a saved page.
-- Explore the Solar System or select a wallpaper from the 20-scene gallery.
+- Explore the Solar System or select a wallpaper from the 35-scene gallery.
 - Try floating tabs, Liquid Glass effects, a quieter launch and adaptive colors. Use Dynamic Island 4.0 for media, timers, transfers and quick actions.
 - Gaming 6.0 adds per-game settings, background bandwidth controls and a resource comparison. WebView2 applies network limits per supported background tab. CPU and GPU readings describe the system.
 - Calculate expressions with parentheses, powers and percentages in the address bar. Tab switches now update the active recovery entry without rewriting the full session on every switch.
@@ -103,7 +105,7 @@ cargo build --release --locked
 ./package.ps1 -Preview
 ```
 
-The preview switch keeps the installer, ZIP and checksums under qa-pulse-1.8.0 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
+The preview switch keeps the installer, ZIP and checksums under qa-pulse-1.9.0 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
 
 With Microsoft Edge and playwright-core installed, run `node check-tour.cjs`, `node check-tour.cjs motion` and `node check-nebula.cjs` to validate the website.
 
