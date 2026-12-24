@@ -113,6 +113,8 @@ void main(){
  float incl=hero?.255:saturn?.365:ice?.25:earth?.14:body==1?.18:.08;
  incl+=orbit.y*.082;
  float si=sin(incl),co=cos(incl);
+ // Only shade the atmosphere or the projected ring ellipse.
+ if(r>1.45 && length(vec2(p.x,p.y/si))>2.27)discard;
  vec3 pole=vec3(0.,co,si);
  vec3 sun=normalize(vec3(rot*vec2(mod(float(body),2.)<.5?.86:-.86,earth?.27:.52),earth?.11:body==5?.18:saturn?.58:.39));
  if(hero)sun=normalize(vec3(rot*vec2(-.88,.77),-.045));
@@ -264,6 +266,7 @@ void main(){
   rings.height = 16;
   rings.getContext("2d").drawImage(maps[10], 0, 0, rings.width, rings.height);
   const cache = new Map();
+  const maxTextures = 7;
   function bind(slot, index) {
     gl.activeTexture(gl.TEXTURE0 + slot);
     let tex = cache.get(index);
@@ -301,7 +304,7 @@ void main(){
       gl.TEXTURE_MIN_FILTER,
       gl.LINEAR_MIPMAP_LINEAR,
     );
-    if (cache.size > 7) {
+    if (cache.size > maxTextures) {
       const old = cache.keys().next().value;
       gl.deleteTexture(cache.get(old));
       cache.delete(old);
@@ -310,6 +313,31 @@ void main(){
   ["terrain", "surfaceMap", "detailMap", "nightMap"].forEach((key, slot) =>
     gl.uniform1i(u(key), slot),
   );
+  // Decode the next chapter in advance and upload at most one map between
+  // flights. The current frame rebinds its own textures before drawing.
+  const owner = gl;
+  let queued = false;
+  warmNext = (n) => {
+    if (queued || !window.requestIdleCallback || owner !== gl || n < 1 || n > 7)
+      return;
+    const ids = n === 4 ? [4, 8, 9] : n === 3 ? [3, 10] : [n];
+    const id = ids.find(
+      (k) => !cache.has(k) && maps[k].complete && maps[k].naturalWidth,
+    );
+    if (id === undefined) return;
+    queued = true;
+    requestIdleCallback((deadline) => {
+      queued = false;
+      if (
+        owner === gl &&
+        !document.hidden &&
+        Math.abs(velocity) < 0.02 &&
+        deadline.timeRemaining() >= 2 &&
+        !cache.has(id)
+      )
+        bind(1, id);
+    });
+  };
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   renderPlanet = (i, x, y, r, o) => {
