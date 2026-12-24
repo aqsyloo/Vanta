@@ -43,7 +43,6 @@
     transform var(--speed) var(--curve);
 }
 .app header .address:focus-within {
-  transform: translateY(-1px);
   border-color: color-mix(in srgb, var(--accent) 54%, transparent);
   box-shadow:
     0 6px 20px #0003,

@@ -3,7 +3,7 @@
 .app.spectra18 .tabs .row.on{border-radius:14px;box-shadow:inset 0 1px 0 #ffffff17,inset 0 0 0 1px var(--ice18);background:linear-gradient(130deg,var(--ice18),transparent),var(--panel)}
 .app.spectra18 .tabs .indicator13{background:linear-gradient(90deg,transparent 1%,var(--accent) 22%,#fff 51%,var(--accent) 78%,transparent);box-shadow:0 -4px 14px 1px var(--ice18)}
 .app.spectra18:not(.instant) .address{transition:transform .21s cubic-bezier(.16,.76,.19,1),box-shadow .19s,background-color .19s}
-.app.spectra18:not(.instant) .address:focus-within{transform:translateY(-1px);box-shadow:0 2px 20px var(--ice18),inset 0 0 0 1px var(--accent)}
+.app.spectra18:not(.instant) .address:focus-within{box-shadow:0 2px 20px var(--ice18),inset 0 0 0 1px var(--accent)}
 .app.spectra18:not(.instant) .suggest{transform-origin:50% 0;animation:suggest18 .2s cubic-bezier(.16,.74,.18,1)}
 @keyframes suggest18{from{transform:translateY(-5px) scale(.99);opacity:.2}to{transform:none;opacity:1}}
 .app.spectra18:not(.light,.oled16) .search{border-radius:28px;background:linear-gradient(115deg,#ffffff17,#c1d9ff08 42%,var(--ice18)),#080b1466;border:1px solid #ffffff3b;box-shadow:0 12px 40px #02061742,inset 0 1px 0 #ffffff19}

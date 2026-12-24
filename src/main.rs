@@ -1124,10 +1124,6 @@ notify(&ui, msg)
                     "min" => win.set_minimized(true),
                     "max" => win.set_maximized(!win.is_maximized()),
 
-                    "focus" => {
-                        let _ = ui.focus();
-                        notify(&ui, json!({"op":"select"}));
-                    }
                     "drop" => {
                         visible.remove(&id);
                         protected.remove(&id);

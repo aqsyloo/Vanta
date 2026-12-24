@@ -385,7 +385,7 @@ export function AlphaHome({
               }}
             >
               <Search />
-              <input placeholder={search} />
+              <input aria-label={search} placeholder={search} />
               <button aria-label={tr("Перейти", "Go")}>
                 <ArrowRight />
               </button>

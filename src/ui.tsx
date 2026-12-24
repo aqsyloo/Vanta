@@ -609,6 +609,7 @@ function App() {
     samples = useRef<number[][]>([[], [], [], []]),
     [, refreshSamples] = useState(0);
   const counter = useRef(1),
+    addressFor = useRef<number | null>(null),
     field = useRef<HTMLInputElement>(null),
     closed = useRef<Tab[]>([]),
     last = useRef(db),
@@ -1637,7 +1638,20 @@ function App() {
     update((ts) => [...ts, { ...blank(k), space: at }]);
     select(k);
     if (s) go(s, k, at);
-    else send("focus");
+    else addressFor.current = k;
+  }
+  // Focus the committed tab once. A native round trip can race the next click.
+  React.useLayoutEffect(() => {
+    const target = addressFor.current;
+    addressFor.current = null;
+    if (target === id && !locked && !panel && !tab.url)
+      field.current?.focus({ preventScroll: true });
+  }, [id]);
+  function focusAddress() {
+    const el = field.current;
+    if (!el) return;
+    if (document.activeElement === el) el.select();
+    else el.focus({ preventScroll: true });
   }
   function close(k: number) {
     if (tabs.find((x) => x.id === k)?.protected) {
@@ -1772,6 +1786,12 @@ function App() {
   }
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
+      if (!locked && !panel && !recover && e.ctrlKey && !e.shiftKey && !e.altKey &&
+          (e.code === "KeyL" || e.code === "KeyK")) {
+        e.preventDefault();
+        if (!e.repeat) focusAddress();
+        return;
+      }
       if (
         !locked &&
         e.ctrlKey &&
@@ -1784,7 +1804,7 @@ function App() {
     };
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [locked, panel]);
+  }, [locked, panel, recover]);
   function key(k: number, shift: boolean) {
     if (recover) return;
     if (shift && k === 65) {
@@ -1815,7 +1835,7 @@ function App() {
     }
     if (k === 84) shift ? reopen() : create();
     if (k === 87) close(id);
-    if (k === 76 || k === 75) send("focus");
+    if (k === 76 || k === 75) focusAddress();
     if (k === 68) toggle();
     if (k === 72 && !privateTab) openPanel("log");
     if (k === 74) downloads();
@@ -3233,10 +3253,6 @@ function App() {
         else send("dockTab", { id: m.id });
       } else key(m.key, m.shift);
     }
-    if (m.op === "select") {
-      field.current?.focus();
-      field.current?.select();
-    }
     if (m.op === "popup" && tiles.includes(m.id)) {
       if (db.popups && !m.user && !db.allow.includes(m.origin)) {
         message(tr("Всплывающее окно заблокировано", "Pop-up blocked"));
@@ -4342,7 +4358,7 @@ function App() {
                 onBlur={() => edit(false)}
                 onChange={(e) => input(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                     if (answer(bar)) input(answer(bar));
                     else go(bar);
                   }
@@ -4958,7 +4974,7 @@ function App() {
             )}
             {boardEnabled ? (
               <AlphaHome
-                key={space}
+                key={id}
                 {...{
                   db,
                   tr,
@@ -5039,9 +5055,9 @@ function App() {
                     {!studio && !privateTab && (
                       <div className="pulseTag">SPECTRA</div>
                     )}
-                    <div className="search">
+                    <div className="search" key={id}>
                       <Search />
-                      <input
+                      <input aria-label={search}
                         placeholder={search}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {

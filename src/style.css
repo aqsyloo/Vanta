@@ -860,7 +860,6 @@ button:not(.win button):active {
   box-shadow:
     0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent),
     0 6px 26px #0002;
-  transform: translateY(-1px);
 }
 .island {
   order: 3;
@@ -1763,7 +1762,6 @@ article .primary:hover {
     transform 0.28s var(--ease);
 }
 .app header .address:focus-within {
-  margin-inline: 3px;
   box-shadow:
     0 0 0 3px var(--rim),
     0 8px 22px #0001;
