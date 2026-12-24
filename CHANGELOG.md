@@ -2,7 +2,8 @@
 
 ## 1.8.0 · Spectra
 
-- Move the mobile address bar, undo a tab dismissal and resize a Flow preview on iPad.
+- Expand an iPhone or iPad tab directly from its card. The live page keeps its layout size throughout the transition. Reduce Motion skips the zoom.
+- Choose Compact, Bottom or Top for the iPhone toolbar. Adjust the Android address bar, undo a mobile tab dismissal and resize a Flow preview on iPad.
 - Connect 3 shares reading progress, compatible video positions and batches of up to six files totaling 8 MiB over a confirmed local connection. Retry the latest outgoing transfer in the Windows panel.
 - Read text in a selected area with VANTA Lens on Windows. Local recognition uses Windows OCR. Translation is a separate action.
 - Adjust mouse gestures, inspect browser frame intervals in Performance Lab and choose Calm, Cinema or Vivid in Wallpaper Studio. Recent tabs can stay awake longer under low load.

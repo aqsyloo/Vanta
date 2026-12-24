@@ -1,3 +1,40 @@
+# VANTA 1.8.0 Spectra validation
+
+## Windows x64
+
+- Passed 78 Node tests, the TypeScript check and 18 Rust release tests. The Rust suite includes local TLS handoff, device approval, replay protection, batch limits and reading position validation.
+- Used isolated English and Russian profiles for the shell, screens, wallpaper gallery, favorites and per-scene controls. A separate check selected the Vivid preset and verified the intensity setting.
+- Exercised install, upgrade, backup, injected failure rollback, locked file protection, uninstall and profile preservation with a disposable registry key. Ran the 1.7.0 and 1.8.0 portable ZIPs against the same test profile and checked three restored tabs, wallpaper 17 and backup bytes.
+- Sent a synthetic PNG with “VANTA Spectra 12345” through the Lens handler and got an exact match from Windows OCR. Language availability depends on the Windows installation. The cloud translation step was not exercised.
+- Selected 120, 144, 165 and 60 Hz as reference budgets and recorded a five-second browser UI sample. This changes the reference line, not the physical refresh rate. Physical display modes were not independently tested.
+- Verified that the gesture handler initialized in VANTA and checked vertical gestures, remapping and disabling on a local Edge test page.
+- Confirmed the sleep guard for active and edited pages and simulated Nexus Eco, Monitor and Boost modes.
+
+### Tab switching
+
+Each row covers 120 switches in a single test environment, eight warm local pages per session. The interval ends on the next browser interface frame. It excludes network time and the page's own rendering. Measurements on other machines will differ.
+
+| Session tabs | Median (ms) | p95 (ms) | Maximum (ms) | Above 16.67 ms |
+| --- | ---: | ---: | ---: | ---: |
+| 100 | 9.95 | 13.9 | 16.0 | 0 |
+| 500 | 9.40 | 13.0 | 17.3 | 1 |
+| 1000 | 9.85 | 14.2 | 15.9 | 0 |
+
+## Website
+
+- Ran `node check-spectra.cjs` in Edge with local HTTP. The layout check covers 22 viewport sizes, both languages and all eight chapters. It also checks short wheel gestures, rapid arrow keys, mobile viewport changes, reduced motion and a no-WebGL fallback.
+- Ran `node check-continuum.cjs` for the gallery, interactive demo, player, platform comparison, archive and package names.
+- Reviewed intermediate frames of the flight and exported a 1920 × 1080 preview with a fixed 60 fps clock. Export frame rate is independent of real-time performance on a visitor's device.
+
+## Mobile
+
+- [Android run](https://github.com/aqsyloo/Vanta/actions/runs/51558503963) built debug and release variants. Emulator checks used the debug variant for tab search, short drag, dismissal in both directions, closing, image saving, bookmarks, language persistence and tablet layout. The release APK was signed separately. Its v2 and v3 signatures verified and its certificate matched the previous 1.7.0 release.
+- [iPhone job](https://github.com/aqsyloo/Vanta/actions/runs/51571620706/job/159391482011) built the unsigned IPA and captured the compact toolbar and grid in English on an iPhone 16 Pro simulator with iOS 18.6. XCTest checked short drags, swipe dismissal to both sides, opening a card, returning to the grid, selecting again and saving an image by long press. The photo check also looked for a new file in the simulator's DCIM directory.
+- [iPad job](https://github.com/aqsyloo/Vanta/actions/runs/51574151746/job/159399875739) launched the app in Russian on an iPad Pro 11-inch M4 simulator with iOS 18.6. Checked the tab strip and overview screenshots. The iPad job in the original matrix was cancelled in the queue, so this run used a separate iPad-only matrix with identical iOS sources.
+- The Apple checks used simulators. Physical iOS 27 devices, frame pacing on hardware and a real phone-to-PC file or media handoff were not tested. The exported tab animation preview uses screenshots and the transition timing curve. It is not a hardware recording.
+
+---
+
 # VANTA 1.7.0 Continuum validation
 
 ## Windows x64

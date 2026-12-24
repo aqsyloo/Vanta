@@ -54,8 +54,8 @@
       "iphone",
       t("Find your place again.", "Вернитесь к нужной странице."),
       t(
-        "Drag tabs to reorder them. Swipe the address bar to switch pages. Reopen a closed tab from the overview. The IPA requires signing.",
-        "Перетаскивайте вкладки, переключайте страницы свайпом по адресной строке и возвращайте закрытые вкладки в меню обзора. Для IPA нужна подпись.",
+        "Choose Compact, Bottom or Top. Swipe across the address bar to switch pages or tap a card to expand it. The IPA requires signing.",
+        "Выберите компактную, нижнюю или верхнюю панель. Переключайтесь свайпом по адресу или раскройте вкладку касанием карточки. Для IPA нужна подпись.",
       ),
       "iOS 16+",
       "WebKit",
@@ -151,8 +151,8 @@
                 "Настройте яркость, затемнение и частоту кадров. Скрытые обои приостанавливаются.",
               )
             : t(
-                "Tap the number beside + to see your tabs. Search by title, address or group. Tap a card to open it. Swipe left or right to close it, or tap ×.",
-                "Нажмите на число рядом с +. Найдите вкладку по названию, адресу или группе. Коснитесь карточки, чтобы открыть её. Чтобы закрыть, смахните влево или вправо либо нажмите ×.",
+                "Tap the tab count to see all your tabs. Search by title, address or group. Tap a card to open it. Swipe left or right to close it, or tap ×.",
+                "Нажмите кнопку с числом вкладок. Найдите вкладку по названию, адресу или группе. Коснитесь карточки, чтобы открыть её. Чтобы закрыть, смахните влево или вправо либо нажмите ×.",
               )
           : detail;
         tour
