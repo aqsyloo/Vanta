@@ -396,9 +396,13 @@ final class Session: ObservableObject {
         feedback();save()
         return true
     }
-    func step(_ delta:Int){
+    func adjacent(_ delta:Int)->Page? {
         let list=visibleTabs
-        if let i=list.firstIndex(where:{$0===active}),list.indices.contains(i+delta){switchTo(list[i+delta])}
+        guard let i=list.firstIndex(where:{$0===active}),list.indices.contains(i+delta) else{return nil}
+        return list[i+delta]
+    }
+    func step(_ delta:Int){
+        if let next=adjacent(delta){switchTo(next)}
     }
     func reopen(){
         guard !active.secret,let row=closed.popLast() else{return}
@@ -593,6 +597,10 @@ private struct CardTouchSurface:UIViewRepresentable {
     }
 }
 
+private struct ActiveBounds:PreferenceKey {
+    static var defaultValue:CGRect? {nil}
+    static func reduce(value:inout CGRect?,nextValue:()->CGRect?) {value=nextValue() ?? value}
+}
 struct TabCard: View {
     @ObservedObject var page:Page
     let current:Bool
@@ -639,7 +647,7 @@ struct TabCard: View {
             VStack(spacing:width*0.04) {
                 Image("Mark").resizable().scaledToFit().frame(width:width*0.22,height:width*0.22)
                 Text("VANTA").font(.system(size:width*0.09,weight:.bold)).tracking(3)
-                Text("SPECTRA").font(.system(size:width*0.045,weight:.bold)).tracking(2).foregroundStyle(.mint)
+                Text("AURORA").font(.system(size:width*0.045,weight:.bold)).tracking(2).foregroundStyle(.mint)
                 Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
                     .font(.system(size:width*0.055)).padding(.horizontal,10).padding(.vertical,6)
                     .background(.white.opacity(0.1),in:Capsule())
@@ -664,6 +672,7 @@ struct TabCard: View {
             }.accessibilityHidden(true)
         }.overlay {
             GeometryReader { proxy in
+                Color.clear.preference(key:ActiveBounds.self,value:current ? CGRect(origin:proxy.frame(in:.named("tabStage")).origin,size:CGSize(width:width,height:width*1.36)) : nil)
                 CardTouchSurface(title:(ru ? "Перейти на вкладку, ":"Switch to ")+title,
                     choose:{
                         let rect=proxy.frame(in:.named("tabStage"))
@@ -780,6 +789,12 @@ struct TabIndex:View {
                                 },close:{
                                     withAnimation(reduce ? nil:.easeInOut(duration:0.22)) {session.close(page)}
                                 })
+                                .draggable(page.id.uuidString)
+                                .dropDestination(for:String.self){ids,_ in
+                                    withAnimation(reduce ? nil:.easeInOut(duration:0.22)){
+                                        session.move(ids.first ?? "",to:page)
+                                    }
+                                }
                                 .id(page.id)
                             }
                         }.padding(.vertical,4)
@@ -863,6 +878,9 @@ struct Browser: View {
     @StateObject private var session = Session()
     @AppStorage("ru") private var ru = Locale.preferredLanguages.first?.hasPrefix("ru") ?? false
     @Environment(\.accessibilityReduceMotion) private var quiet
+    @State private var folding=false
+    @State private var folded=false
+    @State private var cardBounds:CGRect?
     @State private var flight:CGRect?
     @State private var expanded=false
     private var tablet:Bool { UIDevice.current.userInterfaceIdiom == .pad }
@@ -895,16 +913,17 @@ struct Browser: View {
         GeometryReader { geo in
             ZStack(alignment:.topLeading) {
                 content.frame(width:geo.size.width,height:geo.size.height)
-                    .modifier(TabReveal(source:flight,size:geo.size,expanded:expanded))
-                    .opacity(flight != nil && !expanded ? 0:1)
-                    .zIndex(flight==nil ? 0:2)
+                    .modifier(TabReveal(source:folding ? cardBounds:flight,size:geo.size,expanded:folding ? !folded:expanded))
+                    .opacity(folding ? (folded ? 0:1):(flight != nil && !expanded ? 0:1))
+                    .zIndex(flight==nil && !folding ? 0:2)
                     .allowsHitTesting(!session.grid)
                     .accessibilityHidden(session.grid)
                 if session.grid {
                     TabIndex(session:session,ru:ru,select:select)
                         .frame(width:geo.size.width,height:geo.size.height)
                         .opacity(expanded ? 0:1)
-                        .allowsHitTesting(flight==nil)
+                        .onPreferenceChange(ActiveBounds.self){rect in if !folded {cardBounds=rect}}
+                        .allowsHitTesting(flight==nil && !folding)
                         .zIndex(1)
                         .transition(quiet ? .identity:.opacity.combined(with:.scale(scale:0.975)))
                 }
@@ -926,7 +945,22 @@ struct Browser: View {
             } catch {return}
         }
         .onChange(of:session.grid){shown in
-            if !shown {flight=nil;expanded=false}
+            if !shown {
+                flight=nil;expanded=false;folding=false;folded=false;cardBounds=nil
+            } else if !quiet && !session.active.secret {
+                folding=true
+            }
+        }
+        .task(id:folding){
+            guard folding else{return}
+            do {
+                // ScrollViewReader may first need to reveal a card outside the viewport.
+                try await Task.sleep(nanoseconds:45_000_000)
+                guard cardBounds != nil && !session.active.secret else {folding=false;return}
+                withAnimation(.timingCurve(0.23,0.82,0.28,1,duration:0.30)){folded=true}
+                try await Task.sleep(nanoseconds:305_000_000)
+                folding=false;folded=false
+            }catch{return}
         }
     }
     private var strip:some View {
@@ -1021,12 +1055,31 @@ struct Browser: View {
     }
 }
 
+private struct NeighborPreview:View {
+    let page:Page
+    let ru:Bool
+    var body:some View {
+        VStack(spacing:8) {
+            if page.secret {
+                Image(systemName:"lock.fill").frame(height:70)
+            } else if let image=page.thumbnail {
+                Image(uiImage:image).resizable().scaledToFill().frame(width:202,height:102,alignment:.top)
+                    .clipped().clipShape(RoundedRectangle(cornerRadius:12))
+            } else {Image("Mark").resizable().scaledToFit().frame(height:56)}
+            Text(page.secret ? (ru ? "Приватная":"Private") : (page.title.isEmpty ? "VANTA":page.title))
+                .font(.subheadline.weight(.semibold)).lineLimit(1).frame(width:202)
+        }.padding(9).background(.regularMaterial,in:RoundedRectangle(cornerRadius:20))
+            .shadow(color:.black.opacity(0.3),radius:14)
+    }
+}
 struct PageView: View {
     @ObservedObject var page: Page
     @ObservedObject var session: Session
     @Binding var ru: Bool
     @State private var address = ""
     @State private var invalid = false
+    @GestureState private var swipe:CGFloat=0
+    @AppStorage("leftOverview") private var leftOverview=false
     @Environment(\.accessibilityReduceMotion) private var quietMotion
     @State private var showPulse = false
     @State private var showLibrary = false
@@ -1114,7 +1167,8 @@ struct PageView: View {
             if !focus {
                 if inline {
                     Group {
-                        if page.location.isEmpty && !page.back {addButton}
+                        if leftOverview {overview}
+                        else if page.location.isEmpty && !page.back {addButton}
                         else {backButton}
                     }.background(.ultraThinMaterial,in:Circle())
                         .overlay(Circle().strokeBorder(.white.opacity(0.18)))
@@ -1150,17 +1204,25 @@ struct PageView: View {
             .background(.ultraThinMaterial,in:Capsule())
             .overlay(Capsule().strokeBorder(focus ? page.accent.opacity(0.8):Color.white.opacity(0.21),lineWidth:1))
             .shadow(color:.black.opacity(0.18),radius:9,y:4)
-            .simultaneousGesture(DragGesture(minimumDistance:26).onEnded{g in
+            .simultaneousGesture(DragGesture(minimumDistance:15).updating($swipe){g,value,_ in
+                let t=g.translation
+                if !focus && abs(t.width)>abs(t.height)*1.5 {value=t.width}
+            }.onEnded{g in
                 let t=g.translation
                 guard !focus else{return}
                 if -t.height>max(46,abs(t.width)*1.3){session.peek=nil;page.capture();session.grid=true}
-                else if abs(t.width)>max(54,abs(t.height)*1.5){session.step(t.width<0 ? 1:-1)}
+                else if abs(t.width)>max(32,abs(t.height)*1.5) && (abs(t.width)>62 || abs(g.predictedEndTranslation.width)>108) {session.step(t.width<0 ? 1:-1)}
             })
             if focus {
                 control("checkmark",tr("Готово","Done")){focus=false}
                     .background(.thinMaterial,in:Circle())
             }else if inline {
-                HStack(spacing:0){overview;pageMenu}
+                HStack(spacing:0){
+                    if leftOverview {
+                        if page.location.isEmpty && !page.back {addButton} else {backButton}
+                    } else {overview}
+                    pageMenu
+                }
                     .background(.ultraThinMaterial,in:Capsule())
                     .overlay(Capsule().strokeBorder(.white.opacity(0.18)))
             }
@@ -1203,6 +1265,15 @@ struct PageView: View {
                     Label(URL(string:page.location)?.host ?? "VANTA",systemImage:"chevron.up")
                         .font(.caption).lineLimit(1).frame(maxWidth:.infinity,minHeight:33)
                 }.background(.thinMaterial)
+            }
+        }
+        .overlay(alignment:addressTop ? .top:.bottom) {
+            if swipe != 0, let next=session.adjacent(swipe<0 ? 1:-1) {
+                NeighborPreview(page:next,ru:ru)
+                    .padding(.vertical,74)
+                    .offset(x:quietMotion ? 0 : (swipe<0 ? 1 : -1)*max(0,140-abs(swipe)))
+                    .opacity(quietMotion ? 1 : min(1,Double(abs(swipe))/64))
+                    .allowsHitTesting(false)
             }
         }
         .animation(quietMotion ? nil : .easeInOut(duration:0.21),value:page.compact)
@@ -1283,7 +1354,7 @@ final class Downloads: NSObject, ObservableObject, WKDownloadDelegate {
     }
 }
 
-private let continuumNames = ["Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral"]
+private let continuumNames = ["Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion"]
 private struct WallpaperGallery: View {
     @Binding var selected:Int
     let title:String
@@ -1325,7 +1396,7 @@ struct PulseBackground: View {
     @Environment(\.scenePhase) var phase
     var body: some View {
         let paused=still || eco || ProcessInfo.processInfo.isLowPowerModeEnabled || reduce || phase != .active
-        let image="scene"+String(min(19,max(0,index))+1)
+        let image="scene"+String(min(continuumNames.count-1,max(0,index))+1)
         GeometryReader { proxy in
             let size=proxy.size
             TimelineView(.animation(minimumInterval:1.0/24,paused:paused)) { clock in
@@ -1366,7 +1437,7 @@ struct Launchpad:View {
                 VStack(spacing:16) {
                     Image("Mark").resizable().scaledToFit().frame(width:76,height:76)
                     Text("VANTA").font(.largeTitle.bold()).tracking(7)
-                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "SPECTRA")
+                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "AURORA")
                         .font(.caption.bold()).tracking(5).foregroundStyle(Color(red:0.72,green:0.84,blue:1))
                     Button(action:search) {
                         Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
@@ -1461,7 +1532,7 @@ struct PulseSettings:View {
         NavigationStack {
             List {
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA  /  SPECTRA  1.8.0") {
+                Section("VANTA  /  AURORA  1.9.0") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)
@@ -1503,7 +1574,7 @@ struct PulseSettings:View {
                     NavigationLink {
                         WallpaperGallery(selected:$sky,title:tr("Wallpaper","Обои"))
                     } label: {
-                        LabeledContent(tr("Wallpaper","Обои"), value:continuumNames[min(19,max(0,sky))])
+                        LabeledContent(tr("Wallpaper","Обои"), value:continuumNames[min(continuumNames.count-1,max(0,sky))])
                     }
                     Toggle("Русский",isOn:$ru)
                 }
@@ -2079,10 +2150,12 @@ private struct EclipsePreferences:View {
     @AppStorage("gameEnd") var end=0.0
     @AppStorage("addressTop") private var addressTop=false
     @AppStorage("compactPhoneBar") private var compactBar=true
+    @AppStorage("leftOverview") private var leftTabs=false
     @AppStorage("cookies") var cookies=false
     @Environment(\.dismiss) var dismiss
     var body:some View {
-        Section("Spectra"){
+        Section("Aurora"){
+            if UIDevice.current.userInterfaceIdiom == .phone && compactBar && !addressTop {Toggle(ru ? "Вкладки слева":"Tabs on the left",isOn:$leftTabs)}
             if UIDevice.current.userInterfaceIdiom == .pad {
                 Toggle(ru ? "Адресная строка сверху":"Address bar at the top",isOn:$addressTop)
             } else {

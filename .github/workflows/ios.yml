@@ -27,13 +27,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.family == 'iPhone'
         with:
-          name: Vanta-Spectra-iOS-unsigned
+          name: Vanta-Aurora-iOS-unsigned
           path: ios/build/Vanta-unsigned.ipa
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: matrix.family == 'iPhone'
         with:
-          name: Vanta-Spectra-Simulator
+          name: Vanta-Aurora-Simulator
           path: ios/build/Vanta-Simulator.zip
           if-no-files-found: error
       - name: Check ${{ matrix.family }} layout and take screenshots
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Vanta-Spectra-Screens-${{ matrix.family }}
+          name: Vanta-Aurora-Screens-${{ matrix.family }}
           path: ios/build/screens/${{ matrix.family }}*.png
           if-no-files-found: error
       - name: Check card gestures, transition and saving images
@@ -52,6 +52,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && matrix.family == 'iPhone'
         with:
-          name: Vanta-Spectra-iPhone-Tests
+          name: Vanta-Aurora-iPhone-Tests
           path: ios/build/screens/iPhone-photo.png
           if-no-files-found: error
