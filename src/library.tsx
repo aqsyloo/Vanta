@@ -696,7 +696,7 @@ export function Hub({
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
       <p>
-        1.6.0 Eclipse X　·　
+        1.6.1 Eclipse X　·　
         {tr(
           "VANTA Connect 2.0, обои 8.0 и Dynamic Island 6.0.",
           "VANTA Connect 2.0, Wallpaper Engine 8.0 and Dynamic Island 6.0.",

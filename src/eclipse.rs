@@ -121,6 +121,10 @@ pub fn events(c: &ICoreWebView2, id: u64, p: Proxy, rules: evolution::Rules) {
         if let Ok(core) = c.cast::<ICoreWebView2_11>() {
             let _=core.add_ContextMenuRequested(&ContextMenuRequestedEventHandler::create(Box::new(move|_,args|{
  if !rules.option("menus"){return Ok(())}if let Some(a)=args{let t=a.ContextMenuTarget()?;let mut edit=windows_core::BOOL(0);t.IsEditable(&mut edit)?;if edit.as_bool(){return Ok(())}
+ // WebView2 owns the original response and the native Save image as dialog.
+ let mut kind=COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND::default();
+ t.Kind(&mut kind)?;
+ if kind==COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_IMAGE {return Ok(())}
  let mut uri=PWSTR::null();let mut sel=PWSTR::null();let mut point=Default::default();
  let _=a.Location(&mut point);let _=t.LinkUri(&mut uri);let _=t.SelectionText(&mut sel);
  let link=if uri.is_null(){String::new()}else{take_pwstr(uri)};

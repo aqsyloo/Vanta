@@ -1,4 +1,8 @@
-# Privacy in VANTA 1.6.0 Eclipse X
+# Privacy in VANTA 1.6.1 Eclipse X
+
+## Image saving
+
+Saving from a regular Android tab writes a selected image to Pictures/VANTA or a document you choose. HTTPS images are requested separately without copying your WebView cookies. Android uses a temporary file in app cache during the operation. On Apple devices, VANTA requests add-only Photos access. If WebKit omits the menu for a small embedded image in a regular tab, VANTA can save the image directly from memory with your confirmation. Files you explicitly save outside the browser are independent of browsing history.
 
 ## Eclipse X controls
 

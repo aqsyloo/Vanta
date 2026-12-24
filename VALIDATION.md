@@ -1,3 +1,11 @@
+# VANTA 1.6.1 Eclipse X validation
+
+- The [Android emulator run](https://github.com/aqsyloo/Vanta/actions/runs/51469581984) long-pressed an embedded image in a regular tab, selected Save image, checked for a new PNG in Pictures/VANTA and confirmed that the browser controls were still available. The release APK uses the same signing certificate as the prior release. Android 8 and 9 use the system picker, which was not tested on a device.
+- In the [Apple simulator run](https://github.com/aqsyloo/Vanta/actions/runs/51483523074), an iPhone 16 Pro running iOS 18.6 long-pressed an embedded PNG, tapped Save to Photos and kept the browser running. PhotoKit reported success and the simulator recorded IMG_0007.PNG in DCIM. Add-only access was pre-granted. The iPhone tab gestures also passed. The iPad Pro 11-inch simulator checked launch and the tab overview only. The site uses the [earlier 1.6.1 iPad capture](https://github.com/aqsyloo/Vanta/actions/runs/51477240385) because the final screenshot caught the transition. The unsigned IPA requires signing.
+- Windows x64 passed 73 Node tests, 16 Rust tests, TypeScript checks, a locked release build and the isolated installer checks for upgrade, rollback and uninstall. A right-click on a local PNG reached the page, VANTA did not intercept it with its custom menu, and the browser stayed open. The native file dialog was not automated. The release executable SHA-256 is `4E68267CAC0F50AC2C6403644CD8D08099D792C4FB1588FD6D83390F5EFE4983`.
+- Both language versions of the download page were checked at desktop and mobile sizes. The gallery, feature flight and seven WebGL demos were exercised in Edge.
+- No physical mobile devices or user crash logs were available for this patch.
+
 # VANTA 1.6.0 Eclipse X validation
 
 - Windows x64 passed the TypeScript check, the locked Rust release build, 16 Rust tests, 73 Node tests, WebView2 checks for active tabs, duplicate tabs, independent playback, editing and background protection, and an isolated installer upgrade, rollback and uninstall. Connect transferred 4 MiB, merged bookmarks and tested approval and device removal. The gallery presented 57 scenes.

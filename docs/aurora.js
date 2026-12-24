@@ -180,6 +180,7 @@ async function releases() {
     "Учитываются скачивания версий для Windows, APK и IPA с GitHub, включая тестовые сборки.",
   );
   const archive = [
+    "1.6.1 Eclipse X",
     "1.6.0 Eclipse X",
     "1.5.0 Pulse",
     "1.4.0 Phantom",
@@ -200,6 +201,7 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t("Long press to save photos on mobile. Native image menu on Windows.", "Сохранение фото долгим нажатием и системное меню изображений на ПК."),
     t("Swipe up for tabs, preview links in Flow and explore seven new scenes.", "Свайп вверх для вкладок, мини-окна Flow и семь новых сцен."),
     t("Connect 2.0, a mobile tab grid, offline reading and five wallpapers.", "Connect 2.0, карточки вкладок, офлайн-чтение и пять обоев."),
     t("Search tab content, control media and try the mobile previews.", "Поиск по содержимому вкладок, медиаплеер и мобильные версии."),
@@ -276,7 +278,7 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.6.0"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v1.6.1"))
       throw Error();
     let total = 0;
     for (const row of rows) {

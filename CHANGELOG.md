@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.1 · Eclipse X
+
+- Declare add-only Photos access on iPhone and iPad. In regular tabs, offer Save to Photos for small embedded images when WebKit omits the menu.
+- Long press images on Android to save them in Pictures/VANTA on Android 10+ or choose a destination on Android 8 and 9. Linked images keep the Flow action.
+- Leave image context menus to WebView2 on Windows. The desktop updater now ignores releases without a Windows installer.
+
 ## 1.6.0 · Eclipse X
 
 - **Flow** opens a movable preview on mobile. Swipe up from the address bar for your tabs or swipe sideways to switch.

@@ -1,11 +1,12 @@
 <p align="center"><img width="112" src="mark.svg" alt="VANTA"></p>
 
-# VANTA 1.6.0 · Eclipse X
+# VANTA 1.6.1 · Eclipse X
 
 [Download Eclipse X](https://aqsyloo.github.io/Vanta/download.html#install) for Windows, Android, iPhone and iPad.
 
 ![VANTA Eclipse X on Windows](docs/pulse/windows.png)
 
+- **Save images** by holding an image on iPhone, iPad or Android. Use Save Image or Save to Photos. Android 10+ uses Pictures/VANTA. Older Android devices open the file picker. On Windows, right-click the image and choose Save image as.
 - **Flow** opens a movable preview on mobile. Swipe up from the address bar for your tabs or swipe sideways to switch.
 - **Vault** stores sign-ins and private notes on this device. Generate a password, then use Fill on a matching HTTPS login form. Android Vault needs Android 9+ and compatible biometrics. Apple devices use Keychain with biometrics. Windows uses Windows Hello and DPAPI.
 - **Wallpaper Engine 8.0** adds Event Horizon, Lunar Surface, Deep Ocean, Cyber Tokyo, Solar Storm, Frost and Interstellar. Mobile versions use lighter artwork.
@@ -18,7 +19,7 @@
 
 ## Current public release · Eclipse X
 
-[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.6.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.6.0/Vanta-Eclipse-X-1.6.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.6.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
+[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.6.1/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.6.1/Vanta-Eclipse-X-1.6.1-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.6.1/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
 
 Windows x64 is the stable desktop release. The signed Android 8+ APK installs separately from the 1.4 preview. Its bookmarks remain in that app. The iOS and iPadOS 16+ build needs Apple signing before installation.
 
@@ -41,7 +42,7 @@ The [Android project](android/README.md) runs on Android 8.0 and up with the sys
 
 ## VANTA for Windows
 
-**1.6.0 Eclipse X** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
+**1.6.1 Eclipse X** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
 
 A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separate work and gaming tabs, put idle pages to sleep and recover only the tabs you need. The start page works offline. No VANTA account is required.
 
@@ -49,16 +50,16 @@ A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separa
 
 ![VANTA for Windows](docs/home140.png)
 
-## Download 1.6.0 · Eclipse X
+## Download 1.6.1 · Eclipse X
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.6.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.6.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.6.1/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.6.1/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
 
 Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These binaries are unsigned. Compare the output of `Get-FileHash .\Vanta-Setup-x64.exe -Algorithm SHA256` with the published checksum. Close VANTA before installing or replacing files. For the ZIP, extract all files together and launch vanta.exe.
 
 ## Eclipse X upgrade and privacy
 
 - The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with versions 1.0 through 1.4. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
-- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Eclipse X privacy](https://github.com/aqsyloo/Vanta/blob/v1.6.0/PRIVACY.md).
+- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Eclipse X privacy](https://github.com/aqsyloo/Vanta/blob/v1.6.1/PRIVACY.md).
 - Legacy Windows beta builds have separate profiles. Use Diagnostics to import bookmarks from a preview library.json.
 - Check for updates in About. In General settings, opt into automatic installation on exit at the standard install location. Use manual downloads for custom paths or portable copies.
 
@@ -101,7 +102,7 @@ cargo build --release --locked
 ./package.ps1 -Preview
 ```
 
-The preview switch keeps the installer, ZIP and checksums under qa-pulse-1.6.0 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
+The preview switch keeps the installer, ZIP and checksums under qa-pulse-1.6.1 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
 
 With Microsoft Edge and playwright-core installed, run `node check-tour.cjs`, `node check-tour.cjs motion` and `node check-nebula.cjs` to validate the website.
 
