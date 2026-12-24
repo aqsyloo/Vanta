@@ -4,6 +4,44 @@
  classes = {};
  objectVersion = 56;
  objects = {
+   C00000000000000000000001 = {isa = PBXNativeTarget; name = VantaSearch; productName = VantaSearch; productType = "com.apple.product-type.app-extension"; productReference = C00000000000000000000002; buildConfigurationList = C00000000000000000000003; buildPhases = (C00000000000000000000004); buildRules = (); dependencies = (); };
+   C00000000000000000000002 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = VantaSearch.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+   C00000000000000000000003 = {isa = XCConfigurationList; buildConfigurations = (C00000000000000000000005,C00000000000000000000006); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+   C00000000000000000000004 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (C00000000000000000000007); runOnlyForDeploymentPostprocessing = 0; };
+   C00000000000000000000005 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+       PRODUCT_BUNDLE_IDENTIFIER = io.github.aqsyloo.vanta.search;
+       PRODUCT_NAME = "$(TARGET_NAME)";
+       GENERATE_INFOPLIST_FILE = YES;
+       INFOPLIST_FILE = Search.plist;
+       INFOPLIST_KEY_CFBundleDisplayName = VANTA;
+       TARGETED_DEVICE_FAMILY = "1,2";
+       CODE_SIGN_STYLE = Automatic;
+       APPLICATION_EXTENSION_API_ONLY = YES;
+       SKIP_INSTALL = YES;
+       MARKETING_VERSION = 1.9.0;
+       CURRENT_PROJECT_VERSION = 10;
+       LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+     }; };
+   C00000000000000000000006 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+       PRODUCT_BUNDLE_IDENTIFIER = io.github.aqsyloo.vanta.search;
+       PRODUCT_NAME = "$(TARGET_NAME)";
+       GENERATE_INFOPLIST_FILE = YES;
+       INFOPLIST_FILE = Search.plist;
+       INFOPLIST_KEY_CFBundleDisplayName = VANTA;
+       TARGETED_DEVICE_FAMILY = "1,2";
+       CODE_SIGN_STYLE = Automatic;
+       APPLICATION_EXTENSION_API_ONLY = YES;
+       SKIP_INSTALL = YES;
+       MARKETING_VERSION = 1.9.0;
+       CURRENT_PROJECT_VERSION = 10;
+       LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+     }; };
+   C00000000000000000000007 = {isa = PBXBuildFile; fileRef = C00000000000000000000008; };
+   C00000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Search.swift; sourceTree = "<group>"; };
+   C00000000000000000000009 = {isa = PBXBuildFile; fileRef = C00000000000000000000002; settings = {ATTRIBUTES = (RemoveHeadersOnCopy,); }; };
+   C00000000000000000000010 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (C00000000000000000000009); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+   C00000000000000000000011 = {isa = PBXTargetDependency; target = C00000000000000000000001; targetProxy = C00000000000000000000012; };
+   C00000000000000000000012 = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001; proxyType = 1; remoteGlobalIDString = C00000000000000000000001; remoteInfo = VantaSearch; };
    A00000000000000000000001 = {
      isa = PBXProject;
      attributes = { LastUpgradeCheck = 1600; };
@@ -15,20 +53,20 @@
      productRefGroup = A00000000000000000000003;
      projectDirPath = "";
      projectRoot = "";
-     targets = (A00000000000000000000004, B00000000000000000000001);
+     targets = (C00000000000000000000001, A00000000000000000000004, B00000000000000000000001);
    };
    A00000000000000000000002 = {
      isa = PBXGroup;
-     children = (B00000000000000000000002, A00000000000000000000005, A00000000000000000000006, A00000000000000000000003);
+     children = (C00000000000000000000008, B00000000000000000000002, A00000000000000000000005, A00000000000000000000006, A00000000000000000000003);
      sourceTree = "<group>";
    };
-   A00000000000000000000003 = {isa = PBXGroup; children = (A00000000000000000000009, B00000000000000000000003); name = Products; sourceTree = "<group>"; };
+   A00000000000000000000003 = {isa = PBXGroup; children = (C00000000000000000000002, A00000000000000000000009, B00000000000000000000003); name = Products; sourceTree = "<group>"; };
    A00000000000000000000004 = {
      isa = PBXNativeTarget;
      buildConfigurationList = A00000000000000000000008;
-     buildPhases = (A00000000000000000000010, A00000000000000000000011, A00000000000000000000012);
+     buildPhases = (A00000000000000000000010, A00000000000000000000011, A00000000000000000000012, C00000000000000000000010);
      buildRules = ();
-     dependencies = ();
+     dependencies = (C00000000000000000000011);
      name = Vanta;
      productName = Vanta;
      productReference = A00000000000000000000009;

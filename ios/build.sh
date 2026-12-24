@@ -19,6 +19,7 @@ test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "1.
 test -n "$(plutil -extract NSPhotoLibraryAddUsageDescription raw "$app/Info.plist")"
 test "$(plutil -extract UIDeviceFamily.0 raw "$app/Info.plist")" = 1
 test "$(plutil -extract UIDeviceFamily.1 raw "$app/Info.plist")" = 2
+test -f "$app/PlugIns/VantaSearch.appex/VantaSearch"
 lipo "$app/Vanta" -verify_arch arm64
 ditto -ck --keepParent "$work/Payload" "$output/Vanta-unsigned.ipa"
 unzip -tq "$output/Vanta-unsigned.ipa"

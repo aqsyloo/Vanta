@@ -347,6 +347,7 @@ final class Session: ObservableObject {
         mini.visit(url)
         peek=mini
     }
+    @Published var searchTarget:UUID?
     @Published var showConnect = false
     let link = PulseLink()
     @Published var closed = [[String:String]]()
@@ -1046,6 +1047,12 @@ struct Browser: View {
         }
         #endif
         .onOpenURL { url in
+            if url.scheme=="vanta",url.host=="search",!session.active.secret,!session.showConnect {
+                session.grid=false
+                session.open()
+                session.searchTarget=session.active.id
+                return
+            }
             guard url.scheme=="vanta",url.host=="pair",!session.active.secret,!session.showConnect else{return}
             session.link.disconnect()
             session.link.code=url.absoluteString
@@ -1278,6 +1285,9 @@ struct PageView: View {
         }
         .animation(quietMotion ? nil : .easeInOut(duration:0.21),value:page.compact)
         .onAppear { address = page.location }
+        .task(id:session.searchTarget){
+            if session.searchTarget==page.id {focus=true;session.searchTarget=nil}
+        }
         .onChange(of: page.location) { value in if !focus { address = value } }
         .onChange(of: focus) { value in if !value { address = page.location } }
         .alert(tr("Укажите адрес HTTPS", "Enter an HTTPS address"), isPresented: $invalid) {
@@ -1695,6 +1705,32 @@ final class PairTrust: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     func urlSession(_ session:URLSession, task:URLSessionTask,willPerformHTTPRedirection response:HTTPURLResponse,newRequest request:URLRequest,completionHandler:@escaping(URLRequest?)->Void) {completionHandler(nil)}
 }
 
+// The lifetime of the security scope and partial download follows the request chain.
+private final class PartFile19 {
+    let source:URL
+    let size:Int
+    let writing:Bool
+    let scoped:Bool
+    var offset=0
+    var handle:FileHandle?
+    init?(_ url:URL,receiving:Int?=nil) {
+        source=url
+        writing=receiving != nil
+        scoped=receiving==nil && url.startAccessingSecurityScopedResource()
+        size=receiving ?? ((try? url.resourceValues(forKeys:[.fileSizeKey]).fileSize) ?? -1)
+        guard size>8388608 && size<=104857600 else{return nil}
+        if writing {
+            guard FileManager.default.createFile(atPath:url.path,contents:nil) else{return nil}
+            handle=try? FileHandle(forWritingTo:url)
+        } else {handle=try? FileHandle(forReadingFrom:url)}
+        if handle==nil {return nil}
+    }
+    deinit{
+        try? handle?.close()
+        if scoped {source.stopAccessingSecurityScopedResource()}
+        if writing {try? FileManager.default.removeItem(at:source)}
+    }
+}
 final class PulseLink:ObservableObject {
     @Published var code=""
     @Published var state=""
@@ -1714,7 +1750,7 @@ final class PulseLink:ObservableObject {
     func disconnect() {
         events=[];transfer=nil;device=UUID().uuidString;host="";code="";state="";offer=[:];text="";busy=false
     }
-    func request(_ op:String,kind:String="",title:String="",data:String="",received:@escaping([String:Any])->Void={_ in}) {
+    func request(_ op:String,kind:String="",title:String="",data:String="",advance:@escaping()->Void={},received:@escaping([String:Any])->Void={_ in}) {
         if busy {return}
         let parsed=URLComponents(string:code.trimmingCharacters(in:.whitespacesAndNewlines))
         func param(_ name:String)->String { parsed?.queryItems?.first(where:{$0.name==name})?.value ?? "" }
@@ -1745,9 +1781,10 @@ final class PulseLink:ObservableObject {
                 guard let bytes,bytes.count<11500000,let packet=(try? JSONSerialization.jsonObject(with:bytes)) as? [String:Any] else { self.state="error";return }
                 self.state=packet["state"] as? String ?? "error"
                 self.offer=packet["offer"] as? [String:Any] ?? [:]
+                if op=="send", kind=="part", self.state=="continue" {advance();return}
                 if op=="send", self.state=="sent" { self.record("↑",kind) }
                 if let p=packet["payload"] as? [String:Any] {
-                    self.record("↓",p["kind"] as? String ?? "")
+                    if kind != "part" || self.offer.isEmpty {self.record("↓",p["kind"] as? String ?? "")}
                     received(p)
                 }
             }
@@ -1780,15 +1817,63 @@ struct ConnectSheet:View {
             link.request("send",kind:"resume",title:page.title,data:String(decoding:bytes,as:UTF8.self))
         }
     }
+    private func pushPart(_ file:PartFile19) {
+        guard !session.active.secret && !link.busy else{return}
+        let at=file.offset,target=link.identifier
+        link.busy=true
+        DispatchQueue.global(qos:.utility).async {
+            let count=min(1048576,file.size-at)
+            let data=(try? file.handle?.read(upToCount:count)) ?? Data()
+            let encoded=data.base64EncodedString()
+            DispatchQueue.main.async {
+                guard target==link.identifier else{return}
+                link.busy=false
+                guard !session.active.secret, data.count==count else {link.state="error";return}
+                file.offset+=count
+                link.request("send",kind:"part",title:file.source.lastPathComponent,
+                    data:"\(file.size):\(at):"+encoded,advance:{
+                        if file.offset<file.size {pushPart(file)}
+                    })
+            }
+        }
+    }
+    private func pullPart(_ file:PartFile19,_ seq:Int,_ name:String) {
+        guard !session.active.secret,link.offer["seq"] as? Int == seq else{link.state="error";return}
+        link.request("take",kind:"part",data:String(file.offset),received:{packet in
+            guard packet["seq"] as? Int == seq,packet["offset"] as? Int == file.offset,
+                  packet["size"] as? Int == file.size,packet["kind"] as? String == "part",
+                  let data=packet["data"] as? String,let bytes=Data(base64Encoded:data),
+                  bytes.count==min(1048576,file.size-file.offset),let handle=file.handle else{link.state="error";return}
+            do{
+                try handle.write(contentsOf:bytes)
+                file.offset+=bytes.count
+                if file.offset<file.size {pullPart(file,seq,name);return}
+                try handle.close()
+                file.handle=nil
+                try FileManager.default.moveItem(at:file.source,to:Downloads.shared.destination(name))
+                Downloads.shared.refresh()
+                link.text=tr("Saved to Downloads","Сохранено в загрузках")
+            }catch{link.state="error"}
+        })
+    }
+    private func acceptOffer(){
+        if link.offer["kind"] as? String != "large" {link.request("take",received:accept);return}
+        let temp=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        guard let size=link.offer["size"] as? Int,let seq=link.offer["seq"] as? Int,
+              let file=PartFile19(temp,receiving:size) else {link.state="limit";return}
+        pullPart(file,seq,link.offer["title"] as? String ?? "file")
+    }
     private func sendFiles(_ urls:[URL]){
         guard (1...6).contains(urls.count),!session.active.secret,!link.busy else{link.state="limit";return}
         let target=link.identifier
         link.busy=true
         DispatchQueue.global(qos:.userInitiated).async {
-            let data=Self.readFiles(urls)
+            let file=urls.count==1 ? PartFile19(urls[0]):nil
+            let data=file==nil ? Self.readFiles(urls):nil
             DispatchQueue.main.async {
                 guard target==link.identifier else{return}
                 link.busy=false
+                if let file {pushPart(file);return}
                 guard !session.active.secret,let data else{link.state="limit";return}
                 link.request("send",kind:urls.count==1 ? "file":"files",title:urls.count==1 ? urls[0].lastPathComponent:"Files",data:data)
             }
@@ -1838,7 +1923,7 @@ struct ConnectSheet:View {
         case "pending":return tr("Approve the device on Windows, then refresh.","Подтвердите устройство на ПК и обновите.")
         case "sent":return tr("Waiting for the recipient","Ожидание получателя")
         case "busy":return tr("Another item is pending","Есть непринятая передача")
-        case "limit":return tr("Limit is 8 MiB","Ограничение 8 МиБ")
+        case "limit":return tr("Transfer unavailable or over the limit","Передача недоступна или превышен лимит")
         case "":return tr("Only pair with your own PC.","Подключайтесь только к своему ПК.")
         default:return tr("Check the pairing link and Wi-Fi.","Проверьте ссылку и Wi-Fi.")
         }
@@ -1905,7 +1990,7 @@ struct ConnectSheet:View {
                     Section(tr("Incoming","Входящая передача")) {
                         Text(link.offer["title"] as? String ?? "VANTA").lineLimit(3)
                         Text((link.offer["kind"] as? String ?? "")+" · "+String(link.offer["size"] as? Int ?? 0)+" B")
-                        Button(tr("Accept","Принять")){link.request("take",received:accept)}
+                        Button(tr("Accept","Принять")){acceptOffer()}
                         Button(tr("Decline","Отклонить"),role:.destructive){link.request("reject")}
                     }
                 }
@@ -1937,7 +2022,7 @@ struct ConnectSheet:View {
                         Button(tr("Bookmarks","Закладки")){
                             if let data=try? JSONEncoder().encode(Array(session.bookmarks.prefix(500))) {link.request("send",kind:"marks",title:"Bookmarks",data:String(decoding:data,as:UTF8.self))}
                         }
-                        Button(tr("Files · 8 MiB total","Файлы · всего до 8 МиБ")){file=true}
+                        Button(tr("File · 100 MiB or batch · 8 MiB","Файл до 100 МиБ или пакет до 8 МиБ")){file=true}
                     }
                 }
             }.disabled(link.busy).navigationTitle("VANTA Connect").navigationBarTitleDisplayMode(.inline)
