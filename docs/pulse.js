@@ -28,10 +28,10 @@
     [
       "Windows",
       "windows",
-      t("Keep your page in view.", "Страница остаётся на виду."),
+      t("Change engines mid-search.", "Поиск на лету."),
       t(
-        "Type in the address bar. Pick a suggestion with the mouse or use the arrow keys and press Enter.",
-        "Введите запрос. Нажмите на подсказку или выберите её стрелками и нажмите Enter.",
+        "Click the engine name or press Alt + ↓ to change providers without retyping your query.",
+        "Нажмите на имя поисковика или используйте Alt + ↓, чтобы сменить его и сохранить запрос.",
       ),
       "Windows x64",
       "WebView2",
@@ -97,6 +97,23 @@
   toggle.className = "modelSwitch15";
   toggle.hidden = true;
   tour.querySelector(".copy15").after(toggle);
+  const optical = document.createElement("label");
+  optical.className="optical21";
+  optical.textContent=t("Try the glass","Стекло");
+  const slider=document.createElement("input");
+  slider.type="range";slider.min="0";slider.max="100";slider.value="0";
+  const amount=document.createElement("output");
+  const applyLens=()=>{
+    amount.textContent=slider.value+"%";
+    const value=Number(slider.value)/100;
+    screen.style.setProperty("--refraction",(value*13+2)+"px");
+    screen.style.setProperty("--depth21",value);
+    screen.style.setProperty("--glass-demo",value>0?"visible":"hidden");
+  };
+  optical.append(slider,amount);
+  toggle.after(optical);
+  slider.oninput=applyLens;
+  applyLens();
   let detailVisible = false;
   toggle.onclick = () => {
     if (last >= 0) choose(last, !detailVisible);
@@ -111,7 +128,7 @@
     buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
     const [label, slug, heading, detail, ...features] = models[i];
     const img = new Image();
-    img.alt = "VANTA Glass · " + label;
+    img.alt = "VANTA Prism · " + label;
     const preview = "pulse/" + slug + (showDetail ? "-detail" : "");
     img.srcset = preview + ".webp 1x";
     img.src = preview + ".png";
@@ -140,6 +157,14 @@
         const device = document.createElement("div");
         device.className = "frame16";
         device.append(img);
+        optical.hidden=i!==0 || showDetail;
+        if(!optical.hidden){
+          const lens=document.createElement("div");
+          lens.className="demo21";
+          lens.setAttribute("aria-hidden","true");
+          lens.textContent=t("Search the web","Искать в интернете");
+          device.append(lens);
+        }
         const activate = document.createElement("button");
         activate.className = "screenAction19";
         activate.type = "button";

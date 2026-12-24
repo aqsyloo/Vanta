@@ -344,7 +344,7 @@ export function SceneLab({
       <div className="rcStage">
         <Scenery db={sceneView(base, scene)} paused={reduced || !!full} />
         <div>
-          <small>VANTA　/　GLASS · {scenes.length}</small>
+          <small>VANTA　/　PRISM · {scenes.length}</small>
           <strong>{scenes[scene - 1]}</strong>
         </div>
         <button

@@ -1,37 +1,29 @@
-# VANTA 1.10.0 · Glass validation
+# VANTA 1.11.0 · Prism validation
 
 ## Windows
 
-- The released 1.9.0 build reproduced two missed clicks at 6 and 35 px inside the 41 px address bar. Its input was 21 px tall. Clicking a suggestion also dismissed the list before navigation.
-- Ran `check-address.cjs` against the release build in isolated WebView2 profiles at 100%, 125% and 150% browser scale. Verified top, bottom and center clicks, the search and site icons, Latin and Cyrillic input, Ctrl+L, Ctrl+K, Escape, calculator results, partial selection, rapid switches and arrow navigation. A loopback server received the selected URL.
-- On a loaded page, checked native hit testing before, during and after showing suggestions. The list area moved to the shell while the rest of the child page stayed visible. The page regained its full area after navigation.
-- Repeated 30 input and clearing cycles in each of two themes on the Carina background. No input blur or old full-screen animation fired during typing. Checked reduced motion and forced-color focus indication.
-- Reviewed the English and Russian shell, wallpaper favorites and preview, Spotlight, privacy, tab overview and downloads. Checked active-tab and form sleep protection and simulated Nexus Eco, Monitor and Boost signals.
-- Tested the installer in isolated directories with a temporary registry key. Verified 1.9.0 upgrade, repeat installation, backup and rollback, locked-file protection, removal and profile preservation. Compared both portable binaries against the release output.
-- TypeScript check passed. All 81 Node tests and 22 Rust tests passed.
+- The TypeScript check, production bundle, 22 Rust tests and 84 Node tests passed. Schedule tests include overnight sessions, exact boundaries and invalid times.
+- Ran `check-address.cjs` in isolated WebView2 profiles at 100%, 125% and 150% browser scale. Verified top, bottom and middle clicks, Cyrillic and Latin input, Escape, Ctrl+L, calculator results and partial selection. Clicking the provider or pressing Alt+Down preserved the draft and selection. Input bounds stayed fixed across focus changes. The local HTTP server received the selected URL.
+- Exercised Home and Wallpaper Studio in English and Russian. Verified search position, wallpaper-only mode and recovery with Escape. Selected a folder and opened a local page. Opened Tools, enabled a schedule from 23:30 to 06:20, reopened Focus and checked the saved settings.
+- Background sleep, editing guards, active tab protection and simulated Nexus modes passed. Tested installation, update from 1.10.0, migration, rollback, locked files and uninstall with a disposable profile.
 
-### Warm tab switching
+### Frame timing
 
-Measured on one Windows PC with eight loaded loopback pages in each session. The table shows 120 switches per size after warmup. Timing runs from a scripted click to the next interface animation frame. It excludes network latency, web content rendering and display scanout.
+120 switches per session with eight local pages loaded. These numbers measure the interval from a click to the next interface frame on one Windows machine. They exclude website loading and do not establish monitor refresh rates.
 
-| Session tabs | Median (ms) | p95 (ms) | Maximum (ms) | Above 16.67 ms |
-| --- | ---: | ---: | ---: | ---: |
-| 100 | 8.6 | 12.4 | 14.1 | 0 |
-| 500 | 7.6 | 9.8 | 13.5 | 0 |
-| 1,000 | 7.6 | 10.6 | 14.0 | 0 |
-
-An earlier prototype reached 70 ms on one switch. Repeated runs in a single process showed that overlapping row shadow transitions increased frame times. Glass now uses one travelling highlight and skips repeated launches during fast switches. These measurements vary with workload and hardware.
+| Session tabs | Median (ms) | p95 (ms) | Max (ms) |
+| --- | ---: | ---: | ---: |
+| 100 | 7.25 | 8.8 | 9.4 |
+| 500 | 7.1 | 8.6 | 9.7 |
+| 1000 | 7.3 | 8.7 | 10.5 |
 
 ## Mobile
 
-- [Android workflow](https://github.com/aqsyloo/Vanta/actions/runs/51633796341) built debug and release APKs. After a temporary Maven rate limit, the retry passed. The emulator ran the debug build and checked image saving, tab search, short drag, both swipe directions, URL entry, offline reading, bookmarks, language persistence and tablet layout. The signed release APK passed v2 and v3 verification and matched the certificate from 1.9.0.
-- [Apple workflow](https://github.com/aqsyloo/Vanta/actions/runs/51634771848) built the unsigned IPA with the VantaSearch widget. Inspected both binaries in the archive and reviewed start and tab screens from an English iPhone 16 Pro and a Russian iPad Pro 11-inch (M4). Both simulators used iOS 18.6.
-- Both iPhone UI tests passed. Card gestures covered short drag, dismissal to either side, opening a card and returning to the grid. The image test used long press and the workflow verified a saved photo.
+- [Android](https://github.com/aqsyloo/Vanta/actions/runs/51662598846) built both variants. On the emulator the preview build passed launch, search, bidirectional tab swipes, close, bookmarks, language persistence, tablet layout and long-press image saving. The release APK uses the same signing certificate as 1.10.0. Verified v2 and v3 signatures.
+- [iPhone simulator](https://github.com/aqsyloo/Vanta/actions/runs/51661787593/job/159692583360) passed tab gestures and long-press image saving on iPhone 16 Pro with iOS 18.6. The device build was checked for arm64, phone and tablet support, version, photo permission text and the embedded widget. The iPad job originally failed to acquire a hosted runner.
+- Physical mobile devices and the iOS 26 native glass rendering path were not tested. The unsigned IPA requires signing the application and its embedded widget. The Windows packages have no Authenticode signature.
 
-## Website
+## Website and film
 
-Checked eight chapters in two languages at 22 viewport sizes using Edge. Verified the four package links, device comparison, 1080p film, reduced motion and fallback graphics. All 35 scenes delivered live worker frames.
-
-## Limits
-
-Mobile checks used simulators and an emulator. The Apple tests exercised the material fallback. Native glass on newer OS versions, physical devices, display refresh behavior and physical LAN transfers were outside this test run. The IPA requires signing of the app and widget. Windows packages are unsigned.
+- Tested the bilingual site in Edge, with 22 viewport sizes across eight chapters. Checked fallback mode, all 35 wallpaper previews, the device comparison, glass slider and download destinations.
+- Decoded 900 H.264 frames at 1920 × 1080 and 30 fps with 48 kHz stereo AAC. Verified 30-second playback metadata in Edge, playback start and pause on closing the player. The film uses VANTA screenshots and an original instrumental soundtrack generated with Sound.

@@ -285,7 +285,7 @@ export function WallpaperTools({ db, save, tr }: Settings) {
     <div className="stats14">
       <div className="cap14">
         <Sparkles size={16} />
-        GLASS　/　{tr("Эффекты", "Effects")}
+        PRISM　/　{tr("Эффекты", "Effects")}
       </div>
       <label>
         {tr("Реакция звёзд на курсор", "Interactive stardust")}

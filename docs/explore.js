@@ -26,13 +26,13 @@ $("#gallery p").textContent = t(
 );
 $("#speed h2").textContent = t("Switching tabs", "Переключение вкладок");
 $("#speed p").textContent = t(
-  "Glass 1.10.0. Median and 95th percentile from click to next interface frame, in ms. 120 switches per size on one Windows PC with eight local pages loaded. Excludes network and page rendering.",
-  "Glass 1.10.0. Медиана и 95-й процентиль от клика до следующего кадра интерфейса в мс. По 120 переключений на одном ПК с Windows. Загружено восемь локальных страниц. Без учёта сети и отрисовки сайта.",
+  "Prism 1.11.0. Median and 95th percentile from click to next interface frame, in ms. 120 switches per size on one Windows PC with eight local pages loaded. Excludes network and page rendering.",
+  "Prism 1.11.0. Медиана и 95-й процентиль от клика до следующего кадра интерфейса в мс. По 120 переключений на одном ПК с Windows. Загружено восемь локальных страниц. Без учёта сети и отрисовки сайта.",
 );
 for (const [size, a, b] of [
-  [100, 8.6, 12.4],
-  [500, 7.6, 9.8],
-  [1000, 7.6, 10.6],
+  [100, 7.25, 8.8],
+  [500, 7.1, 8.6],
+  [1000, 7.3, 8.7],
 ]) {
   const row = document.createElement("div");
   row.className = "series";
@@ -120,7 +120,7 @@ const host = $("#space"),
 function describe(i) {
   index = i;
   const f = features[i];
-  $("#where").textContent = i < 0 ? "VANTA　 /　 GLASS" : name(i);
+  $("#where").textContent = i < 0 ? "VANTA　 /　 PRISM" : name(i);
   $("#feature h2").textContent = f
     ? f[ru ? 2 : 1]
     : current === 40

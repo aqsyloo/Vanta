@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import {
-  BookOpen,
+  Folder, BookOpen,
   ArrowUpRight,
   ArrowRight,
   GripHorizontal,
@@ -153,6 +153,10 @@ export function AlphaHome({
 }) {
   const board = db.boards[space] || preset("Minimal"),
     locale = db.lang === "ru" ? "ru" : "en-GB";
+  const [picked,pick]=useState("");
+  const folders=Array.from(new Set(db.stars.map(x=>x.collection).filter((x):x is string=>!!x)));
+  const activeFolder=folders.includes(picked)?picked:"";
+  const displayed=activeFolder ? db.stars.filter(x=>x.collection===activeFolder) : links.slice(0,6);
   const shortcut = useRef(-1);
   const [task, change] = useState(""),
     drag = useRef<Tile | null>(null);
@@ -358,7 +362,7 @@ export function AlphaHome({
       className={
         "alphaHome " +
         (editing ? "editingA " : "") +
-        (minimal ? "minimalA" : "")
+        (minimal ? "minimalA place21-"+db.searchPlace : "")
       }
       style={{ "--tile": board.opacity + "%" } as React.CSSProperties}
     >
@@ -414,11 +418,19 @@ export function AlphaHome({
           </div>
           {minimal && (
             <>
-              <div className="aLinks">
-                {links.slice(0, 6).map((x, i) => (
+              {folders.length>0 && <div className="folders21">
+                <Folder size={16}/>
+                <select aria-label={tr("Папка закладок","Bookmark folder")} value={activeFolder} onChange={e=>pick(e.target.value)}>
+                  <option value="">{tr("Быстрый доступ","Shortcuts")}</option>
+                  {folders.map(f=><option key={f} value={f}>{f}</option>)}
+                </select>
+                <button onClick={()=>open("stars")} aria-label={tr("Изменить папки","Edit folders")}><Plus size={16}/></button>
+              </div>}
+              <div className={"aLinks"+(activeFolder?" folder21":"")}>
+                {displayed.map((x, i) => (
                   <button
                     key={i}
-                    draggable
+                    draggable={!activeFolder}
                     title={x.url}
                     onDragStart={() => (shortcut.current = i)}
                     onDragEnd={() => (shortcut.current = -1)}
@@ -426,7 +438,7 @@ export function AlphaHome({
                     onDrop={(e) => {
                       e.preventDefault();
                       const n = shortcut.current;
-                      if (n < 0 || n === i) return;
+                      if (activeFolder || n < 0 || n === i) return;
                       const move = <T,>(input: T[]) => {
                         const out = input.slice();
                         out.splice(i, 0, ...out.splice(n, 1));
@@ -453,7 +465,7 @@ export function AlphaHome({
               <div className="timeA">
                 <b>{clock}</b>
                 <span>{date}</span>
-                {weather && <span>{weather}</span>}
+                {weather && <button onClick={()=>open("settings")}>{weather}</button>}
               </div>
             </>
           )}

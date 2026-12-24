@@ -1,0 +1,66 @@
+/* Prism keeps native window coordinates fixed. Only the optical layer bends. */
+.app.prism21.glass20 {
+  --glass-ink: color-mix(in srgb, var(--panel) calc(var(--glass14) - 25%), transparent);
+  --glass-sheet: color-mix(in srgb, var(--panel) var(--glass14), transparent);
+}
+.app.prism21.glass20 .address .engine21 {
+  display:flex; flex:none; height:28px; padding:0 12px;
+  font-size:12px; font-weight:550; border-radius:18px; width:111px;justify-content:center;gap:5px;
+  color:inherit; background:var(--lens); box-shadow:var(--rim);
+}
+.app.prism21.glass20 .address .engine21:hover {background:var(--stroke)}
+.app.prism21.glass20 .suggest.glassSuggestions button img {border-radius:4px;flex-shrink:0}
+.app.prism21.glass20 .minimalA .homeCore .searchA {
+  border-radius:99px; position:relative;
+  box-shadow:var(--rim), inset 0 0 0 1px #ffffff18, inset 0 -7px 14px #0001, 0 14px 36px #06071836;
+}
+@media (prefers-reduced-motion:no-preference) and (prefers-contrast:no-preference) {
+  .app.prism21.glass20.liquid110.optics21:not(.instant,.boosted,.pure17,.oled16) .minimalA .homeCore .searchA {
+    backdrop-filter: url(#lens21) blur(8px) saturate(1.42);
+  }
+}
+.app.prism21 .alphaHome.minimalA.place21-top {justify-content:flex-start;padding-top:max(42px,8vh)}
+.app.prism21 .alphaHome.minimalA.place21-bottom {justify-content:flex-end;padding-bottom:max(80px,11vh)}
+.app.prism21 .folders21 {display:flex;gap:7px;align-items:center;margin-top:16px;
+  background:var(--glass-sheet); border-radius:22px; box-shadow:var(--rim); padding:3px 4px 3px 14px}
+.app.prism21 .folders21 select {padding:2px;max-width:230px;font-size:13px;border:0;background:transparent;color:inherit}
+.app.prism21 .folders21 button {padding:0;width:30px;height:30px;border-radius:20px}
+.app.prism21 .folders21+.aLinks {margin-top:12px}
+.app.prism21.glass20 .minimalA .aLinks.folder21 {max-width:min(620px,96%);overflow-x:auto;justify-content:flex-start;flex-wrap:nowrap}
+.app.prism21.glass20 .minimalA .aLinks.folder21 button {min-width:78px;max-width:90px}
+.app.prism21 .restore21 {position:absolute;right:16px;bottom:16px;padding:14px;opacity:0;border-radius:50%;background:var(--glass-sheet)}
+.app.prism21 .restore21:is(:hover,:focus-visible) {opacity:1}
+.app.prism21 .daily21 {margin:14px 0;padding:16px;border-radius:20px;background:var(--card);box-shadow:var(--rim)}
+.app.prism21 .daily21 input[type=time] {min-width:0;width:42%;padding:8px;color:inherit;background:var(--panel);border-radius:14px}
+.app.prism21.glass20 :is(.context,.siteMenu) {border-radius:20px;box-shadow:var(--rim),0 8px 20px #0002,0 26px 65px #03041452}
+.app.prism21 article label input[type=checkbox] {
+  flex:none; appearance:none; width:42px; min-width:42px; height:25px; padding:3px;
+  background:color-mix(in srgb,currentColor 22%,transparent);box-shadow:var(--rim);
+  border:none; border-radius:20px;cursor:pointer;
+}
+.app.prism21 article label input[type=checkbox]::before {
+  content:"";display:block;width:19px;height:19px;border-radius:50%;background:white;box-shadow:0 1px 5px #0004;
+}
+.app.prism21 article label input[type=checkbox]:checked {background:color-mix(in srgb,var(--accent) 74%,#296ba4)}
+.app.prism21 article label input[type=checkbox]:checked::before {transform:translateX(17px)}
+.app.prism21 article label input:disabled {opacity:.44}
+.app.prism21:not(.instant) article label input[type=checkbox]::before {transition:transform 155ms cubic-bezier(.22,.8,.2,1)}
+.app.prism21 article input[type=range] {accent-color:var(--accent);height:22px;cursor:pointer}
+.app.prism21 article input:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+@media(forced-colors:active) {
+  .app.prism21 article label input[type=checkbox] {appearance:auto}
+  .app.prism21 article label input[type=checkbox]::before {display:none}
+}
+@media(max-height:650px) {
+  .app.prism21 .alphaHome.minimalA {justify-content:safe center;padding-block:22px 65px}
+  .app.prism21 .minimalA .emblemA {height:42px}
+  .app.prism21 .minimalA .wordA {margin:5px 0 13px;width:114px}
+}
+
+.app.prism21 .reader {max-width:72ch; margin-inline:auto; line-height:1.72; overflow-wrap:anywhere; text-wrap:pretty}
+
+.app.prism21.glass20 .address .engine21 span {width:auto;display:inline;color:inherit;pointer-events:none}
+@media (max-width:980px) {
+  .app.prism21.glass20 .address .engine21 {width:42px}
+  .app.prism21.glass20 .address .engine21 span {width:1ch;overflow:hidden}
+}

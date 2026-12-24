@@ -7,6 +7,12 @@ export const controls14 = {
   wallBudget: "auto" as "auto" | "eco" | "full",
   spark14: false,
   glassAlpha: 89,
+  searchPlace: "center",
+  depthPrism: true,
+  cleanPrism: false,
+  focusDaily: false,
+  focusFrom: "09:00",
+  focusTo: "11:00",
 };
 
 export function duplicateTab(

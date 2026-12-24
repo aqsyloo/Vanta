@@ -590,6 +590,22 @@ export function Focus({ db, save, tr }: Pick<Base, "db" | "save" | "tr">) {
           {seconds ? tr("Завершить", "End focus") : tr("Начать", "Start focus")}
         </button>
       </div>
+      <div className="daily21">
+        <label>{tr("Каждый день","Every day")}
+          <input type="checkbox" checked={db.focusDaily}
+            disabled={!db.focusDaily && (!db.focusList.length || db.focusFrom===db.focusTo)}
+            onChange={()=>save({focusDaily:!db.focusDaily})}/>
+        </label>
+        <div className="tools">
+          <input type="time" aria-label={tr("Начало","Start")} value={db.focusFrom}
+            onChange={e=>e.target.value && save({focusFrom:e.target.value})}/>
+          <span>–</span>
+          <input type="time" aria-label={tr("Конец","End")} value={db.focusTo}
+            onChange={e=>e.target.value && save({focusTo:e.target.value})}/>
+        </div>
+        <small>{db.focusFrom===db.focusTo ? tr("Задайте разные часы","Choose different times") :
+          tr("По местному времени. Таймер работает независимо.","Local time. The timer runs independently.")}</small>
+      </div>
       {!seconds && (
         <div className="tools">
           <input
@@ -650,7 +666,7 @@ export function Hub({
       <div className="hubHero hub95">
         <img src={logo} alt="" />
         <div>
-          <small>WINDOWS x64　/　GLASS</small>
+          <small>WINDOWS x64　/　PRISM</small>
           <h1>VANTA {build}</h1>
           <button onClick={() => go(site)}>
             <Globe />
@@ -702,15 +718,15 @@ export function Hub({
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
       <p>
-        1.10.0 Glass　·　
+        1.11.0 Prism　·　
         {tr(
-          "Обновлённые панели и вкладки. Адресная строка принимает нажатия по всей высоте, а подсказки больше не закрывают страницу.",
-          "New glass controls and tabs. Click anywhere along the height of the address field and keep the page in view while typing.",
+          "Быстрая смена поисковика, папки на стартовой странице и расписание концентрации.",
+          "Switch engines as you type, open bookmark folders from Home and schedule Focus.",
         )}
       </p>
       <details className="advanced13">
         <summary>{tr("Предыдущие версии", "Earlier versions")}</summary>
-        <p>1.9.0　·　Aurora</p><p>1.8.0　·　Spectra</p><p>1.7.0　·　Continuum</p><p>1.6.1　·　Eclipse X</p><p>1.5.0　·　Pulse</p>
+        <p>1.10.0　·　Glass</p><p>1.9.0　·　Aurora</p><p>1.8.0　·　Spectra</p><p>1.7.0　·　Continuum</p><p>1.6.1　·　Eclipse X</p><p>1.5.0　·　Pulse</p>
         <p>1.4.0　·　Phantom</p>
         <p>1.3.0　·　Velocity</p>
         <p>1.2.0　·　Nebula</p>

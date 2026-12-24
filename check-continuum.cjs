@@ -4,7 +4,7 @@ const fs = require("node:fs"),
   http = require("node:http"),
   assert = require("node:assert/strict");
 const root = path.resolve("docs"),
-  out = path.resolve(process.argv[2] || "../VANTA-Glass");
+  out = path.resolve(process.argv[2] || "../VANTA-Prism");
 const server = http.createServer((req, res) => {
   const file = path.resolve(
     root,
@@ -152,8 +152,16 @@ server.listen(0, "127.0.0.1", async () => {
           for (const [k,device] of devices.entries()) {
             await p.locator(".deviceTabs15 button").nth(k).click();
             await p.waitForSelector('.model15 img[src="pulse/'+device+'.png"]');
+            if(k===0) {
+              await p.locator(".optical21 input").fill("75");
+              assert.equal(await p.locator(".optical21 output").textContent(),"75%");
+              assert.equal(await p.locator(".demo21").evaluate(e=>getComputedStyle(e).getPropertyValue("--depth21")),"0.75");
+              assert.ok(await p.locator(".demo21").isVisible());
+              await p.locator(".optical21 input").fill("0");
+            }
             await p.click(".modelSwitch15");
             await p.waitForSelector('.model15 img[src="pulse/'+device+'-detail.png"]');
+            assert.equal(await p.locator(".optical21").isVisible(),false);
             await p.click(".screenAction19");
             await p.waitForSelector('.model15 img[src="pulse/'+device+'.png"]');
           }
@@ -181,7 +189,7 @@ server.listen(0, "127.0.0.1", async () => {
           });
         if (file === "index") {
           await p.click(".get");
-          const packages = await p.locator("#downloads a[href*='/download/v1.10.0/']").evaluateAll(nodes=>nodes.map(el=>el.href.split("/").pop()).sort());
+          const packages = await p.locator("#downloads a[href*='/download/v1.11.0/']").evaluateAll(nodes=>nodes.map(el=>el.href.split("/").pop()).sort());
           assert.deepEqual(packages, fs.readFileSync("SHA256SUMS.txt","utf8").trim().split(/\r?\n/).map(line=>line.split("  ")[1]).sort());
           await p.click("#downloads .exit");
           await p.click("#filmOpen");

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11.0 · Prism
+
+- Windows keeps the address field in place while you change engines by clicking the provider or pressing Alt + Down. Suggestions stay local.
+- In the Minimal layout, select a bookmark folder or move search up or down. Use Customize to hide start controls and press Escape to bring them back.
+- Set a daily Focus period, including overnight. Find Reader, Mini, Capture, PiP and Focus together in Tools.
+- Glass refraction is optional. Low memory suppresses tab preview work. Reader estimates reading time.
+- Android limits preview memory to 12 MiB and shows transfer sizes. On iPhone and iPad, swipe the collapsed address control to change tabs and see recent downloads first with dates and sizes.
+- The website adds an interactive glass preview and a 30-second Prism film.
+
 ## 1.10.0 · Glass
 
 - The Windows address field accepts clicks along its entire height. Selecting a suggestion with the mouse no longer dismisses it before navigation. Arrow keys, Enter and Escape work in the same list.

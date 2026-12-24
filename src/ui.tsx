@@ -1,4 +1,5 @@
 import {spectra, FrameMonitor, Gestures} from "./spectra";
+import { scheduledEnd } from "./prism";
 import { studio, cleanStudio, sceneView, colors as sceneColors, scheduled, sceneId } from "./continuum";
 import { TabShelf } from "./TabShelf";
 import { Connect15, IslandSeek } from "./connect15";
@@ -215,6 +216,21 @@ import {
 import { calc, BrandIcon } from "./home";
 const send = (op: string, data = {}) =>
   (window as any).ipc?.postMessage(JSON.stringify({ op, ...data }));
+// A neutral interior and an inward-pointing normal along each bevel.
+let lensURL="";
+function lensMap() {
+  if (lensURL) return lensURL;
+  const c=document.createElement("canvas");
+  c.width=512;c.height=64;
+  const ctx=c.getContext("2d")!, im=ctx.createImageData(512,64);
+  for(let y=0;y<64;y++) for(let x=0;x<512;x++){
+    const dx=Math.max(32,Math.min(479,x))-x,dy=31.5-y;
+    const r=Math.hypot(dx,dy), k=110*Math.max(0,Math.min(1,(r-17)/15))**2/Math.max(1,r);
+    im.data.set([128+k*dx,128+k*dy,128,255],(y*512+x)*4);
+  }
+  ctx.putImageData(im,0,0);
+  return lensURL=c.toDataURL();
+}
 const engines = {
   DuckDuckGo: "https://duckduckgo.com/?q=",
   Google: "https://www.google.com/search?q=",
@@ -940,9 +956,11 @@ function App() {
       }, 380);
   }
   useEffect(() => {
-    if (!island && !editingBoard) return;
+    const canRestore=db.cleanPrism && !tab.url && !focus && !panel && !privateTab;
+    if (!island && !editingBoard && !canRestore) return;
     function dismiss(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
+      if (canRestore && !e.defaultPrevented) save({cleanPrism:false});
       clearTimeout(islandDelay.current);
       hoverIsland.current = false;
       inflate(false);
@@ -950,7 +968,7 @@ function App() {
     }
     window.addEventListener("keydown", dismiss);
     return () => window.removeEventListener("keydown", dismiss);
-  }, [island, editingBoard]);
+  }, [island, editingBoard, db.cleanPrism, !!tab.url, focus, panel, privateTab]);
   function islandLeave() {
     clearTimeout(islandDelay.current);
     if (hoverIsland.current)
@@ -1020,7 +1038,8 @@ function App() {
     latestTabs = useRef(tabs);
   latestTabs.current = tabs;
   const saving = battery && db.batterySaver,
-    focusMode = db.focusEnd > moment;
+    focusDeadline = Math.max(db.focusEnd, db.focusDaily && db.focusList.length ? scheduledEnd(db.focusFrom,db.focusTo,time) : 0),
+    focusMode = focusDeadline > moment;
   const barred = (url: string) => focusMode && matchHost(url, db.focusList);
   function queueHit(id: number) {
     const hits = pendingHits.current;
@@ -1208,7 +1227,7 @@ function App() {
         awake: keep12,
         wipe: db.wipe,
         hosts: db.focusList,
-        until: db.focusEnd,
+        until: focusDeadline,
         menus: db.customMenus,
         gaming: fast,
         sessionPermissions:db.sessionPermissions,
@@ -1230,7 +1249,7 @@ function App() {
     keep12,
     db.wipe,
     db.focusList,
-    db.focusEnd,
+    focusDeadline,
     db.customMenus,
     db.sessionPermissions,
     fast,
@@ -1249,7 +1268,7 @@ function App() {
       return;
     const t = setInterval(() => now(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [background, db.focusEnd, focusMode, ready, locked, island, fast]);
+  }, [background, focusDeadline, focusMode, ready, locked, island, fast]);
   useEffect(() => {
     if (!focusMode) return;
     const ids = tabs
@@ -1400,12 +1419,15 @@ function App() {
     translate: tr("Перевод", "Translate"),
     downloads: tr("Загрузки", "Downloads"),
   };
+  useEffect(()=>{
+    if (memoryMode || db.streamer || !db.tabPeek) thumb({});
+  },[memoryMode,db.streamer,db.tabPeek]);
   const preview =
     privateTab || db.streamer ? undefined : previews[context || hover];
   // Hidden WebView2 tabs can decline CapturePreview. Keep one frame from the visible page.
   useEffect(() => {
     if (
-      !db.tabPeek ||
+      !db.tabPeek || memoryMode || focus ||
       privateTab ||
       db.streamer ||
       !tab.url ||
@@ -1418,10 +1440,10 @@ function App() {
       panel
     )
       return;
-    const timer = setTimeout(() => send("preview", { id }), 650);
+    const timer = setTimeout(() => send("preview", { id }), performance.now()<1800 ? 1800 : 650);
     return () => clearTimeout(timer);
   }, [
-    db.tabPeek,
+    db.tabPeek, memoryMode, focus,
     privateTab,
     db.streamer,
     tab.url,
@@ -1440,7 +1462,7 @@ function App() {
       : undefined;
   useEffect(() => {
     if (
-      !hover ||
+      !hover || memoryMode || focus ||
       !hovered ||
       hovered.pending ||
       panel ||
@@ -1453,7 +1475,7 @@ function App() {
     const timer = setInterval(() => send("preview", { id: hover }), 2000);
     return () => clearInterval(timer);
   }, [
-    hover,
+    hover, memoryMode, focus,
     !!hovered,
     hovered?.pending,
     panel,
@@ -1879,7 +1901,7 @@ function App() {
   }, [ready, locked, startup]);
   const startupExtras = useRef(false);
   useEffect(() => {
-    if (!startup || locked || safe || startupExtras.current) return;
+    if (!startup || locked || safe || focus || background || startupExtras.current) return;
     const t = setTimeout(() => {
       startupExtras.current = true;
       if (last.current.updates) {
@@ -1889,7 +1911,7 @@ function App() {
       if (last.current.region) send("weather", { city: last.current.region });
     }, 1800);
     return () => clearTimeout(t);
-  }, [startup, locked, safe]);
+  }, [startup, locked, safe, focus, background]);
   const wallLoaded = useRef(false);
   useEffect(() => {
     if (!startup || safe || locked || tab.url || db.scene || wallLoaded.current)
@@ -1902,8 +1924,8 @@ function App() {
       .catch(() => {});
   }, [startup, safe, locked, !!tab.url, db.scene]);
   useEffect(() => {
-    if (background && !db.hours && !db.later.length) return;
-    if (tab.url && !panel && !db.hours && !db.checkpoints && !db.later.length)
+    if (!db.focusDaily && background && !db.hours && !db.later.length) return;
+    if (!db.focusDaily && tab.url && !panel && !db.hours && !db.checkpoints && !db.later.length)
       return;
     clock(new Date());
     const i = setInterval(() => clock(new Date()), 10000);
@@ -1913,6 +1935,7 @@ function App() {
     !!tab.url,
     !!panel,
     db.hours,
+    db.focusDaily,
     db.later.length,
     db.checkpoints,
   ]);
@@ -2058,8 +2081,8 @@ function App() {
             { transform: at(next) },
           ],
           {
-            duration: Math.min(db.tempo, 185),
-            easing: "cubic-bezier(.2,.8,.2,1)",
+            duration: Math.min(db.tempo, 205),
+            easing: "cubic-bezier(.22,.74,.18,1)",
           },
         );
         motion.onfinish = () => strip.classList.remove("moving13");
@@ -3872,7 +3895,8 @@ function App() {
         (db.liquidGlass && !safe && !reduced ? "liquid110 " : "") +
         (tint ? "smart110 " : "") +
         (tab.theater && !panel && !focus ? "theater110 " : "") +
-        "glass20 aurora19 spectra18 app skin" +
+        (db.depthPrism && !background && !tab.url && !pressure ? "optics21 " : "") +
+        "prism21 glass20 aurora19 spectra18 app skin" +
         db.skin +
         (db.reflections && !reduced ? " reflect " : " ") +
         (reduced || !db.tempo ? "instant " : "") +
@@ -3929,6 +3953,14 @@ function App() {
         }
       }}
     >
+      {!tab.url && db.depthPrism && db.liquidGlass && !reduced && !pressure && (
+        <svg width="0" height="0" aria-hidden="true" style={{position:"absolute",pointerEvents:"none"}}>
+          <defs><filter id="lens21" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+            <feImage preserveAspectRatio="none" href={lensMap()} result="map"/>
+            <feDisplacementMap in="SourceGraphic" in2="map" scale="15" xChannelSelector="R" yChannelSelector="G"/>
+          </filter></defs>
+        </svg>
+      )}
       {safe && !tab.url && !panel && (
         <button className="safe2" onClick={() => openPanel("diagnostics")}>
           {tr("Безопасный режим", "Safe Mode")}
@@ -3941,7 +3973,7 @@ function App() {
         !privateTab &&
         !locked &&
         !recover &&
-        !island &&
+        !island && !db.cleanPrism &&
         !context && (
           <button
             className="planet12"
@@ -3955,7 +3987,7 @@ function App() {
         <div className="splash">
           <img src={mark} />
           <img src={word} />
-          <span>GLASS</span>
+          <span>PRISM</span>
         </div>
       )}
       <aside
@@ -4381,6 +4413,8 @@ function App() {
               </span>
               <AddressField
                 {...{field, focus, edit, send, search, rows, answer, matches, names, go, select, openPanel, tr}}
+                engines={Object.keys(engines)}
+                switchEngine={engine=>save({engine:engine as Data["engine"]})}
                 url={tab.url} streamer={db.streamer} engine={db.engine} safeLinks={db.safeLinks}
                 stars={db.stars} history={privateTab ? [] : db.log}
               />
@@ -4541,7 +4575,7 @@ function App() {
             <Crosshair />
             <h1>VANTA Focus</h1>
             <p>
-              {host(tab.url)} · {Math.ceil((db.focusEnd - moment) / 60000)} min
+              {host(tab.url)} · {Math.ceil((focusDeadline - moment) / 60000)} min
             </p>
             <button onClick={() => openPanel("focusMode")}>
               {names.focusMode}
@@ -4649,7 +4683,7 @@ function App() {
             >
               <div className="tools">
                 <b>Dynamic Island 6.0</b>
-                <small>{fast ? "GAMING 6.0" : "GLASS"}</small>
+                <small>{fast ? "GAMING 6.0" : "PRISM"}</small>
                 <button onClick={() => inflate(false)}>
                   <X />
                 </button>
@@ -4943,6 +4977,7 @@ function App() {
                 )}
               </>
             )}
+            {(!db.cleanPrism || editingBoard || studio || privateTab) && <>
             {!boardEnabled && db.portal && !studio && !privateTab && (
               <div className="portalstrip">
                 <button onClick={() => openPanel("portal")}>
@@ -5073,7 +5108,7 @@ function App() {
                     <img className="symbol" src={mark} />
                     <img className="type" alt="VANTA" src={word} />
                     {!studio && !privateTab && (
-                      <div className="pulseTag">GLASS</div>
+                      <div className="pulseTag">PRISM</div>
                     )}
                     <div className="search" key={id} onMouseDown={e => {
                       if (e.button !== 0 || (e.target as Element).closest("button,input")) return;
@@ -5248,6 +5283,10 @@ function App() {
                 </button>
               </div>
             )}
+            </>}
+            {db.cleanPrism && !privateTab && !editingBoard && !studio &&
+              <button className="restore21" onClick={()=>save({cleanPrism:false})}
+                title={tr("Вернуть интерфейс","Show controls")+" · Esc"}><SlidersHorizontal /></button>}
           </>
         )}
         {hovered && !tab.url && !ctx && !panel && !focus && (
@@ -5484,6 +5523,22 @@ function App() {
                   ))}
                 </div>
                 <h2>{tr("Макет и виджеты", "Layout and widgets")}</h2>
+                <label>{tr("Поиск · минимализм","Search · Minimal")}
+                  <select className="place21" value={db.searchPlace} onChange={e=>save({searchPlace:e.target.value})}>
+                    <option value="top">{tr("Сверху","Top")}</option>
+                    <option value="center">{tr("В центре","Center")}</option>
+                    <option value="bottom">{tr("Внизу","Bottom")}</option>
+                  </select>
+                </label>
+                <label>{tr("Обои реагируют на курсор","Wallpaper follows pointer")}
+                  <input type="checkbox" checked={db.cursorFx} onChange={()=>save({cursorFx:!db.cursorFx})} />
+                </label>
+                <label>{tr("Преломление света","Glass refraction")}
+                  <input type="checkbox" disabled={!db.liquidGlass} checked={db.depthPrism} onChange={()=>save({depthPrism:!db.depthPrism})} />
+                </label>
+                <button className="clean21" onClick={()=>{save({cleanPrism:!db.cleanPrism});pane("")}}>
+                  {db.cleanPrism?tr("Показать интерфейс","Show controls"):tr("Только обои · возврат по Esc","Wallpaper only · Esc to return")}
+                </button>
                 <div className="routes13">
                   {!db.streamer && !privateTab && (
                     <button
@@ -5922,6 +5977,11 @@ function App() {
             )}
             {panel === "tools" && (
               <>
+                <div className="routes13 prismTools">
+                  <button disabled={!tab.url} onClick={()=>{read("");send("reader",{id});pane("reader")}}><BookOpen/>{names.reader}</button>
+                  <button disabled={!tab.url} onClick={()=>{pane("");send("media",{id,action:"pip"})}}><PictureInPicture/>PiP</button>
+                  {["mini","capture","focusMode"].map(k=><button key={k} onClick={()=>openPanel(k)}>{icons13[k]}{names[k]}</button>)}
+                </div>
                 <Extras
                   {...{ db, tr, save, clips }}
                   store={storeClips}
@@ -5959,17 +6019,6 @@ function App() {
                   <button disabled={!tab.url} onClick={() => code(!qr)}>
                     <QrCode />
                     QR
-                  </button>
-                  <button
-                    disabled={!tab.url}
-                    onClick={() => {
-                      read("");
-                      send("reader", { id });
-                      pane("reader");
-                    }}
-                  >
-                    <BookOpen />
-                    {names.reader}
                   </button>
                   <button
                     disabled={!tab.url}
@@ -6057,7 +6106,7 @@ function App() {
                     {tr("Сохранить текст", "Save offline")}
                   </button>
                 )}
-                <small>{hostname(tab.url)}</small>
+                <small>{hostname(tab.url)} {reading && " · "+Math.max(1,Math.ceil(reading.trim().split(/\s+/).length/220))+tr(" мин чтения"," min read")}</small>
                 <h2>{tab.title}</h2>
                 {reading || tr("Нет текста", "No text")}
               </div>
@@ -6395,7 +6444,7 @@ function App() {
               <>
                 <SettingsSearch tr={tr} choose={categoryPick} />
                 <div className="settingsNav">
-                  <small>VANTA　/　GLASS</small>
+                  <small>VANTA　/　PRISM</small>
                   {[
                     tr("Общие", "General"),
                     tr("Внешний вид", "Appearance"),

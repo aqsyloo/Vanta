@@ -14,8 +14,8 @@ const $ = (q) => document.querySelector(q),
 const chapters = [
   [
     "home",
-    "Glass",
-    "Glass",
+    "Prism",
+    "Prism",
     "",
     "",
     "Separate work and play. Carry your tabs from desktop to phone over your own Wi-Fi.",
@@ -127,9 +127,10 @@ let gl,
 const modal = () => !!$("dialog[open]");
 if (ru) {
   document.documentElement.lang = "ru";
-  document.title = "Браузер VANTA — Glass";
+  document.title = "Браузер VANTA — Prism";
   $("#credits").href = "explore.html?lang=ru#credits";
   $("#help").href = "download-ru.html#install";
+  $("#glassPreview").href="download-ru.html#pulse15";
   for (const el of all('a[href$=".html"]')) el.href += "?lang=ru";
 }
 all("[data-en]").forEach(
@@ -174,7 +175,7 @@ function view(film) {
   $("#film").hidden = !film;
   $("#panel").hidden = film;
   $("#caption").textContent = film
-    ? tr("VANTA · Glass film", "VANTA · Фильм Glass")
+    ? tr("VANTA · Prism film", "VANTA · Фильм Prism")
     : $("#feature").textContent;
   if (!film) {
     $("#panel").src = chapters[cur][7];
@@ -237,7 +238,7 @@ function title(n) {
   $("#lead").textContent = ch[ru ? 6 : 5];
   $("#label").textContent = n
     ? "0" + n + "　/　" + ch[ru ? 2 : 1]
-    : "Glass　/　1.10.0";
+    : "Prism　/　1.11.0";
   $("#cta span").textContent =
     n === 3
       ? tr("Try wallpapers", "Выбрать обои")
@@ -313,7 +314,7 @@ const shards = Array.from({length: 620}, () => [
   (random() - .5) * 2.5, (random() - .5) * .18, random(), random(), random()
 ]);
 function crossRings(v, still) {
-  const t = (v - 3.09) / .81;
+  const t = (v - 3.045) / .91;
   if (still || t <= 0 || t >= 1) {
     if (!belt.hidden) {belt.hidden = true; belt.width = belt.height = 1}
     return;
@@ -322,14 +323,24 @@ function crossRings(v, still) {
   const w = Math.round(W * Math.min(D,1.35)), h = Math.round(H * Math.min(D,1.35));
   if (belt.width !== w || belt.height !== h) {belt.width = w;belt.height = h}
   ice.clearRect(0,0,w,h);
-  const a = smooth(t*4) * smooth((1-t)*4), dim = Math.max(w,h);
+  const a = smooth(t*3) * smooth((1-t)*3), dim = Math.max(w,h);
+  const mid=h*(.71-.46*t);
+  ice.save();
+  ice.translate(w*.55,mid);ice.rotate(-.16);
+  const thickness=h*(.06+.10*Math.sin(Math.PI*t));
+  const mist=ice.createLinearGradient(0,-thickness,0,thickness);
+  for(const [p,alpha] of [[0,0],[.28,.06],[.44,.15],[.5,.025],[.54,.08],[.63,.18],[1,0]])
+    mist.addColorStop(p,"rgba(244,215,181,"+(alpha*a)+")");
+  ice.fillStyle=mist;ice.fillRect(-dim,-thickness,2*dim,thickness*2);
+  ice.restore();
   for (const [px,py,depth,luma,b] of shards) {
     const z = .53 + depth - t * 1.1;
+    if(Math.abs(py-.017)<.008)continue;
     if (z <= .05) continue;
     const x = w * .55 + dim * px / z,
       y = h * (.71 - .46*t) + dim * (py - .16*px) / z;
     if (x < -40 || x > w+40 || y < -40 || y > h+40) continue;
-    const r = (.3 + 1.5*b*b) / z;
+    const r = (.35 + 1.65*b*b) / z;
     ice.globalAlpha = a * (.16+.62*luma) * smooth((z-.05)*6);
     ice.fillStyle = luma>.44 ? "#ffeace" : "#b5b4b1";
     ice.beginPath();ice.ellipse(x,y,r,.55*r,luma*5,0,Math.PI*2);ice.fill();
@@ -431,7 +442,7 @@ function place(n, d, intro) {
         (tall ? 0.122 : 0) * smooth(approach) +
         0.07 * (1 - intro)) +
     pitch * r * 0.022 -
-    H * smooth(leave) * (tall ? 0.25 : 0.12);
+    H * smooth(leave) * (tall ? 0.25 : 0.12) + (n===3 ? H*.13*Math.sin(Math.PI*leave) : 0);
   const opacity = 1 - smooth((Math.abs(d) - 0.63) / 0.37);
   if (opacity <= 0) return;
   const i = n || 8;

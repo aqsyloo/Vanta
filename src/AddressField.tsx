@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Globe, Search, Equal, Command } from "lucide-react";
+import { Layers, History, Star, Search, Equal, Command } from "lucide-react";
 import { suggest } from "./responsiveness";
 import { risk } from "./instruments";
 import type { Entry, Tab } from "./ui";
@@ -14,6 +14,8 @@ type Props = {
   streamer: boolean;
   search: string;
   engine: string;
+  engines: string[];
+  switchEngine: (name:string) => void;
   safeLinks: boolean;
   rows: Tab[];
   stars: Entry[];
@@ -37,7 +39,7 @@ export function AddressField({
   send,
   streamer,
   search,
-  engine,
+  engine, engines, switchEngine,
   safeLinks,
   rows,
   stars,
@@ -139,7 +141,9 @@ export function AddressField({
     }
     for (const x of suggest<Entry>(query, rows, stars, history)) {
       options.push({
-        icon: <Globe />,
+        icon: "icon" in x && typeof x.icon === "string" && x.icon.startsWith("data:image/") ?
+          <img width="18" height="18" src={x.icon} alt="" /> :
+          "id" in x ? <Layers /> : stars.includes(x) ? <Star /> : <History />,
         label: x.title + "　" + x.url,
         run: () => ("id" in x ? select(Number(x.id)) : go(x.url)),
       });
@@ -173,7 +177,11 @@ export function AddressField({
             e.stopPropagation();
             return;
           }
-          if (visible && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+          if (e.altKey && e.key === "ArrowDown") {
+            e.preventDefault();
+            e.stopPropagation();
+            switchEngine(engines[(engines.indexOf(engine)+1)%engines.length]);
+          } else if (visible && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
             e.preventDefault();
             highlight(
               e.key === "ArrowDown"
@@ -189,6 +197,13 @@ export function AddressField({
           }
         }}
       />
+      <button type="button" className="engine21"
+          title={tr("Сменить поисковик","Switch search engine")+" · Alt + ↓"}
+          aria-label={tr("Сменить поисковик","Switch search engine")+" · "+engine}
+          onMouseDown={e=>e.preventDefault()}
+          onClick={()=>switchEngine(engines[(engines.indexOf(engine)+1)%engines.length])}>
+          <span>{engine}</span> ⌄
+        </button>
       {host &&
         visible &&
         createPortal(

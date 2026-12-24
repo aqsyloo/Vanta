@@ -193,6 +193,13 @@ void main(){
      float shadow=belt(length(pt+t*sun)).a*smoothstep(.0,.012,t);
      base*=1.-shadow*.64;
    }
+   if (saturn && !hero) {
+     // Differential winds and latitude bands, fading below pixel resolution.
+     float lat=asin(clamp(pt.y,-1.,1.));
+     float shear=at(vec2(lat*2.7+.17,clock*.0006)).g-.5;
+     float cloud=sin(66.*lat+shear*.55)+.45*sin(183.*lat+shear);
+     base*=1.+cloud*.059*smoothstep(50.,210.,radius);
+   }
    float diff=pow(incidence,hero?.62:.57);
    float rim=1.-z;
    rgb=base*(.035+1.055*diff)+night+vec3(1.,.93,.77)*gloss;
@@ -223,6 +230,12 @@ void main(){
      float behind=dot(ringPt,sun);
      float shadow=(1.-smoothstep(.94,1.,length(ringPt-behind*sun)))*step(behind,0.);
      float amount=min(1.,ring.a*(hero?1.12:1.04))*(ringZ>0.?1.:1.-coverage);
+     // Cassini division and the narrower outer Encke gap.
+     if(saturn && !hero) {
+       amount*=.18+.82*smoothstep(.021,.043,abs(q-1.985));
+       amount*=1.-.53*(1.-smoothstep(.002,.009,abs(q-2.214)))*smoothstep(220.,650.,radius);
+       ring.rgb*=1.+.085*cos(q*72.)+.028*cos(q*148.);
+     }
      float grain=hsh(floor(vec2(q*1450.,atan(p.x,ringZ)*260.)));
      float gaps=.9175+(.053*cos(q*310.)+.029*cos(q*716.+sin(q*48.))+.058*(grain-.5))*smoothstep(330.,920.,radius);
      if(hero){

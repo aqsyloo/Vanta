@@ -1,4 +1,4 @@
-# Privacy in VANTA 1.10.0 Glass
+# Privacy in VANTA 1.11.0 Prism
 
 ## Search and saved quotes
 
