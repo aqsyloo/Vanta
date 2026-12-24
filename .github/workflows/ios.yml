@@ -9,8 +9,8 @@ permissions:
   contents: read
 jobs:
   apple:
-    # Retry on the other hosted Mac pool when capacity is exhausted.
-    runs-on: ${{ github.run_attempt == 1 && 'macos-15-intel' || 'macos-15' }}
+    # Run natively on Apple silicon first. Keep Intel as a fallback for retries.
+    runs-on: ${{ github.run_attempt == 1 && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
