@@ -28,10 +28,10 @@
     [
       "Windows",
       "windows",
-      t("A scene for every space.", "Свои обои для каждого пространства."),
+      t("Keep your page in view.", "Страница остаётся на виду."),
       t(
-        "Try the Calm, Cinema and Vivid presets, then adjust the movement and brightness.",
-        "Выберите режим «Спокойный», «Кино» или «Яркий» и настройте движение и яркость.",
+        "Type in the address bar. Pick a suggestion with the mouse or use the arrow keys and press Enter.",
+        "Введите запрос. Нажмите на подсказку или выберите её стрелками и нажмите Enter.",
       ),
       "Windows x64",
       "WebView2",
@@ -40,10 +40,10 @@
     [
       "Android",
       "android",
-      t("Preview a link in Flow.", "Мини-окно Flow."),
+      t("Switch without dimming.", "Переключение без затемнения."),
       t(
-        "Long press a link for a floating preview. Swipe up from the address bar to see all tabs.",
-        "Удерживайте ссылку, чтобы открыть мини-окно. Проведите вверх от адресной строки для обзора вкладок.",
+        "Tap a tab to switch at full brightness. Swipe up from the address bar to open the tab grid.",
+        "Нажимайте на вкладки без затемнения страницы. Смахните вверх по адресной строке для обзора вкладок.",
       ),
       "Android 8+",
       "WebView",
@@ -111,7 +111,7 @@
     buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
     const [label, slug, heading, detail, ...features] = models[i];
     const img = new Image();
-    img.alt = "VANTA Aurora · " + label;
+    img.alt = "VANTA Glass · " + label;
     const preview = "pulse/" + slug + (showDetail ? "-detail" : "");
     img.srcset = preview + ".webp 1x";
     img.src = preview + ".png";

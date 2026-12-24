@@ -14,8 +14,8 @@ const $ = (q) => document.querySelector(q),
 const chapters = [
   [
     "home",
-    "Aurora",
-    "Aurora",
+    "Glass",
+    "Glass",
     "",
     "",
     "Separate work and play. Carry your tabs from desktop to phone over your own Wi-Fi.",
@@ -127,7 +127,7 @@ let gl,
 const modal = () => !!$("dialog[open]");
 if (ru) {
   document.documentElement.lang = "ru";
-  document.title = "Браузер VANTA — Aurora";
+  document.title = "Браузер VANTA — Glass";
   $("#credits").href = "explore.html?lang=ru#credits";
   $("#help").href = "download-ru.html#install";
   for (const el of all('a[href$=".html"]')) el.href += "?lang=ru";
@@ -174,7 +174,7 @@ function view(film) {
   $("#film").hidden = !film;
   $("#panel").hidden = film;
   $("#caption").textContent = film
-    ? tr("VANTA · Aurora film", "VANTA · Фильм Aurora")
+    ? tr("VANTA · Glass film", "VANTA · Фильм Glass")
     : $("#feature").textContent;
   if (!film) {
     $("#panel").src = chapters[cur][7];
@@ -237,7 +237,7 @@ function title(n) {
   $("#lead").textContent = ch[ru ? 6 : 5];
   $("#label").textContent = n
     ? "0" + n + "　/　" + ch[ru ? 2 : 1]
-    : "Aurora　/　1.9.0";
+    : "Glass　/　1.10.0";
   $("#cta span").textContent =
     n === 3
       ? tr("Try wallpapers", "Выбрать обои")

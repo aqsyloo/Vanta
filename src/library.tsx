@@ -650,7 +650,7 @@ export function Hub({
       <div className="hubHero hub95">
         <img src={logo} alt="" />
         <div>
-          <small>WINDOWS x64　/　AURORA</small>
+          <small>WINDOWS x64　/　GLASS</small>
           <h1>VANTA {build}</h1>
           <button onClick={() => go(site)}>
             <Globe />
@@ -702,15 +702,15 @@ export function Hub({
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
       <p>
-        1.9.0 Aurora　·　
+        1.10.0 Glass　·　
         {tr(
-          "Поиск Spotlight, цитаты Clips, 15 новых обоев и передача файлов до 100 МиБ.",
-          "Spotlight search, Clips, 15 new wallpapers and file transfers up to 100 MiB.",
+          "Обновлённые панели и вкладки. Адресная строка принимает нажатия по всей высоте, а подсказки больше не закрывают страницу.",
+          "New glass controls and tabs. Click anywhere along the height of the address field and keep the page in view while typing.",
         )}
       </p>
       <details className="advanced13">
         <summary>{tr("Предыдущие версии", "Earlier versions")}</summary>
-        <p>1.8.0　·　Spectra</p><p>1.7.0　·　Continuum</p><p>1.6.1　·　Eclipse X</p><p>1.5.0　·　Pulse</p>
+        <p>1.9.0　·　Aurora</p><p>1.8.0　·　Spectra</p><p>1.7.0　·　Continuum</p><p>1.6.1　·　Eclipse X</p><p>1.5.0　·　Pulse</p>
         <p>1.4.0　·　Phantom</p>
         <p>1.3.0　·　Velocity</p>
         <p>1.2.0　·　Nebula</p>

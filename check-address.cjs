@@ -17,9 +17,12 @@ async function listen(server) {
 }
 
 async function measure() {
-  const server = http.createServer((req, res) =>
-    res.end("<title>Local page</title>"),
-  );
+  const requests = [];
+  const server = http.createServer((req, res) => {
+    requests.push(req.url);
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end("<title>Local page</title>");
+  });
   const dir = mkdtempSync(path.join(os.tmpdir(), "vanta-switch-"));
   const profile = path.join(dir, "VantaBrowser");
   mkdirSync(profile);
@@ -35,7 +38,7 @@ async function measure() {
       seenBuild: require("node:fs")
         .readFileSync("src/release.ts", "utf8")
         .match(/build = "([^"]+)"/)[1],
-      scene: 19,
+      scene: 28,
       lang: process.argv[2] || "ru",
       auto: false,
       updates: false,
@@ -156,6 +159,58 @@ async function measure() {
     console.log("new", a3);
     assert.equal(a3[2][1], "");
     assert.ok(a3[1][0]);
+    const capsule = p.locator("header .address");
+    const box = await capsule.boundingBox();
+    const menu = p.locator(".glassSuggestions");
+    await p.keyboard.press("Escape");
+    const icon = capsule.locator("span[role=button]").first();
+    await p.evaluate(() => {
+      window.typingEvents = [];
+      document.addEventListener("animationstart", e => {
+        if (e.target.closest(".cover, .suggest, .wall"))
+          typingEvents.push(e.animationName);
+      });
+    });
+    await icon.click();
+    await p.keyboard.type("query");
+    assert.equal(await top.inputValue(), "query");
+    assert.equal(await p.locator("article").count(), 0);
+    for (let i = 0; i < 4; i++) {
+      await p.keyboard.press("Control+a");
+      await p.keyboard.press("Backspace");
+      await p.keyboard.type("query");
+    }
+    assert.deepEqual(await p.evaluate(() => typingEvents), []);
+    await icon.click();
+    assert.equal(await top.inputValue(), "query");
+    await p.keyboard.press("Escape");
+    for (const y of [6, box.height - 6, box.height / 2]) {
+      await p.mouse.click(box.x + 124, box.y + y);
+      await p.keyboard.type("vanta", { delay: 20 });
+      await p.keyboard.insertText(" поиск");
+      assert.equal(await top.inputValue(), "vanta поиск");
+      assert.ok(await top.evaluate((e) => e === document.activeElement));
+      assert.equal(await p.locator(".cover").count(), 0);
+      assert.equal(
+        await menu.evaluate((e) => getComputedStyle(e).animationName),
+        "none",
+      );
+      assert.ok(await p.locator(".planet12").isVisible());
+      await p.keyboard.press("ArrowDown");
+      assert.equal(
+        await top.getAttribute("aria-activedescendant"),
+        "address-0",
+      );
+      await p.keyboard.press("Escape");
+      assert.equal(await top.inputValue(), "");
+      assert.equal(await menu.count(), 0);
+    }
+    await top.click();
+    await p.keyboard.type("27*4");
+    await p.keyboard.press("Enter");
+    assert.equal(await top.inputValue(), "108");
+    await p.keyboard.press("Escape");
+    console.log("Full-height clicks, typing, Escape and calculator OK");
     await home.fill("search");
     await p.evaluate(() => {
       window.receive({ op: "select" });
@@ -237,6 +292,44 @@ async function measure() {
     console.log("Positions during focus", positions.slice(0, 5));
     assert.equal(positions.length, 1);
     console.log("Address selection OK");
+    const pageUrl = url + "clicked";
+    await p.keyboard.type(pageUrl);
+    const option = menu.locator("button").first();
+    // A real click must survive the mousedown that precedes it.
+    await option.hover();
+    await p.mouse.down();
+    assert.ok(await top.evaluate((e) => document.activeElement === e));
+    assert.ok(await option.isVisible());
+    await p.mouse.up();
+    await p.waitForFunction((value) => {
+      const field = document.querySelector("header input");
+      return (
+        field.value === value &&
+        field !== document.activeElement &&
+        !document.querySelector(".suggest")
+      );
+    }, pageUrl);
+    for (let i = 0; i < 60 && !requests.includes("/clicked"); i++)
+      await wait(50);
+    assert.ok(
+      requests.includes("/clicked"),
+      "local server must receive the selected URL",
+    );
+    console.log(
+      "Requests",
+      requests,
+      await p.locator(".tabs .row.on").textContent(),
+    );
+    await top.click();
+    await p.keyboard.type("127.0.0.1");
+    await p.keyboard.press("ArrowDown");
+    await p.keyboard.press("ArrowDown");
+    assert.equal(await top.getAttribute("aria-activedescendant"), "address-1");
+    await p.keyboard.press("Escape");
+    assert.equal(await top.inputValue(), pageUrl);
+    await icon.click();
+    await p.locator("article .head").waitFor();
+    console.log("Search and site icons, mouse and keyboard suggestions OK");
   } finally {
     if (p)
       await p

@@ -1,0 +1,430 @@
+/* One optical surface per group. No cursor-tracking light or full-page
+   filter on text input. Keep the two native toolbar rows at 50 + 56. */
+.app.glass20 {
+  --rim:
+    inset 0 1px 0 #ffffff35, inset 0 -1px 0 #ffffff10, inset 1px 0 #ffffff0f;
+  --glint: linear-gradient(
+    118deg,
+    #fff2,
+    #ffffff04 36%,
+    transparent 62%,
+    #ffffff0d
+  );
+  --glass-ink: color-mix(in srgb, var(--panel) 70%, transparent);
+  --glass-sheet: color-mix(in srgb, var(--panel) 89%, transparent);
+  --glass-edge: color-mix(in srgb, currentColor 19%, transparent);
+  --lens:
+    linear-gradient(110deg, #ffffff21, #ffffff08 52%, #ffffff17),
+    color-mix(in srgb, var(--accent) 21%, var(--panel));
+  --lens-depth:
+    var(--rim), inset 0 0 0 1px var(--glass-edge), 0 3px 8px #03041426;
+}
+.app.glass20:not(.reflect) {
+  --glint: linear-gradient(175deg, #ffffff0c, transparent);
+}
+.app.glass20:not(.light, .oled16, .pure17) > :is(aside, header) {
+  background:
+    linear-gradient(
+      106deg,
+      var(--ice18),
+      transparent 37%,
+      #ffffff04 76%,
+      #eef6ff0b
+    ),
+    color-mix(in srgb, var(--panel) 84%, #040610);
+  backdrop-filter: none;
+}
+.app.glass20 > header {
+  box-shadow: inset 0 -1px #ffffff18;
+}
+.app.glass20 > aside {
+  box-shadow: inset 0 1px #ffffff21;
+}
+.app.glass20 .tabs {
+  isolation: isolate;
+}
+.app.glass20 .tabs .row {
+  z-index: 1;
+  border-radius: 999px;
+}
+.app.glass20 .tabs .row.on,
+.app.glass20 .tabs .indicator13 {
+  background: var(--lens);
+  border-radius: 999px;
+  border-color: transparent;
+  box-shadow: var(--lens-depth);
+  transition: none;
+}
+.app.glass20 .tabs .indicator13 {
+  z-index: 0;
+}
+.app.glass20 .tabs.moving13 .row.on {
+  background: transparent;
+  box-shadow: none;
+}
+.app.glass20 .tabs .row.on::after,
+.app.glass20 .tabs .row.on::before {
+  display: none;
+}
+.app.glass20 :is(aside, header) button:active,
+.app.glass20 .alphaHome button:active {
+  transform: none;
+  filter: none;
+  scale: 1;
+}
+.app.glass20 header .address {
+  background: var(--glint), color-mix(in srgb, var(--surface) 67%, transparent);
+  box-shadow:
+    var(--rim),
+    0 3px 10px #02041517;
+  border: 1px solid var(--glass-edge);
+  padding-block: 0;
+  cursor: text;
+}
+.app.glass20 header .address button:disabled {
+  pointer-events: none;
+}
+.app.glass20 header .address > span:first-child {
+  cursor: pointer;
+}
+.app.glass20 header .address input,
+.app.glass20 .homeCore .searchA input {
+  height: 100%;
+  flex: 1;
+  min-width: 0;
+  cursor: text;
+  outline: none;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  transition: none;
+  caret-color: currentColor;
+  padding-block: 0;
+}
+.app.glass20 .homeCore .searchA {
+  height: 60px;
+  padding-block: 0;
+  padding-inline: 21px 9px;
+  cursor: text;
+  border: 1px solid #ffffff54;
+  background: var(--glint), var(--glass-ink);
+  box-shadow:
+    var(--rim),
+    inset 0 0 16px #edf5ff0a,
+    0 12px 30px #0003;
+}
+.app.glass20 .homeCore .searchA button {
+  width: 40px;
+  height: 40px;
+  box-shadow:
+    inset 0 1px white,
+    0 2px 6px #0002;
+}
+.app.glass20:not(.instant) :is(.address, .searchA) {
+  transition:
+    border-color 0.14s,
+    box-shadow 0.14s;
+}
+.app.glass20.spectra18 header .address:focus-within,
+.app.glass20.spectra18 .homeCore .searchA:focus-within {
+  transform: none;
+  border-color: transparent;
+  outline: 2px solid color-mix(in srgb, var(--accent) 50%, currentColor);
+  outline-offset: -1px;
+  box-shadow:
+    var(--rim),
+    0 0 0 3px var(--halo19);
+}
+.app.glass20.spectra18 .suggest.glassSuggestions {
+  position: absolute;
+  z-index: 14;
+  top: 5px;
+  margin: 0;
+  padding: 6px;
+  max-height: min(390px, 85%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-width: 100%;
+  animation: none;
+  transition: none;
+  backdrop-filter: none;
+  background:
+    linear-gradient(122deg, var(--halo19), transparent 58%), var(--panel);
+  border: 1px solid var(--glass-edge);
+  border-radius: 21px;
+  box-shadow:
+    var(--rim),
+    0 12px 34px #06061150;
+}
+.app.glass20 .suggest.glassSuggestions button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0 12px;
+  height: 39px;
+  border-radius: 15px;
+}
+.glassSuggestions button svg {
+  flex: none;
+}
+.glassSuggestions button span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.glassSuggestions p {
+  padding: 8px 14px;
+}
+.glassSuggestions button[aria-selected="true"] {
+  background: var(--lens);
+  box-shadow: var(--rim);
+}
+.app.glass20 .minimalA .aLinks {
+  padding: 10px 12px;
+  max-width: 94%;
+  border-radius: 32px;
+  background: var(--glint), var(--glass-ink);
+  border: 1px solid #ffffff38;
+  box-shadow:
+    var(--rim),
+    0 12px 30px #03051033;
+}
+.app.glass20 .minimalA .aLinks button {
+  gap: 6px;
+  height: auto;
+  padding: 2px;
+  min-width: 0;
+}
+.app.glass20 .minimalA .aLinks i {
+  backdrop-filter: none;
+  background: linear-gradient(132deg, #ffffff17, transparent), var(--shine);
+  box-shadow:
+    inset 0 1px #ffffff1a,
+    0 3px 9px #0001;
+  border: 1px solid var(--edge18);
+  border-radius: 17px;
+  width: 44px;
+  height: 44px;
+}
+.app.glass20 .minimalA .aLinks button:hover i {
+  background: var(--lens);
+}
+.app.glass20
+  :is(.planet12, .tail13, .island, .omni, .tileA, .time19, .quote19) {
+  background: var(--glint), var(--glass-ink);
+  box-shadow:
+    var(--rim),
+    0 6px 18px #03061226;
+  border: 1px solid var(--glass-edge);
+}
+.app.glass20 :is(article, .context, .siteMenu, .islandBody, .miniPreview) {
+  background:
+    linear-gradient(130deg, var(--halo19), transparent 42%), var(--glass-sheet);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    var(--rim),
+    0 18px 62px #02041040;
+  border-radius: 24px;
+}
+.app.glass20 :is(.settingsNav, .routes13) button.on {
+  background: var(--lens);
+  border-radius: 18px;
+  box-shadow: var(--lens-depth);
+}
+.app.glass20:not(.boosted, .instant, .fastDrag13, .oled16)
+  :is(.minimalA .aLinks, .homeCore .searchA) {
+  backdrop-filter: blur(min(18px, var(--blur))) saturate(135%);
+}
+.app.glass20:is(.boosted, .oled16, .pure17, .fastDrag13) {
+  --glass-ink: var(--panel);
+  --glass-sheet: var(--panel);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .app.glass20 {
+    --glass-ink: var(--panel);
+    --glass-sheet: var(--panel);
+  }
+  .app.glass20 * {
+    backdrop-filter: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .app.glass20 :is(.address, .searchA):focus-within,
+  .app.glass20 :is(.tabs .row.on, button[aria-selected="true"]) {
+    outline: 2px solid Highlight !important;
+  }
+}
+
+/* Large panels share a stable backdrop. A single group carries the material,
+   and controls inside it use plain gradients instead of nested backdrop filters. */
+.app.glass20.liquid110 {
+  --glass-ink: color-mix(
+    in srgb,
+    var(--panel) calc(var(--glass14) - 23%),
+    transparent
+  );
+  --glass-sheet: color-mix(in srgb, var(--panel) var(--glass14), transparent);
+}
+.app.glass20.spectra18 main > article:not(.solarPanel12, .overview12) {
+  background:
+    radial-gradient(ellipse at 2% -25%, var(--halo19), transparent 58%),
+    linear-gradient(118deg, #ffffff06, transparent 55%, #ffffff04),
+    var(--glass-sheet);
+  box-shadow:
+    var(--rim),
+    0 12px 50px #07091438;
+  border: 1px solid var(--glass-edge);
+  animation: none;
+  transition: none;
+  border-radius: 26px;
+  inset: 8px;
+  height: auto;
+  width: auto;
+  backdrop-filter: blur(min(15px, var(--blur))) saturate(122%);
+}
+.app.glass20 article .head h1 {
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.app.glass20 article .head button {
+  background: var(--glint), var(--shine);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+}
+.app.glass20 article .head button:hover {
+  background-color: var(--ice18);
+}
+.app.glass20 article .sub13 {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 24px;
+  box-shadow: inset 0 1px #ffffff12;
+  padding: 4px;
+  gap: 3px;
+  border: 1px solid var(--edge18);
+  background: var(--shine);
+}
+.app.glass20 article .sub13 :is(button, select) {
+  border-radius: 20px;
+  border-color: transparent;
+  padding-inline: 15px;
+  min-height: 34px;
+}
+.app.glass20 article .sub13 button:not(:hover, .on) {
+  background: transparent;
+}
+.app.glass20 article :is(.sub13, .settingsNav) button.on,
+.app.glass20 article .short13 button[aria-pressed="true"] {
+  border-radius: 22px;
+  color: inherit;
+  font-weight: 600;
+  background: var(--lens);
+  box-shadow: var(--lens-depth);
+}
+.app.glass20 article :is(.cmd13 > div, .routes13 button) {
+  border-color: var(--edge18);
+  background: linear-gradient(115deg, #ffffff08, transparent), var(--shine);
+  border-radius: 19px;
+  box-shadow: inset 0 1px #ffffff10;
+}
+.app.glass20 article :is(.cmd13 > div, .routes13 button):hover {
+  background-color: var(--ice18);
+}
+.app.glass20 article :is(.cmd13, .routes13) button:first-child svg {
+  color: color-mix(in srgb, var(--accent) 45%, currentColor);
+}
+.app.glass20 article .palette13 .omni {
+  border-radius: 32px;
+  background: var(--glint), var(--glass-ink);
+  box-shadow: var(--rim);
+  padding-inline: 20px;
+}
+.app.glass20 article button:active:not(:disabled) {
+  transform: none;
+  scale: 1;
+}
+.app.glass20:not(.liquid110),
+.app.glass20:is(.boosted, .instant, .fastDrag13, .pure17, .oled16) {
+  --glass-ink: var(--panel);
+  --glass-sheet: var(--panel);
+  --glint: linear-gradient(170deg, #ffffff0a, transparent);
+}
+.app.glass20.spectra18:is(
+    .boosted,
+    .instant,
+    .fastDrag13,
+    .pure17,
+    .oled16,
+    :not(.liquid110)
+  )
+  :is(article, .context, .homeCore .searchA, .minimalA .aLinks, .islandBody) {
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .app.glass20.liquid110 {
+    --glass-ink: var(--panel);
+    --glass-sheet: var(--panel);
+  }
+}
+
+/* The travelling lens owns the shadow. Interpolating a second shadow on
+   every outgoing row kept multiple repaints alive during keyboard repeats. */
+.app.glass20 .tabs .row:not(:active) {
+  transition: translate 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.app.glass20.instant .tabs .row {
+  transition: none;
+}
+
+/* The page theme may be light while the selected artwork is dark. */
+.app.glass20.light {
+  --glass-ink: color-mix(in srgb, white 84%, transparent);
+  --glass-edge: #19254130;
+  --halo19: color-mix(in srgb, #48598c 13%, transparent);
+  --lens: linear-gradient(132deg, #fff, #e1e6f4);
+  --lens-depth:
+    inset 0 1px #fff, inset 0 0 0 1px #39436633, 0 2px 6px #1627421c;
+}
+.app.glass20.light
+  :is(
+    .planet12,
+    .island,
+    .island button,
+    .tail13,
+    .settingsNav small,
+    .settingsNav button.on svg
+  ) {
+  color: #18263b;
+}
+.app.glass20.light .planet12:hover {
+  background: #fff;
+}
+.app.glass20.light .island button:hover {
+  background: #16254a10;
+}
+.app.glass20.light .timeA {
+  color: #18263b;
+  background: var(--glass-ink);
+  padding: 6px 16px;
+  border-radius: 24px;
+}
+.app.glass20.light .timeA span {
+  color: inherit;
+}
+.app.glass20.light .homeCore :is(.emblemA, .wordA) {
+  filter: drop-shadow(0 1px 3px #11172999) drop-shadow(0 4px 14px #0007);
+}
+.app.glass20.light :is(.address, .searchA) input::placeholder {
+  color: #454b60;
+}
+.app.glass20.light:not(.liquid110) {
+  --glass-ink: var(--panel);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .app.glass20.light {
+    --glass-ink: var(--panel);
+  }
+}

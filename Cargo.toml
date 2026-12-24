@@ -1,6 +1,6 @@
 [package]
 name = "vanta"
-version = "1.9.0"
+version = "1.10.0"
 edition = "2021"
 [dependencies]
 wry="0.58.2"
@@ -11,7 +11,7 @@ webview2-com="0.39"
 windows-core="0.62"
 base64="0.23"
 windows-future="0.3"
-windows={version="0.62",features=["Win32_NetworkManagement_IpHelper","Win32_NetworkManagement_Ndis","Win32_Networking_WinSock","Win32_System_Com","Win32_UI_Shell","Media_Ocr","Graphics_Imaging","Globalization","Data_Pdf","Storage_Streams","Security_Credentials_UI","Win32_System_WinRT","Win32_Security_Cryptography","Win32_System_Performance","Win32_Media_Audio_Endpoints","Win32_System_Com_StructuredStorage","Win32_System_Variant"]}
+windows={version="0.62",features=["Win32_Graphics_Gdi","Win32_NetworkManagement_IpHelper","Win32_NetworkManagement_Ndis","Win32_Networking_WinSock","Win32_System_Com","Win32_UI_Shell","Media_Ocr","Graphics_Imaging","Globalization","Data_Pdf","Storage_Streams","Security_Credentials_UI","Win32_System_WinRT","Win32_Security_Cryptography","Win32_System_Performance","Win32_Media_Audio_Endpoints","Win32_System_Com_StructuredStorage","Win32_System_Variant"]}
 rustls={version="0.23",default-features=false,features=["std","ring","tls12"]}
 rcgen={version="0.14",default-features=false,features=["crypto","ring"]}
 sha2="0.11"

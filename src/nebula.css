@@ -321,7 +321,7 @@
 .app .planet12 {
   z-index: 2;
 }
-.app:has(.islandCover, .suggest, .context) .planet12 {
+.app:has(.islandCover, .context) .planet12 {
   display: none;
 }
 .app .grid12 button {

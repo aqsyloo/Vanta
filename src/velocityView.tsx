@@ -133,7 +133,7 @@ export function PerformanceLab({
     >
       <div className="mast13">
         <span>
-          <Activity size={15} /> AURORA　/　1.9.0
+          <Activity size={15} /> GLASS　/　1.10.0
         </span>
         <button onClick={reset}>
           {tr("Сбросить замеры", "Clear samples")}

@@ -1,4 +1,4 @@
-# Privacy in VANTA 1.9.0 Aurora
+# Privacy in VANTA 1.10.0 Glass
 
 ## Search and saved quotes
 

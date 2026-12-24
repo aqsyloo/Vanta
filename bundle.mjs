@@ -48,6 +48,7 @@ fs.writeFileSync(
     fs.readFileSync("src/continuum.css","utf8") +
     fs.readFileSync("src/spectra.css","utf8") +
     fs.readFileSync("src/aurora19.css","utf8") +
+    fs.readFileSync("src/glass20.css","utf8") +
     '</style><div id="root"></div><script>' +
     js.replaceAll("</script", "<\\/script") +
     "</script>",

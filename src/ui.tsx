@@ -76,7 +76,8 @@ import {
 } from "./ultimate";
 import { build, site as website, newer, releaseTags } from "./release";
 import { Genesis } from "./genesis";
-import { suggest, restoreTabs } from "./responsiveness";
+import { AddressField } from "./AddressField";
+import { restoreTabs } from "./responsiveness";
 import { InfinityPanel, FindBar, keep } from "./infinity";
 import { nextZoom } from "./reading";
 import { Infinity as InfinityIcon } from "lucide-react";
@@ -566,7 +567,6 @@ function App() {
     [tabs, update] = useState<Tab[]>([blank(1)]),
     [id, pick] = useState(1),
     [panel, pane] = useState(""),
-    [draftAddress, input] = useState(""),
     [time, clock] = useState(new Date()),
     [warning, warn] = useState(""),
     [second, setSecond] = useState(0),
@@ -1916,8 +1916,6 @@ function App() {
     db.later.length,
     db.checkpoints,
   ]);
-  // Only edits need state. Navigation and tab changes already carry the URL.
-  const bar = focus ? draftAddress : tab.url;
   useEffect(() => {
     if (!ready) return;
     send("prefs", {
@@ -1943,7 +1941,6 @@ function App() {
       problem ||
       recover ||
       panel ||
-      focus ||
       context ||
       placing ||
       island ||
@@ -1957,7 +1954,8 @@ function App() {
       }
     }
     send(resizing.current ? "resizeGrid" : "show", {
-      finding,
+      editing: focus,
+      finding: finding || focus,
       side: visible && sidebar && !!sideUrl,
       tool: visible && sidebar && !sideUrl,
       third: visible ? extra[0] : 0,
@@ -1986,7 +1984,7 @@ function App() {
     locked,
     panel,
     context,
-    focus,
+    focus && !!tab.url,
     !!tab.url,
     finding,
     ratio,
@@ -1999,37 +1997,46 @@ function App() {
     space: number;
   } | null>(null);
   const marker = useRef<HTMLSpanElement>(null);
+  const lastSwitch = useRef(-Infinity);
   // Wait for layout before revealing an off-screen tab. Unconditional
   // scrollIntoView forced a synchronous layout even for a visible row.
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     const row = document.querySelector<HTMLElement>(".tabs .row.on");
-    if (!row) return;
+    const line = marker.current, strip = row?.parentElement;
+    if (!row || !line || !strip) return;
+    // Keep the lens over the prior tab until the observer delivers the
+    // target. Painting the new highlight first creates a one-frame flash.
+    const prior = priorIndicator.current;
+    const now = performance.now();
+    const animate = prior && prior.space === space && db.tempo &&
+      now - lastSwitch.current > 95 && !strip.closest(".instant");
+    lastSwitch.current = now;
+    let motion: Animation | undefined;
+    if (animate && line.style.width) strip.classList.add("moving13");
     const visibility = new IntersectionObserver(
       ([entry]) => {
         visibility.disconnect();
         if (!row.matches(".tabs .row.on")) return;
-        const line = marker.current,
-          strip = row.parentElement;
-        if (!strip || !line) return;
-        const prior = priorIndicator.current;
         const next = {
-          x: row.offsetLeft + 8,
-          y: row.offsetTop + row.offsetHeight - 3,
-          width: Math.max(1, row.offsetWidth - 16),
+          x: row.offsetLeft,
+          y: row.offsetTop,
+          width: Math.max(1, row.offsetWidth),
           space,
         };
         priorIndicator.current = next;
+        strip.classList.remove("moving13");
         if (entry.intersectionRatio < 0.999)
           row.scrollIntoView({ block: "nearest", inline: "nearest" });
+        line.style.height = row.offsetHeight + "px";
+        line.style.width = next.width + "px";
+        line.style.transform = "translate3d(" + next.x + "px," + next.y + "px,0)";
         if (
-          !prior ||
-          prior.space !== space ||
-          !db.tempo ||
-          strip.closest(".instant") ||
+          !animate ||
+          prior.x === next.x ||
+          Math.abs(prior.x - next.x) > strip.clientWidth ||
           entry.intersectionRatio < 0.999
         )
           return;
-        line.getAnimations().forEach((a) => a.cancel());
         strip.classList.add("moving13");
         const at = (p: typeof next) =>
           "translate3d(" +
@@ -2039,10 +2046,17 @@ function App() {
           "px,0) scaleX(" +
           p.width / next.width +
           ")";
-        line.style.width = next.width + "px";
-        line.style.transform = at(next);
-        const motion = line.animate(
-          [{ transform: at(prior) }, { transform: at(next) }],
+        const stretch = Math.min(next.width * .15, Math.abs(next.x - prior.x) * .18);
+        motion = line.animate(
+          [
+            { transform: at(prior) },
+            { offset: .5, transform: at({
+              ...next,
+              x: (prior.x + next.x - stretch) / 2,
+              width: (prior.width + next.width) / 2 + stretch,
+            }) },
+            { transform: at(next) },
+          ],
           {
             duration: Math.min(db.tempo, 185),
             easing: "cubic-bezier(.2,.8,.2,1)",
@@ -2053,7 +2067,11 @@ function App() {
       { root: row.parentElement, threshold: 0.999 },
     );
     visibility.observe(row);
-    return () => visibility.disconnect();
+    return () => {
+      visibility.disconnect();
+      if (motion) { motion.onfinish = null; motion.cancel(); }
+      strip.classList.remove("moving13");
+    };
   }, [id, locked, ready, !!recover]);
 
   useEffect(() => {
@@ -3353,13 +3371,6 @@ function App() {
         });
     }
   };
-  const suggestions = React.useMemo(
-    () =>
-      focus && bar
-        ? suggest<Entry>(bar, rows, db.stars, privateTab ? [] : db.log)
-        : [],
-    [focus, bar, rows, db.stars, db.log, privateTab],
-  );
   const action = (q: string, ico: React.ReactNode, fn = () => openPanel(q)) => (
     <button
       key={q}
@@ -3702,6 +3713,10 @@ function App() {
     </div>
   );
   const group = navGroup(panel, privateTab);
+  const surface = useRef<HTMLElement>(null);
+  React.useLayoutEffect(() => {
+    if (surface.current) surface.current.scrollTop = 0;
+  }, [panel]);
   const pin13 = (k: string) => {
     const has = db.pinned.includes(k);
     if (!has && db.pinned.length >= 7) {
@@ -3733,20 +3748,6 @@ function App() {
     !!current,
   );
 
-  const lightFrame = useRef(0);
-  const reflection = useRef<{ element: HTMLElement; x: number } | null>(null);
-  useEffect(() => () => cancelAnimationFrame(lightFrame.current), []);
-  function reflect(element: HTMLElement, x: number) {
-    reflection.current = { element, x };
-    if (lightFrame.current) return;
-    lightFrame.current = requestAnimationFrame(() => {
-      lightFrame.current = 0;
-      const point = reflection.current;
-      reflection.current = null;
-      if (point?.element.isConnected)
-        point.element.style.setProperty("--light-x", point.x + "px");
-    });
-  }
   const resizeFrame = useRef(0),
     dragPoint = useRef({ x: 0, y: 0 });
   useEffect(() => {
@@ -3852,10 +3853,6 @@ function App() {
   return (
     <div
       onMouseMove={(e) => {
-        if (db.reflections && !reduced && e.target instanceof Element) {
-          let el = e.target.closest<HTMLElement>("article,header,aside");
-          if (el) reflect(el, e.clientX);
-        }
         if (
           (hidden || db.autoHide || immersed) &&
           e.clientY <= (hidden ? 6 : 106)
@@ -3875,7 +3872,7 @@ function App() {
         (db.liquidGlass && !safe && !reduced ? "liquid110 " : "") +
         (tint ? "smart110 " : "") +
         (tab.theater && !panel && !focus ? "theater110 " : "") +
-        "aurora19 spectra18 app skin" +
+        "glass20 aurora19 spectra18 app skin" +
         db.skin +
         (db.reflections && !reduced ? " reflect " : " ") +
         (reduced || !db.tempo ? "instant " : "") +
@@ -3945,7 +3942,6 @@ function App() {
         !locked &&
         !recover &&
         !island &&
-        !focus &&
         !context && (
           <button
             className="planet12"
@@ -3959,7 +3955,7 @@ function App() {
         <div className="splash">
           <img src={mark} />
           <img src={word} />
-          <span>AURORA</span>
+          <span>GLASS</span>
         </div>
       )}
       <aside
@@ -4057,7 +4053,7 @@ function App() {
           onWheel={(e) => (e.currentTarget.scrollLeft += e.deltaY)}
         >
           <span ref={marker} className="indicator13" aria-hidden="true" />
-          {shown.map((x) => (
+          {shown.map((x, index) => (
             <div
               key={x.id}
               data-id={x.id}
@@ -4075,7 +4071,7 @@ function App() {
                 !x.folder &&
                 !x.pin &&
                 x.url &&
-                [shown[shown.indexOf(x) - 1], shown[shown.indexOf(x) + 1]].some(
+                [shown[index - 1], shown[index + 1]].some(
                   (n) => n && domain(n.url) === domain(x.url),
                 )
                   ? {
@@ -4350,8 +4346,29 @@ function App() {
                 db.barShape +
                 (db.compactURL ? " compact99" : "")
               }
+              onMouseDown={e => {
+                if (e.target === e.currentTarget && e.button === 0) {
+                  e.preventDefault();
+                  field.current?.focus({preventScroll:true});
+                }
+              }}
             >
-              <span role="button" tabIndex={0} aria-label={tr("Сведения о сайте","Site information")} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPanel("site")}}} onClick={() => openPanel("site")}>
+              <span
+                role="button"
+                tabIndex={0}
+                aria-label={tab.url ? tr("Сведения о сайте", "Site information") : search}
+                onMouseDown={e => { if (!tab.url) e.preventDefault(); }}
+                onKeyDown={e => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    e.currentTarget.click();
+                  }
+                }}
+                onClick={() => {
+                  if (tab.url) openPanel("site");
+                  else field.current?.focus({ preventScroll: true });
+                }}
+              >
                 {tab.url ? (
                   db.safeLinks && risk(tab.url) ? (
                     <b style={{ color: "#f3b356" }}>⚠</b>
@@ -4362,25 +4379,10 @@ function App() {
                   <Search />
                 )}
               </span>
-              <input
-                aria-label="URL"
-                spellCheck={false}
-                ref={field}
-                placeholder={search}
-                value={db.streamer && !focus ? "" : bar}
-                onFocus={(e) => {
-                  input(tab.url);
-                  edit(true);
-                  e.target.select();
-                }}
-                onBlur={() => edit(false)}
-                onChange={(e) => input(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    if (answer(bar)) input(answer(bar));
-                    else go(bar);
-                  }
-                }}
+              <AddressField
+                {...{field, focus, edit, send, search, rows, answer, matches, names, go, select, openPanel, tr}}
+                url={tab.url} streamer={db.streamer} engine={db.engine} safeLinks={db.safeLinks}
+                stars={db.stars} history={privateTab ? [] : db.log}
               />
               {tab.url && zoom !== 100 && (
                 <button
@@ -4647,7 +4649,7 @@ function App() {
             >
               <div className="tools">
                 <b>Dynamic Island 6.0</b>
-                <small>{fast ? "GAMING 6.0" : "AURORA"}</small>
+                <small>{fast ? "GAMING 6.0" : "GLASS"}</small>
                 <button onClick={() => inflate(false)}>
                   <X />
                 </button>
@@ -5071,14 +5073,18 @@ function App() {
                     <img className="symbol" src={mark} />
                     <img className="type" alt="VANTA" src={word} />
                     {!studio && !privateTab && (
-                      <div className="pulseTag">AURORA</div>
+                      <div className="pulseTag">GLASS</div>
                     )}
-                    <div className="search" key={id}>
+                    <div className="search" key={id} onMouseDown={e => {
+                      if (e.button !== 0 || (e.target as Element).closest("button,input")) return;
+                      e.preventDefault();
+                      e.currentTarget.querySelector("input")?.focus({preventScroll:true});
+                    }}>
                       <Search />
                       <input aria-label={search}
                         placeholder={search}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter") {
+                          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                             let v = e.currentTarget.value;
                             if (answer(v)) e.currentTarget.value = answer(v);
                             else go(v);
@@ -5244,50 +5250,7 @@ function App() {
             )}
           </>
         )}
-        {focus && !!bar && (
-          <div className="cover" onMouseDown={() => field.current?.blur()}>
-            <div className="suggest" onMouseDown={(e) => e.preventDefault()}>
-              {answer(bar) && (
-                <button onClick={() => input(answer(bar))}>
-                  = {answer(bar)}
-                </button>
-              )}
-              <button onClick={() => go(bar)}>
-                <Search />
-                {db.engine} · <span>{bar || search}</span>
-              </button>
-              {bar.startsWith(">") &&
-                matches(bar)
-                  .slice(0, 5)
-                  .map((k) => (
-                    <button key={k} onClick={() => openPanel(k)}>
-                      {names[k]}
-                    </button>
-                  ))}
-              {db.safeLinks && risk(bar) && (
-                <p>
-                  ⚠{" "}
-                  {tr(
-                    "Проверьте адрес перед переходом",
-                    "Check this address before navigating",
-                  )}
-                </p>
-              )}
-              {suggestions.map((x, i) => (
-                <button
-                  key={i}
-                  onClick={() => ("id" in x ? select(Number(x.id)) : go(x.url))}
-                >
-                  <Globe />
-                  <span>
-                    {x.title}　{x.url}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {hovered && !tab.url && !ctx && !panel && (!focus || !bar) && (
+        {hovered && !tab.url && !ctx && !panel && !focus && (
           <div
             className="peek"
             style={{
@@ -5413,7 +5376,7 @@ function App() {
         )}
         {panel && (
           <article
-            key={panel}
+            ref={surface}
             className={
               panel === "settings"
                 ? "settings7"
@@ -5450,6 +5413,7 @@ function App() {
                 </select>}
               </nav>
             )}
+            <React.Fragment key={panel}>
             {panel === "connect" &&
               (!privateTab && !db.streamer && !locked ? (
                 <Connect15
@@ -6431,7 +6395,7 @@ function App() {
               <>
                 <SettingsSearch tr={tr} choose={categoryPick} />
                 <div className="settingsNav">
-                  <small>VANTA　/　AURORA</small>
+                  <small>VANTA　/　GLASS</small>
                   {[
                     tr("Общие", "General"),
                     tr("Внешний вид", "Appearance"),
@@ -6687,7 +6651,7 @@ function App() {
                     </select>
                   </label>
                   {flag("oled16", "OLED")}
-                  {flag("liquidGlass", "Liquid Glass 2.0")}
+                  {flag("liquidGlass", "Liquid Glass")}
                   <label>
                     {tr("Непрозрачность стекла", "Glass opacity")} ·{" "}
                     {db.glassAlpha}%
@@ -7827,6 +7791,7 @@ function App() {
                 }
               />
             )}
+            </React.Fragment>
           </article>
         )}
       </main>

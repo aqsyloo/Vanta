@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.0 · Glass
+
+- The Windows address field accepts clicks along its entire height. Selecting a suggestion with the mouse no longer dismisses it before navigation. Arrow keys, Enter and Escape work in the same list.
+- Keep the page in view while typing. The shell updates suggestions independently and uses a small cutout in the native page for the list. It no longer blurs the whole window when a query starts.
+- Refresh the glass toolbar, shortcut dock, settings, menus and tab selection. Skip competing animations on rapid tab switches. Keep the panel background in place between sections.
+- Android keeps WebView content at normal brightness and scale when tapping a tab. Opening a card from the grid still uses the expansion gesture.
+- On iPhone and iPad, the address stays left-aligned while editing. Grouped controls use native glass on supported builds, with material and solid fallbacks.
+
 ## 1.9.0 · Aurora
 
 - Keep the Windows address field in place across focus changes, site warnings and new tabs. Late native messages no longer take the selection away from the start page.

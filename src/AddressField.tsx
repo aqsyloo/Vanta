@@ -1,0 +1,231 @@
+import React, { useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Globe, Search, Equal, Command } from "lucide-react";
+import { suggest } from "./responsiveness";
+import { risk } from "./instruments";
+import type { Entry, Tab } from "./ui";
+
+type Props = {
+  field: React.RefObject<HTMLInputElement | null>;
+  url: string;
+  focus: boolean;
+  edit: (active: boolean) => void;
+  send: (op: string, data?: object) => void;
+  streamer: boolean;
+  search: string;
+  engine: string;
+  safeLinks: boolean;
+  rows: Tab[];
+  stars: Entry[];
+  history: Entry[];
+  answer: (query: string) => string;
+  matches: (query: string) => string[];
+  names: Record<string, string>;
+  go: (query: string) => void;
+  select: (id: number) => void;
+  openPanel: (key: string) => void;
+  tr: (ru: string, en: string) => string;
+};
+
+// Keep edits local. Neither a stats tick nor a navigation event should replace
+// the draft or selection. The popup follows toolbar geometry, not key events.
+export function AddressField({
+  field,
+  url,
+  focus,
+  edit,
+  send,
+  streamer,
+  search,
+  engine,
+  safeLinks,
+  rows,
+  stars,
+  history,
+  answer,
+  matches,
+  names,
+  go,
+  select,
+  openPanel,
+  tr,
+}: Props) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const initial = useRef(url);
+  const [active, highlight] = useState(-1);
+  const menu = useRef<HTMLDivElement>(null);
+  const host = focus
+    ? field.current?.closest(".app")?.querySelector("main")
+    : null;
+  const query = host && draft !== null ? draft.trim() : "";
+  const visible = !!query;
+  useLayoutEffect(() => {
+    if (!focus) {
+      setDraft(null);
+      highlight(-1);
+      if (field.current === document.activeElement) field.current?.blur();
+    }
+  }, [focus, field]);
+  useLayoutEffect(() => {
+    const box = field.current?.parentElement,
+      list = menu.current;
+    if (!visible || !box || !list || !host) return;
+    function align() {
+      const rect = box!.getBoundingClientRect();
+      list!.style.left = rect.left - host!.getBoundingClientRect().left + "px";
+      list!.style.width = rect.width + "px";
+    }
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(box);
+    observer.observe(host);
+    // Only the shell can send this IPC. Measure after layout, in the same
+    // physical pixels as the native child windows, including display scaling.
+    const native = !!url;
+    const clip = new ResizeObserver(() => {
+      if (!list.isConnected) return;
+      const r = list.getBoundingClientRect();
+      send("addressPopup", {
+        rect: [r.left, r.top, r.right, r.bottom, 42].map((n) =>
+          Math.round(n * window.devicePixelRatio),
+        ),
+      });
+    });
+    if (native) {
+      clip.observe(list);
+      clip.observe(host);
+    }
+    return () => {
+      observer.disconnect();
+      clip.disconnect();
+      if (native) send("addressPopup");
+    };
+  }, [visible, host, field, !!url, send]);
+  useLayoutEffect(() => {
+    if (active >= 0)
+      menu.current
+        ?.querySelector("[aria-selected=true]")
+        ?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+  function change(text: string) {
+    setDraft(text);
+    highlight(-1);
+  }
+  const options: { icon: React.ReactNode; label: string; run: () => void }[] =
+    [];
+  if (query) {
+    const result = answer(query);
+    if (result)
+      options.push({
+        icon: <Equal />,
+        label: result,
+        run: () => change(result),
+      });
+    options.push({
+      icon: <Search />,
+      label: engine + "  ·  " + query,
+      run: () => go(query),
+    });
+    if (query.startsWith(">")) {
+      for (const k of matches(query).slice(0, 5))
+        options.push({
+          icon: <Command />,
+          label: names[k],
+          run: () => {
+            field.current?.blur();
+            openPanel(k);
+          },
+        });
+    }
+    for (const x of suggest<Entry>(query, rows, stars, history)) {
+      options.push({
+        icon: <Globe />,
+        label: x.title + "　" + x.url,
+        run: () => ("id" in x ? select(Number(x.id)) : go(x.url)),
+      });
+    }
+  }
+  const chosen = options[active] ? active : -1;
+  return (
+    <>
+      <input
+        aria-label="URL"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={visible}
+        aria-controls={visible ? "address-options" : undefined}
+        aria-activedescendant={chosen >= 0 ? "address-" + chosen : undefined}
+        spellCheck={false}
+        autoComplete="off"
+        ref={field}
+        placeholder={search}
+        value={focus ? (draft ?? initial.current) : streamer ? "" : url}
+        onFocus={(e) => {
+          if (focus) return;
+          initial.current = url;
+          edit(true);
+          e.currentTarget.select();
+        }}
+        onBlur={() => edit(false)}
+        onChange={(e) => change(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing || e.keyCode === 229) {
+            e.stopPropagation();
+            return;
+          }
+          if (visible && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            e.preventDefault();
+            highlight(
+              e.key === "ArrowDown"
+                ? (chosen + 1) % options.length
+                : chosen <= 0
+                  ? options.length - 1
+                  : chosen - 1,
+            );
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            if (options.length) options[Math.max(0, chosen)].run();
+            else if (e.currentTarget.value.trim()) go(e.currentTarget.value);
+          }
+        }}
+      />
+      {host &&
+        visible &&
+        createPortal(
+          <div
+            ref={menu}
+            className="suggest glassSuggestions"
+            role="listbox"
+            aria-label={tr("Подсказки", "Suggestions")}
+            id="address-options"
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            {options.map((item, index) => (
+              <button
+                type="button"
+                role="option"
+                tabIndex={-1}
+                aria-selected={index === chosen}
+                key={index}
+                id={"address-" + index}
+                onClick={item.run}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            ))}
+            {safeLinks && risk(query) && (
+              <p>
+                ⚠{" "}
+                {tr(
+                  "Проверьте адрес перед переходом",
+                  "Check this address before navigating",
+                )}
+              </p>
+            )}
+          </div>,
+          host,
+        )}
+    </>
+  );
+}

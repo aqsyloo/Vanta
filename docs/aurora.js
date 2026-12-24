@@ -20,7 +20,7 @@ document.title = "VANTA · " + $("h1").textContent;
 
 const explore = $("#explore");
 explore.href = "explore.html" + suffix;
-explore.textContent = t("Explore Aurora ↗", "Галерея Aurora ↗");
+explore.textContent = t("Explore Glass ↗", "Галерея Glass ↗");
 function demo() {
   $("#lead").textContent = t(
     "Try 35 live wallpapers, pause the sample download or open the Film tab and dim the lights.",
@@ -153,6 +153,7 @@ async function releases() {
     "Учитываются скачивания версий для Windows, APK и IPA с GitHub, включая тестовые сборки.",
   );
   const archive = [
+    "1.10.0 Glass",
     "1.9.0 Aurora",
     "1.8.0 Spectra",
     "1.7.0 Continuum",
@@ -177,6 +178,7 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t("Click the full height of the Windows address field. Choose suggestions without hiding the page. Explore the new glass controls on desktop and mobile.","Нажимайте в любом месте по высоте адресной строки Windows. Выбирайте подсказки, не теряя страницу из вида. Попробуйте новые полупрозрачные панели на компьютере и телефоне."),
     t("Find open tabs with Spotlight, save quotes in Clips and share a file up to 100 MiB with Connect 4.","Ищите вкладки в Spotlight, сохраняйте цитаты в Clips и передавайте файлы до 100 МиБ через Connect 4."),
     t("Resume reading on mobile, share files in batches and extract text with Lens on Windows.", "Продолжайте чтение на телефоне, отправляйте файлы группами и распознавайте текст в Lens на Windows."),
     t("Twenty new wallpapers, tab groups in Connect and a faster tab manager.","20 новых обоев, передача групп через Connect и ускоренный менеджер вкладок."),
@@ -272,7 +274,7 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.9.0"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v1.10.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {

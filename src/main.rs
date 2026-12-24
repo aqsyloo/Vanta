@@ -13,6 +13,7 @@ mod features;
 mod monitor;
 mod orbit;
 mod obsidian;
+mod popup;
 mod services;
 mod vault;
 use features::{attach, command, Flag};
@@ -342,6 +343,7 @@ fn main() {
         .unwrap();
     let _ = shortcuts(&ui, p.clone(), false,0);
     let mut tabs: HashMap<u64, WebView> = HashMap::new();
+    let mut popup = popup::Popup::default();
     let mut active = 0;
     let left = 0.;
     let mut retiring = HashMap::<u64, WebView>::new();
@@ -468,7 +470,15 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     return;
                 }
                 match op.as_str() {
+                    "addressPopup" => {
+                        if let Ok(rect) = serde_json::from_value::<[i32;5]>(msg["rect"].take()) {
+                            popup.update(&tabs, &grid.ids, rect);
+                        } else {
+                            popup.clear(&tabs);
+                        }
+                    }
                     "lock" => {
+                        popup.clear(&tabs);
                         features::clear_finished();
                         epoch += 1;
                         unlocked = false;
@@ -620,6 +630,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     "retryRC"=>if let Some(row)=features::retry(msg["key"].as_u64().unwrap_or(0)){notify(&ui,row)},
                     "cancelDownload"=>if !features::cancel(msg["key"].as_u64().unwrap_or(0)){notify(&ui,json!({"op":"error"}))},
                     "detachTab"=>{if !detached.contains_key(&id){
+                        popup.clear(&tabs);
                         if let Some(v)=tabs.get(&id){
                             let _=command(v,"wake",&msg,p.clone());
                             if let Some(w)=ultimate::detach(target,v,msg["ru"]==true){
@@ -1010,6 +1021,7 @@ notify(&ui, msg)
                         }
                     }
                     "show" => {
+                        if msg["editing"] != true { popup.clear(&tabs); }
                         peek = None;
                         seen_link.clear();
                         let before:Vec<_> = visible.iter().copied().collect();

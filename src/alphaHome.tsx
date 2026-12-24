@@ -373,6 +373,11 @@ export function AlphaHome({
             )}
             <form
               className="searchA"
+              onMouseDown={e => {
+                if (e.button !== 0 || (e.target as Element).closest("button,input")) return;
+                e.preventDefault();
+                e.currentTarget.querySelector("input")?.focus({preventScroll:true});
+              }}
               onSubmit={(e) => {
                 e.preventDefault();
                 const el = e.currentTarget.querySelector("input")!,

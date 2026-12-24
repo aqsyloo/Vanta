@@ -227,7 +227,6 @@
 .app:not(.instant)
   :is(
     .context,
-    .suggest,
     .notice99,
     .offline2,
     .hero2,
