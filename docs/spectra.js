@@ -435,6 +435,7 @@ function place(n, d, intro) {
 function wake() {
   if (!raf && !document.hidden) raf = requestAnimationFrame(draw);
 }
+let warmNext;
 function draw(now) {
   raf = 0;
   if (document.hidden || modal()) return;
@@ -491,6 +492,8 @@ function draw(now) {
   prepare(n);
   if (n < 7) prepare(n + 1);
   if (n > 1) prepare(n - 1);
+  if (gl && !still && Math.abs(velocity) < 0.02 && intro === 1)
+    warmNext?.(n + 1);
   if (
     !still &&
     (gl ||
