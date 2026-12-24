@@ -797,7 +797,9 @@ struct TabIndex:View {
         .confirmationDialog(ru ? "Закрыть все вкладки в этом режиме?":"Close every tab in this mode?",isPresented:$confirmClose,titleVisibility:.visible) {
             Button(ru ? "Закрыть все":"Close all",role:.destructive){session.closeMode();query=""}
         }
-        .background { if !isPrivate,let shot=session.active.thumbnail {Image(uiImage:shot).resizable().scaledToFill().blur(radius:52).opacity(0.18).ignoresSafeArea()} }
+        // Keep the live browser mounted for the zoom, but never let its text
+        // or controls show between the cards.
+        .background(Color(white:0.038).ignoresSafeArea())
         .overlay { if isPrivate && phase != .active {Color.black.ignoresSafeArea()} }
         #if targetEnvironment(simulator)
         .onAppear {
