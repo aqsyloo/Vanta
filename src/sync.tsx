@@ -54,7 +54,7 @@ function prefs(d: Partial<Data>) {
   if (
     Array.isArray(d.spaceWall) &&
     d.spaceWall.length === 4 &&
-    d.spaceWall.every((v) => Number.isInteger(v) && v >= -1 && v <= 15)
+    d.spaceWall.every((v) => Number.isInteger(v) && v >= -1 && v <= 20)
   )
     out.spaceWall = d.spaceWall;
   if (

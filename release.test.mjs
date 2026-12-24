@@ -25,9 +25,9 @@ test("Release checks distinguish latest and stable versions", () => {
   });
   assert.equal(newer("v" + build), false);
   assert.equal(newer("v1.0.0"), false);
-  assert.equal(newer("v1.6.2", build), true);
+  assert.equal(newer("v1.7.1", build), true);
   assert.equal(newer("v1.2.1", preview), false);
-  assert.equal(newer("v1.6.1", preview), preview.includes("-"));
+  assert.equal(newer("v1.7.0", preview), preview.includes("-"));
   assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
   assert.equal(newer("v0.10.0", "0.9.9"), true);
   assert.equal(newer("v0.9.5", "1.0.0"), false);
@@ -50,7 +50,7 @@ test("Windows installer follows the build while download links and updater remai
   for (const file of [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Eclipse-X-1.6.1-Android.apk",
+    "Vanta-Continuum-1.7.0-Android.apk",
     "Vanta-unsigned.ipa",
   ]) {
     const link = repository + "/releases/download/v" + build + "/" + file;
@@ -60,13 +60,13 @@ test("Windows installer follows the build while download links and updater remai
     assert.equal(text("docs/download-ru.html").split(link).length - 1, 2);
   }
   const files = text("SHA256SUMS.txt").trim().split(/\r?\n/).map(line=>line.split("  ")[1]);
-  assert.deepEqual(files,["Vanta-Setup-x64.exe","Vanta-Windows-x64.zip","Vanta-Eclipse-X-"+build+"-Android.apk","Vanta-unsigned.ipa"]);
+  assert.deepEqual(files,["Vanta-Setup-x64.exe","Vanta-Windows-x64.zip","Vanta-Continuum-"+build+"-Android.apk","Vanta-unsigned.ipa"]);
   assert.equal(html.match(/[A-F0-9]{64}/g)?.length, 4);
   assert.deepEqual(
     html.match(/[A-F0-9]{64}/g),
     text("SHA256SUMS.txt").match(/[A-F0-9]{64}/g),
   );
-  assert.ok(existsSync("docs/velocity.mp4"));
+  assert.ok(existsSync("docs/continuum.mp4"));
 });
 test("Gallery and navigation are self-contained", () => {
   const images = Array.from(html.matchAll(/data-src="([^"]+)"/g), (v) => v[1]);
@@ -104,8 +104,12 @@ test("Both languages offer the same release, checksums and roadmap", () => {
     );
   }
 });
-test("The flight keeps fonts and feature screens in a single document", () => {
+test("The flight embeds fonts and loads local artwork on demand", () => {
   const page = text("docs/index.html");
+  assert(Buffer.byteLength(page) < 250000);
+  const files = new Set(page.match(/flight\/[\w.-]+/g));
+  assert(files.size >= 20);
+  for (const file of files) assert(existsSync("docs/" + file),file);
   assert.equal(page.match(/<script>/g)?.length, 1);
   new Script(page.split("<script>")[1].split("</script>")[0]);
   assert.equal(page.match(/<style>/g)?.length, 1);
@@ -113,16 +117,16 @@ test("The flight keeps fonts and feature screens in a single document", () => {
     "spaces",
     "gaming",
     "wallpapers",
-    "reader",
+    "connect",
     "performance",
     "shield",
     "downloads",
-    "velocity.mp4",
+    "continuum.mp4",
     "prefers-reduced-motion",
     "download-ru.html",
     "download.html",
     "data:font/woff2",
-    "data:image/png",
+    "flight/panel3.png",
     "webgl",
   ])
     assert(page.includes(name), name);
@@ -137,15 +141,15 @@ test("The interactive preview, downloads and release archive stay connected", ()
     for (const g of [html, text("docs/download-ru.html")])
       assert.ok(g.includes(file));
   }
-  assert.ok(text("docs/demo.html").includes("velocity.mp4"));
+  assert.ok(text("docs/demo.html").includes("continuum.mp4"));
   assert.ok(text("docs/demo.html").includes("eclipse.js"));
   new Script(text("docs/eclipse.js"));
-  assert.ok(text("docs/aurora.js").includes(build + " Eclipse X"));
+  assert.ok(text("docs/aurora.js").includes(build + " Continuum"));
   for (let i = 1; i <= 7; i++)
     assert.ok(existsSync("docs/thumb" + i + ".webp"));
 });
 
-test("Eclipse X comparison uses real start and detail screens for all platforms", () => {
+test("Continuum comparison uses real start and detail screens for all platforms", () => {
   for (const language of [html, text("docs/download-ru.html")]) {
     assert.match(language, /id="pulse15"/);
     assert.ok(language.includes("pulse.js"));

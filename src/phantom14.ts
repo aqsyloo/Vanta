@@ -44,7 +44,7 @@ export function groupSnapshot(list: Tab[], space: number) {
 export function frameLimit(fps: number, mode: string, pressure: boolean) {
   return Math.min(
     fps,
-    mode === "eco" ? 24 : mode === "auto" && pressure ? 30 : 240,
+    mode === "eco" ? 24 : mode === "auto" ? (pressure ? 30 : 144) : 240,
   );
 }
 export function minutes(seconds: number) {

@@ -228,7 +228,14 @@ fn main() {
     let launched=std::time::Instant::now();
     let mut measured=false;
     let safe = std::env::args_os().nth(1).is_some_and(|v|v=="--safe-mode");
-    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join(if safe {"VantaBrowser-Safe"}else{"VantaBrowser"});
+    // Local preview builds must never migrate the installed browser's profile.
+    let profile = match (option_env!("VANTA_PREVIEW") == Some("1"), safe) {
+        (true, false) => "VantaBrowser-ContinuumPreview",
+        (true, true) => "VantaBrowser-ContinuumPreview-Safe",
+        (false, true) => "VantaBrowser-Safe",
+        (false, false) => "VantaBrowser",
+    };
+    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join(profile);
     fs::create_dir_all(&root).expect("Vanta profile");
     let settings = root.join("library.json");
     // Parse the profile while Windows initializes the first WebView.

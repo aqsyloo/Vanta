@@ -7,10 +7,10 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
-[assembly:AssemblyVersion("1.6.1.0")]
+[assembly:AssemblyVersion("1.7.0.0")]
 [assembly:AssemblyProduct("VANTA")]
-[assembly:AssemblyInformationalVersion("1.6.1")]
-class Setup:Form {
+[assembly:AssemblyInformationalVersion("1.7.0")]
+partial class Setup:Form {
  static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
  static string dir=Path.Combine(local,"Programs","VANTA");
  static string exe=Path.Combine(dir,"vanta.exe");
@@ -28,7 +28,7 @@ class Setup:Form {
  Timer pulse=new Timer{Interval=16};
  Button defaults;
  Point drag;
- Icon brand;
+ readonly ToolTip hint=new ToolTip{AutoPopDelay=10000};
  Button install,language,browse,quit;
  CheckBox start,desk;
  static string Profile(){return Path.Combine(local,"VantaBrowser");}
@@ -40,10 +40,6 @@ class Setup:Form {
  }
  }
  Label destination;
- Button ActionButton(Rectangle rect,bool primary){
- var b=new Button{Bounds=rect,FlatStyle=FlatStyle.Flat,BackColor=primary?Color.WhiteSmoke:Color.FromArgb(36,37,41),ForeColor=primary?Color.Black:Color.White,Font=new Font("Segoe UI",primary?11:9,FontStyle.Bold),Cursor=Cursors.Hand};
- b.FlatAppearance.BorderSize=0;Controls.Add(b);return b;
- }
  static string Registered(){
  using(var k=Registry.CurrentUser.OpenSubKey(key)){
  if(k==null)return null;
@@ -58,38 +54,39 @@ class Setup:Form {
  static void SetDirectory(string value){dir=Path.GetFullPath(value);exe=Path.Combine(dir,"vanta.exe");}
  void RefreshLabels(){
  defaults.Visible=done;defaults.Text=T("Приложения по умолчанию Windows","Default apps in Windows");start.Visible=desk.Visible=!done;
+ quit.AccessibleName=T("Закрыть","Close");language.AccessibleName=T("Switch to English","Переключить на русский");
  language.Text=ru?"EN":"RU";browse.Text=T("Изменить","Change");
- start.Text=T("Ярлык в меню «Пуск»","Start menu shortcut");desk.Text=T("Ярлык на рабочем столе","Desktop shortcut");
- destination.Text=dir;
+ start.Text=T("В меню «Пуск»","Start menu");desk.Text=T("На рабочем столе","Desktop");
+ destination.Text=dir;destination.AccessibleName=dir;hint.SetToolTip(destination,dir);
  install.Text=done?T("Запустить VANTA","Launch VANTA"):busy?T("Установка","Installing")+"   "+percent+"%":File.Exists(exe)?T("Обновить VANTA","Update VANTA"):T("Установить VANTA","Install VANTA");
- browse.Enabled=!busy&&!done&&Registered()==null;
+ bool canBrowse=!done&&Registered()==null;
+ browse.Visible=canBrowse;browse.Enabled=!busy;destination.Width=canBrowse?372:491;
  language.Enabled=quit.Enabled=!busy;
  start.Enabled=desk.Enabled=!busy&&!done;install.Enabled=!busy;
  Invalidate();
  }
  Setup(){
- Text=product+"  /  1.6.1";Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
- using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("vanta.ico"))brand=new Icon(stream,128,128);
- pulse.Tick+=delegate{phase=Math.Min(1,phase+.038);shown+=(percent-shown)*.16;if(Math.Abs(shown-percent)<.15)shown=percent;Invalidate();if(phase==1&&shown==percent)pulse.Stop();};
- Shown+=delegate{pulse.Start();};
- FormClosed+=delegate{pulse.Dispose();brand.Dispose();};
- ClientSize=new Size(620,504);BackColor=Color.FromArgb(14,15,18);ForeColor=Color.White;StartPosition=FormStartPosition.CenterScreen;
+ Text=product+"  /  1.7.0";Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
+ pulse.Tick+=delegate{phase=Math.Min(1,phase+.038);shown+=(percent-shown)*(SystemInformation.IsMenuAnimationEnabled?.16:1);if(Math.Abs(shown-percent)<.15)shown=percent;Invalidate();if(phase==1&&shown==percent)pulse.Stop();};
+ Shown+=delegate{if(!SystemInformation.IsMenuAnimationEnabled)phase=1;pulse.Start();};
+ FormClosed+=delegate{pulse.Dispose();hint.Dispose();backdrop.Dispose();};
+ backdrop=Header();AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(640,550);BackColor=Ink;ForeColor=Color.White;StartPosition=FormStartPosition.CenterScreen;
  FormBorderStyle=FormBorderStyle.None;DoubleBuffered=true;Font=new Font("Segoe UI",10);
  MouseDown+=delegate(object o,MouseEventArgs e){drag=e.Location;};
  MouseMove+=delegate(object o,MouseEventArgs e){if(e.Button==MouseButtons.Left)Location=new Point(Left+e.X-drag.X,Top+e.Y-drag.Y);};
- quit=ActionButton(new Rectangle(565,16,36,29),false);quit.Text="×";quit.Click+=delegate{Close();};
- language=ActionButton(new Rectangle(512,16,45,29),false);
+ quit=ActionButton(new Rectangle(580,14,40,40),"close",6);quit.Text="×";quit.Click+=delegate{Close();};
+ language=ActionButton(new Rectangle(501,14,75,40),"language",5);
  language.Click+=delegate{ru=!ru;RefreshLabels();};
- destination=new Label{Bounds=new Rectangle(39,296,420,32),AutoEllipsis=true,TextAlign=ContentAlignment.MiddleLeft,ForeColor=Color.Gainsboro};
+ destination=new FolderLabel{Bounds=new Rectangle(91,274,383,36),BackColor=Color.FromArgb(20,22,29),UseMnemonic=false,AutoEllipsis=false,TextAlign=ContentAlignment.MiddleLeft,ForeColor=Color.Gainsboro};
  Controls.Add(destination);
- browse=ActionButton(new Rectangle(470,296,112,32),false);
+ browse=ActionButton(new Rectangle(478,271,115,42),"folder",0);
  browse.Click+=delegate{using(var f=new FolderBrowserDialog{Description=T("Выберите папку для VANTA","Choose the parent folder for VANTA")})if(f.ShowDialog()==DialogResult.OK){SetDirectory(Path.Combine(f.SelectedPath,product));RefreshLabels();}};
- start=new CheckBox{Bounds=new Rectangle(40,330,245,30),Checked=Registered()==null||File.Exists(menu)};
- desk=new CheckBox{Bounds=new Rectangle(299,330,290,30),Checked=File.Exists(desktop)};
+ start=new ShortcutSwitch{TabIndex=1,Bounds=new Rectangle(36,367,279,60),Checked=Registered()==null||File.Exists(menu)};
+ desk=new ShortcutSwitch{TabIndex=2,Bounds=new Rectangle(325,367,279,60),Checked=File.Exists(desktop)};
  Controls.Add(start);Controls.Add(desk);
- defaults=ActionButton(new Rectangle(39,348,542,36),false);defaults.Visible=false;
+ defaults=ActionButton(new Rectangle(36,361,568,60),"defaults",4);defaults.Visible=false;
  defaults.Click+=delegate{try{Process.Start(new ProcessStartInfo("ms-settings:defaultapps"){UseShellExecute=true});}catch(Exception e){MessageBox.Show(e.Message,product);}};
- install=ActionButton(new Rectangle(39,416,542,50),true);
+ install=ActionButton(new Rectangle(36,458,568,60),"main",3);
  install.Click+=delegate{
  if(busy)return;
  if(done){try{Process.Start(exe);Close();}catch(Exception e){MessageBox.Show(e.Message,product);}return;}
@@ -98,29 +95,11 @@ class Setup:Form {
  worker.DoWork+=delegate{Apply(delegate(int pct){worker.ReportProgress(pct);});};
  worker.ProgressChanged+=delegate(object o,System.ComponentModel.ProgressChangedEventArgs e){percent=e.ProgressPercentage;pulse.Start();RefreshLabels();};
  worker.RunWorkerCompleted+=delegate(object o,System.ComponentModel.RunWorkerCompletedEventArgs e){
- busy=false;done=e.Error==null;percent=done?100:0;pulse.Start();RefreshLabels();worker.Dispose();
+ busy=false;done=e.Error==null;percent=done?100:0;pulse.Start();RefreshLabels();worker.Dispose();install.Focus();
  if(!done)MessageBox.Show(e.Error.Message,product);};
  worker.RunWorkerAsync();};
  FormClosing+=delegate(object sender,FormClosingEventArgs e){if(busy)e.Cancel=true;};
- AcceptButton=install;CancelButton=quit;RefreshLabels();
- }
- protected override void OnPaint(PaintEventArgs e){
- var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
- using(var gradient=new LinearGradientBrush(new Rectangle(0,0,620,245),Color.FromArgb(37,39,46),BackColor,90f))g.FillRectangle(gradient,0,0,620,245);
- for(int i=0;i<38;i++)using(var p=new Pen(Color.FromArgb(16+i,185,196,217),.8f)){
- g.DrawBezier(p,-10,80+i*3,147,4+i*4,195,282-i*2,315,144+i);
- g.DrawBezier(p,315,144+i,420,21+i*4,542,246-i*4,640,129+i*2);}
- using(var brush=new LinearGradientBrush(new Rectangle(0,0,620,225),Color.Transparent,BackColor,90f))g.FillRectangle(brush,0,0,620,225);
- int size=86-(int)(18*Math.Pow(1-phase,3));g.DrawIcon(brand,new Rectangle(310-size/2,89-size/2,size,size));
- using(var f=new Font("Segoe UI",24,FontStyle.Bold))
- using(var tag=new Font("Segoe UI",9,FontStyle.Bold))
- using(var fmt=new StringFormat{Alignment=StringAlignment.Center}){
- g.DrawString("E C L I P S E   X     /     1.6.1",tag,Brushes.Silver,25,22);
- g.DrawString("V A N T A",f,Brushes.White,310,134,fmt);
- g.DrawString(done?T("Готово к запуску","Ready to launch"):T("Браузер для Windows x64","Browser for Windows x64"),Font,Brushes.Silver,310,189,fmt);
- g.DrawString(T("ПАПКА УСТАНОВКИ","INSTALL LOCATION"),tag,Brushes.Gray,39,269);}
- g.FillRectangle(Brushes.DimGray,40,396,540,2);g.FillRectangle(Brushes.White,40,396,(int)(540*shown/100),2);
- g.DrawRectangle(Pens.DimGray,0,0,619,503);
+ AcceptButton=install;CancelButton=quit;RefreshLabels();ActiveControl=install;
  }
  static void Register(){
  using(var k=Registry.CurrentUser.CreateSubKey(cls)){k.SetValue("","VANTA Web Link");k.SetValue("URL Protocol","");using(var c=k.CreateSubKey(@"shell\open\command"))c.SetValue("","\""+exe+"\" \"%1\"");using(var icon=k.CreateSubKey("DefaultIcon"))icon.SetValue("",exe+",0");}
@@ -177,7 +156,7 @@ class Setup:Form {
  if(!File.Exists(lang))File.WriteAllText(lang,ru?"ru":"en");
  Shortcut(menu,makeMenu);Shortcut(desktop,makeDesktop);Register();
  using(var k=Registry.CurrentUser.CreateSubKey(key)){
- k.SetValue("DisplayName",product);k.SetValue("DisplayVersion","1.6.1");k.SetValue("DisplayIcon",exe);
+ k.SetValue("DisplayName",product);k.SetValue("DisplayVersion","1.7.0");k.SetValue("DisplayIcon",exe);
  k.SetValue("InstallLocation",dir);k.SetValue("UninstallString","\""+helper+"\" /remove");}
  success=true;
  if(progress!=null)progress(100);

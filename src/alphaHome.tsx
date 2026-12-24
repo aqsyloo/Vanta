@@ -60,6 +60,7 @@ export function PaletteAlpha({ db, save, tr }: Base) {
                   "#3d474e",
                   "#696777",
                   "#e9e9ee",
+                  "#c9dbf2", "#68dbc8", "#ad8adf", "#000",
                 ][i],
               }}
             />

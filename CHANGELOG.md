@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.0 · Continuum
+
+- Redesigned Windows setup with a geometric VANTA header, rounded action buttons, keyboard focus rings, animated shortcut switches and a compact folder path.
+- Replaced the built-in collection with 20 original scenes across Windows, Android, iPhone and iPad. On Windows, favorite scenes, preview them full screen and keep separate appearance and motion settings.
+- Limited the Windows tab manager to rows near the viewport. Added compact controls and adjusted wallpaper rendering for power and GPU load.
+- Added local QR transfers for groups of up to 50 HTTPS tabs in Connect. Review incoming addresses before importing, follow progress and inspect recent session events.
+- Made mobile controls collapse on scroll. Refined tab gestures, recovery, download feedback and wallpaper selection.
+- Updated the planet tour, device previews, bilingual download pages and interactive gallery. Added a silent 1080p product film.
+
 ## 1.6.1 · Eclipse X
 
 - Declare add-only Photos access on iPhone and iPad. In regular tabs, offer Save to Photos for small embedded images when WebKit omits the menu.

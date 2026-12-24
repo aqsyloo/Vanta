@@ -14,6 +14,41 @@ class SetupSmoke {
  static void Check(bool valid,string step){
  if(!valid)throw new InvalidOperationException(step);
  }
+ static void CheckScreens(System.Windows.Forms.Form form){
+ var fields=BindingFlags.Instance|BindingFlags.NonPublic;
+ Func<string,System.Windows.Forms.Control> control=n=>(System.Windows.Forms.Control)setup.GetField(n,fields).GetValue(form);
+ Action refresh=()=>setup.GetMethod("RefreshLabels",fields).Invoke(form,null);
+ Action<string> capture=name=>{
+  using(var bmp=new System.Drawing.Bitmap(form.Width,form.Height)){
+   form.DrawToBitmap(bmp,form.ClientRectangle);bmp.Save("qa-setup-"+name+".png");
+  }
+ };
+ var language=(System.Windows.Forms.Button)control("language");
+ var desk=(System.Windows.Forms.CheckBox)control("desk");
+ var primary=control("install");
+ bool original=(bool)setup.GetField("ru",flags).GetValue(null);
+ setup.GetField("phase",fields).SetValue(form,1d);
+ if(!original)language.PerformClick();
+ Check(primary.Text=="Установить VANTA" && control("browse").Visible,"Install screen");
+ Check(!control("browse").Bounds.IntersectsWith(control("destination").Bounds),"Folder control overlap");
+ capture("ru");
+ language.PerformClick();
+ Check(primary.Text=="Install VANTA" && !desk.Checked,"English screen");
+ capture("en");
+ if(original)language.PerformClick();
+ setup.GetField("busy",fields).SetValue(form,true);
+ setup.GetField("percent",fields).SetValue(form,63);
+ setup.GetField("shown",fields).SetValue(form,63d);
+ refresh();
+ Check(!primary.Enabled&&!language.Enabled&&!desk.Enabled&&!control("quit").Enabled,"Locked install controls");
+ capture("progress");
+ setup.GetField("busy",fields).SetValue(form,false);
+ setup.GetField("done",fields).SetValue(form,true);
+ setup.GetField("shown",fields).SetValue(form,100d);
+ refresh();
+ Check(primary.Enabled&&control("defaults").Visible&&!desk.Visible&&!control("browse").Visible,"Launch screen");
+ capture("done");
+ }
  [STAThread] static void Main(){
  var root=Path.GetFullPath(Environment.CurrentDirectory);
  var run="qa-installer-"+Guid.NewGuid().ToString("N");
@@ -34,8 +69,7 @@ class SetupSmoke {
  foreach(var field in new[]{"key","caps","cls","reg"})Override(field,key+@"\"+field);
  var desktop=Path.Combine(dir,"test.lnk");Override("desktop",desktop);setup.GetField("makeDesktop",flags).SetValue(null,true);
  using(var form=(System.Windows.Forms.Form)Activator.CreateInstance(setup,true))
- using(var bmp=new System.Drawing.Bitmap(form.Width,form.Height)){
- form.Opacity=0;form.ShowInTaskbar=false;form.Show();form.DrawToBitmap(bmp,form.ClientRectangle);bmp.Save("qa-setup13.png");form.Close();}
+ {form.Opacity=0;form.ShowInTaskbar=false;form.Show();CheckScreens(form);form.Close();}
  var stable=Path.Combine(Directory.CreateDirectory(Path.Combine(data,"VantaVelocityBeta")).FullName,"library.json");
  File.WriteAllText(stable,"preview sample");
  var profile=Path.Combine(Directory.CreateDirectory(Path.Combine(data,"VantaBrowser")).FullName,"library.json");

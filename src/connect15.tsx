@@ -52,6 +52,8 @@ export function Connect15({
   send,
   url,
   stars,
+  group,
+  receiveGroup,
   remembered,
   remember,
   add,
@@ -61,15 +63,37 @@ export function Connect15({
   send: (op: string, data: object) => void;
   url: string;
   stars: { url: string }[];
+  group: { name: string; links: string[] };
+  receiveGroup: (name: string, links: string[]) => void;
   remembered: string[];
   remember: (ids: string[]) => void;
   add: (links: string[]) => void;
   open: (url: string) => void;
 }) {
   const [state, set] = useState<State>(),
+    [activity, log] = useState<
+      { direction: string; kind: string; size: number; time: string }[]
+    >([]),
+    [reading, progress] = useState<number>(),
+    [incomingGroup, review] = useState<{ name: string; links: string[] }>(),
     [text, note] = useState(""),
     [received, output] = useState(""),
     [info, tell] = useState("");
+  const latestSeq = useRef(new Set<number>());
+  function track(direction: string, item: Item) {
+    if (latestSeq.current.has(item.seq)) return;
+    latestSeq.current.add(item.seq);
+    const time = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    log((rows) =>
+      [{ direction, kind: item.kind, size: item.size, time }, ...rows].slice(
+        0,
+        12,
+      ),
+    );
+  }
   const live = useRef(false),
     latest = useRef({ add, open, tr });
   latest.current = { add, open, tr };
@@ -78,6 +102,7 @@ export function Connect15({
   const names: Record<string, string> = {
     link: tr("Вкладка", "Tab"),
     text: tr("Текст", "Text"),
+    group: tr("Группа вкладок", "Tab group"),
     marks: tr("Закладки", "Bookmarks"),
     file: tr("Файл", "File"),
   };
@@ -86,6 +111,18 @@ export function Connect15({
       const s = (e as CustomEvent<State>).detail;
       live.current = s.state === "ready";
       set(s);
+      if (!live.current) {
+        latestSeq.current.clear();
+        log([]);
+        review(undefined);
+        output("");
+        note("");
+        tell("");
+        return;
+      }
+      for (const device of s.devices)
+        if (device.outgoing) track("↑", device.outgoing);
+      if (s.payload) track("↓", s.payload);
       if (s.error)
         tell(tr("Проверьте размер и формат", "Check the size and format"));
       const p = s.payload;
@@ -93,6 +130,17 @@ export function Connect15({
       try {
         if (p.kind === "link" && safe(p.data)) latest.current.open(p.data);
         if (p.kind === "text") output(p.data);
+        if (p.kind === "group") {
+          const links = JSON.parse(p.data);
+          if (
+            !Array.isArray(links) ||
+            links.length < 1 ||
+            links.length > 50 ||
+            !links.every((s) => typeof s === "string" && safe(s))
+          )
+            throw Error();
+          review({ name: p.title.slice(0, 36) || names.group, links });
+        }
         if (p.kind === "marks")
           latest.current.add([
             ...new Set<string>((JSON.parse(p.data) as string[]).filter(safe)),
@@ -127,6 +175,7 @@ export function Connect15({
     tell("");
     post("send", d.id, { kind, data, title });
   }
+  const pages = group.links.filter(safe);
   const links = stars
     .map((s) => s.url)
     .filter(safe)
@@ -140,7 +189,7 @@ export function Connect15({
             <ArrowLeftRight />
             <Smartphone />
           </div>
-          <small>VANTA / CONNECT 2.0</small>
+          <small>VANTA / CONNECT</small>
           <h2>{tr("С компьютера на телефон", "From desktop to mobile")}</h2>
           <p>
             {tr(
@@ -182,6 +231,9 @@ export function Connect15({
                 post("stop");
                 live.current = false;
                 set(undefined);
+                latestSeq.current.clear();
+                log([]);
+                review(undefined);
                 output("");
                 note("");
                 tell("");
@@ -191,6 +243,53 @@ export function Connect15({
               {tr("Завершить", "End session")}
             </button>
           </div>
+          {reading !== undefined && (
+            <label>
+              {tr("Чтение файла", "Reading file")}{" "}
+              <progress max={100} value={reading} />
+            </label>
+          )}
+          {!!activity.length && (
+            <details className="details17">
+              <summary>
+                {tr("За сеанс", "Session activity")} · {activity.length}
+              </summary>
+              {activity.map((a, i) => (
+                <div className="activity17" key={i}>
+                  <time>{a.time}</time>
+                  <b>
+                    {a.direction === "↑"
+                      ? tr("В очередь", "Queued")
+                      : tr("Получено", "Received")}
+                  </b>
+                  <span>{names[a.kind] || a.kind}</span>
+                  <span>{a.size.toLocaleString()} B</span>
+                </div>
+              ))}
+            </details>
+          )}
+          {incomingGroup && (
+            <section className="in15">
+              <h3>{incomingGroup.name}</h3>
+              <ol className="review17">
+                {incomingGroup.links.map((link, index) => (
+                  <li key={index}>{link}</li>
+                ))}
+              </ol>
+              <button
+                onClick={() => {
+                  receiveGroup(incomingGroup.name, incomingGroup.links);
+                  review(undefined);
+                }}
+              >
+                {tr("Добавить вкладки", "Add tabs")} ·{" "}
+                {incomingGroup.links.length}
+              </button>
+              <button onClick={() => review(undefined)}>
+                {tr("Отмена", "Cancel")}
+              </button>
+            </section>
+          )}
           {state.devices.map((d) => (
             <div key={d.id} className="dev15">
               <div className="line15">
@@ -243,6 +342,9 @@ export function Connect15({
                           onClick={() =>
                             post("accept", d.id, { seq: d.incoming!.seq })
                           }
+                          disabled={
+                            !!incomingGroup && d.incoming.kind === "group"
+                          }
                         >
                           {d.incoming.kind === "link"
                             ? tr("Открыть", "Open")
@@ -286,6 +388,35 @@ export function Connect15({
                     </div>
                   ) : (
                     <>
+                      {pages.length > 0 && (
+                        <details className="details17">
+                          <summary>
+                            {group.name ||
+                              tr("Текущее пространство", "Current space")}{" "}
+                            · {pages.length}
+                          </summary>
+                          <ol className="review17">
+                            {pages.map((link, index) => (
+                              <li key={index}>{link}</li>
+                            ))}
+                          </ol>
+                          <button
+                            disabled={pages.length > 50}
+                            onClick={() =>
+                              deliver(
+                                d,
+                                "group",
+                                JSON.stringify(pages),
+                                group.name || names.group,
+                              )
+                            }
+                          >
+                            {pages.length > 50
+                              ? tr("Максимум 50 вкладок", "Limit of 50 tabs")
+                              : tr("Отправить группу", "Send group")}
+                          </button>
+                        </details>
+                      )}
                       <div className="line15">
                         <button
                           disabled={!safe(url)}
@@ -319,6 +450,14 @@ export function Connect15({
                                 return;
                               }
                               const reader = new FileReader();
+                              progress(0);
+                              reader.onprogress = (e) => {
+                                if (e.lengthComputable)
+                                  progress(
+                                    Math.round((100 * e.loaded) / e.total),
+                                  );
+                              };
+                              reader.onloadend = () => progress(undefined);
                               reader.onload = () => {
                                 if (live.current)
                                   deliver(
@@ -407,8 +546,8 @@ export function Connect15({
             <PairQR url={state.code} />
             <p>
               {tr(
-                "Сканируйте камерой телефона с VANTA 1.5. Сверьте код устройства, подтвердите его здесь и нажмите «Обновить» на телефоне.",
-                "Scan with the camera on a phone running VANTA 1.5. Match the device code, approve it here, then tap Refresh on mobile.",
+                "Откройте QR-код камерой телефона с VANTA 1.7. Сверьте код устройства, подтвердите его здесь и нажмите «Обновить» на телефоне.",
+                "Scan with the phone camera and open in VANTA 1.7. Match the device code, approve it here, then tap Refresh on mobile.",
               )}
             </p>
             <button

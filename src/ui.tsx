@@ -1,3 +1,5 @@
+import { studio, cleanStudio, sceneView, colors as sceneColors, scheduled, sceneId } from "./continuum";
+import { TabShelf } from "./TabShelf";
 import { Connect15, IslandSeek } from "./connect15";
 import { Smartphone as PairIcon15 } from "lucide-react";
 import {
@@ -145,7 +147,6 @@ import {
 } from "lucide-react";
 import {
   Vault,
-  Gallery,
   Links,
   DeskPanel,
   Transfers,
@@ -208,8 +209,7 @@ import {
   Trash2,
   LoaderCircle,
 } from "lucide-react";
-import { Wallpaper, calc, BrandIcon } from "./home";
-import { landscapes } from "./motion";
+import { calc, BrandIcon } from "./home";
 const send = (op: string, data = {}) =>
   (window as any).ipc?.postMessage(JSON.stringify({ op, ...data }));
 const engines = {
@@ -284,6 +284,7 @@ export type Tab = Entry & {
   next?: boolean;
 };
 export type Data = typeof controls14 &
+  typeof studio &
   typeof compact &
   typeof velocity &
   typeof nebula & {
@@ -345,9 +346,10 @@ const defaults: Data = {
   ...candidate,
   ...nebula,
   ...velocity,
+  ...studio,
   ...compact,
   ...controls14,
-  scene: 51,
+  scene: 1,
 
   magnify: {},
   ...phantom,
@@ -739,23 +741,11 @@ function App() {
     requested = useRef<{ id: number; url: string } | null>(null);
   const currentRule =
     !privateTab && !db.clear && origin ? db.rules12[origin] : undefined;
-  const activeScene =
-    db.dayOrbit && !safe ? localScene(time.getHours(), db.pulseDay) : db.scene;
-  const homeAccent = [
-    "#accfff",
-    "#ffb285",
-    "#ffd299",
-    "#82baff",
-    "#c2ccdf",
-    "#ffc884",
-    "#9ee8ff",
-    "#c1cfff",
-    "#ffb673",
-    "#c6e5ff",
-    "#89f1cc",
-    "#b9a2ff",
-    "#f0b887",
-  ][activeScene - 33];
+  const activeScene = safe ? 0 : sceneId(db.spaceWall[space]) ||
+    (db.dayOrbit ? scheduled(time.getHours(),db.pulseDay) :
+      db.daily ? sceneId(time.getDate()) : sceneId(db.scene));
+  const sceneData=sceneView(db,activeScene);
+  const homeAccent = sceneColors[activeScene-1];
   const zoom = privateTab ? privateZoom[id] || 100 : db.magnify[origin] || 100;
   function changeZoom(dir: number) {
     if (!origin) return;
@@ -855,6 +845,12 @@ function App() {
       : "",
     send,
   );
+  const term17=query.trim().toLowerCase();
+  const matches17=panel==="tabs" ? rows.filter(x=>
+    ((!x.folder || !folded.includes(space+x.folder) || term17) &&
+     (!term17 || (x.title+" "+x.url+" "+(x.folder||"")).toLowerCase().includes(term17))) ||
+    (content14 && !privateTab && !db.streamer && hits14.hits.has(x.id))
+  ) : [];
   const shortcut = useRef(-1);
   const current =
     mediaRows.find((x) => x.id === source14) ||
@@ -1463,6 +1459,10 @@ function App() {
   }
   const ctx = tabs.find((x) => x.id === context);
   function save(change: Partial<Data>) {
+    if(change.scene!==undefined){
+      change={...change,scene:sceneId(change.scene),daily:false,
+        spaceWall:change.spaceWall??last.current.spaceWall.map((x,i)=>i===space?-1:x)};
+    }
     if (change.scene !== undefined && change.dayOrbit === undefined)
       change = { ...change, dayOrbit: false };
     if (change.streamer || change.clear || change.log?.length === 0) {
@@ -1649,6 +1649,8 @@ function App() {
         const b = el.getBoundingClientRect(),
           copy = el.cloneNode(true) as HTMLElement;
         copy.className = "closingTab";
+        copy.inert=true;
+        copy.setAttribute("aria-hidden","true");
         Object.assign(copy.style, {
           position: "fixed",
           left: b.left + "px",
@@ -1659,13 +1661,14 @@ function App() {
           zIndex: "25",
         });
         document.body.append(copy);
-        copy.animate(
+        const closing=copy.animate(
           [
             { opacity: 1, transform: "scale(1)" },
-            { opacity: 0, transform: "translateY(4px) scale(.91)" },
+            { opacity: 0, transform: "translateY(3px) scale(.96)" },
           ],
-          { duration: db.tempo * 0.76, easing: "ease-out" },
-        ).onfinish = () => copy.remove();
+          { duration: Math.min(175,db.tempo * 0.8), easing: "cubic-bezier(.28,0,.32,1)" },
+        );
+        closing.oncancel = closing.onfinish = () => copy.remove();
       }
     }
     over(0);
@@ -2083,17 +2086,24 @@ function App() {
       let k = el.dataset.id!,
         prev = coords.current.get(k);
       pos.set(k, left);
-      if (prev != null && prev !== left && !reduced)
+      // Only animate changes inside the same visible tab strip.
+      if (prev != null && prev !== left && !reduced && Math.abs(prev-left)<el.parentElement!.clientWidth) {
+        for(const animation of el.getAnimations())if(animation.id==="reorder17")animation.cancel();
         el.animate(
           [
             { transform: "translateX(" + (prev - left) + "px)" },
             { transform: "translateX(0)" },
           ],
           {
-            duration: reduced ? 0 : db.tempo * 1.35,
+            id:"reorder17",
+            duration: Math.min(260,db.tempo * 1.22),
             easing: "cubic-bezier(.2,.8,.25,1)",
           },
         );
+      } else if(prev==null && coords.current.size && k===String(counter.current) && !reduced) {
+        el.animate([{opacity:0,transform:"translateY(3px) scale(.98)"},{opacity:1,transform:"none"}],
+          {duration:Math.min(190,db.tempo),easing:"cubic-bezier(.2,.8,.2,1)"});
+      }
     });
     coords.current = pos;
   }, [order, reduced, db.tempo]);
@@ -2262,10 +2272,10 @@ function App() {
       !tab.url &&
       !background &&
       !fast,
-    [activeScene, wall, db.tone, video, db.ink].join("/"),
+    [activeScene, wall, db.tone, video, sceneData.ink].join("/"),
   );
   const limit14 = frameLimit(
-    db.fps,
+    sceneData.fps,
     db.wallBudget,
     battery || pressure > 0 || stats.cpu > 65 || (stats.gpu ?? 0) > 80,
   );
@@ -2668,7 +2678,10 @@ function App() {
         d.places = {};
         d.later = [];
       }
-      if (m.data && m.data.scene === undefined) d.scene = 0;
+      Object.assign(d,cleanStudio(d));
+      d.scene = sceneId(d.scene);
+      if (m.data && m.data.scene === undefined && m.data.tone !== undefined) d.scene=sceneId(m.data.tone);
+      d.spaceWall = [0,1,2,3].map(i=>sceneId(d.spaceWall?.[i])||-1);
       safeSet(!!m.safe);
       if (m.safe)
         Object.assign(d, {
@@ -2807,7 +2820,7 @@ function App() {
           !locked &&
           (panel === "media" ||
             panel === "studioAudio" ||
-            (db.reactive && !!db.scene && !tab.url)),
+            (sceneData.reactive && !!activeScene && !tab.url)),
       });
     }
     if (m.op === "floatingAction") {
@@ -3403,14 +3416,15 @@ function App() {
           float === "music" ||
           panel === "media" ||
           panel === "studioAudio" ||
-          (!tab.url && !panel && db.reactive && !!db.scene && !reduced)),
+          (!tab.url && !panel && sceneData.reactive && !!activeScene && !reduced)),
     });
   }, [
     locked,
     panel,
     float,
     !!tab.url,
-    db.reactive,
+    sceneData.reactive,
+    activeScene,
     db.scene,
     reduced,
     island,
@@ -3744,7 +3758,7 @@ function App() {
           <Padlock />
           {tr("Разблокировать", "Unlock")} · Windows Hello
         </button>
-        <button onClick={() => send("exit")}>{tr("Выход", "Exit")}</button>
+        <button aria-label={tr("Закрыть","Close")} onClick={() => send("exit")}>{tr("Выход", "Exit")}</button>
         <p>{warning}</p>
       </div>
     );
@@ -3839,7 +3853,7 @@ function App() {
           "--glass14": db.glassAlpha + "%",
           "--accent":
             (!db.streamer && currentRule?.accent) ||
-            (!tab.url && (db.ink || tint14 || (db.adaptive && homeAccent))) ||
+            (!tab.url && (sceneData.ink || tint14 || (db.adaptive && homeAccent))) ||
             tint ||
             db.accent,
           "--r": db.radius + "px",
@@ -3890,7 +3904,7 @@ function App() {
         <div className="splash">
           <img src={mark} />
           <img src={word} />
-          <span>ECLIPSE X</span>
+          <span>CONTINUUM</span>
         </div>
       )}
       <aside
@@ -4244,10 +4258,10 @@ function App() {
           {action("settings", toolbarIcons.settings)}
         </footer>
         <div className="win">
-          <button onClick={() => send("min")}>
+          <button aria-label={tr("Свернуть","Minimize")} onClick={() => send("min")}>
             <Minus />
           </button>
-          <button onClick={() => send("max")}>
+          <button aria-label={tr("Развернуть или восстановить","Maximize or restore")} onClick={() => send("max")}>
             <Square />
           </button>
           <button onClick={() => send("exit")}>
@@ -4260,17 +4274,17 @@ function App() {
           <FindBar {...{ id, send, tr, result }} end={() => findOpen(false)} />
         ) : (
           <>
-            <button disabled={!tab.back} onClick={() => send("back", { id })}>
+            <button aria-label={tr("Назад","Back")} disabled={!tab.back} onClick={() => send("back", { id })}>
               <ChevronLeft />
             </button>
             <button
-              disabled={!tab.next}
+              aria-label={tr("Вперёд","Forward")} disabled={!tab.next}
               onClick={() => send("forward", { id })}
             >
               <ChevronRight />
             </button>
             <button
-              disabled={!tab.url}
+              aria-label={tab.busy?tr("Остановить","Stop"):tr("Обновить","Reload")} disabled={!tab.url}
               onClick={() => send(tab.busy ? "stop" : "reload", { id })}
             >
               {tab.busy ? <X /> : <RotateCw />}
@@ -4282,7 +4296,7 @@ function App() {
                 (db.compactURL ? " compact99" : "")
               }
             >
-              <span role="button" onClick={() => openPanel("site")}>
+              <span role="button" tabIndex={0} aria-label={tr("Сведения о сайте","Site information")} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPanel("site")}}} onClick={() => openPanel("site")}>
                 {tab.url ? (
                   db.safeLinks && risk(tab.url) ? (
                     <b style={{ color: "#f3b356" }}>⚠</b>
@@ -4578,7 +4592,7 @@ function App() {
             >
               <div className="tools">
                 <b>Dynamic Island 6.0</b>
-                <small>{fast ? "GAMING 6.0" : "ECLIPSE X"}</small>
+                <small>{fast ? "GAMING 6.0" : "CONTINUUM"}</small>
                 <button onClick={() => inflate(false)}>
                   <X />
                 </button>
@@ -4843,20 +4857,7 @@ function App() {
                     ) : (
                       <img src={video} />
                     )
-                  ) : wall < 0 && db.look.gradient && !db.daily ? null : (
-                    <Wallpaper
-                      theme={db.theme}
-                      fps={limit14}
-                      mode={
-                        wall >= 0
-                          ? wall
-                          : db.daily
-                            ? 1 + (time.getDate() % landscapes.length)
-                            : db.tone
-                      }
-                      paused={fast || !!panel || saving || background}
-                    />
-                  )}
+                  ) : null}
                 </div>
                 {!activeScene && (!video || wall >= 0) && (
                   <Background
@@ -4871,9 +4872,7 @@ function App() {
                   <Scenery
                     key={activeScene}
                     db={
-                      activeScene === db.scene && limit14 === db.fps
-                        ? db
-                        : { ...db, scene: activeScene, fps: limit14 }
+                      limit14===sceneData.fps ? sceneData : {...sceneData, fps:limit14}
                     }
                     paused={reduced || !!panel || background}
                     level={level7}
@@ -5017,7 +5016,7 @@ function App() {
                     <img className="symbol" src={mark} />
                     <img className="type" alt="VANTA" src={word} />
                     {!studio && !privateTab && (
-                      <div className="pulseTag">ECLIPSE X</div>
+                      <div className="pulseTag">CONTINUUM</div>
                     )}
                     <div className="search">
                       <Search />
@@ -5372,13 +5371,13 @@ function App() {
           >
             <div className="head">
               <h1>{panel === "command" ? tr("Меню", "Menu") : names[panel]}</h1>
-              <button onClick={() => pane("")}>
+              <button aria-label={tr("Закрыть","Close")} onClick={() => pane("")}>
                 <X />
               </button>
             </div>
             {group.length > 0 && (
               <nav className="sub13">
-                {group.map((k) => (
+                {(group.includes("tabs") ? group.filter(k=>["tabs","replay","rewind"].includes(k)) : group).map((k) => (
                   <button
                     key={k}
                     className={panel === k ? "on" : ""}
@@ -5387,9 +5386,13 @@ function App() {
                       if (k !== panel) openPanel(k);
                     }}
                   >
-                    {names[k]}
+                    {k==="tabs"?tr("Открытые","Open"):k==="replay"?tr("Сохранённые","Saved"):names[k]}
                   </button>
                 ))}
+                {group.includes("tabs") && <select aria-label={tr("Другие действия","More actions")} value={["tabs","replay","rewind"].includes(panel)?"":panel} onChange={e=>openPanel(e.target.value)}>
+                  <option value="" disabled>{tr("Ещё","More")}</option>
+                  {group.filter(k=>!["tabs","replay","rewind"].includes(k)).map(k=><option key={k} value={k}>{names[k]}</option>)}
+                </select>}
               </nav>
             )}
             {panel === "connect" &&
@@ -5403,6 +5406,19 @@ function App() {
                   send={send}
                   url={tab.url}
                   stars={db.stars}
+                  group={{
+                    name: tab.folder || "",
+                    links: rows.filter(x => x.space !== 3 && (!tab.folder || x.folder === tab.folder)).map(x => x.url),
+                  }}
+                  receiveGroup={(folder, links) => {
+                    if (space === 3 || locked || db.streamer) return;
+                    const additions = links.map(url => ({
+                      ...blank(++counter.current), space, folder, url,
+                      title: new URL(url).hostname, pending: true,
+                    }));
+                    update(current => [...current, ...additions]);
+                    message(tr("Добавлено вкладок", "Tabs added") + " · " + additions.length);
+                  }}
                   open={(u) => {
                     pane("");
                     create(u);
@@ -6266,34 +6282,10 @@ function App() {
               <details className="advanced13">
                 <summary>
                   {tr(
-                    "Классические и локальные фоны",
-                    "Classic and local wallpapers",
+                    "Мои файлы",
+                    "My files",
                   )}
                 </summary>{" "}
-                <label>
-                  {tr("Классические фоны", "Classic backgrounds")}
-                  <select
-                    value={db.tone}
-                    onChange={(e) => {
-                      bg();
-                      void wallpaper(null).catch(() =>
-                        message("Studio · Error"),
-                      );
-                      save({
-                        tone: +e.target.value,
-                        scene: 0,
-                        look: { ...db.look, gradient: false },
-                        daily: false,
-                      });
-                    }}
-                  >
-                    {["VANTA", ...landscapes].map((x, i) => (
-                      <option value={i} key={x}>
-                        {x}
-                      </option>
-                    ))}
-                  </select>
-                </label>
                 <label>
                   {tr("Локальное фото или видео", "Local photo or video")}
                   <input
@@ -6333,7 +6325,7 @@ function App() {
                           look: d.style,
                           layout: d.layout,
                           tone: d.tone,
-                          scene: 0,
+                          scene: sceneId(d.tone),
                           blur: d.blur,
                           dim: d.dim,
                           daily: false,
@@ -6345,22 +6337,7 @@ function App() {
                     }}
                   />
                 )}
-                <Gallery
-                  tr={tr}
-                  tone={db.tone}
-                  choose={(tone) => {
-                    bg();
-                    wallpaper(null).catch(() => message("Studio · Error"));
-                    save({
-                      tone,
-                      scene: 0,
-                      look: { ...db.look, gradient: false },
-                      daily: false,
-                    });
-                    if (tab.url) create();
-                    else pane("");
-                  }}
-                />
+                <button onClick={()=>openPanel("engine")}>{tr("20 новых обоев","20 new wallpapers")} ↗</button>
                 {!privateTab && <Links desk={desk} save={saveDesk} tr={tr} />}
               </>
             )}
@@ -6368,7 +6345,7 @@ function App() {
               <>
                 <SettingsSearch tr={tr} choose={categoryPick} />
                 <div className="settingsNav">
-                  <small>VANTA　/　VELOCITY</small>
+                  <small>VANTA　/　CONTINUUM</small>
                   {[
                     tr("Общие", "General"),
                     tr("Внешний вид", "Appearance"),
@@ -7108,6 +7085,14 @@ function App() {
                     {tr("Настроить", "Customize")}
                   </button>
                 </div>
+                <Transfers
+                  priority={priority}
+                  items={transfers}
+                  files={privateTab || db.streamer ? [] : db.files}
+                  tr={tr}
+                  send={downloadControl}
+                />
+                <details className="details17"><summary>{tr("Очередь, скорость и проверка файлов","Queue, bandwidth and verification")}</summary>
                 <div className="phantom">
                   <div className="pgrid">
                     <label>
@@ -7153,13 +7138,7 @@ function App() {
                   receipts={privateTab || db.streamer ? [] : receipts}
                   clear={forgetReceipts}
                 />
-                <Transfers
-                  priority={priority}
-                  items={transfers}
-                  files={privateTab || db.streamer ? [] : db.files}
-                  tr={tr}
-                  send={downloadControl}
-                />
+                </details>
                 <p>
                   {tr(
                     "Откройте эту панель на вкладке с загрузкой. Пауза и продолжение доступны в окне WebView2.",
@@ -7233,7 +7212,7 @@ function App() {
                     <div className="chips">
                       <button
                         onClick={() =>
-                          markTabs(picked.length ? [] : rows.map((x) => x.id))
+                          markTabs(picked.length ? [] : matches17.map((x) => x.id))
                         }
                       >
                         {picked.length
@@ -7286,7 +7265,7 @@ function App() {
                         </button>
                       )}
                     </div>
-                    <div className="tools">
+                    {!!picked.length && <div className="tools">
                       <input
                         placeholder={tr(
                           "Имя группы или набора",
@@ -7388,7 +7367,7 @@ function App() {
                           {tr("Сохранить набор", "Save set")}
                         </button>
                       )}
-                    </div>
+                    </div>}
                     <div className="chips">
                       {db.sets
                         .filter((s) => s.space === space)
@@ -7671,45 +7650,14 @@ function App() {
                       )}
                   </div>
                 )}
-                {rows
-                  .filter((x) =>
-                    panel === "split"
-                      ? !tiles.includes(x.id) &&
-                        tiles.length < 4 &&
-                        x.url &&
-                        tab.url
-                      : panel === "media"
-                        ? x.url && !x.pending
-                        : ((!x.folder ||
-                            !folded.includes(space + x.folder) ||
-                            !!query) &&
-                            (x.title + x.url + (x.folder || ""))
-                              .toLowerCase()
-                              .includes(query.toLowerCase())) ||
-                          (panel === "tabs" &&
-                            content14 &&
-                            !privateTab &&
-                            !db.streamer &&
-                            hits14.hits.has(x.id)),
-                  )
+                {panel === "tabs" ? (
+                  <TabShelf items={matches17} active={id} selected={picked} mark={markTabs}
+                    select={select} tr={tr} start={start}/>
+                ) : rows.filter(x=>panel==="split"
+                    ? !tiles.includes(x.id) && tiles.length<4 && x.url && tab.url
+                    : x.url && !x.pending)
                   .map((x) => (
                     <div className="entry" key={x.id}>
-                      {panel === "tabs" && (
-                        <input
-                          type="checkbox"
-                          checked={picked.includes(x.id)}
-                          onChange={() =>
-                            markTabs(
-                              picked.includes(x.id)
-                                ? picked.filter((y) => y !== x.id)
-                                : [...picked, x.id],
-                            )
-                          }
-                        />
-                      )}
-                      {panel === "tabs" && x.folder && (
-                        <small>{x.folder}</small>
-                      )}
                       {x.pending && <small>zZ</small>}
                       {x.playing && <AudioLines />}
                       <button

@@ -65,15 +65,6 @@ export function Atlas({
             "Drag to orbit, scroll to zoom. Distances are illustrative.",
           )}
         </span>
-        <button
-          className="primary"
-          onClick={() => apply(index < 0 ? 40 : planets[index][2])}
-        >
-          {tr("На фон", "Set wallpaper")} ·{" "}
-          {index < 0
-            ? tr("Система", "System")
-            : planets[index][db.lang === "ru" ? 1 : 0]}
-        </button>
       </div>
     </div>
   );

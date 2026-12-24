@@ -28,14 +28,14 @@
     [
       "Windows",
       "windows",
-      t("Beyond the horizon.", "За горизонтом."),
+      t("A scene for every space.", "Свои обои для каждого пространства."),
       t(
-        "Explore Event Horizon, switch to a moonlit landscape or watch rain fall over Cyber Tokyo.",
-        "Откройте Event Horizon, выберите лунный пейзаж или посмотрите, как идёт дождь над Токио.",
+        "Try Lanterns, find a favorite and tune the motion and brightness of each wallpaper.",
+        "Попробуйте Lanterns, добавьте обои в избранное и настройте движение и яркость каждой сцены.",
       ),
       "Windows x64",
       "WebView2",
-      "57",
+      "20",
     ],
     [
       "Android",
@@ -47,7 +47,7 @@
       ),
       "Android 8+",
       "WebView",
-      "11",
+      "20",
     ],
     [
       "iPhone",
@@ -59,7 +59,7 @@
       ),
       "iOS 16+",
       "WebKit",
-      "11",
+      "20",
     ],
     [
       "iPad",
@@ -71,7 +71,7 @@
       ),
       "iPadOS 16+",
       "WebKit",
-      "11",
+      "20",
     ],
   ];
   const buttons = Array.from(tour.querySelectorAll("button"));
@@ -111,7 +111,7 @@
     buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
     const [label, slug, heading, detail, ...features] = models[i];
     const img = new Image();
-    img.alt = "VANTA Eclipse X · " + label;
+    img.alt = "VANTA Continuum · " + label;
     img.src = "pulse/" + slug + (showDetail ? "-detail" : "") + ".png";
     img
       .decode()
@@ -141,7 +141,7 @@
         screen.replaceChildren(device);
         title.textContent = showDetail
           ? i === 0
-            ? t("Seven new scenes.", "Семь новых сцен.")
+            ? t("Twenty new scenes.", "20 новых сцен.")
             : t("All tabs in one tap.", "Все вкладки в одно касание.")
           : heading;
         tour.querySelector(".description15").textContent = showDetail

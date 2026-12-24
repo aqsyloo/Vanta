@@ -35,6 +35,7 @@ export const themes = {
   carbon: "Carbon",
   titanium: "Titanium",
   light: "Pearl",
+  moonlight:"Moonlight", aurora17:"Aurora", amethyst:"Amethyst", pure17:"Pure OLED",
 };
 export function preset(name: string): Board {
   return { preset: name, items: [...presets[name]], wide: [], opacity: 70 };

@@ -24,8 +24,8 @@ const js = output
     "data:image/svg+xml;base64," +
       fs.readFileSync("mark.svg").toString("base64"),
   );
-if (!js.includes("gl_FragColor") || js.includes("__PLANET_SHADER__"))
-  throw new Error("Missing planet material");
+if (!js.includes("vec3 continuum("))
+  throw new Error("Missing Continuum shader");
 fs.writeFileSync(
   "ui.html",
   "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; worker-src blob:; connect-src https://api.github.com https://open.er-api.com; base-uri 'none'; form-action 'none'\"><style>" +
@@ -45,6 +45,7 @@ fs.writeFileSync(
     fs.readFileSync("src/nav.css", "utf8") +
     fs.readFileSync("src/phantom14.css", "utf8") +
     fs.readFileSync("src/pulse.css", "utf8") +
+    fs.readFileSync("src/continuum.css","utf8") +
     '</style><div id="root"></div><script>' +
     js.replaceAll("</script", "<\\/script") +
     "</script>",

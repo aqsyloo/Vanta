@@ -20,104 +20,76 @@ document.title = "VANTA · " + $("h1").textContent;
 
 const explore = $("#explore");
 explore.href = "explore.html" + suffix;
-explore.textContent = t(
-  "Explore the classic gallery ↗",
-  "Галерея классических обоев ↗",
-);
+explore.textContent = t("Explore Continuum ↗", "Галерея Continuum ↗");
 function demo() {
   $("#lead").textContent = t(
-    "Try seven live wallpapers, pause the sample download or open the Film tab and dim the lights.",
-    "Выберите одну из семи живых сцен, поставьте пробную загрузку на паузу или откройте вкладку «Фильм» и приглушите свет.",
+    "Try 20 new live wallpapers, pause the sample download or open the Film tab and dim the lights.",
+    "Выберите одну из 20 новых живых сцен, поставьте пробную загрузку на паузу или откройте вкладку «Фильм» и приглушите свет.",
   );
   $("#hint").textContent = t(
     "Interactive preview · The transfer is simulated. Nothing is installed.",
     "Интерактивная демонстрация · Загрузка имитируется. На устройство ничего не устанавливается.",
   );
-  const names = t(
-    ["Neptune", "Mars", "Saturn", "Earth", "Mercury", "Venus", "Uranus"],
-    ["Нептун", "Марс", "Сатурн", "Земля", "Меркурий", "Венера", "Уран"],
-  );
-  const colors = [
-    "#9ccfff",
-    "#ffb483",
-    "#ffdfae",
-    "#80caff",
-    "#ded1e9",
-    "#ffb473",
-    "#b4ffed",
-  ];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  const planet = $("#planet"),
-    worlds = $("#worlds");
-  function change(i) {
-    planet.src = "thumb" + (i + 1) + ".webp";
-    planet.alt = names[i];
-    $("#name").textContent = names[i];
-    document.documentElement.style.setProperty("--accent", colors[i]);
-    Array.from(worlds.children).forEach((b, j) =>
-      b.setAttribute("aria-pressed", j === i),
-    );
-    if (!reduce.matches)
-      planet.animate(
-        [
-          { opacity: 0.25, scale: 0.92 },
-          { opacity: 1, scale: 1 },
-        ],
-        { duration: 540, easing: "ease-out" },
-      );
-  }
-  names.forEach((name, i) => {
-    const b = document.createElement("button");
-    b.title = name;
-    b.setAttribute("aria-label", name);
-    b.style.backgroundImage = "url(thumb" + (i + 1) + ".webp)";
-    b.onclick = () => change(i);
-    worlds.append(b);
-  });
-  change(2);
-  const c = $("canvas"),
-    g = c.getContext("2d");
-  c.width = 1560;
-  c.height = 780;
-  for (let i = 0; i < 1900; i++) {
-    g.fillStyle = "rgba(225,232,255," + Math.random() * 0.68 + ")";
-    g.beginPath();
-    g.arc(
-      Math.random() * 1560,
-      Math.random() * 780,
-      0.16 + Math.random() * 1.14,
-      0,
-      Math.PI * 2,
-    );
-    g.fill();
-  }
-  const selector=$("#scene16"),pause=$("#pause16"),layer=$("#eclipse");
-  selector.setAttribute("aria-label",t("Wallpaper","Обои"));
-  [t("Planets","Планеты"),"Event Horizon","Lunar Surface","Deep Ocean","Cyber Tokyo","Solar Storm","Frost","Interstellar"].forEach((label,i)=>selector.add(new Option(label,i)));
-  let active=null, frozen=reduce.matches;
-  function refreshMotion(){
+  const selector = $("#scene16"),
+    pause = $("#pause16"),
+    layer = $("#eclipse");
+  selector.setAttribute("aria-label", t("Wallpaper", "Обои"));
+  [
+    "Helix",
+    "Tidal Glass",
+    "Blue Hour",
+    "Copper Dunes",
+    "Opaline",
+    "Echo Chamber",
+    "Solaris",
+    "Viridian",
+    "Prism",
+    "Vesper Drive",
+    "Cloud Atlas",
+    "Silica",
+    "Bloom",
+    "Cinder",
+    "Highline",
+    "Frost Moon",
+    "Alloy",
+    "Orbitals",
+    "Lanterns",
+    "Cathedral",
+  ].forEach((label, i) => selector.add(new Option(label, i + 1)));
+  let active = null,
+    frozen = reduce.matches;
+  function refreshMotion() {
     active?.setPaused(frozen || !$("#player").hidden);
-    pause.textContent=frozen?"▶":"Ⅱ";
-    pause.setAttribute("aria-label",frozen?t("Play","Запустить"):t("Pause","Пауза"));
+    pause.textContent = frozen ? "▶" : "Ⅱ";
+    pause.setAttribute(
+      "aria-label",
+      frozen ? t("Play", "Запустить") : t("Pause", "Пауза"),
+    );
   }
-  function showScene(){
+  function showScene() {
     active?.dispose();
-    active=null;
-    const i=selector.selectedIndex;
-    layer.hidden=!i;
-    planet.hidden=worlds.hidden=$("#name").hidden=!!i;
-    pause.hidden=!i;
-    if(i){
-      active=window.VantaScenes.mountPulse(layer,50+i,true,false,30,1,true);
-      if(!reduce.matches)layer.animate([{opacity:.32},{opacity:1}],{duration:480,easing:"ease-out"});
-    }
+    active = null;
+    const i = Number(selector.value);
+    layer.hidden = false;
+    active = window.VantaScenes.mountPulse(layer, i, true, false, 30, 1, true);
+    if (!reduce.matches)
+      layer.animate([{ opacity: 0.32 }, { opacity: 1 }], {
+        duration: 320,
+        easing: "ease-out",
+      });
     refreshMotion();
   }
-  selector.onchange=showScene;
-  pause.onclick=()=>{frozen=!frozen;refreshMotion()};
-  reduce.addEventListener("change",()=>{frozen=reduce.matches;refreshMotion()});
-  if(window.VantaScenes && document.createElement('canvas').getContext('webgl2'))selector.selectedIndex=1;
-  else selector.parentElement.hidden=true;
+  selector.onchange = showScene;
+  pause.onclick = () => {
+    frozen = !frozen;
+    refreshMotion();
+  };
+  reduce.addEventListener("change", () => {
+    frozen = reduce.matches;
+    refreshMotion();
+  });
+  selector.selectedIndex = 0;
   showScene();
   const dl = $("#dl"),
     cinema = $("#cinema"),
@@ -157,7 +129,8 @@ function demo() {
   function tab(video) {
     home.setAttribute("aria-pressed", !video);
     film.setAttribute("aria-pressed", video);
-    $("#player").hidden = !video;refreshMotion();
+    $("#player").hidden = !video;
+    refreshMotion();
     $(".controls").inert = video;
     if (!video) {
       $("video").pause();
@@ -180,6 +153,7 @@ async function releases() {
     "Учитываются скачивания версий для Windows, APK и IPA с GitHub, включая тестовые сборки.",
   );
   const archive = [
+    "1.7.0 Continuum",
     "1.6.1 Eclipse X",
     "1.6.0 Eclipse X",
     "1.5.0 Pulse",
@@ -201,11 +175,27 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
-    t("Long press to save photos on mobile. Native image menu on Windows.", "Сохранение фото долгим нажатием и системное меню изображений на ПК."),
-    t("Swipe up for tabs, preview links in Flow and explore seven new scenes.", "Свайп вверх для вкладок, мини-окна Flow и семь новых сцен."),
-    t("Connect 2.0, a mobile tab grid, offline reading and five wallpapers.", "Connect 2.0, карточки вкладок, офлайн-чтение и пять обоев."),
-    t("Search tab content, control media and try the mobile previews.", "Поиск по содержимому вкладок, медиаплеер и мобильные версии."),
-    t("Performance Lab, Memory Engine 2.0, Gaming 6.0 and a simpler toolbar.", "Performance Lab, управление памятью, игровой режим 6.0 и компактная панель."),
+    t("Twenty new wallpapers, tab groups in Connect and a faster tab manager.","20 новых обоев, передача групп через Connect и ускоренный менеджер вкладок."),
+    t(
+      "Long press to save photos on mobile. Native image menu on Windows.",
+      "Сохранение фото долгим нажатием и системное меню изображений на ПК.",
+    ),
+    t(
+      "Swipe up for tabs, preview links in Flow and explore seven new scenes.",
+      "Свайп вверх для вкладок, мини-окна Flow и семь новых сцен.",
+    ),
+    t(
+      "Connect 2.0, a mobile tab grid, offline reading and five wallpapers.",
+      "Connect 2.0, карточки вкладок, офлайн-чтение и пять обоев.",
+    ),
+    t(
+      "Search tab content, control media and try the mobile previews.",
+      "Поиск по содержимому вкладок, медиаплеер и мобильные версии.",
+    ),
+    t(
+      "Performance Lab, Memory Engine 2.0, Gaming 6.0 and a simpler toolbar.",
+      "Performance Lab, управление памятью, игровой режим 6.0 и компактная панель.",
+    ),
     t(
       "Solar System, 45 wallpapers, Tab Overview, Site Rules and Gaming 5.0.",
       "Карта планет, 45 обоев, обзор вкладок, правила сайтов и игровой режим 5.0.",
@@ -278,14 +268,12 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.6.1"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v1.7.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {
       row.downloads = row.assets
-        .filter((asset) =>
-          /^Vanta-.*\.(exe|zip|apk|ipa)$/i.test(asset.name),
-        )
+        .filter((asset) => /^Vanta-.*\.(exe|zip|apk|ipa)$/i.test(asset.name))
         .reduce((acc, a) => acc + a.download_count, 0);
       total += row.downloads;
     }

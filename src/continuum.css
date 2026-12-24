@@ -1,0 +1,376 @@
+.app.moonlight {
+  --base: #171c25;
+  --panel: #242d3b;
+  --shine: #b3caed14;
+  --glow17: #cfdefa;
+}
+.app.aurora17 {
+  --base: #081416;
+  --panel: #13272a;
+  --shine: #86ffed12;
+  --glow17: #6fe6d0;
+}
+.app.amethyst {
+  --base: #16121e;
+  --panel: #292137;
+  --shine: #b290ff14;
+  --glow17: #c6a9ff;
+}
+.app.pure17 {
+  --base: #000;
+  --panel: #090909;
+  --shine: transparent;
+  --glow17: #eee;
+}
+.app:is(.moonlight, .aurora17, .amethyst, .pure17) > :is(header, aside),
+.app:is(.moonlight, .aurora17, .amethyst, .pure17) article {
+  background:
+    linear-gradient(145deg, var(--shine), transparent 65%), var(--base);
+}
+.app.pure17 .search,
+.app.pure17 .address {
+  backdrop-filter: none;
+  background: #080808;
+}
+.app:not(.light) .tabs .indicator13 {
+  background: var(--glow17, #6defd7);
+}
+.app:not(.light) .tabs .row.on {
+  background: linear-gradient(155deg, #ffffff10, transparent), var(--panel);
+  box-shadow: inset 0 0 0 1px #ffffff18;
+}
+.app :is(.address, .search):focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--glow17, var(--accent)),
+    0 0 0 3px #ffffff0a;
+}
+.app :is(button, input, select, [role="button"]):focus-visible {
+  outline: 2px solid var(--glow17, var(--accent));
+  outline-offset: -2px;
+}
+.app:not(.instant) .address {
+  transition:
+    box-shadow 180ms ease,
+    background-color 180ms;
+}
+.sub13 select {
+  border-radius: 11px;
+  padding: 7px 10px;
+  background: var(--panel);
+  color: inherit;
+}
+.shelfViewport {
+  min-height: 64px;
+  overflow: auto;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
+  contain: layout paint;
+}
+.shelfHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 9px 0;
+}
+.shelfHeading small {
+  letter-spacing: 0.04em;
+  opacity: 0.72;
+}
+.shelfItem {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+}
+.shelfItem button {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 1px solid transparent;
+  text-align: left;
+  border-radius: 13px;
+  overflow: hidden;
+}
+.shelfItem button span {
+  min-width: 0;
+  flex: 1;
+}
+.shelfItem button :is(span, small) {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.shelfItem button small {
+  opacity: 0.68;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.shelfItem button :is(svg, img) {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.shelfItem input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+}
+.shelfItem.card17 button {
+  background: #8881;
+  display: grid;
+  grid-template-columns: 1fr repeat(3, 18px);
+  gap: 8px;
+  align-content: center;
+  border-color: #8882;
+}
+.shelfItem.card17 button span {
+  grid-row: 2;
+  grid-column: 1/-1;
+  width: 100%;
+}
+.shelfItem.card17 {
+  padding-left: 30px;
+}
+.shelfItem.card17 input {
+  position: absolute;
+  left: 8px;
+  margin: 0;
+}
+.shelfItem:is(.current17, :has(input:checked)) button {
+  background: color-mix(in srgb, var(--glow17, var(--accent)) 11%, transparent);
+  border-color: color-mix(
+    in srgb,
+    var(--glow17, var(--accent)) 30%,
+    transparent
+  );
+}
+.shelfItem button:hover {
+  background: #8882;
+}
+.details17 {
+  border-top: 1px solid #8883;
+  margin: 18px 0;
+}
+.details17 > summary {
+  cursor: pointer;
+  padding: 15px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app:not(.instant) .shelfItem button {
+    transition:
+      background 0.16s ease,
+      border-color 0.16s ease;
+  }
+}
+
+/* Address field has a focus-within halo on its container. */
+.app .address input:focus-visible {
+  outline: none;
+}
+
+.review17 {
+  overflow: auto;
+  max-height: 12rem;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  padding: 0 10px 0 25px;
+  font-size: 13px;
+}
+
+/* Continuum: the same material for the shell, menus and floating controls. */
+.app.liquid110:not(.instant, .boosted, .fastDrag13, .pure17, .oled16)
+  :is(.context, .siteMenu, .islandBody, .suggest, .miniPreview, article) {
+  background:
+    linear-gradient(152deg, #ffffff0b, transparent 34%),
+    color-mix(in srgb, var(--surface) var(--glass14), transparent);
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  box-shadow:
+    inset 0 1px #ffffff12,
+    0 18px 66px #0004;
+  backdrop-filter: blur(min(18px, var(--blur))) saturate(1.14);
+}
+.app:not(.instant, .boosted, .fastDrag13) .tabs .row:not(:active) {
+  transition:
+    translate 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.16s ease,
+    box-shadow 0.2s ease,
+    opacity 0.16s ease;
+}
+.app:not(.instant) .address {
+  transition:
+    background 0.16s ease,
+    box-shadow 0.18s ease,
+    border-color 0.16s ease;
+}
+.app:not(.instant) .address:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 56%, transparent);
+}
+.app :is(.context, .siteMenu) button {
+  text-align: left;
+  gap: 11px;
+  padding-inline: 12px;
+}
+.app :is(.context, .siteMenu) button:hover {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.app.compact :is(.context, .siteMenu) button {
+  min-height: 31px;
+  padding-block: 5px;
+  border-radius: 9px;
+}
+.app.compact :is(.context, .siteMenu) {
+  padding: 6px;
+  border-radius: 14px;
+}
+.app .studio17 .line17,
+.app .studio17 .line17 button,
+.dock17,
+.dock17 button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.app .studio17 .line17 {
+  justify-content: space-between;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.app .studio17 .line17 button {
+  font-size: 13px;
+  border-radius: 24px;
+  padding: 9px 13px;
+}
+.app .studio17 .line17 button[aria-pressed="true"] {
+  background: #e8eaf2;
+  color: #0a0b0e;
+}
+.app .studio17 .line17 .preview17 {
+  margin-left: auto;
+}
+.studio17 .tile17 {
+  position: relative;
+  min-width: 0;
+}
+.app .hz .tile17 button:first-child {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+}
+.app .hz .tile17 .star17 {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  border-radius: 50%;
+  border: 1px solid #ffffff27;
+  background: #11172099;
+  color: white;
+  padding: 0;
+}
+.app .hz .tile17 .star17[aria-pressed="true"] {
+  color: #ffdc81;
+  background: #221908e8;
+}
+.app .tile17 .sample7 {
+  height: auto;
+  aspect-ratio: 1.55;
+  min-width: 0;
+}
+.app .tile17 span {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.22;
+  text-shadow: 0 1px 5px #000;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .app:not(.instant) .tile17 .star17 {
+    transition: opacity 0.15s ease;
+  }
+  .app .tile17:not(:hover, :focus-within) .star17[aria-pressed="false"] {
+    opacity: 0.48;
+  }
+}
+.app .hz .cinema17 {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-height: none;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: #06080c;
+  color: white;
+  margin: 0;
+  overflow: hidden;
+}
+.cinema17 .scene7 {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.app .dock17 {
+  position: absolute;
+  bottom: 6vh;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 40px;
+  padding: 7px;
+  box-shadow:
+    0 12px 48px #0005,
+    inset 0 1px #ffffff24;
+  background: #080b13db;
+  backdrop-filter: blur(16px);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.app .hz .dock17 button {
+  background: #fff1;
+  color: #fff;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 26px;
+  padding: 0 12px;
+  justify-content: center;
+}
+.app .hz .dock17 button:hover {
+  background: #fff3;
+}
+.app .hz .dock17 button[aria-pressed="true"] {
+  color: #ffdc81;
+}
+.app .dock17 svg {
+  width: 17px;
+}
+.app .dock17 strong {
+  min-width: 100px;
+  text-align: center;
+}
+@media (max-width: 600px) {
+  .app .dock17 strong {
+    display: none;
+  }
+  .app .dock17 {
+    gap: 4px;
+  }
+  .app .hz .dock17 button {
+    padding: 0 8px;
+  }
+}
+
+.activity17 {
+  display: grid;
+  grid-template-columns: 52px 1fr 1fr auto;
+  gap: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  padding: 9px 0;
+  border-top: 1px solid #8882;
+}

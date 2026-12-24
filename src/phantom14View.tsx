@@ -285,7 +285,7 @@ export function WallpaperTools({ db, save, tr }: Settings) {
     <div className="stats14">
       <div className="cap14">
         <Sparkles size={16} />
-        PULSE　/　{tr("Эффекты", "Effects")}
+        CONTINUUM　/　{tr("Эффекты", "Effects")}
       </div>
       <label>
         {tr("Реакция звёзд на курсор", "Interactive stardust")}
@@ -312,7 +312,7 @@ export function WallpaperTools({ db, save, tr }: Settings) {
           }
         >
           <option value="auto">
-            {tr("Авто · до 30 при нагрузке", "Auto · 30 under load")}
+            {tr("Авто · до 144 FPS, до 30 под нагрузкой", "Auto · up to 144 FPS, 30 under load")}
           </option>
           <option value="eco">Eco · 24 FPS</option>
           <option value="full">

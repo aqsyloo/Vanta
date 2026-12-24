@@ -19,7 +19,7 @@ $prefix = if ($beta) { "Vanta-Velocity-$version" } else { 'Vanta' }
 $null = New-Item -ItemType Directory -Force -Path $folder
 $installer = Join-Path $folder "$prefix-Setup-x64.exe"
 $archive = Join-Path $folder "$prefix-Windows-x64.zip"
-& $compiler /nologo /target:winexe /reference:Microsoft.VisualBasic.dll /platform:x64 /win32icon:vanta.ico /resource:vanta.ico,vanta.ico /resource:THIRD-PARTY-NOTICES.txt,THIRD-PARTY-NOTICES.txt /resource:PRIVACY.md,PRIVACY.md "/out:$installer" /resource:target/release/vanta.exe,vanta.exe /resource:target/release/WebView2Loader.dll,WebView2Loader.dll Setup.cs
+& $compiler /nologo /target:winexe /reference:Microsoft.VisualBasic.dll /platform:x64 /win32icon:vanta.ico /resource:vanta.ico,vanta.ico /resource:THIRD-PARTY-NOTICES.txt,THIRD-PARTY-NOTICES.txt /resource:PRIVACY.md,PRIVACY.md "/out:$installer" /resource:target/release/vanta.exe,vanta.exe /resource:target/release/WebView2Loader.dll,WebView2Loader.dll Setup.cs SetupSkin.cs
 if($LASTEXITCODE){throw 'Setup build failed'}
 Compress-Archive -Path target/release/vanta.exe,target/release/WebView2Loader.dll,PRIVACY.md,THIRD-PARTY-NOTICES.txt -DestinationPath $archive -Force
 $sumName = if ($beta) { "SHA256SUMS-$version.txt" } else { "SHA256SUMS.txt" }

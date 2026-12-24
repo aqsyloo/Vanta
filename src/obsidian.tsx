@@ -25,8 +25,7 @@ import {
   RotateCcw,
   ListChecks,
 } from "lucide-react";
-import { Wallpaper } from "./home";
-import { landscapes } from "./motion";
+
 type Tr = (a: string, b: string) => string;
 export type Desk = {
   note: string;
@@ -232,33 +231,6 @@ export function Vault({
           </button>
         </div>
       ))}
-    </>
-  );
-}
-export function Gallery({
-  tr,
-  choose,
-  tone,
-}: {
-  tr: Tr;
-  choose: (v: number) => void;
-  tone: number;
-}) {
-  return (
-    <>
-      <h2>{tr("Галерея обоев", "Wallpaper gallery")}</h2>
-      <div className="gallery">
-        {["Graphite", ...landscapes].map((s, i) => (
-          <button
-            key={i}
-            className={tone === i ? "selected" : ""}
-            onClick={() => choose(i)}
-          >
-            <Wallpaper theme="dark" mode={i} paused />
-            <span>{s}</span>
-          </button>
-        ))}
-      </div>
     </>
   );
 }

@@ -53,6 +53,8 @@ async function measure(size, guards = false) {
     path.join(profile, "library.json"),
     JSON.stringify({
       lang: "en",
+      onboard: true,
+      seenBuild: "1.7.0",
       updates: false,
       filters: false,
       limit: 8,
@@ -70,7 +72,8 @@ async function measure(size, guards = false) {
     }),
   );
   const app = spawn(
-    path.join(__dirname, "target", "release", "vanta.exe"),
+    process.env.VANTA_TEST_EXE ||
+      path.join(__dirname, "target", "release", "vanta.exe"),
     [],
     {
       windowsHide: true,
@@ -213,29 +216,32 @@ async function measure(size, guards = false) {
     await p.waitForFunction(() =>
       document.querySelector(".row.on")?.innerText.includes("Page 1"),
     );
-    await title("VANTA Command");
-    await p.locator(".omni input").fill("Infinity");
-    await p.locator(".omni input").press("Enter");
-    await p.locator(".search8 input").waitFor();
-    assert.equal(await p.locator(".list8>button").count(), size);
-    let field = p.locator(".search8 input");
-    await field.fill("seed " + size);
-    await field.press("Enter");
-    await p.waitForFunction(
-      (num) =>
-        document.querySelector(".row.on")?.innerText.includes("Page " + num),
-      size,
+    const shelf = p.locator(".shelfViewport");
+    await p.locator('[data-action="tabs"]').click();
+    await shelf.waitFor();
+    assert.equal(
+      await shelf
+        .locator('[role="listitem"]')
+        .first()
+        .getAttribute("aria-setsize"),
+      String(size),
     );
-    await title("Previous tabs");
-    await wait(800);
-    await title("Next tabs");
-    await wait(800);
-    await title("VANTA Command");
-    await p.locator(".omni input").fill("Infinity");
-    await p.locator(".omni input").press("Enter");
-    await p.locator(".search8 input").waitFor();
-    await field.fill(url + "1");
-    await field.press("Enter");
+    assert((await shelf.locator("button").count()) < 50);
+    await shelf.locator("button").first().press("End");
+    await p.waitForSelector(
+      '.shelfViewport button[data-pos="' + (size - 1) + '"]:focus',
+    );
+    await p.keyboard.press("Enter");
+    await p.waitForFunction(
+      (n) => document.querySelector("header input")?.value === n,
+      url + size,
+    );
+    await p.locator('[data-action="tabs"]').click();
+    await shelf.locator('button[data-pos="0"]').click();
+    await p.waitForFunction(
+      (n) => document.querySelector("header input")?.value === n,
+      url + 1,
+    );
     await wait(400);
     for (let i = 1; i <= 8; i++) {
       await p

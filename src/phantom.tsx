@@ -1,3 +1,4 @@
+import { scenes } from "./continuum";
 import { Welcome } from "./rcViews";
 import React, { useState, useEffect } from "react";
 import { bookmarks } from "./studio";
@@ -462,15 +463,8 @@ export function Phantom({
                     save({ spaceWall: x });
                   }}
                 >
-                  {Array.from({ length: 17 }, (_, k) => (
-                    <option key={k} value={k - 1}>
-                      {!k
-                        ? tr("Общий фон", "Default")
-                        : k === 1
-                          ? "Eclipse"
-                          : "Live " + (k - 1)}
-                    </option>
-                  ))}
+                  <option value={-1}>{tr("Общий фон","Default")}</option>
+                  {scenes.map((name,k)=><option key={name} value={k+1}>{name}</option>)}
                 </select>
                 {i < 3 && (
                   <button

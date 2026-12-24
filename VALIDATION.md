@@ -1,3 +1,32 @@
+# VANTA 1.7.0 Continuum validation
+
+## Windows x64
+
+- All 78 Node tests, the TypeScript check and all 17 Rust release tests passed. The English and Russian UI checks used isolated profiles.
+- Exercised Windows setup in a temporary directory and isolated registry key. Checks covered Russian and English labels, layout, progress and completion screens, payload integrity, upgrade, backup, injected failure rollback, locked files, uninstall and profile preservation. The progress screenshot uses a simulated 63% state.
+- Ran the 1.6.1 and 1.7.0 portable ZIPs in sequence against the same test profile. The check covered the session, pinned actions, saved data, backup bytes and migration from wallpaper 57 to 17. The installed Windows profile was left untouched.
+- The active tab and a modified form stayed awake. Resetting the guard allowed background sleep. Nexus Link tests simulated Eco, Boost and Monitor modes. The Connect tests covered approval and group transfers locally. No physical phone-to-PC pairing or battery endurance test was performed.
+- The following results measure a synthetic click to the next animation frame of the browser UI on one Windows machine. Each run used eight warm local pages, eight warm-up switches and 120 measured switches. Session size counts tab entries. These numbers exclude network and web page rendering.
+
+| Session entries | Median (ms) | P95 (ms) | Worst (ms) | Over 16.67 ms |
+| --- | ---: | ---: | ---: | ---: |
+| 100 | 8.8 | 12.5 | 15.0 | 0 |
+| 500 | 9.55 | 13.4 | 17.3 | 2 |
+| 1,000 | 9.6 | 14.6 | 18.5 | 3 |
+
+## Mobile
+
+- The [Android workflow](https://github.com/aqsyloo/Vanta/actions/runs/51552401023) built both variants. Its emulator used the preview variant to check launch, tab search, short drags and swipes in both directions, closing tabs, bookmarks, language persistence, restart, tablet layout and saving an image by long press. The release variant was signed separately. Its v2 and v3 signatures verified and its certificate matches the published 1.6.1 APK.
+- The [Apple workflow](https://github.com/aqsyloo/Vanta/actions/runs/51551598306) checked the arm64 binary, bundle version, device families, photo permission description and IPA integrity. The iPhone simulator exercised tab gestures and saved a photo after a long press. Add-only photo access was granted before the test and a new file was confirmed in DCIM. The iPad simulator check covered launch and opening the tab grid.
+- No physical mobile devices were used. The Android 8 and 9 document picker, denial of photo access, biometric prompts and installation of a user-signed IPA still need device coverage.
+
+## Website
+
+- Local Edge checks covered English desktop (1440 × 900) and Russian mobile layout (390 × 844) with reduced motion. The gallery produced 20 distinct canvas samples. The checks also covered the WebGL fallback, device screenshots, film playback and four package links.
+- The 25-second silent 1920 × 1080 H.264 film was decoded to verify the media stream.
+
+---
+
 # VANTA 1.6.1 Eclipse X validation
 
 - The [Android emulator run](https://github.com/aqsyloo/Vanta/actions/runs/51469581984) long-pressed an embedded image in a regular tab, selected Save image, checked for a new PNG in Pictures/VANTA and confirmed that the browser controls were still available. The release APK uses the same signing certificate as the prior release. Android 8 and 9 use the system picker, which was not tested on a device.

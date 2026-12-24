@@ -48,9 +48,12 @@ fn item(v: &Value, seq: u64) -> Option<Value> {
         }
         "link" if safe_link(data) => data.len(),
         "text" if !data.is_empty() && data.len() <= 262144 => data.len(),
-        "marks" if data.len() <= 524288 => {
+        kind @ ("marks" | "group") if data.len() <= 524288 => {
             let list = serde_json::from_str::<Vec<String>>(data).ok()?;
-            if list.len() > 500 || list.iter().any(|u| !safe_link(u)) {
+            if (kind == "group" && !(1..=50).contains(&list.len()))
+                || list.len() > 500
+                || list.iter().any(|u| !safe_link(u))
+            {
                 return None;
             }
             data.len()
@@ -423,6 +426,19 @@ pub fn handle(current: &mut Option<Bridge>, v: &Value) -> Value {
 mod tests {
     use super::*;
     #[test]
+    fn tab_groups_are_bounded_and_only_accept_web_links() {
+        let group = |urls: Vec<&str>| {
+            item(&json!({"kind":"group","data":serde_json::to_string(&urls).unwrap()}), 1)
+        };
+        assert!(group(vec![]).is_none());
+        assert!(group(vec!["https://example.org"; 50]).is_some());
+        assert!(group(vec!["https://example.org"; 51]).is_none());
+        for invalid in ["file:///etc", "https://user@site.test", "http://example.org"] {
+            assert!(group(vec!["https://example.org", invalid]).is_none());
+        }
+    }
+
+    #[test]
     fn pulse_approval_replay_and_limits() {
         let mut hub = Hub {
             key: "secret".into(),
@@ -466,6 +482,27 @@ mod tests {
         phone["seq"] = answer["offer"]["seq"].clone();
         assert_eq!(hub.mobile(&phone)["payload"]["data"], "eA==");
         assert!(hub.mobile(&phone)["payload"].is_null());
+        // Full group transfer in each direction. Metadata is visible before
+        // approval, but the URLs are returned only once, on explicit acceptance.
+        let urls = json!(["https://one.example/", "https://two.example/"]).to_string();
+        hub.desktop(&json!({"action":"send","device":1,"kind":"group","title":"Work","data":urls}));
+        phone["op"] = json!("poll");
+        let offer = hub.mobile(&phone)["offer"].clone();
+        assert_eq!(offer["title"], "Work");
+        assert!(offer["data"].is_null());
+        phone["op"] = json!("take");
+        phone["seq"] = offer["seq"].clone();
+        assert_eq!(hub.mobile(&phone)["payload"]["data"], urls);
+        assert!(hub.mobile(&phone)["payload"].is_null());
+        phone["op"] = json!("send");
+        phone["kind"] = json!("group");
+        phone["data"] = json!(urls);
+        assert_eq!(hub.mobile(&phone)["state"], "sent");
+        let pending = hub.desktop(&json!({"action":"poll"}))["devices"][0]["incoming"].clone();
+        assert!(pending["data"].is_null());
+        accept["seq"] = pending["seq"].clone();
+        assert_eq!(hub.desktop(&accept)["payload"]["data"], urls);
+        assert!(hub.desktop(&accept)["payload"].is_null());
         assert!(item(&json!({"kind":"link","data":"file:///x"}), 1).is_none());
         assert!(item(&json!({"kind":"text","data":"x".repeat(262145)}), 1).is_none());
         hub.desktop(&json!({"action":"remove","device":1}));

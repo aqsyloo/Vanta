@@ -152,9 +152,14 @@ p {
   border-radius: 35px;
 }
 #scenes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: 960px;
 }
 #scenes button {
+  padding: 8px;
+  text-align: left;
+  min-width: 0;
   font-size: 13px;
   border-radius: 14px;
 }
@@ -223,5 +228,33 @@ p {
   }
   #space {
     height: clamp(315px, 45vh, 430px);
+  }
+}
+
+#scenes img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+#scenes button[aria-pressed="true"] {
+  border-color: #dce1ff;
+  box-shadow: 0 0 0 1px #dce1ff;
+}
+@media (max-width: 740px) {
+  #scenes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #scenes button {
+    transition:
+      background 0.18s ease,
+      border-color 0.18s ease;
+  }
+  #scenes button:hover {
+    border-color: #ffffff75;
   }
 }

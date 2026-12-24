@@ -1,101 +1,27 @@
 import { mountPulse } from "./pulseWall";
-import { universe } from "../docs/space.js";
-import { loadBody } from "./nebulaView";
-import { localScene } from "./nebula";
-import { orbitNames } from "./aurora";
-import { mountPlanet } from "./orbit";
-import { palette, rcScenes, readPreset } from "./candidate";
-import { renderRC } from "./artwork";
+import {
+  Star,
+  Maximize2,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+} from "lucide-react";
+import {
+  sceneView,
+  knobs,
+  colors,
+  scenes,
+  scheduled,
+  sceneId,
+} from "./continuum";
+import { readPreset } from "./candidate";
 import { download } from "./capture";
 import React, { useEffect, useRef, useState } from "react";
-import { landscapes, nextFrame } from "./motion";
+import { landscapes } from "./motion";
 import type { Data } from "./ui";
 import type { Tr } from "./eclipse";
-export const scenes = [
-  "Umbra",
-  "Alpine",
-  "Halcyon",
-  "Mars",
-  "Current",
-  "Waveform",
-  "Borealis",
-  "Spectrum",
-  "Halo",
-  "Transit",
-  "Binary",
-  "Eventide",
-  "Grid",
-  "Vector",
-  "Summit",
-  "Signal",
-  "Drift",
-  "Comets",
-  "Nebula",
-  "Meteor",
-  ...rcScenes,
-  ...orbitNames,
-  "Solar System",
-  "Accretion",
-  "Solar Eclipse",
-  "Polar Lights",
-  "Galaxy Flight",
-  "Jupiter",
-  "Singularity",
-  "Asteroid Belt",
-  "Rain Glass",
-  "Mist",
-  "Nebula Drift",
-  "Event Horizon",
-  "Lunar Surface",
-  "Deep Ocean",
-  "Cyber Tokyo",
-  "Solar Storm",
-  "Frost",
-  "Interstellar",
-];
-const colors = [
-  "#9facce",
-  "#73c8ba",
-  "#b3a5ed",
-  "#f59f79",
-  "#7c9bec",
-  "#b0c7ca",
-  "#4bddb8",
-  "#dd93e0",
-  "#b1bbd5",
-  "#9f84da",
-  "#84bfea",
-  "#eb956f",
-  "#8590e8",
-  "#51b1ca",
-  "#b2b9bc",
-  "#f28d98",
-  "#afcfff",
-  "#e795b1",
-  "#9369e5",
-  "#67dfed",
-  ...palette,
-  "#7ea5fc",
-  "#ec8859",
-  "#edca9a",
-  "#7ac8ff",
-  "#c9c6c5",
-  "#f3c679",
-  "#96dfeb",
-  "#c1cfff",
-  "#ffb673",
-  "#c6e5ff",
-  "#89f1cc",
-  "#b9a2ff",
-  "#f0b887",
-  "#b8d5ff",
-  "#dee1ed",
-  "#64bbe3",
-  "#fc79b4",
-  "#ffad62",
-  "#a5efff",
-  "#d4b8ff",
-];
+export { scenes } from "./continuum";
 const fract = (x: number) => x - Math.floor(x);
 const rand = (i: number) => fract(Math.sin(i * 42.54 + 2) * 2364.43);
 export const effects = ["Off", "Rain", "Snow", "Fog", "Stars"];
@@ -105,19 +31,15 @@ function paint(
   t: number,
   pulse: number,
   preview = false,
-  mx = 0,
-  my = 0,
 ) {
   const w = c.width,
     h = c.height,
     g = c.getContext("2d")!,
-    i = d.scene - 1,
-    j = i % 4,
-    amp = 1 + pulse * 0.5;
+    i = d.scene - 1;
   const a = d.cycle
     ? colors[[0, 5, 11, 17][Math.floor(new Date().getHours() / 6)]]
     : d.ink || colors[i] || "#bdd1ff";
-  if (i < 45) g.clearRect(0, 0, w, h);
+  if (i < 0) g.clearRect(0, 0, w, h);
   function glow(x: number, y: number, r: number, alpha: string) {
     let b = g.createRadialGradient(x, y, 0, x, y, r);
     b.addColorStop(0, a + alpha);
@@ -125,7 +47,7 @@ function paint(
     g.fillStyle = b;
     g.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
-  if (i >= 45) {
+  if (i >= 0) {
     // Pulse already drew the base scene. Compose the same optional overlays
     // without creating a second full-size canvas or animation loop.
     if (d.cycle || d.ink || pulse > 0) {
@@ -139,150 +61,6 @@ function paint(
       g.fillRect(0, 0, w, h);
       g.restore();
     }
-  } else if (i >= 20) {
-    renderRC(
-      g,
-      i - 20,
-      t,
-      a,
-      Math.min(1, (d.intensity / 100) * (1 + pulse * 0.5)),
-      mx,
-      my,
-    );
-  } else if (i >= 0) {
-    g.save();
-    g.translate(mx * w * 0.015, my * h * 0.015);
-    g.fillStyle = "#06070b";
-    g.fillRect(-w * 0.03, -h * 0.03, w * 1.06, h * 1.06);
-    const x = w * (0.71 + 0.1 * Math.sin(t * 0.09 + j)),
-      y = h * (0.34 + 0.09 * Math.sin(t * 0.13));
-    glow(x, y, w * 0.55, "60");
-    glow(w * 0.14, h * 0.89, h * 0.8, "38");
-    g.fillStyle = "#fff";
-    for (let n = 0; n < 145; n++) {
-      g.globalAlpha = 0.22 + 0.17 * Math.sin(n + t);
-      g.fillRect(w * rand(n), h * rand(n + 246), 1.4, 1.4);
-    }
-    g.globalAlpha = 1;
-    if (i < 4) {
-      let r = h * (0.1 + j * 0.03) * amp;
-      glow(x, y, r * 1.9, "a0");
-      g.beginPath();
-      g.arc(x, y, r, 0, Math.PI * 2);
-      g.fillStyle = a;
-      g.fill();
-      if (j !== 1) {
-        g.fillStyle = "#121420";
-        g.beginPath();
-        g.arc(
-          x + r * (0.08 + j * 0.24),
-          y - r * 0.07,
-          r * 0.97,
-          0,
-          Math.PI * 2,
-        );
-        g.fill();
-      }
-      for (let k = 0; k < 6; k++) {
-        g.beginPath();
-        g.moveTo(0, h);
-        for (let z = 0; z <= w + 6; z += 4) {
-          let q = (z / w) * 6 + k * 2 + t * (k + 1) * 0.025;
-          g.lineTo(
-            z,
-            h *
-              (0.58 +
-                k * 0.077 +
-                0.1 * Math.sin(q) +
-                0.038 * Math.sin(q * (3 + j)) +
-                0.012 * Math.sin(24 * q)),
-          );
-        }
-        g.lineTo(w, h);
-        g.fillStyle = "#080a10";
-        g.fill();
-        g.globalAlpha = 0.31 - 0.06 * k;
-        g.fillStyle = a;
-        g.fill();
-        g.globalAlpha = 1;
-      }
-    } else if (i < 8 || (i >= 12 && i < 16)) {
-      let grid = i >= 12;
-      for (let k = 0; k < 52; k++) {
-        g.beginPath();
-        let v = k / 51;
-        for (let n = 0; n <= 120; n++) {
-          let u = n / 120,
-            z = grid ? u * (2 + j) + t * 0.11 : u * 5 + v * 1.8 + t * 0.31;
-          let py = grid
-            ? 0.51 +
-              0.61 * v * v +
-              0.13 * Math.cos(z * 4 + j * v * 4) * Math.sin(v * 4 + t * 0.5) +
-              0.07 * Math.sin(z * 12 + v * 5)
-            : 0.53 +
-              0.22 * amp * Math.sin(z) +
-              0.17 *
-                Math.sin(z * (2 + j * 0.25) - t * 0.54 + v) *
-                (j + 1) *
-                0.26 +
-              (v - 0.5) * 0.49;
-          g.lineTo(w * u, h * py);
-        }
-        g.strokeStyle = a;
-        g.globalAlpha = 0.12 + 0.35 * Math.pow(Math.sin(v * 4 + t * 0.26), 4);
-        g.stroke();
-      }
-    } else if (i < 12) {
-      g.translate(x, y);
-      let r = h * 0.29 * amp;
-      glow(0, 0, r * 1.5, "60");
-      g.rotate(-0.43 + j * 0.28);
-      for (let n = 0; n < 30; n++) {
-        g.beginPath();
-        g.ellipse(
-          0,
-          0,
-          r * (1 + n / 28),
-          r * (0.3 + 0.1 * j + 0.08 * Math.sin(t * 0.26 + n * 0.1)),
-          0,
-          0,
-          7,
-        );
-        g.strokeStyle = a;
-        g.globalAlpha = 0.16;
-        g.stroke();
-      }
-      g.globalAlpha = 1;
-      g.fillStyle = "#0a0a12";
-      g.beginPath();
-      g.arc(0, 0, r * 0.86, 0, 7);
-      g.fill();
-      g.stroke();
-      for (let n = 0; n < j + 1; n++) {
-        let z = t * (0.18 + n * 0.04) + n * 3;
-        g.fillStyle = a;
-        g.beginPath();
-        g.arc(r * 1.6 * Math.cos(z), r * 0.62 * Math.sin(z), r * 0.05, 0, 7);
-        g.fill();
-      }
-      g.resetTransform();
-    } else {
-      for (let k = 0; k < 300; k++) {
-        let q = fract(rand(k + 88) + t * 0.045),
-          angle = k * 2.4 + t * 0.012 * j;
-        let sx = Math.cos(angle) * q * w,
-          sy = Math.sin(angle) * q * h;
-        g.globalAlpha = q;
-        g.strokeStyle = a;
-        g.beginPath();
-        g.moveTo(x + sx, y + sy);
-        let l = 1 + (0.007 + j * 0.016) * q * amp;
-        g.lineTo(x + sx * l, y + sy * l);
-        g.stroke();
-      }
-    }
-    g.globalAlpha = 1;
-    g.restore();
   }
   if (preview || !d.particles) return;
   if (d.particles === 3) {
@@ -325,11 +103,11 @@ export function Scenery({
     setPaused: (v: boolean) => void;
     dispose: () => void;
   } | null>(null);
-  // Keep the solar system alive behind panels without drawing or restarting its clock.
-  const rebuildOnPause = db.scene < 40 && paused;
+  // Keep the scene alive behind panels without drawing or restarting its clock.
+  const rebuildOnPause = !db.scene && paused;
   useEffect(() => {
     const c = ref.current!;
-    if (db.scene >= 46) {
+    if (db.scene > 0) {
       let power = 0;
       const app = mountPulse(
         c,
@@ -353,77 +131,18 @@ export function Scenery({
         spaceScene.current = null;
       };
     }
-    if (db.scene >= 40) {
-      const app = universe(c, {
-        scene: db.scene,
-        paused: paused || !!preview,
-        pace: db.pace,
-        fps: db.fps,
-        load: loadBody,
-      });
-      spaceScene.current = app;
-      return () => {
-        app.dispose();
-        spaceScene.current = null;
-      };
-    }
-    if (db.scene >= 33) {
-      if (!preview)
-        return mountPlanet(
-          c,
-          db.scene - 32,
-          paused,
-          db.pace,
-          db.fps,
-          db.cursorFx,
-          () => (db.reactive ? level?.current || 0 : 0),
-        );
-      return;
-    }
-    let mx = 0,
-      my = 0,
-      x = 0,
-      y = 0;
-    function pointer(e: PointerEvent) {
-      const r = c.getBoundingClientRect();
-      mx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
-      my = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
-    }
-    let raf = 0,
-      deadline = 0,
-      power = 0;
-    function draw(now: number) {
-      const due = nextFrame(now, deadline, db.fps);
-      if (due !== null) {
-        deadline = due;
-        power = power * 0.78 + (db.reactive ? level?.current || 0 : 0) * 0.22;
-        x += (mx - x) * 0.065;
-        y += (my - y) * 0.065;
-        paint(c, db, (now / 1000) * db.pace, power, preview, x, y);
+    if (!db.particles) return;
+    let raf = 0;
+    const draw = (now: number) => {
+      if (c.clientWidth !== c.width || c.clientHeight !== c.height) {
+        c.width = c.clientWidth;
+        c.height = c.clientHeight;
       }
+      paint(c, db, now * 0.001 * db.pace, 0, preview);
       if (!paused && !preview) raf = requestAnimationFrame(draw);
-    }
-    function size() {
-      let ratio = Math.min(
-        1.5,
-        devicePixelRatio,
-        1800 / Math.max(1, c.clientWidth),
-      );
-      c.width = Math.round(c.clientWidth * ratio);
-      c.height = Math.round(c.clientHeight * ratio);
-      paint(c, db, 0, 0, preview);
-    }
-    size();
-    if (preview) return;
-    if (db.cursorFx && !paused) window.addEventListener("pointermove", pointer);
-    let o = new ResizeObserver(size);
-    o.observe(c);
-    draw(performance.now());
-    return () => {
-      cancelAnimationFrame(raf);
-      o.disconnect();
-      window.removeEventListener("pointermove", pointer);
     };
+    draw(performance.now());
+    return () => cancelAnimationFrame(raf);
   }, [
     db.scene,
     db.particles,
@@ -432,7 +151,6 @@ export function Scenery({
     db.pace,
     db.ink,
     db.fps,
-    db.intensity,
     db.cursorFx,
     rebuildOnPause,
     preview,
@@ -440,70 +158,28 @@ export function Scenery({
   useEffect(() => {
     spaceScene.current?.setPaused(paused || preview);
   }, [paused, preview]);
-  if (db.scene >= 40)
-    return (
-      <canvas
-        className={preview ? "sample7" : "scene7"}
-        ref={ref}
-        style={{
-          opacity: 0.25 + (0.75 * db.intensity) / 100,
-          filter:
-            preview || (!db.dim && !db.blur)
-              ? undefined
-              : "brightness(" +
-                (1 - db.dim / 100) +
-                ") blur(" +
-                db.blur +
-                "px)",
-        }}
-      />
-    );
-  if (db.scene >= 33)
-    return (
-      <div
-        className={(preview ? "sample7" : "scene7") + " cosmos110"}
-        style={
-          {
-            "--orbit-color": db.ink || colors[db.scene - 1],
-            "--orbit-opacity": 0.38 + db.intensity * 0.0062,
-            filter: preview
-              ? "none"
-              : "brightness(" +
-                (1 - db.dim / 100) +
-                ") blur(" +
-                db.blur +
-                "px)",
-          } as React.CSSProperties
-        }
-      >
-        {!preview && <canvas key={db.scene} ref={ref} />}
-        <img alt="" src={"/orbit/" + (db.scene - 22)} />
-      </div>
-    );
   return (
     <canvas
       className={preview ? "sample7" : "scene7"}
-      style={
-        !preview
-          ? {
-              filter:
-                "brightness(" +
-                (1 - db.dim / 100) +
-                ") blur(" +
-                db.blur +
-                "px)",
-              opacity: db.scene <= 20 ? 0.25 + (0.75 * db.intensity) / 100 : 1,
-            }
-          : undefined
-      }
       ref={ref}
+      style={{
+        opacity: 0.25 + (0.75 * db.intensity) / 100,
+        filter:
+          preview || (!db.dim && !db.blur)
+            ? undefined
+            : "brightness(" + (1 - db.dim / 100) + ") blur(" + db.blur + "px)",
+      }}
     />
   );
 }
+function convertPreset(raw: unknown) {
+  const preset = readPreset(raw);
+  return { ...preset, scene: sceneId(preset.scene) };
+}
 export function SceneLab({
   tab,
-  db,
-  save,
+  db: base,
+  save: commit,
   tr,
   load,
   msg,
@@ -519,34 +195,218 @@ export function SceneLab({
   msg: (v: string) => void;
   tab: { space: number };
 }) {
-  const spaceWall = db.spaceWall.map((x, i) => (i === tab.space ? -1 : x));
+  const [favorites, filter] = useState(false);
+  const [full, expand] = useState(0);
+  const theater = useRef<HTMLDialogElement>(null);
+  const spaceWall = base.spaceWall.map((x, i) => (i === tab.space ? -1 : x));
   const [hover, show] = useState(0);
-  const active = db.dayOrbit
-    ? localScene(new Date().getHours(), db.pulseDay)
-    : db.scene;
-  const scene = hover || active || 36;
+  const now = new Date();
+  const active =
+    sceneId(base.spaceWall[tab.space]) ||
+    (base.dayOrbit
+      ? scheduled(now.getHours(), base.pulseDay)
+      : base.daily
+        ? sceneId(now.getDate())
+        : base.scene);
+  const scene = full || hover || active || 1;
+  const db = sceneView(base, active);
+  const starred = base.starredScenes.includes(scene);
+  const ids = scenes
+    .map((_, i) => i + 1)
+    .filter((id) => !favorites || db.starredScenes.includes(id));
+  function step(dir: number) {
+    const choices = ids.length ? ids : scenes.map((_, i) => i + 1);
+    const at = choices.indexOf(scene);
+    expand(choices[(at + dir + choices.length) % choices.length]);
+  }
+  function star(id: number) {
+    const list = base.starredScenes;
+    commit({
+      starredScenes: list.includes(id)
+        ? list.filter((x) => x !== id)
+        : [...list, id],
+    });
+  }
+  function save(change: Partial<Data>) {
+    const id = change.scene ?? active;
+    if (id > 0) {
+      const diff = Object.fromEntries(
+        knobs.filter((k) => change[k] !== undefined).map((k) => [k, change[k]]),
+      );
+      if (Object.keys(diff).length) {
+        const copy = { ...change };
+        for (const k of knobs) delete copy[k];
+        commit({
+          ...copy,
+          sceneProfiles: {
+            ...base.sceneProfiles,
+            [id]: { ...base.sceneProfiles[id], ...diff },
+          },
+        });
+        return;
+      }
+    }
+    commit(change);
+  }
+  function openPreview() {
+    expand(scene);
+    theater.current?.showModal();
+    theater.current?.requestFullscreen?.().catch(() => {});
+  }
+  function dismiss() {
+    if (document.fullscreenElement === theater.current)
+      document.exitFullscreen().catch(() => {});
+    theater.current?.close();
+    expand(0);
+  }
+  useEffect(() => {
+    const exit = () => {
+      if (!document.fullscreenElement && theater.current?.open) {
+        theater.current.close();
+        expand(0);
+      }
+    };
+    document.addEventListener("fullscreenchange", exit);
+    return () => document.removeEventListener("fullscreenchange", exit);
+  }, []);
   const reduced =
     fast || matchMedia("(prefers-reduced-motion: reduce)").matches;
   return (
-    <div className="hz">
+    <div className="hz studio17">
+      <dialog
+        className="cinema17"
+        ref={theater}
+        aria-label={tr("Просмотр обоев", "Wallpaper preview")}
+        onClose={() => expand(0)}
+        onCancel={(e) => {
+          e.preventDefault();
+          dismiss();
+        }}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === "ArrowLeft") step(-1);
+          if (e.key === "ArrowRight") step(1);
+          if (e.key === "Escape") {
+            e.preventDefault();
+            dismiss();
+          }
+        }}
+      >
+        {full > 0 && (
+          <>
+            <Scenery db={sceneView(base, full)} paused={reduced} />
+            <div className="dock17">
+              <button
+                aria-label={tr("Назад", "Previous")}
+                onClick={() => step(-1)}
+              >
+                <ChevronLeft />
+              </button>
+              <strong>{scenes[full - 1]}</strong>
+              <button aria-label={tr("Далее", "Next")} onClick={() => step(1)}>
+                <ChevronRight />
+              </button>
+              <button
+                aria-label={tr("Избранное", "Favorite")}
+                aria-pressed={starred}
+                onClick={() => star(full)}
+              >
+                <Star fill={starred ? "currentColor" : "none"} />
+              </button>
+              <button
+                onClick={() => {
+                  save({ scene: full, depth: false });
+                  dismiss();
+                }}
+              >
+                {tr("Применить", "Apply")}
+              </button>
+              <button aria-label={tr("Закрыть", "Close")} onClick={dismiss}>
+                <X />
+              </button>
+            </div>
+          </>
+        )}
+      </dialog>
+      <div className="line17">
+        <button aria-pressed={!favorites} onClick={() => filter(false)}>
+          {tr("Все обои", "All wallpapers")} · 20
+        </button>
+        <button aria-pressed={favorites} onClick={() => filter(true)}>
+          <Star size={15} />
+          {tr("Избранное", "Favorites")} · {db.starredScenes.length}
+        </button>
+        <button onClick={openPreview} className="preview17">
+          <Maximize2 size={15} />
+          {tr("На весь экран", "Full screen")}
+        </button>
+      </div>
       <div className="rcStage">
-        <Scenery
-          db={{ ...db, scene, ink: scene === active ? db.ink : "" }}
-          paused={reduced}
-        />
+        <Scenery db={sceneView(base, scene)} paused={reduced || !!full} />
         <div>
-          <small>VANTA　/　WALLPAPER ENGINE 8.0</small>
+          <small>VANTA　/　CONTINUUM · 20</small>
           <strong>{scenes[scene - 1]}</strong>
         </div>
         <button
           className="primary"
-          onClick={() =>
-            save({ scene, ink: scene === active ? db.ink : "", depth: false })
-          }
+          onClick={() => save({ scene, depth: false })}
         >
           {scene === active
             ? "✓ " + tr("Активно", "Active")
             : tr("Применить", "Apply")}
+        </button>
+      </div>
+      <div className="sceneGrid">
+        {ids.map((id) => (
+          <div key={id} className="tile17">
+            <button
+              onMouseEnter={() => show(id)}
+              onMouseLeave={() => show(0)}
+              onFocus={() => show(id)}
+              onBlur={() => show(0)}
+              aria-pressed={id === active}
+              className={id === active ? "on" : ""}
+              onClick={() => save({ scene: id, depth: false })}
+            >
+              <Scenery db={sceneView(base, id)} paused preview />
+              <span>{scenes[id - 1]}</span>
+            </button>
+            <button
+              className="star17"
+              aria-pressed={base.starredScenes.includes(id)}
+              aria-label={tr("Избранное", "Favorite") + " · " + scenes[id - 1]}
+              onClick={() => star(id)}
+            >
+              <Star
+                size={14}
+                fill={base.starredScenes.includes(id) ? "currentColor" : "none"}
+              />
+            </button>
+          </div>
+        ))}
+      </div>
+      {!ids.length && (
+        <p>
+          {tr(
+            "Нажмите звезду на обоях, чтобы добавить их сюда.",
+            "Select the star on a wallpaper to save it here.",
+          )}
+        </p>
+      )}
+      <div className="line17">
+        <strong>
+          {scenes[active - 1] || tr("Свой фон", "Custom wallpaper")}
+        </strong>
+        <button
+          disabled={!base.sceneProfiles[active]}
+          onClick={() => {
+            const profiles = { ...base.sceneProfiles };
+            delete profiles[active];
+            commit({ sceneProfiles: profiles });
+          }}
+        >
+          <RotateCcw size={14} />
+          {tr("Сбросить настройки сцены", "Reset scene settings")}
         </button>
       </div>
       <div className="nline">
@@ -556,7 +416,13 @@ export function SceneLab({
         <button
           aria-pressed={db.dayOrbit}
           onClick={() =>
-            save({ dayOrbit: !db.dayOrbit, rotateEvery: 0, depth: false })
+            save({
+              dayOrbit: !db.dayOrbit,
+              daily: false,
+              spaceWall,
+              rotateEvery: 0,
+              depth: false,
+            })
           }
         >
           {tr("По времени суток", "Match time of day")}
@@ -568,13 +434,15 @@ export function SceneLab({
             save({
               pulseDay: e.target.value === "pulse",
               dayOrbit: true,
+              daily: false,
+              spaceWall,
               rotateEvery: 0,
               depth: false,
             })
           }
         >
-          <option value="solar">{tr("Планеты", "Planets")}</option>
-          <option value="pulse">Pulse</option>
+          <option value="solar">{tr("Пейзажи", "Landscapes")}</option>
+          <option value="pulse">Studio</option>
         </select>
       </div>
       <div className="hline">
@@ -606,7 +474,7 @@ export function SceneLab({
               try {
                 if (f.size > 10000) throw Error();
                 save({
-                  ...readPreset(JSON.parse(await f.text())),
+                  ...convertPreset(JSON.parse(await f.text())),
                   depth: false,
                   rotateEvery: 0,
                 });
@@ -661,7 +529,9 @@ export function SceneLab({
             save({
               dayOrbit: false,
               rotateEvery: +e.target.value,
-              ...(!db.scene && +e.target.value ? { scene: 21 } : {}),
+              daily: false,
+              spaceWall,
+              ...(!db.scene && +e.target.value ? { scene: 1 } : {}),
             })
           }
         >
@@ -743,32 +613,6 @@ export function SceneLab({
           {tr("Реакция на звук", "Audio reactive")}
         </button>
       </div>
-      <div className="sceneGrid">
-        {[...scenes.keys()]
-          .sort(
-            (a, b) =>
-              Number(b >= 50) - Number(a >= 50) ||
-              Number(b >= 45) - Number(a >= 45) ||
-              Number(b >= 39) - Number(a >= 39) ||
-              Number(b >= 32) - Number(a >= 32) ||
-              Number(b >= 20) - Number(a >= 20),
-          )
-          .map((i) => (
-            <button
-              key={i}
-              onMouseEnter={() => show(i + 1)}
-              onMouseLeave={() => show(0)}
-              onFocus={() => show(i + 1)}
-              onBlur={() => show(0)}
-              className={i + 1 === active ? "on" : ""}
-              onClick={() => save({ scene: i + 1, ink: "", depth: false })}
-            >
-              <Scenery db={{ ...db, scene: i + 1, ink: "" }} paused preview />
-              <span>{scenes[i]}</span>
-            </button>
-          ))}
-      </div>
-      <p>Planet maps · Solar System Scope · CC BY 4.0</p>
       <h2>Nexus · .nexuswall</h2>
       <input
         type="file"
@@ -794,10 +638,10 @@ export function SceneLab({
               );
             } else load();
             save({
-              scene: 0,
+              scene: scene === "Local" ? 0 : sceneId(n + 1),
               depth: false,
               cycle: false,
-              tone: n + 1,
+              tone: 0,
               spaceWall,
               daily: false,
               look: { ...db.look, gradient: false },

@@ -1,0 +1,122 @@
+export const scenes = [
+  "Helix",
+  "Tidal Glass",
+  "Blue Hour",
+  "Copper Dunes",
+  "Opaline",
+  "Echo Chamber",
+  "Solaris",
+  "Viridian",
+  "Prism",
+  "Vesper Drive",
+  "Cloud Atlas",
+  "Silica",
+  "Bloom",
+  "Cinder",
+  "Highline",
+  "Frost Moon",
+  "Alloy",
+  "Orbitals",
+  "Lanterns",
+  "Cathedral",
+];
+export const colors = [
+  "#ae9aff",
+  "#efb0c5",
+  "#8aceff",
+  "#ffa479",
+  "#f0b2f6",
+  "#be99ff",
+  "#ff9f72",
+  "#7fdcc6",
+  "#cfd6ff",
+  "#ff87bc",
+  "#ffb5a1",
+  "#c9d49e",
+  "#df95fd",
+  "#ff7b5f",
+  "#80d7ec",
+  "#91d5fb",
+  "#b3c9df",
+  "#92bdff",
+  "#ff996f",
+  "#deb775",
+];
+
+export function sceneId(n: unknown) {
+  if (typeof n !== "number" || !Number.isInteger(n) || n < 1) return 0;
+  return ((n - 1) % scenes.length) + 1;
+}
+export function scheduled(hour: number, second: boolean) {
+  const block =
+    hour < 6 ? 0 : hour < 10 ? 1 : hour < 17 ? 2 : hour < 21 ? 3 : 4;
+  return (second ? [6, 8, 12, 19, 17] : [18, 3, 11, 2, 15])[block];
+}
+
+// Only display preferences can be applied to a scene. Never spread a saved
+// profile over the app's settings without validating its keys.
+export const knobs = [
+  "fps",
+  "pace",
+  "blur",
+  "dim",
+  "particles",
+  "intensity",
+  "cycle",
+  "ink",
+  "cursorFx",
+  "reactive",
+] as const;
+export type SceneProfile = Partial<
+  Record<(typeof knobs)[number], number | boolean | string>
+>;
+export const studio = {
+  starredScenes: [] as number[],
+  sceneProfiles: {} as Record<number, SceneProfile>,
+};
+export function cleanStudio(data: Partial<typeof studio>) {
+  const starredScenes = Array.isArray(data.starredScenes)
+    ? [
+        ...new Set(
+          data.starredScenes.filter((id) => id > 0 && sceneId(id) === id),
+        ),
+      ]
+    : [];
+  const sceneProfiles: Record<number, SceneProfile> = {};
+  for (let id = 1; id <= scenes.length; id++) {
+    const p = data.sceneProfiles?.[id];
+    if (!p || typeof p !== "object") continue;
+    const clean: SceneProfile = {};
+    for (const key of knobs) {
+      const v = p[key];
+      if (key === "ink") {
+        if (typeof v === "string" && /^($|#[0-9a-f]{6}$)/i.test(v))
+          clean.ink = v;
+      } else if (key === "cycle" || key === "cursorFx" || key === "reactive") {
+        if (typeof v === "boolean") clean[key] = v;
+      } else if (typeof v === "number" && Number.isFinite(v)) {
+        if (key === "fps") {
+          if ([15, 24, 30, 60, 90, 120, 144, 165, 240].includes(v))
+            clean.fps = v;
+        } else if (key === "pace") {
+          if (v >= 0.25 && v <= 3) clean.pace = v;
+        } else if (
+          Number.isInteger(v) &&
+          v >= 0 &&
+          v <= (key === "particles" ? 4 : key === "blur" ? 30 : 100)
+        )
+          clean[key] = v;
+      }
+    }
+    if (Object.keys(clean).length) sceneProfiles[id] = clean;
+  }
+  return { starredScenes, sceneProfiles };
+}
+export function sceneView<T extends typeof studio & { scene: number }>(
+  base: T,
+  id: number,
+): T {
+  return base.scene === id && !base.sceneProfiles[id]
+    ? base
+    : { ...base, ...base.sceneProfiles[id], scene: id };
+}
