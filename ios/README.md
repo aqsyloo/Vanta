@@ -16,4 +16,4 @@ To prepare an archive with a local Xcode account, set APPLE_TEAM_ID and BUNDLE_I
 
 Drag a top tab to reorder its section. Pin the active page, reopen a normal tab or close all tabs in this mode from the overview menu. Swipe along the bottom address bar to switch. Reader saves plain text from normal pages for offline use. Energy saver freezes the sky and releases eligible inactive pages sooner. Biometric locking is optional and requires enrollment. Custom hosts extend the third-party filter. Clipboard sharing requires an explicit action.
 
-Long press an image and use the system Save to Photos action. The app declares add-only access. If access was previously denied, review Photos access for VANTA in Settings.
+Long press an image and use the system Save to Photos action. In a regular tab, VANTA also offers Save to Photos for small embedded PNG, JPEG, GIF and WebP images when WebKit does not present its own menu. The app declares add-only access. If access was previously denied, review Photos access for VANTA in Settings.

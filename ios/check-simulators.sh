@@ -71,7 +71,25 @@ for family in "${families[@]}"; do
       -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO \
       -only-testing:VantaUITests/TabGridUITests || status=$?
     dcim="$HOME/Library/Developer/CoreSimulator/Devices/$device/data/Media/DCIM"
-    if [ -d "$dcim" ]; then find "$dcim" -type f -newer "$PWD/build/before-save" -print; fi
+    if [ -d "$dcim" ]; then
+      find "$dcim" -type f -newer "$PWD/build/before-save" -print | tee "$PWD/build/saved-photos"
+      if ! grep -Eiq '[.](png|heic|jpe?g)
+    if xcrun xcresulttool export attachments --path "$result" --output-path "$PWD/build/attachments"; then
+      menu=$(node -e '
+        const dir=process.argv[1]
+        for (const test of JSON.parse(require("fs").readFileSync(dir+"/manifest.json","utf8"))) {
+          const menu=test.attachments?.find(a=>a.suggestedHumanReadableName?.startsWith("PhotoMenu"))
+          if(menu){console.log(dir+"/"+menu.exportedFileName);break}
+        }
+      ' "$PWD/build/attachments")
+      if [ -f "$menu" ]; then cp "$menu" build/screens/iPhone-photo.png; fi
+    fi
+    if [ "$status" -ne 0 ]; then exit "$status"; fi
+  fi
+  shutdown
+done
+ "$PWD/build/saved-photos"; then echo "Missing saved photo"; status=1; fi
+    fi
     if xcrun xcresulttool export attachments --path "$result" --output-path "$PWD/build/attachments"; then
       menu=$(find "$PWD/build/attachments" -iname '*PhotoMenu*.png' -print -quit)
       if [ -n "$menu" ]; then cp "$menu" build/screens/iPhone-photo.png; fi

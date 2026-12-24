@@ -2,6 +2,7 @@ import CryptoKit
 import Security
 import UniformTypeIdentifiers
 import SwiftUI
+import Photos
 import WebKit
 import LocalAuthentication
 
@@ -35,7 +36,7 @@ enum Address {
     }
 }
 
-final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate, WKUIDelegate {
+final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate, WKUIDelegate, UIGestureRecognizerDelegate {
     let id = UUID()
     private var surface:WKWebView?
     var web:WKWebView {
@@ -55,6 +56,8 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         surface?.pauseAllMediaPlayback(completionHandler:nil)
         surface?.navigationDelegate=nil
         surface?.uiDelegate=nil
+        menuOpen=false
+        inlinePhoto=nil
         surface=nil
         back=false
         forward=false
@@ -127,6 +130,60 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         self.secret=secret
         super.init()
     }
+    // WebKit can omit the callout on inline images. Leave links and remote
+    // resources with WebKit and never ask the page to send us a file.
+    @Published var inlinePhoto:Data?
+    @Published var photoStatus=""
+    private var menuOpen=false
+    func webView(_ webView:WKWebView,contextMenuWillPresentForElement elementInfo:WKContextMenuElementInfo) {
+        menuOpen=true
+    }
+    func webView(_ webView:WKWebView,contextMenuDidEndForElement elementInfo:WKContextMenuElementInfo) {
+        menuOpen=false
+    }
+    func gestureRecognizer(_ gestureRecognizer:UIGestureRecognizer,shouldRecognizeSimultaneouslyWith otherGestureRecognizer:UIGestureRecognizer)->Bool { true }
+    @objc private func inlineImagePress(_ press:UILongPressGestureRecognizer) {
+        guard press.state == .ended, !menuOpen, let view=surface, view.window != nil,
+              !view.scrollView.isDragging, view.bounds.width>0 else {return}
+        let at=press.location(in:view)
+        guard view.bounds.height>0,view.bounds.contains(at) else{return}
+        let x=at.x/view.bounds.width, y=at.y/view.bounds.height
+        let script="""
+        (() => {
+          const v=window.visualViewport;
+          const img=document.elementFromPoint(\(x)*v.width,\(y)*v.height);
+          if (!(img instanceof HTMLImageElement) || img.closest('a,button') || !img.naturalWidth) return null;
+          const s=img.currentSrc;
+          if (!s || s.length>6291456 || !/^data:image[/](png|jpeg|gif|webp);base64,/i.test(s)) return null;
+          return s.slice(s.indexOf(',')+1);
+        })()
+        """
+        let url=view.url
+        view.evaluateJavaScript(script,in:nil,in:.defaultClient) { [weak self,weak view] result in
+            guard let self,let view,self.surface===view,view.url==url,!self.menuOpen,
+                  let window=view.window,window.rootViewController?.presentedViewController == nil,
+                  case .success(let value)=result, let encoded=value as? String,
+                  let data=Data(base64Encoded:encoded,options:.ignoreUnknownCharacters), !data.isEmpty else {return}
+            self.inlinePhoto=data
+        }
+    }
+    func saveInline(_ data:Data,ru:Bool) {
+        Task { @MainActor in
+            let status=await PHPhotoLibrary.requestAuthorization(for:.addOnly)
+            guard status == .authorized || status == .limited else {
+                photoStatus=ru ? "Разрешите добавлять фото в настройках VANTA." : "Allow VANTA to add photos in Settings."
+                return
+            }
+            do {
+                try await PHPhotoLibrary.shared().performChanges {
+                    PHAssetCreationRequest.forAsset().addResource(with:.photo,data:data,options:nil)
+                }
+                photoStatus=ru ? "Изображение сохранено" : "Image saved"
+            } catch {
+                photoStatus=ru ? "Не удалось сохранить изображение" : "Could not save this image"
+            }
+        }
+    }
     private func makeSurface()->WKWebView {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
@@ -135,6 +192,13 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         web.uiDelegate = self
+        if !secret {
+            let press=UILongPressGestureRecognizer(target:self,action:#selector(inlineImagePress(_:)))
+            press.minimumPressDuration=0.6
+            press.cancelsTouchesInView=false
+            press.delegate=self
+            web.addGestureRecognizer(press)
+        }
         web.allowsBackForwardNavigationGestures = true
         observations = [
             web.observe(\.url, options: [.new]) { [weak self] view, _ in
@@ -920,6 +984,13 @@ struct PageView: View {
         .onChange(of: focus) { value in if !value { address = page.location } }
         .alert(tr("Укажите адрес HTTPS", "Enter an HTTPS address"), isPresented: $invalid) {
             Button("OK") {}
+        }
+        .alert(tr("Изображение","Image"),isPresented:Binding(get:{page.inlinePhoto != nil},set:{if !$0 {page.inlinePhoto=nil}}),presenting:page.inlinePhoto) { data in
+            Button(tr("Сохранить в Фото","Save to Photos")) {page.saveInline(data,ru:ru)}
+            Button(tr("Отмена","Cancel"),role:.cancel){}
+        }
+        .alert(page.photoStatus,isPresented:Binding(get:{!page.photoStatus.isEmpty},set:{if !$0 {page.photoStatus=""}})) {
+            Button("OK"){}
         }
         .sheet(isPresented:$showPulse) {PulseSettings(session:session,page:page,ru:$ru)}
         .sheet(isPresented: $showLibrary) {

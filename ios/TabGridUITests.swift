@@ -24,7 +24,15 @@ final class TabGridUITests: XCTestCase {
         add(menu)
         XCTAssertTrue(save.exists,browser.debugDescription)
         save.tap()
-        sleep(4)
+        let system=XCUIApplication(bundleIdentifier:"com.apple.springboard")
+        let allow=system.alerts.buttons.matching(NSPredicate(format:"label BEGINSWITH 'Allow'")).firstMatch
+        if allow.waitForExistence(timeout:4) {allow.tap()}
+        let saved=browser.staticTexts["Image saved"]
+        if saved.waitForExistence(timeout:12) {
+            print("PhotoKit confirmed the save")
+            browser.buttons["OK"].firstMatch.tap()
+        }
+        XCTAssertFalse(browser.alerts.firstMatch.exists,browser.debugDescription)
         XCTAssertEqual(browser.state,.runningForeground)
         XCTAssertTrue(browser.buttons["tabOverview"].waitForExistence(timeout:10))
     }
