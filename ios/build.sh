@@ -9,9 +9,11 @@ build() {
   xcodebuild -project Vanta.xcodeproj -target Vanta -configuration Release -sdk "$1" \
     SYMROOT="$output/products" OBJROOT="$output/intermediates" CODE_SIGNING_ALLOWED=NO build
 }
-build iphonesimulator
+if [[ "${DEVICE_ONLY:-false}" != true ]]; then
+  build iphonesimulator
+  ditto -ck --keepParent "$output/products/Release-iphonesimulator/Vanta.app" "$output/Vanta-Simulator.zip"
+fi
 build iphoneos
-ditto -ck --keepParent "$output/products/Release-iphonesimulator/Vanta.app" "$output/Vanta-Simulator.zip"
 work=$(mktemp -d)
 mkdir "$work/Payload"
 app="$work/Payload/Vanta.app"

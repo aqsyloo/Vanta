@@ -20,13 +20,15 @@ jobs:
         # A manual run still exercises both simulators.
         family: ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2' && '["iPhone"]' || '["iPhone","iPad"]') }}
     # Use separate runner pools for the two simulators. Only the iPhone job exports the device IPA.
-    runs-on: ${{ matrix.family == 'iPad' && 'macos-15-intel' || 'macos-15' }}
+    runs-on: ${{ (matrix.family == 'iPad' || (github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')) && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 54
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: bash -n ios/check-simulators.sh && bash ios/build.sh
+        env:
+          DEVICE_ONLY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2' }}
       - uses: actions/upload-artifact@v4
         if: matrix.family == 'iPhone'
         with:
@@ -34,7 +36,7 @@ jobs:
           path: ios/build/Vanta-unsigned.ipa
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
-        if: matrix.family == 'iPhone'
+        if: matrix.family == 'iPhone' && !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')
         with:
           name: Vanta-Glide-Simulator
           path: ios/build/Vanta-Simulator.zip
