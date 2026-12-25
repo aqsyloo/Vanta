@@ -5,7 +5,7 @@ const fs = require("node:fs"),
   http = require("node:http");
 const assert = require("node:assert/strict");
 const root = path.resolve("docs"),
-  out = path.resolve("../VANTA-Glide/Site/Preview");
+  out = path.resolve(process.env.GLIDE_QA_DIR || "../VANTA-Glide/Site/Preview");
 fs.mkdirSync(out, { recursive: true });
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://127.0.0.1");
@@ -60,6 +60,7 @@ const server = http.createServer((req, res) => {
     [820, 1180],
     [1024, 1366],
   ];
+  if (process.argv.includes("--quick")) screens.length = 2;
   try {
     for (const [width, height] of screens) {
       const touch = width < 981;

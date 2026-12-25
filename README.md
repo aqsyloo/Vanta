@@ -1,8 +1,8 @@
 <p align="center"><img width="112" src="mark.svg" alt="VANTA"></p>
 
-# VANTA 1.16.0 路 Glide RC1
+# VANTA 1.16.0 路 Glide RC2
 
-**Release candidate.** This branch uses version 1.16.0 for package testing. The four-hour Windows stability check remains open. See [test results and limitations](VALIDATION.md). [1.15.0 Relay](https://github.com/aqsyloo/Vanta/releases/tag/v1.15.0) remains the public release.
+**Release candidate.** This branch uses version 1.16.0 for package testing. RC2 focuses on tab switching and mobile gestures. Only short checks were run for this candidate. See [test results and limitations](VALIDATION.md). [1.15.0 Relay](https://github.com/aqsyloo/Vanta/releases/tag/v1.15.0) remains the public release.
 
 ![VANTA Glide on Windows](docs/glide-windows.png)
 
@@ -18,7 +18,7 @@ On Windows, customize the wallpaper, favorites and saved layouts under **Tabs 鈫
 
 Use **VANTA Link** to continue reading on a paired device. Cinema UI can hide the desktop toolbar as you scroll. Optional same-origin hover previews load a page in a private view, so external requests may occur. Hold Shift to preview manually.
 
-[Glide demo source](docs/glide.html) 路 [Tab switching results](VALIDATION.md#windows-performance)
+[Glide demo source](docs/glide.html) 路 [RC2 measurements](VALIDATION.md#quick-comparison)
 
 - **Save images** by holding an image on iPhone, iPad or Android. Use Save Image or Save to Photos. Android 10+ uses Pictures/VANTA. Older Android devices open the file picker. On Windows, right-click the image and choose Save image as.
 - **Flow** opens a movable preview on mobile. Swipe up from the address bar for your tabs or swipe sideways to switch.

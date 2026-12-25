@@ -705,7 +705,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                         if let Some(v)=tabs.get(&id){
                             let _=command(v,"wake",&msg,p.clone());
                             if let Some(w)=ultimate::detach(target,v,msg["ru"]==true){
-                                grid.ids.retain(|&k|k!=id);visible.remove(&id);detached.insert(id,w);
+                                grid.forget(id);grid.ids.retain(|&k|k!=id);visible.remove(&id);detached.insert(id,w);
                                 notify(&ui,json!({"op":"tabDetached","id":id}));
                             }else{notify(&ui,json!({"op":"error"}))}
                         }
@@ -1135,6 +1135,7 @@ notify(&ui, msg)
                                 )
                             }
                             .map(|w| {
+                                grid.forget(id);
                                 tabs.insert(id, w);
                             })
                         };
@@ -1267,6 +1268,7 @@ notify(&ui, msg)
                     "drop" => {
                         visible.remove(&id);
                         protected.remove(&id);
+                        grid.forget(id);
                         if let Some(v)=tabs.remove(&id){if detached.contains_key(&id){ultimate::dock(&win,&v);detached.remove(&id);}retire(v,&rules,&p,&mut retiring);}
                     }
                     "back" | "forward" | "reload" | "stop" => {

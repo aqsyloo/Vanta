@@ -895,7 +895,7 @@ function App() {
         .sort((a, b) => Number(!!b.pin) - Number(!!a.pin)),
     [tabs, space],
   );
-  const switch26=useGlideSwitch(id,space,rows,recent.current,select);
+  const switch26=useGlideSwitch(id,space,rows,recent,select);
   const showing26=!!switch26.preview;
   useEffect(()=>{
     if(locked||background||recover||panel) switch26.finish(true);
@@ -2377,7 +2377,8 @@ function App() {
           "px,0) scaleX(" +
           p.width / next.width +
           ")";
-        const stretch = Math.min(next.width * .055, Math.abs(next.x - prior.x) * .07);
+        const travel = Math.abs(next.x - prior.x);
+        const stretch = Math.min(18, next.width * .085, travel * .066);
         motion = line.animate(
           [
             { transform: at(prior) },
@@ -2389,7 +2390,7 @@ function App() {
             { transform: at(next) },
           ],
           {
-            duration: Math.round(Math.min(db.tempo, 166)/frame25.current)*frame25.current,
+            duration: Math.round(Math.min(db.tempo, 126 + Math.min(54, travel * .145))/frame25.current)*frame25.current,
             easing: "cubic-bezier(.22,.74,.18,1)",
           },
         );
@@ -2449,9 +2450,14 @@ function App() {
       a.onload = null;
     };
   }, [icon, light]);
+  // Only tear down listeners on pages that actually received a gesture script.
+  const gesturePages = useRef(new Set<number>());
   useEffect(()=>{
     if(locked||!ready||!tab.url||tab.busy||tab.pending)return;
-    send("gestures18",{id,actions:!safe&&db.gestures18?db.directions18:[]})
+    const enabled = !safe && db.gestures18;
+    if (enabled) gesturePages.current.add(id);
+    else if (!gesturePages.current.delete(id)) return;
+    send("gestures18",{id,actions:enabled?db.directions18:[]})
   },[id,locked,ready,tab.url,tab.busy,tab.pending,safe,db.gestures18,db.directions18]);
   const [strained24,strain24]=useState(false);
   useEffect(()=>{
@@ -2558,6 +2564,7 @@ function App() {
         idle.current.delete(k);
         slept.current.delete(k);
       }
+    for (const k of gesturePages.current) if (!living.has(k)) gesturePages.current.delete(k);
     recent.current = recent.current.filter((k) => living.has(k));
     if (Object.keys(volume).some((k) => !living.has(+k))) {
       vol((old) =>
@@ -2566,7 +2573,11 @@ function App() {
     }
   }, [tabs]);
   useEffect(() => {
-    if (recent.current[0]!==id) recent.current = [id, ...recent.current.filter((k) => k !== id)];
+    const list = recent.current;
+    if (list[0] === id) return;
+    const previous = list.indexOf(id);
+    if (previous >= 0) list.splice(previous, 1);
+    list.unshift(id);
   }, [id]);
   useEffect(() => {
     const limit =
@@ -2631,11 +2642,10 @@ function App() {
   useEffect(() => {
     const v = document.querySelector<HTMLVideoElement>(".wall video");
     if (!v) return;
-    if (fast || saving || panel || background) v.pause();
+    if (reduced || panel) v.pause();
     else void v.play().catch(() => {});
   }, [
-    fast,
-    saving,
+    reduced,
     panel,
     video,
     !!tab.url,
@@ -4244,65 +4254,67 @@ function App() {
   }
   // Rows share the latest committed handlers, so moving focus only repaints the two affected tabs.
   const handlers26:StripActions26=x=>({
-onMouseEnter: (e: React.MouseEvent) => {
-    if (db.tabPeek && !privateTab && x.url && !db.streamer) {
-      mouse.current = e.currentTarget.getBoundingClientRect().left;
-      clearTimeout(hoverTimer.current);
-      hoverTimer.current = window.setTimeout(() => {
-        over(x.id);
-        if (!x.pending && !last.current.streamer)
+    onMouseEnter: (e: React.MouseEvent) => {
+        if (db.tabPeek && !privateTab && x.url && !db.streamer) {
+          mouse.current = e.currentTarget.getBoundingClientRect().left;
+          clearTimeout(hoverTimer.current);
+          hoverTimer.current = window.setTimeout(() => {
+            if (document.hidden || last.current.streamer ||
+                !latestTabs.current.some(t=>t.id===x.id && t.url===x.url && !t.detached && t.space!==3)) return;
+            over(x.id);
+            if (!x.pending)
+              send("preview", { id: x.id });
+          }, db.tabPeek);
+        }
+    },
+    onMouseLeave: leavePeek,
+    onDragStart: () => {
+        clearTimeout(hoverTimer.current);
+        over(0);
+        drag.current = x.id;
+        if (multi && x.url && !panel) place(true);
+    },
+    onDragEnd: (e: React.MouseEvent) => {
+        if (
+          x.url &&
+          !x.pending &&
+          !x.detached &&
+          (e.clientX < 0 ||
+            e.clientY < 0 ||
+            e.clientY > innerHeight ||
+            e.clientX > innerWidth)
+        )
+          send("detachTab", { id: x.id, ru });
+        place(false);
+        drag.current = 0;
+        document
+          .querySelectorAll<HTMLElement>(".row")
+          .forEach((el) => el.style.removeProperty("translate"));
+    },
+    onClick: (e: React.MouseEvent) => {
+        if ((e.target as Element).closest("[data-tab-close]")) {
+          e.stopPropagation();
+          close(x.id);
+        } else if (e.ctrlKey) {
+          markTabs(
+            picked.includes(x.id)
+              ? picked.filter((y) => y !== x.id)
+              : [...picked, x.id],
+          );
+          pane("tabs");
+        } else select(x.id);
+    },
+    onMouseDown: (e: React.MouseEvent) => {
+        if (e.button === 1) close(x.id);
+    },
+    onContextMenu: (e: React.MouseEvent) => {
+        e.preventDefault();
+        over(0);
+        if (!privateTab && !db.streamer && x.url && !x.pending)
           send("preview", { id: x.id });
-      }, db.tabPeek);
-    }
-},
-onMouseLeave: leavePeek,
-onDragStart: () => {
-    clearTimeout(hoverTimer.current);
-    over(0);
-    drag.current = x.id;
-    if (multi && x.url && !panel) place(true);
-},
-onDragEnd: (e: React.MouseEvent) => {
-    if (
-      x.url &&
-      !x.pending &&
-      !x.detached &&
-      (e.clientX < 0 ||
-        e.clientY < 0 ||
-        e.clientY > innerHeight ||
-        e.clientX > innerWidth)
-    )
-      send("detachTab", { id: x.id, ru });
-    place(false);
-    drag.current = 0;
-    document
-      .querySelectorAll<HTMLElement>(".row")
-      .forEach((el) => el.style.removeProperty("translate"));
-},
-onClick: (e: React.MouseEvent) => {
-    if ((e.target as Element).closest("[data-tab-close]")) {
-      e.stopPropagation();
-      close(x.id);
-    } else if (e.ctrlKey) {
-      markTabs(
-        picked.includes(x.id)
-          ? picked.filter((y) => y !== x.id)
-          : [...picked, x.id],
-      );
-      pane("tabs");
-    } else select(x.id);
-},
-onMouseDown: (e: React.MouseEvent) => {
-    if (e.button === 1) close(x.id);
-},
-onContextMenu: (e: React.MouseEvent) => {
-    e.preventDefault();
-    over(0);
-    if (!privateTab && !db.streamer && x.url && !x.pending)
-      send("preview", { id: x.id });
-    menu(x.id);
-    pane("");
-},
+        menu(x.id);
+        pane("");
+    },
   });
   const stripActions26=useRef(handlers26);
   React.useLayoutEffect(()=>{stripActions26.current=handlers26});
@@ -4439,7 +4451,7 @@ onContextMenu: (e: React.MouseEvent) => {
     >
       {switch26.preview&&!locked&&!panel&&<Switcher cycle={switch26.preview} rows={rows} tr={tr} previews={previews} hide={db.streamer||privateTab||db.clear} finish={switch26.finish}/>}
       {db.dock26&&!showing26&&!locked&&!privateTab&&!db.streamer&&!hidden&&!immersed&&!background&&!context&&!web&&!panel&&!island&&!studio&&!tab.theater&&!fast&&
-        <Dock db={db} send={send} tr={tr} open={openPanel} go={url=>{const t=rows.find(t=>t.url===url);if(t)select(t.id);else create(url)}}/>}
+        <Dock animate={!reduced && !!db.tempo} db={db} send={send} tr={tr} open={openPanel} go={url=>{const t=rows.find(t=>t.url===url);if(t)select(t.id);else create(url)}}/>}
       {!tab.url && !db.lite26 && db.depthPrism && db.liquidGlass && !reduced && !(db.adaptive24&&strained24) && !pressure && (
         <svg width="0" height="0" aria-hidden="true" style={{position:"absolute",pointerEvents:"none"}}>
           <defs><filter id="lens21" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">

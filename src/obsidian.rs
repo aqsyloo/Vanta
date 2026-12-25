@@ -55,6 +55,7 @@ impl Float {
 }
 #[derive(Default)]
 pub struct Grid {
+    placed: HashMap<u64, [f64; 5]>,
     pub ids: Vec<u64>,
     pub x: f64,
     pub y: f64,
@@ -88,8 +89,13 @@ impl Grid {
         self.y = m["height"].as_f64().unwrap_or(0.5).clamp(0.28, 0.72);
         self.top = if m["hidden"] == true { 6. } else { 106. };
     }
-    pub fn layout(&self, win: &Window, tabs: &HashMap<u64, WebView>) {
-        let sz = win.inner_size().to_logical::<f64>(win.scale_factor());
+    // A replacement or reparented WebView can reuse the same tab ID.
+    pub fn forget(&mut self, id: u64) {
+        self.placed.remove(&id);
+    }
+    pub fn layout(&mut self, win: &Window, tabs: &HashMap<u64, WebView>) {
+        let scale = win.scale_factor();
+        let sz = win.inner_size().to_logical::<f64>(scale);
         let w = sz.width - 8. - if self.side || self.tool { 364. } else { 0. };
         let h = (sz.height - self.top - 4. - self.dock).max(1.);
         let n = self.ids.len() - usize::from(self.side);
@@ -120,10 +126,18 @@ impl Grid {
                 } else {
                     h - y
                 };
-                let _ = v.set_bounds(Rect {
-                    position: LogicalPosition::new(x + 4., self.top + y).into(),
-                    size: LogicalSize::new(width.max(1.), height.max(1.)).into(),
-                });
+                let bounds = [x + 4., self.top + y, width.max(1.), height.max(1.), scale];
+                if self.placed.get(k) == Some(&bounds) {
+                    continue;
+                }
+                if v.set_bounds(Rect {
+                    position: LogicalPosition::new(bounds[0], bounds[1]).into(),
+                    size: LogicalSize::new(bounds[2], bounds[3]).into(),
+                }).is_ok() {
+                    self.placed.insert(*k, bounds);
+                } else {
+                    self.placed.remove(k);
+                }
             }
         }
     }
@@ -145,5 +159,8 @@ fn grid() {
     let mut g = Grid::default();
     g.set(&json!({"id":2,"second":4,"third":2,"fourth":7,"ratio":5}));
     assert_eq!(g.ids, vec![2, 4, 7]);
-    assert_eq!(g.x, 0.72)
+    assert_eq!(g.x, 0.72);
+    g.placed.insert(2, [0., 106., 800., 540., 1.]);
+    g.forget(2);
+    assert!(!g.placed.contains_key(&2));
 }

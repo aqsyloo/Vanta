@@ -2,6 +2,9 @@
 
 ## 1.16.0 · Glide
 
+- The active tab highlight stretches with travel. The address field lights up around the selection, and the Dock fades out before the page expands.
+- Windows skips redundant page resizing and gesture setup. Wallpaper previews load as they enter view and paused scenes release the shared renderer when idle.
+- Short swipes follow the same rules in both phone toolbar sizes. Reverse a swipe before releasing to stay on the current tab.
 - Hold Ctrl+Tab on Windows for recent tab previews. Release Ctrl to switch or press Esc to stay. Quick taps switch immediately.
 - Choose Crystal, Frost or Obsidian, enable lightweight glass or pin sites and tools to an optional bottom Dock. Settings opens one section at a time and indexes all sections when you search.
 - Choose Balanced, Competitive or Streaming for gaming. Automatic sleep gives recently used tabs extra time and adjusts when the window is in the background.

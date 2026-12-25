@@ -641,9 +641,8 @@ export function mountPulse(
   overlay?: (time: number) => void,
 ) {
   const ctx = c.getContext("2d", { alpha: false })!;
-  clearTimeout(cleanup);
-  clients++;
-  const device = small ? undefined : shared ?? (shared = renderer());
+  // Static thumbnails and paused scenes do not own a GPU worker.
+  let device: ReturnType<typeof renderer>;
   let generation = 0, liveFrame = false, posterDrawn = false;
   let raf = 0,
     deadline = 0,
@@ -754,18 +753,34 @@ export function mountPulse(
     generation++;
     cancelAnimationFrame(raf);
     window.removeEventListener("pointermove", pointer);
-    if (value || small || !device) return;
+    if (value || small) {
+      if (device) {
+        device = undefined;
+        if (--clients === 0) cleanup = window.setTimeout(() => {
+          if (clients) return;
+          shared?.dispose();
+          shared = undefined;
+        }, 1200);
+      }
+      return;
+    }
+    if (!device) {
+      clearTimeout(cleanup);
+      device = shared ?? (shared = renderer());
+      if (!device) return;
+      clients++;
+    }
     last = performance.now();
     deadline = 0;
     if (follow) window.addEventListener("pointermove", pointer);
     raf = requestAnimationFrame(tick);
   }
   let stopped = paused, visible = true;
-  if (poster) {
+  function loadPoster() {
     poster.onload = () => {if(!liveFrame)paint()};
     poster.src = "continuum/scene" + id + ".webp";
   }
-  if (!small) resize();
+  if (!small) {loadPoster();resize()}
   const observer = new ResizeObserver(resize);
   if (!small) observer.observe(c);
 
@@ -774,6 +789,7 @@ export function mountPulse(
     ([entry]) => {
       if (small) {
         if (entry.isIntersecting) {
+          loadPoster();
           resize();
           visibility.disconnect();
         }
@@ -791,20 +807,16 @@ export function mountPulse(
   refresh();
   return {
     setPaused(value: boolean) {
+      if (stopped === value) return;
       stopped = value;
       refresh();
     },
     dispose() {
       pause(true);
       document.removeEventListener("visibilitychange", refresh);
-      if (poster) poster.onload = null;
+      poster.onload = null;
       observer.disconnect();
       visibility.disconnect();
-      if (--clients === 0)
-        cleanup = window.setTimeout(() => {
-          shared?.dispose();
-          shared = undefined;
-        }, 1200);
     },
   };
 }

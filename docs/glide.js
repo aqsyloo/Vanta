@@ -160,7 +160,24 @@
     for (const el of [dock, toggle]) el.setAttribute("aria-expanded", "false");
     if (restore) opener.focus();
   }
+  let lens;
   function choose(i) {
+    const from = tabs[order[0]], to = tabs[i];
+    lens?.cancel();
+    if (from !== to && to.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+        "pseudoElement" in KeyframeEffect.prototype) {
+      // Only move the highlight, keeping labels and keyboard focus in place.
+      const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+      if (b.width) {
+        const dx = a.x - b.x + (a.width - b.width) / 2;
+        const ratio = a.width / b.width;
+        lens = to.animate([
+          {transform: "translateX(" + dx + "px) scaleX(" + ratio + ")"},
+          {transform: "translateX(" + dx/2 + "px) scaleX(" + ((1+ratio)/2 + .07) + ")"},
+          {transform: "none"}
+        ], {duration: 166, easing: "cubic-bezier(.22,.74,.18,1)", pseudoElement: "::before"});
+      }
+    }
     order = [i, ...order.filter((n) => n !== i)];
     tabs.forEach((b, k) => {
       b.setAttribute("aria-pressed", String(i === k));

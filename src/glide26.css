@@ -82,3 +82,43 @@
 .app.glide26 .cards26 span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;margin:9px 4px 5px}
 @media (prefers-reduced-motion:reduce){.app.glide26 :is(.dock26,.dock26 button,.switch26>div){transition:none;animation:none;transform:none}}
 .app.glide26.idle13 * {animation-play-state:paused!important}
+
+/* The lip of the lens expands independently of the address editor.
+   Never transform the caret, the selection, or the click target. */
+.app.glide26.relay25.mirage24.silk23.eclipse.obsidian22:not(.pure17,.oled16,.light,.lite26) {
+  & header .address {
+    position:relative;
+    background:var(--line26),linear-gradient(180deg,#ffffff0d,transparent 46%),var(--layer25);
+  }
+  & header .address::before {
+    content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+    opacity:0;transform:scaleX(.955);
+    box-shadow:inset 0 1px 0 #ffffff86,inset 0 -1px 0 #ffffff29,0 0 0 2px color-mix(in srgb,var(--accent) 17%,transparent);
+  }
+  & header .address:focus-within::before {opacity:1;transform:scaleX(1)}
+  & .tabs .indicator13 {
+    background:radial-gradient(ellipse at 32% -42%,#ffffff38,transparent 61%),var(--line26),
+      color-mix(in srgb,var(--accent) 19%,var(--glass26));
+    box-shadow:var(--rim26),inset 1px 0 0 #fff1,inset -1px 0 0 #fff1;
+  }
+  & :is(.context,.siteMenu) {
+    border-color:#ffffff30;
+    background:radial-gradient(ellipse at 0 0,#ffffff0d,transparent 45%),var(--line26),var(--sheet26);
+  }
+  & .dock26 {background:var(--line26),linear-gradient(170deg,#ffffff0e,transparent 60%),var(--sheet26)}
+  & .settingsRail25 .settingsNav button.on, & .materials26 button[aria-pressed=true] {
+    background:var(--line26),color-mix(in srgb,var(--accent) 17%,var(--glass26));
+    box-shadow:var(--rim26);
+  }
+}
+.app.glide26 :is(.materials26,.pins26,.dock26) button:focus-visible {
+  outline:2px solid currentColor;outline-offset:2px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .app.glide26:not(.instant,.lite26,.boosted,.idle13) header .address::before {
+    transition:transform var(--fade26) var(--ease26),opacity var(--fade26);
+  }
+  .app.glide26:not(.instant,.lite26) .materials26 button {transition:transform var(--fade26) var(--ease26)}
+  .app.glide26:not(.instant,.lite26) .materials26 button:hover {transform:translateY(-2px)}
+  .app.glide26:not(.instant,.lite26) .materials26 button:active {transform:scale(.986)}
+}

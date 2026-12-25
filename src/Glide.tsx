@@ -34,13 +34,25 @@ export function GlassSettings({db,save,tr,url}:{db:Settings;save:(v:Partial<Sett
     <label>{tr("Недавние вкладки по Ctrl + Tab","Recent tabs with Ctrl + Tab")}<input type="checkbox" checked={db.mru26} onChange={()=>save({mru26:!db.mru26})}/></label>
   </div>;
 }
-export function Dock({db,open,go,tr,send}:{db:Settings;open:(x:string)=>void;go:(x:string)=>void;tr:Tr;send:(op:string,data:object)=>void}){
+export function Dock({animate,db,open,go,tr,send}:{animate:boolean;db:Settings;open:(x:string)=>void;go:(x:string)=>void;tr:Tr;send:(op:string,data:object)=>void}){
   const [show,reveal]=useState(false), timer=useRef(0);
-  useEffect(()=>{send("dockSize26",{height:show?108:5})},[show]);
+  // Keep the native page clear of the fading dock. Re-entry cancels the shrink.
+  const reserved = useRef(false);
+  useEffect(()=>{
+    if (show) {
+      if (!reserved.current) send("dockSize26",{height:108});
+      reserved.current = true;
+      return;
+    }
+    const collapse=()=>{reserved.current=false;send("dockSize26",{height:5})};
+    if (!reserved.current || !animate) return collapse();
+    const shrink=window.setTimeout(collapse,165);
+    return ()=>clearTimeout(shrink);
+  },[show,animate]);
   useEffect(()=>()=>{clearTimeout(timer.current);send("dockSize26",{height:0})},[]);
   const enter=()=>{clearTimeout(timer.current);reveal(true)};
   const leave=()=>{clearTimeout(timer.current);timer.current=window.setTimeout(()=>reveal(false),320)};
-  return <div className={"edge26"+(show?" open26":"")} onMouseEnter={enter} onMouseLeave={leave} onFocus={enter} onBlur={leave}
+  return <div className={"edge26"+(show?" open26":"")} onMouseEnter={enter} onMouseLeave={leave} onFocus={enter} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))leave()}}
     onKeyDown={e=>{if(e.key==="Escape"){e.currentTarget.querySelector<HTMLElement>(":focus")?.blur();reveal(false)}}}>
     <nav aria-label="VANTA Dock" className="dock26">
       {db.pins26.map(url=>{
@@ -56,7 +68,7 @@ export function Dock({db,open,go,tr,send}:{db:Settings;open:(x:string)=>void;go:
 }
 
 type Cycle={ids:number[];pos:number};
-export function useGlideSwitch(active:number,space:number,rows:Tab[],recent:number[],select:(id:number)=>void) {
+export function useGlideSwitch(active:number,space:number,rows:Tab[],recent:{current:number[]},select:(id:number)=>void) {
   const cycle=useRef<Cycle|null>(null), timer=useRef(0);
   const [preview,setPreview]=useState<Cycle|null>(null);
   function finish(cancel=false,choice?:number){
@@ -70,7 +82,7 @@ export function useGlideSwitch(active:number,space:number,rows:Tab[],recent:numb
   function advance(reverse:boolean){
     let c=cycle.current;
     if(!c){
-      const ids=switchOrder(rows,recent,active,space);
+      const ids=switchOrder(rows,recent.current,active,space);
       if(ids.length<2)return;
       c={ids,pos:0};
       timer.current=window.setTimeout(()=>setPreview(cycle.current),170);
