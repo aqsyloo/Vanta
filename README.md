@@ -1,8 +1,8 @@
 <p align="center"><img width="112" src="mark.svg" alt="VANTA"></p>
 
-# VANTA 1.16.0 · Glide
+# VANTA 1.16.0 · Glide RC1
 
-[Download Glide](https://aqsyloo.github.io/Vanta/download.html#install) for Windows, Android, iPhone and iPad.
+**Release candidate.** This branch uses version 1.16.0 for package testing. The four-hour Windows stability check remains open. See [test results and limitations](VALIDATION.md). [1.15.0 Relay](https://github.com/aqsyloo/Vanta/releases/tag/v1.15.0) remains the public release.
 
 ![VANTA Glide on Windows](docs/glide-windows.png)
 
@@ -18,7 +18,7 @@ On Windows, customize the wallpaper, favorites and saved layouts under **Tabs �
 
 Use **VANTA Link** to continue reading on a paired device. Cinema UI can hide the desktop toolbar as you scroll. Optional same-origin hover previews load a page in a private view, so external requests may occur. Hold Shift to preview manually.
 
-[Try Glide and compare tab timings](https://aqsyloo.github.io/Vanta/glide.html)
+[Glide demo source](docs/glide.html) · [Tab switching results](VALIDATION.md#windows-performance)
 
 - **Save images** by holding an image on iPhone, iPad or Android. Use Save Image or Save to Photos. Android 10+ uses Pictures/VANTA. Older Android devices open the file picker. On Windows, right-click the image and choose Save image as.
 - **Flow** opens a movable preview on mobile. Swipe up from the address bar for your tabs or swipe sideways to switch.
@@ -34,11 +34,9 @@ Use **VANTA Link** to continue reading on a paired device. Cinema UI can hide th
 - **Lens** recognizes text from an area of the screen with the Windows OCR languages installed on your PC. Translation is optional and sends text to Google.
 - **Windows** offers configurable mouse gestures, a frame monitor and adjustable tab sleep. It reuses session snapshots during media and progress updates and skips redundant tab grouping.
 
-## Current public release · Glide
+## RC1 packages
 
-[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.16.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.16.0/Vanta-Glide-1.16.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.16.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
-
-Windows x64 is the stable desktop release. The signed Android 8+ APK uses the same signing certificate as 1.15.0. The 1.4 preview has a separate app identity. The unsigned IPA requires signing both the app and its search widget before installation on iOS or iPadOS 16+.
+The Windows x64, Android and Apple packages are staged for review. The signed Android 8+ APK uses the same signing certificate as 1.15.0. The 1.4 preview has a separate app identity. The unsigned IPA requires signing both the app and its search widget before installation on iOS or iPadOS 16+.
 
 - Open Tools for Split view, VANTA Clean, per-tab volume, Shelf, Drop and Rewind. In VANTA Link (Connect on mobile), drop files, an HTTPS link or text onto a paired device and confirm the transfer. In Gaming, choose whether to pause background media.
 - In Tabs, find a phrase inside loaded pages, save a set or bring back a recently closed group. Duplicate warnings help you switch to an existing tab.
@@ -62,20 +60,32 @@ The [Android project](android/README.md) runs on Android 8.0 and up with the sys
 
 A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separate work and gaming tabs, put idle pages to sleep and recover only the tabs you need. The start page works offline. No VANTA account is required.
 
-[Explore seven planets](https://aqsyloo.github.io/Vanta/) · [Solar System and wallpapers](https://aqsyloo.github.io/Vanta/explore.html) · [Tab switching results](https://aqsyloo.github.io/Vanta/glide.html#timings) · [Try the demo](https://aqsyloo.github.io/Vanta/demo.html) · [Release history](https://aqsyloo.github.io/Vanta/history.html) · [Watch the Glide film](https://aqsyloo.github.io/Vanta/spectra.mp4) · [Telegram](https://t.me/nexusaq) · [Changelog](CHANGELOG.md)
+[Explore seven planets](https://aqsyloo.github.io/Vanta/) · [Solar System and wallpapers](https://aqsyloo.github.io/Vanta/explore.html) · [Tab switching results](VALIDATION.md#windows-performance) · [Try the demo](https://aqsyloo.github.io/Vanta/demo.html) · [Release history](https://aqsyloo.github.io/Vanta/history.html) · [Watch the Glide film](docs/spectra.mp4) · [Telegram](https://t.me/nexusaq) · [Changelog](CHANGELOG.md)
 
 ![Glide on Windows](docs/glide-windows-ru.png)
 
-## Download 1.16.0 · Glide
+## Testing the Windows candidate
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.16.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.16.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
+[Candidate SHA-256 checksums](SHA256SUMS.txt)
+
+<details>
+<summary>Planned package URLs for the stable release (inactive while in RC)</summary>
+
+```text
+https://github.com/aqsyloo/Vanta/releases/download/v1.16.0/Vanta-Setup-x64.exe
+https://github.com/aqsyloo/Vanta/releases/download/v1.16.0/Vanta-Windows-x64.zip
+https://github.com/aqsyloo/Vanta/releases/download/v1.16.0/Vanta-Glide-1.16.0-Android.apk
+https://github.com/aqsyloo/Vanta/releases/download/v1.16.0/Vanta-unsigned.ipa
+```
+
+</details>
 
 Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These binaries are unsigned. Compare the output of `Get-FileHash .\Vanta-Setup-x64.exe -Algorithm SHA256` with the published checksum. Close VANTA before installing or replacing files. For the ZIP, extract all files together and launch vanta.exe.
 
 ## Glide upgrade and privacy
 
 - The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with earlier stable versions. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
-- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Glide privacy](https://github.com/aqsyloo/Vanta/blob/v1.16.0/PRIVACY.md).
+- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Glide privacy](PRIVACY.md).
 - Legacy Windows beta builds have separate profiles. Use Diagnostics to import bookmarks from a preview library.json.
 - Windows checks for stable releases on GitHub at launch and every six hours when enabled. A new profile starts with checks on. Existing preferences carry over. Use **Settings → General** to enable them or **About VANTA** to check manually. When **Update** appears, click it to review the release and download it. VANTA verifies the package and lets you quit and install, defer until exit or cancel.
 - To download automatically, turn on **Install stable updates on exit** in General. This requires the standard installer folder. Portable or custom installs open GitHub for a manual download. Mobile update notices link to GitHub. Android requires installation confirmation and iOS requires signing.

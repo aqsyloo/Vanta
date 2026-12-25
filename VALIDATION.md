@@ -1,3 +1,55 @@
+# VANTA 1.16.0 Glide RC1
+
+RC1 was tested in the release branch using the 1.16.0 production version. The candidate ZIP uses the same Windows executable. Its SHA-256 is `400B7B45AD5D79CC8542F08C0D757B9447A31BDD9C00327084108CECD0ECA790`.
+
+## Desktop verification
+
+- The Windows release build, TypeScript check, 27 Rust tests and 104 JavaScript and TypeScript tests passed. The PowerShell updater fixtures covered update channels, offline and rate-limit handling, changed metadata, integrity checks and downgrade prevention.
+- `node check-address.cjs en --glide` and the Russian run exercised short and held switches, cancellation, search across unopened settings, material selection, Dock actions, a gaming preset and the Link inbox. The switch and Link event sequences used fixtures. A Rust loopback test exercised the local transfer protocol. A live exchange between a physical phone and PC remains unverified.
+- Native input at 100%, 125% and 150% scaling covered URL selection, caret placement, drag selection, replacement, Escape and navigation. The reload scenario performed 500 consecutive reloads before an address edit and a new navigation. Relay and Mirage regression checks covered templates, drafts, trails, deferred reminders, staging and cancellation.
+- The installer harness upgraded a 1.15.0 profile, tested migration, backup, rollback and locked files, and uninstalled without removing profile data. The installer and ZIP contain matching payloads. Windows packages are unsigned.
+- The game test used simulated Nexus Eco, Boost and Monitor signals. The active page and the edited form stayed protected while an eligible background page slept. No game FPS or battery gain was measured.
+
+## Windows performance
+
+The table uses the portable builds on one Windows host. For each size, eight warm loopback pages were switched 120 times after eight warm-up clicks. Each cell reports the median of three runs of that statistic. The second pair reversed the order of the builds. The interval ends on the next shell animation frame. A site may still have work left to paint. Two ongoing stability sessions were common to both builds.
+
+| Session entries | Relay median, ms | Relay p95, ms | Glide median, ms | Glide p95, ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 6.55 | 9.60 | 6.35 | 8.60 |
+| 500 | 6.70 | 9.70 | 6.40 | 9.60 |
+| 1000 | 6.40 | 9.30 | 6.50 | 9.30 |
+
+The separate stress test switched between eight warm pages in a 1,000-entry session 5,000 times. Its median was 7.0 ms, p95 was 10.2 ms, p99 was 12.4 ms and the longest interval was 18.2 ms. One interval exceeded 16.67 ms. The 6 ms median and 8 ms p95 goals remain open.
+
+An earlier pass during development activity measured 7.70 ms median and 10.30 ms p95 for Relay, versus 7.65 and 11.10 ms for Glide at 1,000 tabs. The small differences between versions depend on system load. These measurements do not establish an overall speedup.
+
+To reproduce the table, set `VANTA_TEST_BUILD` and `VANTA_TEST_EXE` to each version and its executable, set `VANTA_MEASURE=1` and run `node check-switch.cjs`. Save the output in `bench-Relay-1.log` through `bench-Relay-3.log` and the corresponding Glide logs. Run `node build-glide-bench.mjs <folder>`. Use `VANTA_STRESS=1` with `node check-switch.cjs 1000` for the separate stress run.
+
+### Idle pages
+
+With `VANTA_IDLE=1` and `node check-switch.cjs 100`, the test measures private memory of the Windows process tree after 202 seconds idle, then clicks the first tab. The wake probe reports the second animation callback in the visible local document. It cannot confirm when a physical display presented a frame or whether WebView2 suspended every eligible page.
+
+| Pass | Relay MiB | Glide MiB | Relay wake, ms | Glide wake, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Candidate before packaging | 564.07 | 554.22 | 39 | 54 |
+| Extracted portable packages | 556.24 | 569.17 | 25 | 26 |
+
+The packaged pass ran Relay first, reversing the earlier order. Both sessions resumed the page. Timing and memory varied across runs, and the 500 MiB target was missed. Pages were eligible for suspension without forced eviction.
+
+## Mobile, site and film
+
+- [Android verification](https://github.com/aqsyloo/Vanta/actions/runs/51786714780) built the APKs and exercised the preview build in an API 35 emulator. The signed release package uses the same certificate as 1.15.0. The release identity differs from the preview app.
+- [Apple verification](https://github.com/aqsyloo/Vanta/actions/runs/51788618635) built the unsigned package, ran the simulator screens and passed five iPhone UI tests, including tab gestures, Trails, inbox dismissal and saving an image from the long-press menu. A new PNG appeared in the simulator photo library. The app and its embedded widget both report 1.16.0 (17) and require signing before installation. No physical iPhone, iPad or Android installation was tested.
+- [A second simulator run](https://github.com/aqsyloo/Vanta/actions/runs/51790857971) also tested the inbox on iPad. The test waits for a tappable link, captures the sheet and checks that closing it leaves the current page in place.
+- The bilingual demo passed checks at 19 viewport sizes. The planet tour was exercised at 22 sizes in both languages and all 62 gallery workers returned frames. The release film decoded to 1,800 frames at 1920 × 1080 and 60 fps, with stereo AAC audio and separate English and Russian subtitle tracks on the site.
+
+## Windows stability testing remains open
+
+The longest uninterrupted run of the packaged executable lasted 70 minutes. During 141 loopback requests the harness collected 71 memory samples. The process exited with code 0 before the four-hour threshold. Early and late medians for the process tree were 350.71 and 350.65 MiB, with a peak of 373.84 MiB. A separate development build exited at almost the same time after 86 minutes. An independent retry from the extracted ZIP ended after six minutes. Run times from different processes cannot be added to satisfy the four-hour check.
+
+The hosted runner could not download the unpublished ZIP with read-only permissions. No hosted stability test ran. RC1 remains a candidate. The public release and update feed remain on 1.15.0 Relay.
+
 # VANTA 1.15.0 Relay
 
 RC1 was tested in the release branch using the 1.15.0 version identifiers. Only the stable release is distributed. The Windows tests use isolated application data. No production profile is required.

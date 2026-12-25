@@ -1,8 +1,6 @@
 name: Windows portable stability
 on:
-  push:
-    branches: [release/glide-1.16.0]
-    paths: [".github/workflows/windows-soak.yml"]
+  # The read-only runner requires a published package with matching checksums.
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Fetch and verify the portable package
+      - name: Fetch and verify the published portable package
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
