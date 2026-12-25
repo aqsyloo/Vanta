@@ -9,6 +9,12 @@ final class TabGridUITests: XCTestCase {
         let item=browser.buttons.matching(identifier:"glideInboxItem")
         XCTAssertTrue(item.firstMatch.waitForExistence(timeout:30),browser.debugDescription)
         XCTAssertEqual(item.count,2)
+        let usable = XCTNSPredicateExpectation(predicate:NSPredicate {_,_ in item.firstMatch.isHittable },object:nil)
+        XCTAssertEqual(XCTWaiter.wait(for:[usable],timeout:20),.completed,browser.debugDescription)
+        let inbox = XCTAttachment(screenshot:XCUIScreen.main.screenshot())
+        inbox.name="GlideInbox"
+        inbox.lifetime = .keepAlways
+        add(inbox)
         browser.buttons["closeLink"].tap()
         let overview=browser.buttons["tabOverview"]
         XCTAssertTrue(overview.waitForExistence(timeout:10))

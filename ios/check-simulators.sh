@@ -88,7 +88,8 @@ for family in "${families[@]}"; do
     sleep 1
   done
   test -s "$data/tmp/inbox-visible"
-  sleep 3
+  # onAppear can fire well before the sheet has animated in on a slow simulator.
+  if [[ "$family" = iPad ]]; then sleep 16; else sleep 3; fi
   kill -0 "$pid"
   xcrun simctl io "$device" screenshot "build/screens/$family-inbox.png"
   test -s "build/screens/$family-inbox.png"
@@ -100,6 +101,22 @@ for family in "${families[@]}"; do
       continue
     fi
   fi
+  fi
+  if [ "$family" = iPad ]; then
+    # Verify an interactive inbox independently of the screenshot timing.
+    xcrun simctl terminate "$device" "$bundle"
+    result="$PWD/build/Inbox.xcresult"
+    xcodebuild test -resultBundlePath "$result" -project Vanta.xcodeproj -scheme Vanta -configuration Debug \
+      -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO \
+      -only-testing:VantaUITests/TabGridUITests/testGlideInboxDismissesWithoutNavigation
+    xcrun xcresulttool export attachments --path "$result" --output-path "$PWD/build/inbox-attachments"
+    node -e '
+      const dir=process.argv[1],fs=require("fs");
+      const tests=JSON.parse(fs.readFileSync(dir+"/manifest.json","utf8"));
+      const item=tests.flatMap(t=>t.attachments||[]).find(a=>a.suggestedHumanReadableName?.startsWith("GlideInbox"));
+      if (!item) throw Error("No interactive inbox screenshot");
+      fs.copyFileSync(dir+"/"+item.exportedFileName,"build/screens/iPad-interactive.png");
+    ' "$PWD/build/inbox-attachments"
   fi
   if [ "$family" = iPhone ]; then
     xcrun simctl privacy "$device" grant photos-add "$bundle"

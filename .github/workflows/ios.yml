@@ -39,7 +39,7 @@ jobs:
           if-no-files-found: error
       - name: Check ${{ matrix.family }} layout and take screenshots
         run: bash ios/check-simulators.sh ${{ matrix.family }} screens
-        timeout-minutes: 22
+        timeout-minutes: 40
       - uses: actions/upload-artifact@v4
         if: always()
         with:
