@@ -1,6 +1,18 @@
 import Foundation
 import CoreGraphics
 
+// Use the same thresholds on the full address field and the compact capsule.
+// A short flick can commit. Reversing towards the starting point cancels it.
+enum GlideAddress {
+    static func step(_ delta: CGSize, projected: CGFloat) -> Int {
+        let x = delta.width
+        guard abs(x) > max(32, abs(delta.height)*1.5),
+              x*projected > 0, abs(projected) >= abs(x)-14,
+              abs(x) >= 60 || abs(projected) >= 108 else {return 0}
+        return x < 0 ? 1 : -1
+    }
+}
+
 // Keep the card and the live surface on the same transform at lift-off.
 // The pull is local to one card and never publishes to Session.
 enum GlideCard {

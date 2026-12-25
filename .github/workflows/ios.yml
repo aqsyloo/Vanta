@@ -16,7 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        family: [iPhone, iPad]
+        # A quick RC2 push compiles the universal app and runs the Swift checks once.
+        # A manual run still exercises both simulators.
+        family: ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2' && '["iPhone"]' || '["iPhone","iPad"]') }}
     # Use separate runner pools for the two simulators. Only the iPhone job exports the device IPA.
     runs-on: ${{ matrix.family == 'iPad' && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 54
@@ -38,20 +40,21 @@ jobs:
           path: ios/build/Vanta-Simulator.zip
           if-no-files-found: error
       - name: Check ${{ matrix.family }} layout and take screenshots
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2') }}
         run: bash ios/check-simulators.sh ${{ matrix.family }} screens
         timeout-minutes: 40
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')
         with:
           name: Vanta-Glide-Screens-${{ matrix.family }}
           path: ios/build/screens/${{ matrix.family }}*.png
           if-no-files-found: error
       - name: Check card gestures, Trails, Glide inbox and saving images
-        if: matrix.family == 'iPhone'
+        if: matrix.family == 'iPhone' && !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')
         run: bash ios/check-simulators.sh iPhone tests
         timeout-minutes: 30
       - uses: actions/upload-artifact@v4
-        if: always() && matrix.family == 'iPhone'
+        if: always() && matrix.family == 'iPhone' && !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')
         with:
           name: Vanta-Glide-iPhone-Tests
           path: ios/build/screens/iPhone-photo.png

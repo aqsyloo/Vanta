@@ -8,6 +8,11 @@ public final class MirageTest {
         checked++;
     }
     public static void main(String[] args) {
+        expect(Mirage.addressStep(-80,8,-1200,2)==1,"short directional swipe");
+        expect(Mirage.addressStep(76,0,0,1)==-1,"deliberate horizontal drag");
+        expect(Mirage.addressStep(160,6,-520,2)==0,"reversing cancels");
+        expect(Mirage.addressStep(73,65,800,1)==0,"diagonal");
+        expect(Mirage.addressStep(20,1,1000,1)==0,"short edit tap");
         String current="v1.16.0", next="v1.16.1";
         String file="Vanta-Glide-1.16.1-Android.apk";
         String link=Mirage.RELEASES+"download/"+next+"/"+file;

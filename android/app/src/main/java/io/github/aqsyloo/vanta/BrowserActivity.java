@@ -290,7 +290,8 @@ public final class BrowserActivity extends Activity {
             float startX,startY;
             boolean listening;
             View hint;
-            Tab adjacent;
+            Tab adjacent, origin;
+            Mirage.ScreenMotion velocity;
             ArrayList<Tab> neighbors;
             private void hideHint(){
                 if(hint!=null && hint.getParent() instanceof ViewGroup parent)parent.removeView(hint);
@@ -319,20 +320,24 @@ public final class BrowserActivity extends Activity {
                     pos.setMargins(0,dp(8),0,dp(8));chip.setElevation(dp(9));
                     hint=chip;content.addView(chip,pos);
                 }
-                if(android.animation.ValueAnimator.areAnimatorsEnabled()){
-                    hint.setTranslationX(-Math.copySign(Math.max(0,dp(108)-Math.abs(dx)),dx));
-                    hint.setAlpha(Math.min(1,Math.abs(dx)/dp(60)));
+                if(motionEnabled()){
+                    hint.setTranslationX(-Math.copySign(Math.max(0,dp(78)-Math.abs(dx)*.82f),dx));
+                    hint.setAlpha(Math.min(1,Math.abs(dx)/dp(52)));
                 }
             }
             public boolean onTouch(View view,MotionEvent event){
                 if(event.getActionMasked()==MotionEvent.ACTION_DOWN){
+                    hideHint();
                     startX=event.getRawX();startY=event.getRawY();listening=!address.hasFocus();neighbors=null;
+                    origin=active;
+                    velocity=listening ? new Mirage.ScreenMotion(startX,startY,event.getEventTime()):null;
                     if(listening)return true;
                 }
                 if(!listening)return false;
-                if(event.getActionMasked()==MotionEvent.ACTION_CANCEL || event.getActionMasked()==MotionEvent.ACTION_POINTER_DOWN){
-                    hideHint();listening=false;neighbors=null;return true;
+                if(event.getActionMasked()==MotionEvent.ACTION_CANCEL || event.getActionMasked()==MotionEvent.ACTION_POINTER_DOWN || active!=origin || address.hasFocus()){
+                    hideHint();listening=false;neighbors=null;velocity=null;origin=null;return true;
                 }
+                velocity.sample(event.getRawX(),event.getRawY(),event.getEventTime());
                 if(event.getActionMasked()==MotionEvent.ACTION_MOVE){
                     float dx=event.getRawX()-startX;
                     if(Math.abs(dx)>Math.max(dp(15),1.5f*Math.abs(event.getRawY()-startY)))previewNeighbor(dx);
@@ -340,10 +345,12 @@ public final class BrowserActivity extends Activity {
                 }
                 if(event.getActionMasked()==MotionEvent.ACTION_CANCEL||event.getActionMasked()==MotionEvent.ACTION_UP)hideHint();
                 if(listening && event.getActionMasked()==MotionEvent.ACTION_UP){
-                    listening=false;neighbors=null;
+                    listening=false;neighbors=null;origin=null;
+                    float speed=velocity.vx;velocity=null;
                     float dx=event.getRawX()-startX; if(startY-event.getRawY()>Math.max(dp(44),Math.abs(dx)*1.3f)){unfocus();overview();return true;}
-                    if(Math.abs(dx)>Math.max(dp(54),1.5f*Math.abs(event.getRawY()-startY))){
-                        unfocus();switchBy(dx<0?1:-1);return true;
+                    int step=Mirage.addressStep(dx,event.getRawY()-startY,speed,getResources().getDisplayMetrics().density);
+                    if(step!=0){
+                        unfocus();switchBy(step);return true;
                     }
                     if(Math.hypot(dx,event.getRawY()-startY)<dp(15)){view.performClick();focusAddress();}
                 }
@@ -504,11 +511,11 @@ public final class BrowserActivity extends Activity {
         // Keep the address visible and the editable field at full size.
         // The WebView is resized once per transition rather than once per frame.
         addressLens.animate().cancel();
-        float scale=hide && !address.hasFocus() ? (wide?.97f:.93f) : 1f;
+        float scale=hide && !address.hasFocus() ? (wide?.985f:.96f) : 1f;
         addressLens.animate().scaleX(scale).scaleY(scale).setDuration(ms).setInterpolator(GLIDE).start();
         if(wide)return;
         View dock=tools,bar=addressBar;
-        float travel=dp(60);
+        float travel=tools.getHeight()>0?tools.getHeight():dp(60);
         boolean bottom=!prefs.getBoolean("addressTop",false);
         dock.animate().cancel();bar.animate().cancel();
         if(dock.getVisibility()==View.GONE){

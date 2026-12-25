@@ -2,7 +2,9 @@
 
 VANTA 1.16.0 supports Android 8.0 and later. The controls use translucent gradients. The tablet layout keeps a horizontal tab strip with adaptive widths. Phones keep the tab counter next to the address field. Long press the counter to switch between private and regular browsing. The biometric lock, if enabled, still applies.
 
-## Glide
+## Glide RC2
+
+Swipe across the unfocused address bar to preview a nearby tab. A short directional flick switches tabs, and reversing the gesture cancels the switch. Preview motion follows the system animation and Energy Saver settings.
 
 - Pull a card toward you to open it. A light tick marks the selection threshold when haptics are enabled. Reverse the gesture to cancel. A sideways swipe closes the card.
 - Scroll down a page to compact the address field. The URL stays visible. Scroll back or tap the field to edit it. Phones dock the menu near the bottom of the display.

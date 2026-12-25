@@ -1071,6 +1071,7 @@ struct Browser: View {
     @State private var folding=false
     @State private var folded=false
     @State private var cardBounds:CGRect?
+    @State private var stageWidth:CGFloat=1
     @State private var flight:CGRect?
     @State private var expanded=false
     private var tablet:Bool { UIDevice.current.userInterfaceIdiom == .pad }
@@ -1107,7 +1108,7 @@ struct Browser: View {
                 content.frame(width:geo.size.width,height:geo.size.height)
                     .modifier(MiragePullSurface(pull:pull,quiet:quiet,height:geo.size.height,topBar:UserDefaults.standard.object(forKey:"addressTop") as? Bool ?? tablet))
                     .modifier(TabReveal(source:folding ? cardBounds:flight,size:geo.size,expanded:folding ? !folded:expanded))
-                    .opacity(folding ? (folded ? 0:1):(flight != nil && !expanded ? 0.1:1))
+                    .opacity(folding ? (folded ? 0:1):(flight != nil && !expanded ? 0.28:1))
                     .zIndex(flight==nil && !folding ? 0:2)
                     .allowsHitTesting(!session.grid)
                     .accessibilityElement(children:.contain)
@@ -1122,6 +1123,8 @@ struct Browser: View {
                         .transition(quiet ? .identity:.opacity.combined(with:.scale(scale:0.975)))
                 }
             }
+            .onAppear {stageWidth=geo.size.width}
+            .onChange(of:geo.size.width) {stageWidth=$0}
             .coordinateSpace(name:"tabStage")
             .animation(quiet || flight != nil ? nil : .easeOut(duration:0.21),value:session.grid)
         }
@@ -1130,7 +1133,8 @@ struct Browser: View {
             do {
                 try await Task.sleep(nanoseconds:16_000_000)
                 guard session.grid,flight==from else{return}
-                let duration = from.width > 280 ? 0.21 : 0.28
+                let remaining = min(1, max(0, 1 - from.width / max(1, stageWidth)))
+                let duration = 0.17 + 0.16 * Double(remaining)
                 withAnimation(quiet ? nil:.timingCurve(0.20,0.78,0.22,1,duration:duration)){expanded=true}
                 if !quiet {try await Task.sleep(nanoseconds:UInt64(duration*1_000_000_000))}
                 guard flight==from else{return}
@@ -1422,7 +1426,7 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
 
     func body(content: Content) -> some View {
         let light = LinearGradient(
-            colors: [.white.opacity(material==2 ? 0.24:0.52), .white.opacity(0.09), .white.opacity(0.29)],
+            colors: [.white.opacity(material==2 ? 0.22:0.48), .white.opacity(0.12), .white.opacity(0.045), .white.opacity(material==2 ? 0.14:0.32)],
             startPoint: .topLeading, endPoint: .bottomTrailing)
         return surface(content)
             .overlay {
@@ -1756,7 +1760,8 @@ struct PageView: View {
                         session.peek=nil;page.capture();session.feedback();session.grid=true
                     } else {
                         pull.reset(quiet:quietMotion)
-                        if abs(t.width)>max(32,abs(t.height)*1.5) && t.width*g.predictedEndTranslation.width>0 && (abs(t.width)>62 || abs(g.predictedEndTranslation.width)>108) {session.step(t.width<0 ? 1:-1)}
+                        let step=GlideAddress.step(t,projected:g.predictedEndTranslation.width)
+                        if step != 0 {session.step(step)}
                     }
                 })
             if focus {
@@ -1799,9 +1804,15 @@ struct PageView: View {
         .frame(maxWidth:phone ? 320:400)
         .glassSurface(Capsule(), tint:page.accent.opacity(0.10))
         .padding(.vertical,4)
-        .simultaneousGesture(DragGesture(minimumDistance:24).onEnded { g in
+        .simultaneousGesture(DragGesture(minimumDistance:15,coordinateSpace:.global)
+            .updating($swipe){g,value,_ in
+                let t=g.translation
+                if !focus && abs(t.width)>abs(t.height)*1.5 {value=t.width}
+            }.onEnded { g in
+            guard !focus,!session.grid else {return}
             let d=g.translation
-            if abs(d.width)>max(54,abs(d.height)*1.5) {session.step(d.width<0 ? 1:-1)}
+            let step=GlideAddress.step(d,projected:g.predictedEndTranslation.width)
+            if step != 0 {session.step(step)}
             else if abs(d.height)>max(42,abs(d.width)*1.5) {page.compact=false}
         })
         .transition(.opacity)
@@ -1826,7 +1837,7 @@ struct PageView: View {
                 }
             } else {
                 WebSurface(page: page).padding(.bottom,-8)
-                    .offset(x:quietMotion ? 0 : min(42,max(-42,swipe*0.16)))
+                    .offset(x:quietMotion ? 0 : min(36,max(-36,swipe*0.14)))
                     .animation(quietMotion || swipe != 0 ? nil:.easeOut(duration:0.2),value:swipe)
             }
             if !collapsed {
@@ -1848,9 +1859,9 @@ struct PageView: View {
         .overlay(alignment:addressTop ? .top:.bottom) {
             if swipe != 0, let next=session.adjacent(swipe<0 ? 1:-1) {
                 NeighborPreview(page:next,ru:ru)
-                    .padding(.vertical,74)
-                    .offset(x:quietMotion ? 0 : (swipe<0 ? 1 : -1)*max(0,140-abs(swipe)))
-                    .opacity(quietMotion ? 1 : min(1,Double(abs(swipe))/64))
+                    .padding(.vertical,collapsed ? 56:74)
+                    .offset(x:quietMotion ? 0 : (swipe<0 ? 1 : -1)*max(0,78-abs(swipe)*0.82))
+                    .opacity(quietMotion ? 1 : min(1,Double(abs(swipe))/52))
                     .allowsHitTesting(false)
             }
         }

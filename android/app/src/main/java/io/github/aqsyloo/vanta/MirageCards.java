@@ -119,7 +119,9 @@ final class MirageCards {
         if(!motion||remaining<.002f){reset();if(open)choose.run();return;}
         float startX=zoom.shiftX,startY=zoom.shiftY;
         settle=ValueAnimator.ofFloat(zoom.progress,open?1:0);
-        settle.setDuration(Math.max(72,Math.round((open?252:168)*Math.sqrt(remaining)/(1+Math.min(.8f,Math.abs(speed)/2400)))));
+        float scale=zoom.from.width()/Math.max(1f,zoom.to.width());
+        float duration=open ? 170+160*Math.max(0,1-scale) : 170;
+        settle.setDuration(Math.max(88,Math.round(duration*Math.sqrt(remaining)/(1+Math.min(.7f,Math.abs(speed)/2400)))));
         settle.setInterpolator(smooth);
         settle.addUpdateListener(a->{
             if(overlay!=zoom)return;

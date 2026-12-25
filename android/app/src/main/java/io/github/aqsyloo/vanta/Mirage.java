@@ -80,6 +80,16 @@ final class Mirage {
         }
     }
 
+    // The projected travel is in dp, matching the compact and full iOS bar.
+    static int addressStep(float x,float y,float velocity,float density){
+        float dx=x/density,dy=y/density;
+        float projected=dx+velocity/density*.14f;
+        if(Math.abs(dx)<=Math.max(32,1.5f*Math.abs(dy)) || dx*projected<=0 ||
+                Math.abs(projected)<Math.abs(dx)-14 ||
+                (Math.abs(dx)<60 && Math.abs(projected)<108))return 0;
+        return dx<0?1:-1;
+    }
+
     static boolean dismiss(float dx,float dy,float width,float vx,float density) {
         return Math.abs(dx)>Math.abs(dy)*1.25f
             && commit(Math.abs(dx),width,Math.signum(dx)*vx,density);

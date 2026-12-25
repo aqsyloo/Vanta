@@ -29,6 +29,11 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-disabled: true
+      - name: Check gesture, update and Link decisions
+        run: |
+          mkdir -p build/mirage-tests
+          javac -encoding UTF-8 -d build/mirage-tests app/src/main/java/io/github/aqsyloo/vanta/{Mirage,Relay}.java checks/MirageTest.java
+          java -cp build/mirage-tests io.github.aqsyloo.vanta.MirageTest
       - name: Build and verify preview
         run: |
           set -euo pipefail
@@ -39,10 +44,10 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/apksigner" verify --verbose --print-certs "$apk"
           "$tools/aapt" dump badging "$apk" > badging.txt
-          grep -F "package: name='io.github.aqsyloo.vanta.preview' versionCode='11600' versionName='1.16.0'" badging.txt
+          grep -F "package: name='io.github.aqsyloo.vanta.preview' versionCode='11601' versionName='1.16.0'" badging.txt
           grep -F "sdkVersion:'26'" badging.txt
           "$tools/aapt" dump badging app/build/outputs/apk/release/app-release-unsigned.apk > release-badging.txt
-          grep -F "package: name='io.github.aqsyloo.vanta' versionCode='11600' versionName='1.16.0'" release-badging.txt
+          grep -F "package: name='io.github.aqsyloo.vanta' versionCode='11601' versionName='1.16.0'" release-badging.txt
           sha256sum "$apk" > SHA256SUMS-Android.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -53,11 +58,13 @@ jobs:
             android/badging.txt
             android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
+      # RC2 pushes build both APKs. Manual and stable runs include device tests.
       - name: Run on an Android virtual device
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2') }}
         timeout-minutes: 16
         run: bash check-emulator.sh
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')
         with:
           name: Vanta-Android-Screens
           path: android/capture/
