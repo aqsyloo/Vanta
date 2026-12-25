@@ -1,6 +1,6 @@
-# VANTA 1.16.0 Glide RC2
+# VANTA 1.16.0 Glide
 
-The packages in this branch are candidates. Production version numbers are intentional. The stable channel still offers Relay 1.15.0. The RC1 results below are historical and do not establish RC2 stability.
+The stable release uses the four packages tested as RC2 without recompilation. [SHA256SUMS.txt](SHA256SUMS.txt) lists their SHA-256 digests. The focused checks below cover these packages. RC1 measurements and simulator runs are included as historical results only.
 
 ## Quick comparison
 
@@ -20,7 +20,7 @@ One run per build is too short to establish a performance trend. RC2 missed the 
 - Native Windows input at 100% scaling covered URL selection, caret placement, drag selection, replacement, Escape, shortcuts and a second navigation. Both interface languages passed tab switching, Dock, settings search, glass, gaming and simulated Link inbox checks. An isolated installed layout covered tab-local drafts, Trails and update staging and cancellation. The sleep guard check used simulated Nexus activity.
 - [Android](https://github.com/aqsyloo/Vanta/actions/runs/51805596683) built the debug and release variants and passed the Java checks. The release APK uses version code 11601. The signing certificate matches RC1 and the APK passed v2 and v3 verification.
 - [Apple](https://github.com/aqsyloo/Vanta/actions/runs/51806725159) built the universal iPhone and iPad device package and ran the Swift checks. VANTA and its search widget are 1.16.0 (18). Both require signing. RC2 did not run mobile simulators, emulators or physical devices.
-- The interactive Glide demo was checked at 1440 × 900 and 390 × 844 with `node check-glide-site.cjs --quick`. The table on the demo still uses RC1 measurements. The website and its staged update feed have not been deployed.
+- The interactive Glide demo was checked at 1440 × 900 and 390 × 844 with `node check-glide-site.cjs --quick`. The table on the demo still uses RC1 measurements. The stable update feed contains the installer digest in SHA256SUMS.txt.
 
 # VANTA 1.16.0 Glide RC1
 
