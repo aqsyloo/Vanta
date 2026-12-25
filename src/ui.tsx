@@ -77,6 +77,8 @@ import {
   strip,
   domain,
 } from "./ultimate";
+import { shortcut24,pack24,copyTrail24 } from "./mirage24";
+import { Trails24 } from "./Trails24";
 import { build, site as website, newer, releaseTags } from "./release";
 import { Genesis } from "./genesis";
 import { AddressField } from "./AddressField";
@@ -241,6 +243,7 @@ const engines = {
 function destination(raw: string, engine: keyof typeof engines) {
   const s = raw.trim();
   if (!s) return "";
+  const site24=shortcut24(s); if(site24)return site24.url;
   if (
     /^(?:https?:\/\/|localhost(?:[:/]|$)|\[[0-9a-f:]+\]|[^\s/]+\.[^\s/]+)/i.test(
       s,
@@ -275,6 +278,7 @@ export type Entry = {
   quote?: string;
 };
 export type Tab = Entry & {
+  parent24?:number;
   sourceLang?: string;
   activity?: number;
   theater?: boolean;
@@ -320,6 +324,8 @@ export type Data = typeof spectra & typeof controls14 &
     layout: typeof layout;
     glass: number;
     oled16: boolean;
+    gameReturn24:boolean;
+    adaptive24:boolean;
     reject16: boolean;
     adaptive: boolean;
     hidden: string[];
@@ -400,6 +406,8 @@ const defaults: Data = {
   block: true,
   deny: false,
   clear: false,
+  gameReturn24:false,
+  adaptive24:true,
   updates: false,
   daily: false,
   clock: true,
@@ -645,7 +653,7 @@ function App() {
     localGame = boost || (db.auto && auto),
     fast = localGame || (db.linkNexus && nexusBoost(db.nexusMode, nexus));
   const problem = tab.pending || !tab.url ? "" : problems[id];
-  const profile7 = fast && game ? db.gameProfiles[game] : undefined;
+  const profile7 = fast && game ? db.gameProfiles[game.toLowerCase()] : undefined;
   const history13 = useRef<Sample[]>([]),
     games13 = useRef<GameSession[]>([]),
     frame13 = useRef<number[][]>([[], [], [], []]),
@@ -935,6 +943,7 @@ function App() {
         <option value="off">{tr("Скрыть","Hide")}</option>
       </select>
     </label>
+    <label>Adaptive Glass · {tr("Упрощать эффекты под нагрузкой","Reduce effects under load")}<input type="checkbox" checked={db.adaptive24} onChange={()=>save({adaptive24:!db.adaptive24})}/></label>
     <label>{tr("Плотность стекла","Glass opacity")} · {db.glassAlpha}%
       <input type="range" min="60" max="100" value={db.glassAlpha} onChange={e=>save({glassAlpha:+e.target.value})}/>
     </label>
@@ -951,6 +960,48 @@ function App() {
         </button>)}
     </div>
   );
+  // A draft never enters history, the session encoder or a private space.
+  const drafts24=useRef(new Map<number,{url:string;text:string}>());
+  const [peek24,showPeek24]=useState<{id:number;url:string}|null>(null);
+  const previewRequest24=useRef<{id:number;url:string}|null>(null);
+  function dismiss24(){send("dismissPeek24");showPeek24(null)}
+  const [undo24,setUndo24]=useState<Tab[]>([]);
+  useEffect(()=>{
+    if(locked||db.streamer||db.clear||privateTab){drafts24.current.clear();setUndo24([])}
+  },[locked,db.streamer,db.clear,privateTab]);
+  useEffect(()=>{
+    if(!drafts24.current.size)return;
+    const living=new Set(tabs.map(t=>t.id));
+    for(const key of drafts24.current.keys())if(!living.has(key))drafts24.current.delete(key);
+  },[tabs]);
+  function rememberDraft24(value:string|null){
+    if(value===null||value===tab.url||privateTab||db.streamer||db.clear||!value||value.length>8192)drafts24.current.delete(id);
+    else drafts24.current.set(id,{url:tab.url,text:value});
+  }
+  function quickSide24(url:string) {
+    if(!url.startsWith("https://") || !destination(url,db.engine) || barred(url))return;
+    const k=++counter.current;
+    update(old=>[...old,{...blank(k),space,parent24:id,title:hostname(url),url,pending:true}]);
+    pair(k);divide(.5);webMenu(null);pane("");menu(0);
+  }
+  function visitTrail24(k:number){select(k);pane("")}
+  function recoverTrail24(list:Tab[]){
+    const next=copyTrail24(list,()=>++counter.current);
+    if(!next.length)return;
+    update(old=>[...old,...next]);visitTrail24(next[0].id);
+  }
+  const mayClose24=(row:Tab)=>canSleep({...row,pending:false},[],keep12,transfers);
+  function closeTrail24(list:Tab[]){
+    if(!list.every(mayClose24)||!confirm(tr("Закрыть вкладки в ветке","Close tabs in this trail")+" ("+list.length+")?"))return;
+    if(!db.clear&&!db.streamer&&!privateTab)setUndo24(pack24(list));
+    batch(list);
+  }
+  function saveTrail24(list:Tab[]){
+    if(privateTab||db.streamer||db.clear||!list.length)return;
+    const name=list[0].title||hostname(list[0].url);
+    save({sets:[{name:name.slice(0,100),space,items:pack24(list)},...db.sets].slice(0,20)});
+    message(tr("Набор сохранён","Set saved"));
+  }
   function batch(list: Tab[]) {
     list = list.filter((t) => !t.protected && !t.detached);
     if (list.some((x) => tiles.includes(x.id))) pair(0);
@@ -1423,6 +1474,23 @@ function App() {
     transfers,
   ]);
 
+  // Remember only pages actually unloaded during a game. No URLs leave memory.
+  const wake24=useRef(new Set<number>());
+  const restore24=profile7?.resume24??db.gameReturn24;
+  useEffect(()=>{
+    if(locked || db.clear || db.streamer){wake24.current.clear();return}
+    if(fast || background || saving || memoryMode || privateTab || !wake24.current.size)return;
+    const t=setTimeout(()=>{
+      if((db.limit && loadedTabs.length>=db.limit) || (db.pressure&&stats.ram>=db.pressure)
+         ||(db.memory&&stats.mb&&stats.mb>=db.memory)){wake24.current.clear();return}
+      for(const key of wake24.current){
+        wake24.current.delete(key);
+        const row=tabs.find(x=>x.id===key);
+        if(row?.pending&&row.url&&row.space===space&&!barred(row.url)&&!row.detached){launch(row);break;}
+      }
+    },850);
+    return ()=>clearTimeout(t);
+  },[fast,background,locked,db.clear,db.streamer,db.limit,db.memory,db.pressure,stats.ram,stats.mb,saving,memoryMode,space,tabs]);
   function discard(list: Tab[]) {
     const ids = new Set(
       list
@@ -1430,6 +1498,9 @@ function App() {
         .map((x) => x.id),
     );
     if (!ids.size) return;
+    if(fast && restore24 && !db.clear && !db.streamer && !privateTab){
+      for(const item of list)if(item.space===space && ids.has(item.id))wake24.current.add(item.id);
+    }
     if (fast && games13.current[0] && !games13.current[0].ended)
       games13.current[0].unloaded += ids.size;
     thumb((cache) =>
@@ -1554,6 +1625,7 @@ function App() {
     if (change.scene !== undefined && change.dayOrbit === undefined)
       change = { ...change, dayOrbit: false };
     if (change.streamer || change.clear || change.log?.length === 0) {
+      drafts24.current.clear();setUndo24([]);
       undo14.current = [];
       undoChanged(0);
       games13.current = [];
@@ -1712,7 +1784,7 @@ function App() {
     select(t.id);
     return true;
   }
-  function create(s = "", at = space, copy = false) {
+  function create(s = "", at = space, copy = false, opener?:number) {
     if (!fast) chime(db.pack, db.alerts[0], 0);
     if (at !== 3 && s) {
       let route = db.routes[hostname(destination(s, db.engine))];
@@ -1720,7 +1792,8 @@ function App() {
       if (!copy && existing14(s, at, 0)) return;
     }
     const k = ++counter.current;
-    update((ts) => [...ts, { ...blank(k), space: at }]);
+    const parent24=opener&&tabs.some(t=>t.id===opener&&t.space===at)?opener:undefined;
+    update((ts) => [...ts, { ...blank(k), space: at,parent24 }]);
     select(k);
     if (s) go(s, k, at);
     else addressFor.current = k;
@@ -1833,6 +1906,7 @@ function App() {
       );
       return;
     }
+    drafts24.current.delete(k);
     field.current?.blur();
     edit(false);
     pane("");
@@ -1958,15 +2032,75 @@ function App() {
     });
     return () => cancelAnimationFrame(frame);
   }, [ready, locked, startup]);
+  type Install24 = "idle"|"fetching"|"staged"|"error";
+  const [install24,setInstall24]=useState<Install24>("idle");
+  const [installed24,setInstalled24]=useState(false);
+  const lastPoll24=useRef(0), blocked24=useRef("");
+  const canPoll24 = startup && !locked && ready && !safe && !fast && !privateTab;
+  function check24(){
+    if(checking || updateQueued.current) return;
+    lastPoll24.current=Date.now();
+    check(true);send("updates");
+  }
+  function prepare24(tag:string){
+    if(updateQueued.current || locked || safe || !installed24 || !newer(tag))return;
+    updateQueued.current=true;setInstall24("fetching");
+    send("update",{tag});
+  }
+  function cancel24(){
+    blocked24.current=version;updateQueued.current=false;setInstall24("idle");send("cancelUpdate");
+    message(tr("Обновление отменено","Update cancelled"));
+  }
+  useEffect(()=>{
+    if(!canPoll24 || !db.updates)return;
+    const poll=()=>{
+      if(Date.now()-lastPoll24.current>=6*3600000 && !updateQueued.current){
+        lastPoll24.current=Date.now();check(true);send("updates");
+      }
+    };
+    const t=setTimeout(poll,2600),interval=setInterval(poll,15*60000);
+    return ()=>{clearTimeout(t);clearInterval(interval)};
+  },[canPoll24,db.updates]);
+  useEffect(()=>{
+    if(canPoll24 && db.updates && db.autoInstall && installed24 &&
+      install24==="idle" && checked && !checking && blocked24.current!==version)
+      prepare24(version);
+  },[canPoll24,db.updates,db.autoInstall,installed24,version,checked,checking,install24]);
+  const releaseButton24 = (small=false) => {
+    if(!newer(version)||safe||locked||privateTab)return null;
+    const status=install24==="staged"?tr("При выходе","On exit"):install24==="fetching"?tr("Загрузка…","Downloading…"):
+      install24==="error"?tr("Повторить","Retry"):tr("Обновить","Update");
+    return <button type="button" className={"mirageUpdate"+(small?" compact24":"")}
+      aria-label={status+" · "+version} title={"GitHub · VANTA "+version}
+      disabled={!small&&(install24==="fetching"||install24==="staged"||checking)}
+      onClick={()=>{
+        if(small){openPanel("hub");return;}
+        if(!installed24)create("https://github.com/aqsyloo/Vanta/releases/tag/"+version);
+        else prepare24(version);
+      }}>
+      <Download size={15}/><span>{status}{small?"":" · "+version}</span>
+    </button>
+  };
+
+  const updateHint24 = <div role="status" className="updateNote24">
+    {install24==="staged" ? tr("Пакет проверен. Установка при закрытии VANTA.","Verified. Installation will start when you quit VANTA.") :
+     install24==="fetching" ? tr("Скачиваем и проверяем установщик…","Downloading and verifying the installer…") :
+     install24==="error" ? tr("Не удалось загрузить или проверить файл. Проверьте релиз ещё раз.","Download or verification failed. Check for updates again.") :
+     checked && !checking && !version ? tr("Нет ответа от GitHub. Повторите позже.","GitHub unavailable. Try again later.") :
+     safe ? tr("Установка недоступна в безопасном режиме.","Installation disabled in safe mode.") :
+     !installed24 ? tr("Для этой папки скачайте обновление вручную на GitHub.","Use the GitHub release for manual updates in this folder.") :
+     db.autoInstall && db.updates ? tr("Стабильные версии будут установлены при выходе.","Stable updates install when you quit.") :
+     tr("Можно скачать сейчас и установить при выходе. Автоустановка доступна в основных настройках.","Download now and install on exit. Enable automatic updates in General.")}
+    {updateQueued.current && <div className="update24Actions">
+       {install24==="staged" && <button onClick={()=>send("exit")}>{tr("Закрыть и установить","Quit and install")}</button>}
+       <button onClick={cancel24}>{tr("Отменить обновление","Cancel update")}</button>
+    </div>}
+  </div>;
   const startupExtras = useRef(false);
   useEffect(() => {
     if (!startup || locked || safe || focus || background || startupExtras.current) return;
     const t = setTimeout(() => {
       startupExtras.current = true;
-      if (last.current.updates) {
-        check(true);
-        send("updates");
-      }
       if (last.current.region) send("weather", { city: last.current.region });
     }, 1800);
     return () => clearTimeout(t);
@@ -2203,11 +2337,16 @@ function App() {
     if(locked||!ready||!tab.url||tab.busy||tab.pending)return;
     send("gestures18",{id,actions:!safe&&db.gestures18?db.directions18:[]})
   },[id,locked,ready,tab.url,tab.busy,tab.pending,safe,db.gestures18,db.directions18]);
+  const [strained24,strain24]=useState(false);
+  useEffect(()=>{
+    if(stats.cpu>85||(stats.gpu??0)>88||memoryMode>0)strain24(true);
+    else if(strained24 && stats.cpu<67 && (stats.gpu??0)<70){const timer=setTimeout(()=>strain24(false),4500);return ()=>clearTimeout(timer)}
+  },[stats.cpu>85,(stats.gpu??0)>88,stats.cpu<67,(stats.gpu??0)<70,memoryMode,strained24]);
   const reduced =
     safe ||
     fast ||
     saving ||
-    (db.autoEffects && (stats.cpu > 85 || (stats.gpu??0)>88 || memoryMode===2)) ||
+    (db.autoEffects && strained24) ||
     matchMedia("(prefers-reduced-motion: reduce)").matches;
   const anchor23=useRef({x:0,y:0,at:-1000});
   React.useLayoutEffect(()=>{
@@ -2285,9 +2424,9 @@ function App() {
   );
   useEffect(() => {
     const limit =
-      profile7?.limit || Math.min(
+      Math.min(
         db.limit || Infinity,
-        fast && db.gameUnload ? db.limit23 : Infinity,
+        profile7 ? profile7.limit || Infinity : fast && db.gameUnload ? db.limit23 : Infinity,
         ((db.pressure && stats.ram>=db.pressure) || (db.memory && stats.mb && stats.mb>=db.memory)) ? 4 : Infinity
       );
     if (!limit || locked) return;
@@ -2824,11 +2963,13 @@ function App() {
       return;
     }
     if (m.op === "init") {
+      setInstalled24(m.installed24===true);
       setProfile22(m.slot22 || 0);
       sentRecovery.current = null;
       const d: Data = {
         ...defaults,
         ...m.data,
+        updates: !m.data || m.data.updates===true,
         autoInstall: m.data?.autoInstall === true,
       };
       d.profiles23=profileLabels(d.profiles23);
@@ -2968,7 +3109,7 @@ function App() {
     }
     if (m.op === "unlocked") {
       lock(false);
-      if (db.updates) send("updates");
+      if (db.updates && !safe && !privateTab && !fast && Date.now()-lastPoll24.current>6*3600000) check24();
       if (db.region) send("weather", { city: db.region });
     }
     if (m.op === "authorized") {
@@ -3317,18 +3458,16 @@ function App() {
       files((t) =>
         t.map((x) => (x.key === m.key ? { ...x, paused: m.paused } : x)),
       );
-    if (m.op === "installer" && m.status !== "staged")
-      updateQueued.current = false;
-    if (m.op === "installer" && m.status === "staged")
-      message(tr("Обновление после выхода", "Update scheduled on exit"));
-    else if (m.op === "installer")
-      message(
-        m.status === "current"
-          ? tr("У вас последняя версия", "Up to date")
-          : m.status === "setup"
-            ? tr("Закройте браузер для установки", "Close VANTA to install")
-            : tr("Не удалось получить обновление", "Could not fetch update"),
-      );
+    if(m.op==="installer" && updateQueued.current){
+      if(m.status==="staged"){
+        setInstall24("staged");message(tr("Готово. Установка при выходе","Ready to install on exit"));
+      }else{
+        updateQueued.current=false;
+        if(m.status==="current"){latest("v"+build);setInstall24("idle")}
+        else if(m.status==="manual"){setInstalled24(false);setInstall24("idle")}
+        else setInstall24("error");
+      }
+    }
     if (m.op === "missing")
       message(
         tr(
@@ -3349,19 +3488,8 @@ function App() {
       const tags = releaseTags(m.value);
       check(false);
       doneCheck(true);
-      latest(tags.latest);
-      if (
-        !safe &&
-        !locked &&
-        db.updates &&
-        db.autoInstall &&
-        !updateQueued.current &&
-        newer(tags.stable)
-      ) {
-        updateQueued.current = true;
-        send("update", { auto: true });
-      }
-      if (newer(tags.latest)) message("GitHub · " + tags.latest);
+      latest(tags.stable);
+      if(!updateQueued.current)setInstall24("idle");
     }
     if (m.op === "blocked") {
       if (
@@ -3403,11 +3531,12 @@ function App() {
         else send("dockTab", { id: m.id });
       } else key(m.key, m.shift);
     }
+    if(m.op==="peekReady24"&&id===m.id&&!locked&&!panel&&!focus)showPeek24({id,url:m.url});
     if (m.op === "popup" && tiles.includes(m.id)) {
       if (db.popups && !m.user && !db.allow.includes(m.origin)) {
         message(tr("Всплывающее окно заблокировано", "Pop-up blocked"));
         blocks((n) => n + 1);
-      } else create(m.url);
+      } else create(m.url,space,false,m.id);
     }
     if (m.op === "error" && tiles.includes(m.id) && m.id !== id)
       arrange(tiles.filter((k) => k !== m.id));
@@ -3630,7 +3759,22 @@ function App() {
     return () => {
       send("peekPrefs", { enabled: false });
     };
-  }, [background, db.peek, db.hover23, safe, fast, db.streamer, privateTab, !!tab.url, panel, focus, locked, id, multi]);
+  },  [background, db.peek, db.hover23, safe, fast, db.streamer, privateTab, !!tab.url, panel, focus, locked, id, multi]);
+  useEffect(()=>{
+    const request=previewRequest24.current;
+    if(request&&!web){
+      previewRequest24.current=null;
+      if(request.id===id&&!locked&&!panel&&!focus&&!multi)send("openPeek24",request);
+    }
+    if(peek24&&(web||locked||panel||focus||multi||id!==peek24.id||background))dismiss24();
+  },[web,locked,panel,focus,multi,id,background,peek24]);
+  useEffect(()=>{
+    if(!peek24)return;
+    const dismiss=(e:KeyboardEvent)=>{if(e.key==="Escape")dismiss24()};
+    window.addEventListener("keydown",dismiss);
+    return ()=>window.removeEventListener("keydown",dismiss);
+  },[peek24]);
+
   useEffect(() => {
     if (!db.pulse || db.clear || privateTab || !origin || locked || panel)
       return;
@@ -4002,6 +4146,7 @@ function App() {
           : panel === "gaming"
             ? "panelGame13 "
             : "") +
+        "mirage24 " + (safe||reduced||background||(db.adaptive24&&strained24)?"lean24 ":"")+
         (background ? "idle13 " : "") +
         (db.minimal14 ? " minimal14 " : "") +
         (db.floatingTabs ? "floats12 " : "") +
@@ -4068,7 +4213,7 @@ function App() {
         }
       }}
     >
-      {!tab.url && db.depthPrism && db.liquidGlass && !reduced && !pressure && (
+      {!tab.url && db.depthPrism && db.liquidGlass && !reduced && !(db.adaptive24&&strained24) && !pressure && (
         <svg width="0" height="0" aria-hidden="true" style={{position:"absolute",pointerEvents:"none"}}>
           <defs><filter id="lens21" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
             <feImage preserveAspectRatio="none" href={lensMap()} result="map"/>
@@ -4102,7 +4247,7 @@ function App() {
         <div className="splash">
           <img src={mark} />
           <img src={word} />
-          <span>SILK</span>
+          <span>MIRAGE</span>
         </div>
       )}
       <aside
@@ -4430,6 +4575,7 @@ function App() {
           )}
         </div>
         <footer>
+          {releaseButton24(true)}
           {capture.live && (
             <button className="rec" onClick={() => capture.stop()}>
               ● REC
@@ -4452,6 +4598,12 @@ function App() {
         </div>
       </aside>
       <header>
+        {peek24&&peek24.id===id&&<div className="peekBar24">
+          <b>Quick Peek</b><span>{hostname(peek24.url)}</span>
+          <button onClick={()=>{dismiss24();create(peek24.url,space,true,id)}}>{tr("В новую вкладку","New tab")}</button>
+          <button onClick={()=>{dismiss24();quickSide24(peek24.url)}}><Columns2/>{tr("Рядом","Side by side")}</button>
+          <button aria-label={tr("Закрыть просмотр","Close preview")} onClick={dismiss24}><X/></button>
+        </div>}
         {finding ? (
           <FindBar {...{ id, send, tr, result }} end={() => findOpen(false)} />
         ) : (
@@ -4512,6 +4664,7 @@ function App() {
               </span>
               <AddressField
                 {...{field, focus, edit, send, search, rows, answer, matches, names, go, select, openPanel, tr}}
+                slot={id} feedback={message} remember={rememberDraft24} restore={()=>{const d=drafts24.current.get(id);return d?.url===tab.url?d.text:undefined}}
                 engines={Object.keys(engines)}
                 switchEngine={engine=>save({engine:engine as Data["engine"]})}
                 url={tab.url} streamer={db.streamer} engine={db.engine} safeLinks={db.safeLinks}
@@ -4704,11 +4857,16 @@ function App() {
               <small>
                 {host(web.link || tabs.find((t) => t.id === web.id)?.url || "")}
               </small>
+              {web.link?.startsWith("https://")&&web.id===id&&!multi&&!db.streamer&&!barred(web.link)&&(
+                <button onClick={()=>{previewRequest24.current={id,url:web.link!};webMenu(null)}}>
+                  <Globe/>Quick Peek
+                </button>
+              )}
               {web.link && (
                 <button
                   onClick={() => {
                     webMenu(null);
-                    create(web.link);
+                    create(web.link,space,false,web.id);
                   }}
                 >
                   <ArrowUpRight />
@@ -4782,7 +4940,7 @@ function App() {
             >
               <div className="tools">
                 <b>Dynamic Island 6.0</b>
-                <small>{fast ? "GAMING 6.0" : "SILK"}</small>
+                <small>{fast ? "GAMING 6.0" : "MIRAGE"}</small>
                 <button onClick={() => inflate(false)}>
                   <X />
                 </button>
@@ -5207,7 +5365,7 @@ function App() {
                     <img className="symbol" src={mark} />
                     <img className="type" alt="VANTA" src={word} />
                     {!studio && !privateTab && (
-                      <div className="pulseTag">SILK</div>
+                      <div className="pulseTag">MIRAGE</div>
                     )}
                     <div className="search" key={id} onMouseDown={e => {
                       if (e.button !== 0 || (e.target as Element).closest("button,input")) return;
@@ -5483,7 +5641,8 @@ function App() {
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => patch(ctx.id, { folder: e.target.value })}
               />
-              <button onClick={() => create(ctx.url, space, true)}>
+              {!db.streamer&&<button onClick={()=>{select(ctx.id);openPanel("trails24")}}>VANTA Trails</button>}
+              <button onClick={() => create(ctx.url, space, true,ctx.id)}>
                 {tr("Дублировать", "Duplicate")}
               </button>
               <button disabled={!closed.current.length} onClick={reopen}>
@@ -5533,7 +5692,7 @@ function App() {
             </div>
             {group.length > 0 && (
               <nav className="sub13">
-                {(group.includes("tabs") ? group.filter(k=>["tabs","replay","rewind"].includes(k)) : group).map((k) => (
+                {(group.includes("tabs") ? group.filter(k=>(k!=="trails24"||!db.streamer)&&["tabs","trails24","replay","rewind"].includes(k)) : group).map((k) => (
                   <button
                     key={k}
                     className={panel === k ? "on" : ""}
@@ -5542,16 +5701,18 @@ function App() {
                       if (k !== panel) openPanel(k);
                     }}
                   >
-                    {k==="tabs"?tr("Открытые","Open"):k==="replay"?tr("Сохранённые","Saved"):names[k]}
+                    {k==="tabs"?tr("Открытые","Open"):k==="trails24"?"Trails":k==="replay"?tr("Сохранённые","Saved"):names[k]}
                   </button>
                 ))}
-                {group.includes("tabs") && <select aria-label={tr("Другие действия","More actions")} value={["tabs","replay","rewind"].includes(panel)?"":panel} onChange={e=>openPanel(e.target.value)}>
+                {group.includes("tabs") && <select aria-label={tr("Другие действия","More actions")} value={["tabs","trails24","replay","rewind"].includes(panel)?"":panel} onChange={e=>openPanel(e.target.value)}>
                   <option value="" disabled>{tr("Ещё","More")}</option>
-                  {group.filter(k=>!["tabs","replay","rewind"].includes(k)).map(k=><option key={k} value={k}>{names[k]}</option>)}
+                  {group.filter(k=>!["tabs","trails24","replay","rewind"].includes(k)).map(k=><option key={k} value={k}>{names[k]}</option>)}
                 </select>}
               </nav>
             )}
             <React.Fragment key={panel}>
+            {panel==="trails24"&&!db.streamer&&<Trails24 rows={rows} active={id} tr={tr} select={visitTrail24} save={saveTrail24} canClose={mayClose24} close={closeTrail24} remember={!privateTab&&!db.clear}
+              undo={undo24[0]?.space===space?()=>{recoverTrail24(undo24);setUndo24([])}:undefined}/>}
             {panel === "connect" &&
               (!privateTab && !db.streamer && !locked ? (
                 <Connect15
@@ -5717,6 +5878,10 @@ function App() {
             )}
             {panel === "gaming" && (
               <>
+                <div className="gameHero24"><div><b>Gaming Mode</b><span>{fast?gameLabel:tr("Ожидание игры","Standby")}</span></div>
+                  <button aria-pressed={boost} onClick={()=>turbo(!boost)}>{boost?tr("Отключить Boost","Stop Boost"):tr("Включить Boost","Start Boost")}</button>
+                </div>
+                <label>{tr("После игры постепенно загружать выгруженные вкладки текущего пространства","Reload tabs unloaded for gaming in the current space one at a time")}<input type="checkbox" checked={db.gameReturn24} onChange={()=>{wake24.current.clear();save({gameReturn24:!db.gameReturn24})}}/></label>
                 <GameReport
                   db={db}
                   save={save}
@@ -5959,10 +6124,10 @@ function App() {
                   checking,
                   checked,
                 }}
-                onCheck={() => {
-                  check(true);
-                  send("updates");
-                }}
+                onCheck={check24}
+                busy={updateQueued.current}
+                updateAction={releaseButton24()}
+                updateHint={updateHint24}
               />
             )}
             {panel === "sound" &&
@@ -6568,7 +6733,7 @@ function App() {
               <>
                 <SettingsSearch tr={tr} choose={categoryPick} />
                 <div className="settingsNav">
-                  <small>VANTA　/　SILK</small>
+                  <small>VANTA　/　MIRAGE</small>
                   {[
                     tr("Общие", "General"),
                     tr("Внешний вид", "Appearance"),
@@ -6664,21 +6829,26 @@ function App() {
                     />
                   </label>
 
+                  <div role="region" className="update24" aria-label={tr("Обновления VANTA","VANTA updates")}>
+                    <b>GitHub · {build}</b>
+                    <div className="update24Actions">{releaseButton24()}<button disabled={checking||updateQueued.current} onClick={check24}>{checking?tr("Проверяем…","Checking…"):tr("Проверить сейчас","Check now")}</button></div>
+                    {updateHint24}
+                  </div>
                   <label>
                     {tr(
-                      "Проверять обновления при запуске",
-                      "Check for updates at launch",
+                      "Искать стабильные обновления на GitHub при запуске и каждые 6 часов",
+                      "Check GitHub at launch and every 6 hours",
                     )}
                     <input
                       type="checkbox"
                       checked={db.updates}
                       onChange={() =>
-                        save({ updates: !db.updates, autoInstall: false })
+                        {if(db.updates && updateQueued.current)cancel24();save({ updates: !db.updates, autoInstall: false })}
                       }
                     />
                   </label>
 
-                  {!safe && db.updates && (
+                  {!safe && installed24 && db.updates && (
                     <label>
                       {tr(
                         "Устанавливать стабильные обновления при выходе (стандартная папка)",
@@ -6687,7 +6857,7 @@ function App() {
                       <input
                         type="checkbox"
                         checked={db.autoInstall}
-                        onChange={() => save({ autoInstall: !db.autoInstall })}
+                        onChange={() => {if(db.autoInstall && updateQueued.current)cancel24();save({autoInstall:!db.autoInstall})}}
                       />
                     </label>
                   )}
@@ -7622,13 +7792,7 @@ function App() {
                           <div className="tools" key={i}>
                             <button
                               onClick={() => {
-                                let next = s.items.map((x) => ({
-                                  ...x,
-                                  id: ++counter.current,
-                                  pending: true,
-                                }));
-                                update((t) => [...t, ...next]);
-                                select(next[0].id);
+                                recoverTrail24(s.items);
                               }}
                             >
                               <Layers />

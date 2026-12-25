@@ -1,11 +1,17 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Layers, History, Star, Search, Equal, Command } from "lucide-react";
+import { shortcut24 } from "./mirage24";
+import { cleanTracking } from "./candidate";
+import { Layers, History, Star, Search, Equal, Command, Copy, ClipboardPaste } from "lucide-react";
 import { suggest } from "./responsiveness";
 import { risk } from "./instruments";
 import type { Entry, Tab } from "./ui";
 
 type Props = {
+  remember:(value:string|null)=>void;
+  restore:()=>string|undefined;
+  slot:number;
+  feedback:(message:string)=>void;
   field: React.RefObject<HTMLInputElement | null>;
   url: string;
   focus: boolean;
@@ -32,6 +38,7 @@ type Props = {
 // Keep edits local. Neither a stats tick nor a navigation event should replace
 // the draft or selection. The popup follows toolbar geometry, not key events.
 export function AddressField({
+  remember,restore,feedback,slot,
   field,
   url,
   focus,
@@ -111,12 +118,14 @@ export function AddressField({
         ?.scrollIntoView({ block: "nearest" });
   }, [active]);
   function change(text: string) {
+    remember(text);
     setDraft(text);
     highlight(-1);
   }
   const options: { icon: React.ReactNode; label: string; run: () => void }[] =
     [];
   if (query) {
+    const site=shortcut24(query);
     const result = answer(query);
     if (result)
       options.push({
@@ -126,7 +135,7 @@ export function AddressField({
       });
     options.push({
       icon: <Search />,
-      label: engine + "  ·  " + query,
+      label: site ? site.name + "  ·  " + site.text : engine + "  ·  " + query,
       run: () => go(query),
     });
     if (query.startsWith(">")) {
@@ -154,6 +163,7 @@ export function AddressField({
   return (
     <>
       <input
+        data-slot={slot}
         aria-label="URL"
         role="combobox"
         aria-autocomplete="list"
@@ -170,7 +180,9 @@ export function AddressField({
         }}
         onFocus={(e) => {
           if (focus) return;
-          initial.current = url;
+          const saved=restore();
+          if(saved!==undefined)setDraft(saved);
+          initial.current = saved??url;
           edit(true);
           // WebView2 can restore the old range during focus, even after Escape.
           // Collapse it here so a new drag anchors at the pressed character.
@@ -193,6 +205,11 @@ export function AddressField({
             e.stopPropagation();
             return;
           }
+          if(e.key==="Escape")remember(null);
+          if(e.key==="Tab" && !e.shiftKey && chosen<0 && query && !/[\s@]/.test(query)){
+            const item=[...rows,...stars,...history].find(x=>x.url.replace(/^https?:\/\/(www\.)?/i,"").toLowerCase().startsWith(query.toLowerCase()));
+            if(item){e.preventDefault();change(item.url);return;}
+          }
           if (e.altKey && e.key === "ArrowDown") {
             e.preventDefault();
             e.stopPropagation();
@@ -213,6 +230,21 @@ export function AddressField({
           }
         }}
       />
+      <button type="button" className="addressTool24" title={tr("Вставить и перейти","Paste and go")}
+        onMouseDown={e=>e.preventDefault()} onClick={async()=>{
+          const live=field.current, identity=live?.dataset.slot;
+          try{
+            const value=await navigator.clipboard.readText();
+            if(!live||!live.isConnected||live.dataset.slot!==identity)return;
+            if(value.trim()&&!value.trim().startsWith(">"))go(value.trim());
+            else feedback(tr("В буфере нет адреса или запроса","No address or search in clipboard"));
+          }catch{feedback(tr("Нажмите Ctrl+V для вставки","Press Ctrl+V to paste"))}
+        }}><ClipboardPaste size={15}/></button>
+      {url&&!streamer&&<button type="button" className="addressTool24" title={tr("Скопировать без меток отслеживания","Copy without tracking tags")}
+        onMouseDown={e=>e.preventDefault()} onClick={async()=>{
+          try{await navigator.clipboard.writeText(cleanTracking(url));feedback(tr("Ссылка скопирована","Link copied"))}
+          catch{feedback(tr("Не удалось скопировать","Could not copy link"))}
+        }}><Copy size={15}/></button>}
       <button type="button" className="engine21"
           title={tr("Сменить поисковик","Switch search engine")+" · Alt + ↓"}
           aria-label={tr("Сменить поисковик","Switch search engine")+" · "+engine}

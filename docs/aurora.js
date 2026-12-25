@@ -19,12 +19,14 @@ $("h1").textContent = historyPage
 document.title = "VANTA · " + $("h1").textContent;
 
 const explore = $("#explore");
+$("#mirage").href="mirage.html"+suffix;
+$("#mirage").textContent=t("Try Mirage ↗","Попробовать Mirage ↗");
 explore.href = "explore.html" + suffix;
-explore.textContent = t("Explore Silk ↗", "Галерея Silk ↗");
+explore.textContent = t("Explore Mirage ↗", "Галерея Mirage ↗");
 function demo() {
   $("#lead").textContent = t(
-    "Try 35 live wallpapers, pause the sample download or open the Film tab and dim the lights.",
-    "Выберите одну из 35 живых сцен, поставьте пробную загрузку на паузу или откройте вкладку «Фильм» и приглушите свет.",
+    "Try 50 live wallpapers, pause the sample download or open the Film tab and dim the lights.",
+    "Выберите одну из 50 живых сцен, поставьте пробную загрузку на паузу или откройте вкладку «Фильм» и приглушите свет.",
   );
   $("#hint").textContent = t(
     "Interactive preview · The transfer is simulated. Nothing is installed.",
@@ -55,7 +57,37 @@ function demo() {
     "Alloy",
     "Orbitals",
     "Lanterns",
-    "Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion",
+    "Cathedral",
+    "Aurora Borealis",
+    "Singularity",
+    "Earth at Night",
+    "Rain on Glass",
+    "Mercury Pool",
+    "Totality",
+    "Polar Night",
+    "Carina",
+    "Rose Titanium",
+    "Abyss",
+    "Iris",
+    "Jade Rings",
+    "Ember",
+    "Petal",
+    "Ion",
+    "Prismatic Sand",
+    "Afterglow",
+    "Inkfall",
+    "Chromatic Tide",
+    "Eventide",
+    "Ice Arches",
+    "Dawn Lake",
+    "Signal Rain",
+    "Rose Quartz",
+    "Halo Drift",
+    "Eclipse Bay",
+    "Ion Veil",
+    "Solar Loom",
+    "Black Pearl",
+    "Lunar Path",
   ].forEach((label, i) => selector.add(new Option(label, i + 1)));
   let active = null,
     frozen = reduce.matches;
@@ -89,7 +121,7 @@ function demo() {
     frozen = reduce.matches;
     refreshMotion();
   });
-  selector.value = "21";
+  selector.value = "46";
   showScene();
   const dl = $("#dl"),
     cinema = $("#cinema"),
@@ -153,6 +185,7 @@ async function releases() {
     "Учитываются скачивания версий для Windows, APK и IPA с GitHub, включая тестовые сборки.",
   );
   const archive = [
+    "1.14.0 Mirage",
     "1.13.1 Silk",
     "1.13.0 Silk",
     "1.12.0 Obsidian",
@@ -182,6 +215,7 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t("Trace related tabs, preview links and get updates from GitHub on Windows. Try 15 new wallpapers on all devices.","Цепочки вкладок, предпросмотр ссылок и обновления с GitHub в Windows. На всех устройствах доступны 15 новых обоев."),
     t("Windows · Click the address after navigation to select it, or drag across just the part you want to edit.","Windows · После перехода щёлкните по адресу, чтобы выделить его целиком, или выделите мышью только нужную часть."),
     t("Personalize Favorites, group tabs by topic and pick up a page on another device. On phones, your tabs sit beside the address bar.","Настройте избранное, объединяйте вкладки по темам и продолжайте чтение на другом устройстве. На телефоне вкладки доступны рядом с адресной строкой."),
     t("Choose a glass finish. Open a separate browser profile or review duplicate tabs before closing them. On mobile, choose the action next to your address bar.","Выбирайте отделку стекла, открывайте отдельные профили и проверяйте дубликаты перед закрытием. На телефоне можно назначить действие рядом с адресной строкой."),
@@ -282,7 +316,7 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.13.1"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v1.14.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {

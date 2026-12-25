@@ -159,10 +159,17 @@ async function nativeAddress(p, app, dir, url, requests) {
 
 async function measure() {
   const requests = [];
+  const burst = process.argv.includes("--reloads");
   const server = http.createServer((req, res) => {
     requests.push(req.url);
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    res.end('<title>Local page</title><a style="display:block;width:380px;height:340px" href="/arrived">Open page</a>');
+    const name=process.argv.includes("--mirage") ? ({'/1':'Design notes','/2':'Studio','/3':'Music','/guide':'Typography guide'}[req.url]||'Journal') : 'Local page';
+    if (burst && req.url === "/1") {
+      const n = requests.filter(r=>r==="/1").length;
+      res.end("<title>Reload " + n + "</title>" + (n<501 ? "<script>setTimeout(()=>location.reload(),260)</script>" : ""));
+      return;
+    }
+    res.end('<title>'+name+'</title><a style="display:block;width:380px;height:340px" href="/arrived">Open page</a>');
   });
   const dir = mkdtempSync(path.join(os.tmpdir(), "vanta-switch-"));
   const profile = path.join(dir, "VantaBrowser");
@@ -179,7 +186,7 @@ async function measure() {
       seenBuild: require("node:fs")
         .readFileSync("src/release.ts", "utf8")
         .match(/build = "([^"]+)"/)[1],
-      scene: 28,
+      scene: process.argv.includes("--mirage") ? 46 : 28,
       lang: process.argv.includes("--native") ? "ru" : process.argv[2] || "ru",
       auto: false,
       updates: false,
@@ -195,13 +202,22 @@ async function measure() {
       })),
     }),
   );
-  const app = spawn(
-    path.resolve(
+  let binary = path.resolve(
       __dirname,
       process.env.CARGO_TARGET_DIR || "target",
       "release",
       "vanta.exe",
-    ),
+    );
+  if (process.argv.includes("--installed-fixture")) {
+    const {copyFileSync}=require("node:fs");
+    const target=path.join(dir,"Programs","VANTA");
+    mkdirSync(target,{recursive:true});
+    copyFileSync(path.join(path.dirname(binary),"WebView2Loader.dll"),path.join(target,"WebView2Loader.dll"));
+    copyFileSync(binary,path.join(target,"vanta.exe"));
+    writeFileSync(path.join(target,"Setup.exe"),"This is a test marker only.");
+    binary=path.join(target,"vanta.exe");
+  }
+  const app = spawn(binary,
     [],
     {
       windowsHide: true,
@@ -237,6 +253,22 @@ async function measure() {
       url,
     );
     p = page;
+    if (burst) {
+      await p.waitForFunction(()=>document.querySelector(".tabs .row.on")?.innerText.includes("Reload 501"), undefined, {timeout:300000});
+      assert.equal(requests.filter(r=>r==="/1").length,501);
+      const address=p.locator("header input");
+      await address.click();
+      await address.fill(url+"after");
+      await address.press("Enter");
+      await p.waitForFunction(()=>document.querySelector(".tabs .row.on")?.innerText.includes("Local page"));
+      assert(requests.includes("/after"));
+      console.log("500 rapid reloads followed by an address edit and navigation OK");
+      return;
+    }
+    if (process.argv.includes("--mirage")) {
+      await require("./check-mirage.cjs")(p, url);
+      return;
+    }
     if (process.argv.includes("--native")) {
       await nativeAddress(p,app,dir,url,requests);
       return;

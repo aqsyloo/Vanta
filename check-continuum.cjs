@@ -4,7 +4,7 @@ const fs = require("node:fs"),
   http = require("node:http"),
   assert = require("node:assert/strict");
 const root = path.resolve("docs"),
-  out = path.resolve(process.argv[2] || "../VANTA-Silk");
+  out = path.resolve(process.argv[2] || "../VANTA-Mirage/Site");
 const server = http.createServer((req, res) => {
   const file = path.resolve(
     root,
@@ -28,6 +28,7 @@ const server = http.createServer((req, res) => {
       css: "text/css",
       json: "application/json",
       mp4: "video/mp4",
+      vtt: "text/vtt; charset=utf-8",
     }[file.split(".").at(-1)] || "image/" + file.split(".").at(-1),
   );
   fs.createReadStream(file).pipe(res);
@@ -64,6 +65,7 @@ server.listen(0, "127.0.0.1", async () => {
           : route.abort(),
       );
       for (const file of [
+        "mirage",
         "demo",
         "explore",
         mobile ? "download-ru" : "download",
@@ -77,6 +79,47 @@ server.listen(0, "127.0.0.1", async () => {
             (mobile ? "?lang=ru" : "") +
             (file.startsWith("download") ? "#eclipse" : ""),
         );
+        if (file === "mirage") {
+          await p.click("#branch");
+          assert.equal(await p.locator("#tabs button").count(), 2);
+          await p.click("#branch");
+          assert.equal(await p.locator("#tabs button").count(), 4);
+          await p.click('[data-key="peek"]');
+          await p.click("#split");
+          assert(await p.locator("#second").isVisible());
+          await p.click('#tabs [data-page="2"]');
+          await p.click("#open");
+          assert.equal(await p.locator("#tabs button").count(), 5);
+          // The address is directly editable, without submitting to a search service.
+          await p.click("#url");
+          assert(await p.locator("#url").isEditable());
+          await p.fill("#url", "@steam test");
+          await p.click('#tabs [data-page="2"]');
+          await p.click('#tabs [data-page="4"]');
+          assert.equal(await p.locator("#url").inputValue(), "@steam test");
+          await p.press("#url", "Escape");
+          assert.equal(await p.locator("#url").inputValue(), "atlas.example/halo-drift");
+          await p.click('[data-key="glass"]');
+          await p.fill("#depth","15");
+          assert.equal(await p.locator("#depthValue").textContent(),"15%");
+          await p.click("#load");
+          assert(await p.locator("#depth").isDisabled());
+          await p.click('[data-key="updates"]');
+          const start = await p.locator("#staging").textContent();
+          await p.click("#stage");
+          assert.notEqual(await p.locator("#staging").textContent(), start);
+          await p.click("#reset");
+          assert.equal(await p.locator("#staging").textContent(), start);
+          await p.click('[data-key="trails"]');
+          assert.equal(await p.locator("#tabs button").count(), 4);
+          const samples=await p.evaluate(()=>window.mirageBench.rows.length);
+          assert.equal(await p.locator("#timings tbody tr").count(),samples);
+          if(samples) assert(await p.locator("#timings").isVisible());
+        }
+        if(file==="history"){
+          const newest=await p.locator("#versions a").first().getAttribute("href");
+          assert(newest.endsWith("/tag/v1.14.0"));
+        }
         if (file === "demo") {
           // A loaded still can mask a shader error. Require two actual worker
           // frames from every scene before running static poster checks.
@@ -89,14 +132,14 @@ server.listen(0, "127.0.0.1", async () => {
                 return draw.apply(this, args);
               };
             });
-            for (let id=1; id<=35; id++) {
+            for (let id=1; id<=50; id++) {
               await p.selectOption("#scene16",String(id));
               await p.evaluate(()=>{window.frameCount=0});
               await p.waitForFunction(()=>window.frameCount>=2,undefined,{timeout:25000});
             }
-            console.log("35 live scenes delivered worker frames");
+            console.log("50 live scenes delivered worker frames");
           }
-          assert.equal(await p.locator("#scene16 option").count(), 35);
+          assert.equal(await p.locator("#scene16 option").count(), 50);
           const fingerprints = new Set();
           const canvas = p.locator("#eclipse");
           if (!mobile) await p.click("#pause16");
@@ -108,7 +151,7 @@ server.listen(0, "127.0.0.1", async () => {
               return draw.apply(this,args);
             };
           });
-          for (let index = 1; index <= 35; index++) {
+          for (let index = 1; index <= 50; index++) {
             await p.selectOption("#scene16", String(index));
             await p.waitForFunction(id=>window.paintedURL?.endsWith("/scene"+id+".webp"), index);
             const sample = await canvas.evaluate((c) => {
@@ -120,13 +163,20 @@ server.listen(0, "127.0.0.1", async () => {
             });
             fingerprints.add(sample);
           }
-          assert.equal(fingerprints.size, 35);
+          assert.equal(fingerprints.size, 50);
           await p.selectOption("#scene16", "19");
           await p.click("#pause16");
           await p.click("#pause16");
         }
         if (file === "explore") {
-          assert.equal(await p.locator("#scenes button").count(), 35);
+          for (const id of [40,46,50]) {
+            await p.click('[data-id="'+id+'"]');
+            assert.equal(await p.locator("#space canvas").getAttribute("aria-label"), await p.locator('[data-id="'+id+'"]').textContent());
+            assert.equal(await p.locator("#space").evaluate(el=>el.classList.contains("interactive")),false);
+          }
+          await p.locator("#picker button").first().click();
+          assert(await p.locator("#space").evaluate(el=>el.classList.contains("interactive")));
+          assert.equal(await p.locator("#scenes button").count(), 50);
           await p
             .locator("#scenes")
             .screenshot({
@@ -195,6 +245,7 @@ server.listen(0, "127.0.0.1", async () => {
           await p.click("#filmOpen");
           await p.waitForFunction(()=>document.querySelector("#film")?.currentTime>0.1);
           assert.deepEqual(await p.locator("#film").evaluate(v=>[v.videoWidth,v.videoHeight]),[1920,1080]);
+          assert.deepEqual(await p.locator("#film").evaluate(v=>Array.from(v.textTracks,t=>t.language)),["en","ru"]);
           await p.click("#preview .exit");
           await p.evaluate(() =>
             window.scrollTo(0, document.documentElement.scrollHeight * 0.41),

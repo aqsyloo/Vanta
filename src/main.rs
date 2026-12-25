@@ -15,6 +15,7 @@ mod orbit;
 mod obsidian;
 mod popup;
 mod services;
+mod updater;
 mod vault;
 use features::{attach, command, Flag};
 use serde_json::{json, Value};
@@ -307,7 +308,7 @@ fn main() {
     let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Silk"})
+        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Mirage"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
@@ -402,6 +403,7 @@ fn main() {
     let mut retiring = HashMap::<u64, WebView>::new();
     let mut minimized = false;
     let mut closing = false;
+    let updater = updater::Updater::default();
     let mut seq = 0u64;
     let mut retire = move |v: WebView,
                            rules: &evolution::Rules,
@@ -497,6 +499,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                 if closing{return;}
                 if op=="exit"{
                     closing=true;
+                    updater.on_exit();
                     if link_state.is_some(){link::stop()}
                     for (_,v) in tabs.drain(){retire(v,&rules,&p,&mut retiring);}
                     if retiring.is_empty(){*flow=ControlFlow::Exit;}
@@ -517,7 +520,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                             | "prefs"
                             | "policy"
                             | "filters"
-                            | "glass"
+                            | "glass" | "installer" | "updates-result"
                     )
                 {
                     return;
@@ -791,16 +794,18 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                             }
                         }
                     }
-                    "peekLink" => {
+                    "dismissPeek24" => {peek=None;seen_link.clear();next_peek=None;hover_open=false;}
+                    "openPeek24" | "peekLink" => {
+                        let manual=op=="openPeek24";
                         let s = msg["url"].as_str().unwrap_or("");
                         use tao::platform::windows::WindowExtWindows;
                         let hover = msg["hover"].is_u64();
                         if hover && (!hover_enabled || msg["hover"]!=hover_seq || peek.is_some()
                             || !tabs.get(&active).and_then(|v|v.url().ok()).is_some_and(|url| hover_allowed(&url,s))) {return;}
-                        if id == active && peek_enabled && !minimized && !lock
+                        if id == active && (peek_enabled || manual) && !minimized && !lock
                             && valid(s)
-                            && s != seen_link
-                            && unsafe { GetForegroundWindow()==win.hwnd() && (hover || GetAsyncKeyState(16)<0) }
+                            && (manual || s != seen_link)
+                            && (manual && s.starts_with("https://") || !manual && unsafe { GetForegroundWindow()==win.hwnd() && (hover || GetAsyncKeyState(16)<0) })
                         {
                             seen_link = s.into();
                             let peek_space = 3;
@@ -822,9 +827,10 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                                     size: LogicalSize::new(sz.width * if hover {0.405} else {0.62}, (sz.height - 160.).max(60.)).into(),
                                 });
                                 let _ = v.set_visible(true);
+                                if manual {notify(&ui,json!({"op":"peekReady24","id":id,"url":s}));}
                                 hover_open = hover;
                                 peek = Some(v);
-                            }
+                            }else if manual{notify(&ui,json!({"op":"error"}))}
                         }
                     }
                     "resizeGrid" => {
@@ -1035,7 +1041,8 @@ notify(&ui, msg)
                             notify(&ui, json!({"op":"missing"}))
                         }
                     }
-                    "update" if !env!("CARGO_PKG_VERSION").contains('-') => services::installer(p.clone(),msg["auto"]==true),
+                    "update" if !safe && !lock => updater.prepare(p.clone(),msg["tag"].as_str().unwrap_or("").chars().take(24).collect()),
+                    "cancelUpdate" => updater.cancel(),
                     "installer" => notify(&ui, msg),
                     "weather" | "updates" => services::fetch(
                         p.clone(),
@@ -1081,7 +1088,7 @@ notify(&ui, msg)
                         let arg = std::env::args().nth(1).filter(|s| valid(s));
                         notify(
                             &ui,
-                            json!({"op":"init","slot22":slot,"name23":std::env::var("VANTA_SILK_NAME").unwrap_or_default(),"avatar23":std::env::var("VANTA_SILK_AVATAR").unwrap_or_default(),"safe":safe,"setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
+                            json!({"op":"init","installed24":updater::supported(),"slot22":slot,"name23":std::env::var("VANTA_SILK_NAME").unwrap_or_default(),"avatar23":std::env::var("VANTA_SILK_AVATAR").unwrap_or_default(),"safe":safe,"setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
                         );
                     }
                     "save" => {

@@ -7,7 +7,9 @@ const $ = (q) => document.querySelector(q),
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 document.documentElement.lang = ru ? "ru" : "en";
 $("#lang").textContent = ru ? "EN" : "RU";
-$("#lang").href = ru ? "explore.html" : "?lang=ru";
+const keepSection = () => $("#lang").href = (ru ? "explore.html" : "?lang=ru") + location.hash;
+keepSection();
+window.addEventListener("hashchange",keepSection);
 $("#demo").textContent = t("Demo", "Демо");
 $("#demo").href = "demo.html" + lang;
 $("#brand").href = "./" + lang;
@@ -19,38 +21,38 @@ $("#lead").textContent = t(
   "Drag to orbit. Zoom with the wheel or the buttons. Select a world to explore a browser feature. Sizes and distances are illustrative.",
   "Вращайте карту мышью или пальцем. Приближайте колесом или кнопками. Выберите планету, чтобы изучить функцию браузера. Масштаб условный.",
 );
-$("#gallery h2").textContent = t("35 live wallpapers", "35 живых обоев");
+$("#gallery h2").textContent = t(scenes.length + " live wallpapers", scenes.length + " живых обоев");
 $("#gallery p").textContent = t(
   "Select a scene to preview it above. The Windows app adds frame-rate, motion and color controls.",
   "Выберите сцену для просмотра. В приложении можно настроить частоту кадров, движение и цвета.",
 );
 $("#speed h2").textContent = t("Switching tabs", "Переключение вкладок");
+const bench=window.mirageBench;
+const runs=bench?.rows?.filter(row=>row.length===5&&row.every(Number.isFinite)) || [];
 $("#speed p").textContent = t(
-  "Silk 1.13.0. Median and 95th percentile from click to next interface frame, in ms. 120 switches per size on one Windows PC with eight local pages loaded. Excludes network and page rendering.",
-  "Silk 1.13.0. Медиана и 95-й процентиль от клика до следующего кадра интерфейса в мс. По 120 переключений на одном ПК с Windows. Загружено восемь локальных страниц. Без учёта сети и отрисовки сайта.",
+  "Silk 1.13.1 and Mirage 1.14.0 on Windows. The bars show the median time from click to next interface frame, excluding page rendering.",
+  "Silk 1.13.1 и Mirage 1.14.0 для Windows. Полосы показывают медиану времени от клика до следующего кадра интерфейса без отрисовки сайта.",
 );
-for (const [size, a, b] of [
-  [100, 6.85, 9.9],
-  [500, 6.2, 8.4],
-  [1000, 6.8, 10.1],
-]) {
-  const row = document.createElement("div");
-  row.className = "series";
-  row.innerHTML =
-    "<b>" +
-    size +
-    t(" tabs", " вкладок") +
-    '</b><i style="width:' +
-    (a / 24) * 100 +
-    '%"></i><span>' +
-    a.toFixed(1) +
-    ' ms</span><b>p95</b><i class="new" style="width:' +
-    (b / 24) * 100 +
-    '%"></i><span>' +
-    b.toFixed(1) +
-    " ms</span>";
-  row.firstChild.textContent += t(" · median", " · медиана");
+const full=Math.max(1,...runs.flatMap(row=>[row[1],row[3]]));
+for(const [size,before,,after] of runs){
+  const row=document.createElement("div");
+  row.className="series";
+  for(const [title,ms] of [["Silk",before],["Mirage",after]]){
+    const tag=document.createElement("b"),bar=document.createElement("i"),amount=document.createElement("span");
+    tag.textContent=size+" · "+title;
+    bar.style.width=ms/full*100+"%";
+    if(title==="Mirage") bar.className="new";
+    amount.textContent=ms.toLocaleString(ru?"ru":"en",{maximumFractionDigits:2})+t(" ms"," мс");
+    row.append(tag,bar,amount);
+  }
   $("#measure").append(row);
+}
+if (!runs.length) $("#speed").hidden=true;
+else{
+  const link=document.createElement("a");
+  link.textContent=t("See the test details ↗","Условия замеров ↗");
+  link.href="mirage.html"+lang+"#timings";
+  $("#speed").append(link);
 }
 const features = [
   [
@@ -76,8 +78,8 @@ const features = [
   ],
   [
     "gaming",
-    "Gaming 6.0",
-    "Игровой режим 6.0",
+    "Gaming Mode",
+    "Игровой режим",
     "Cap background transfers per game. Keep voice and music sites active.",
     "Ограничьте скорость фоновых вкладок для каждой игры. Оставьте связь и музыку активными.",
   ],
@@ -90,15 +92,15 @@ const features = [
   ],
   [
     "wallpapers",
-    "Wallpaper Engine 5.0",
-    "Живые обои 5.0",
+    "Wallpaper Studio",
+    "Живые обои",
     "Follow the local time of day or choose a favorite scene.",
     "Меняйте обои по времени суток или выберите любимую сцену.",
   ],
   [
     "downloads",
-    "Dynamic Island 4.0",
-    "Dynamic Island 4.0",
+    "Dynamic Island",
+    "Dynamic Island",
     "Pause a transfer, control music or start a countdown.",
     "Приостановите загрузку, переключите музыку или запустите таймер.",
   ],
@@ -110,8 +112,10 @@ const features = [
     "Разделите рабочие, игровые и личные вкладки.",
   ],
 ];
+// Wallpaper 40 and the solar system are separate destinations.
+const atlas = 0;
 let stopped = reduce.matches,
-  current = 40,
+  current = atlas,
   index = -1,
   engine;
 const host = $("#space"),
@@ -120,27 +124,27 @@ const host = $("#space"),
 function describe(i) {
   index = i;
   const f = features[i];
-  $("#where").textContent = i < 0 ? "VANTA　 /　 SILK" : name(i);
+  $("#where").textContent = i < 0 ? "VANTA　 /　 MIRAGE" : name(i);
   $("#feature h2").textContent = f
     ? f[ru ? 2 : 1]
-    : current === 40
+    : current === atlas
       ? system
       : scenes[current - 1];
   $("#feature p").textContent = f
     ? f[ru ? 4 : 3]
     : t(
-        "Explore the full gallery or watch the Velocity film.",
-        "Откройте галерею обоев или посмотрите ролик Velocity.",
+        "Try the Mirage demo or see the complete wallpaper collection.",
+        "Попробуйте функции Mirage в демо или откройте галерею обоев.",
       );
   $("#visit").textContent =
     f && f[0]
       ? t("Explore feature ↗", "О функции ↗")
       : t("Try VANTA ↗", "Попробовать ↗");
-  $("#visit").href = f && f[0] ? "./" + lang + "#" + f[0] : "demo.html" + lang;
+  $("#visit").href = f && f[0] ? "./" + lang + "#" + f[0] : "mirage.html" + lang;
   $("#counter").textContent =
-    current === 40 ? (i < 0 ? system : name(i)) : scenes[current - 1];
+    current === atlas ? (i < 0 ? system : name(i)) : scenes[current - 1];
   Array.from($("#picker").children).forEach((el, k) =>
-    el.setAttribute("aria-pressed", k === i + 1 && current === 40),
+    el.setAttribute("aria-pressed", k === i + 1 && current === atlas),
   );
 }
 function run(n, i = -1) {
@@ -148,16 +152,17 @@ function run(n, i = -1) {
   current = n;
   const canvas = document.createElement("canvas");
   host.replaceChildren(canvas);
-  host.classList.toggle("interactive", n === 40);
-  $(".tools").style.display = n === 40 ? "flex" : "none";
-  canvas.setAttribute("aria-label", n === 40 ? system : scenes[n - 1]);
+  host.classList.toggle("interactive", n === atlas);
+  $(".tools").style.display = n === atlas ? "flex" : "none";
+  canvas.setAttribute("aria-label", n === atlas ? system : scenes[n - 1]);
   motion.textContent = stopped ? "▶" : "Ⅱ";
   motion.setAttribute("aria-pressed", stopped);
   motion.title = stopped ? t("Play", "Запустить") : t("Pause", "Пауза");
-  if (n >= 40) {
+  motion.setAttribute("aria-label",motion.title);
+  if (n === atlas) {
     engine = universe(canvas, {
-      scene: n,
-      interactive: n === 40,
+      scene: 40,
+      interactive: n === atlas,
       focus: i,
       load: (k) => (k === 8 ? "jupiter.png" : "thumb" + k + ".webp"),
       pick: describe,
@@ -192,7 +197,7 @@ for (let i = -1; i < 8; i++) {
     b.append(im, " " + name(i));
   }
   b.onclick = () => {
-    if (current !== 40) run(40, i);
+    if (current !== atlas) run(atlas, i);
     else {
       engine.choose(i);
       describe(i);
@@ -206,6 +211,7 @@ for (let n = 1; n <= scenes.length; n++) {
   b.textContent = scenes[n - 1];
   const art = document.createElement("img");
   art.loading = "lazy";
+  art.decoding = "async";
   art.src = "continuum/scene" + n + ".webp";
   art.alt = "";
   b.prepend(art);
@@ -221,10 +227,11 @@ for (let n = 1; n <= scenes.length; n++) {
 for (const [id, title, action] of [
   ["less", t("Zoom out", "Отдалить"), () => engine.magnify(0.8)],
   ["more", t("Zoom in", "Приблизить"), () => engine.magnify(1.25)],
-  ["reset", t("Reset", "Сбросить"), () => run(40)],
+  ["reset", t("Reset", "Сбросить"), () => run(atlas)],
 ]) {
   const el = $("#" + id);
   el.title = title;
+  el.setAttribute("aria-label",title);
   el.onclick = action;
 }
 motion.onclick = () => {
@@ -235,4 +242,5 @@ reduce.onchange = () => {
   stopped = reduce.matches;
   run(current, index);
 };
-run(40);
+run(atlas);
+if(location.hash==="#gallery")requestAnimationFrame(()=>$("#gallery").scrollIntoView({behavior:"instant"}));

@@ -17,7 +17,7 @@ export function destinationFor(key: string) {
   return Object.hasOwn(redirects, key) ? redirects[key] : key;
 }
 export const sections13 = [
-  ["tabs", "infinity", "overview", "spaces", "replay", "snapshot", "rewind"],
+  ["tabs", "trails24", "infinity", "overview", "spaces", "replay", "snapshot", "rewind"],
   ["library", "quotes19", "stars", "log", "offline"],
   ["media", "studioAudio", "sound", "cinema"],
   ["gaming", "performance"],
@@ -29,6 +29,7 @@ export const sections13 = [
 ];
 export const titles13 = (tr: Tr) => ({
   tabs: tr("Вкладки", "Tabs"),
+  trails24: "VANTA Trails",
   overview: tr("Обзор", "Overview"),
   infinity: tr("Поиск вкладок", "Find tabs"),
   spaces: tr("Пространства", "Spaces"),

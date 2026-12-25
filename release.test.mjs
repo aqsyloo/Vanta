@@ -11,7 +11,7 @@ import {
   repository,
 } from "./src/release.ts";
 const text = (file) => readFileSync(file, "utf8");
-const mobile = "1.13.0";
+const mobile = build;
 const html = text("docs/download.html");
 
 test("Release checks distinguish latest and stable versions", () => {
@@ -26,9 +26,9 @@ test("Release checks distinguish latest and stable versions", () => {
   });
   assert.equal(newer("v" + build), false);
   assert.equal(newer("v1.0.0"), false);
-  assert.equal(newer("v1.13.2", build), true);
+  assert.equal(newer("v1.14.1", build), true);
   assert.equal(newer("v1.2.1", preview), false);
-  assert.equal(newer("v1.13.1", preview), preview.includes("-"));
+  assert.equal(newer("v1.14.0", preview), preview.includes("-"));
   assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
   assert.equal(newer("v0.10.0", "0.9.9"), true);
   assert.equal(newer("v0.9.5", "1.0.0"), false);
@@ -51,7 +51,7 @@ test("Windows installer follows the build while download links and updater remai
   for (const file of [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Silk-" + mobile + "-Android.apk",
+    "Vanta-Mirage-" + mobile + "-Android.apk",
     "Vanta-unsigned.ipa",
   ]) {
     const version = /\.(apk|ipa)$/.test(file) ? mobile : build;
@@ -68,7 +68,7 @@ test("Windows installer follows the build while download links and updater remai
   assert.deepEqual(files, [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Silk-" + mobile + "-Android.apk",
+    "Vanta-Mirage-" + mobile + "-Android.apk",
     "Vanta-unsigned.ipa",
   ]);
   assert.equal(html.match(/[A-F0-9]{64}/g)?.length, 4);
@@ -166,7 +166,7 @@ test("The interactive preview, downloads and release archive stay connected", ()
   assert.ok(text("docs/demo.html").includes("spectra.mp4"));
   assert.ok(text("docs/demo.html").includes("eclipse.js"));
   new Script(text("docs/eclipse.js"));
-  assert.ok(text("docs/aurora.js").includes(build + " Silk"));
+  assert.ok(text("docs/aurora.js").includes(build + " Mirage"));
   for (let i = 1; i <= 7; i++)
     assert.ok(existsSync("docs/thumb" + i + ".webp"));
 });

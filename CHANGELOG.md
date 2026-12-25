@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.14.0 · Mirage
+
+- Windows can check GitHub for stable releases, show an Update button and verify the installer before applying it at exit. Automatic downloads require opt-in. The portable edition opens the release page.
+- Windows now keeps unfinished queries per tab, offers Quick Peek and records opener links in VANTA Trails. Save a branch, close it or bring it back together. The game profile can gradually reload unloaded pages after play.
+- Search YouTube, GitHub or Steam from the address bar and explore 15 additional scenes, bringing the gallery to 50.
+- iPhone, iPad and Android offer GitHub update notices and interactive tab gestures. On Android, a skipped input event no longer changes the coordinate system used to decide whether to close a tab.
+- The website includes a bilingual interactive Mirage demo and measured Windows tab switching times.
+
 ## 1.13.1 · Silk for Windows
 
 - Fixed the address field losing keyboard focus back to the page during a click after navigation. A single click selects the URL, another click places the caret and dragging selects a range.

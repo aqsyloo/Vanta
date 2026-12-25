@@ -14,12 +14,12 @@ const $ = (q) => document.querySelector(q),
 const chapters = [
   [
     "home",
-    "Silk",
-    "Silk",
+    "Mirage",
+    "Mirage",
     "",
     "",
-    "Personalize Favorites, group tabs by topic and pick up a page on another device. On phones, your tabs sit beside the address bar.",
-    "Настройте избранное, объединяйте вкладки по темам и продолжайте чтение на другом устройстве. На телефоне вкладки доступны рядом с адресной строкой.",
+    "Trace the links between tabs. Preview a page with Quick Peek, then open both pages side by side.",
+    "Смотрите, откуда открылась каждая вкладка. Загляните по ссылке и откройте две страницы рядом.",
     "",
   ],
   [
@@ -48,8 +48,8 @@ const chapters = [
     "Сатурн",
     "Live wallpapers",
     "Живые обои",
-    "Choose from 35 animated scenes. Adjust the light, speed and color of each one.",
-    "Выберите одну из 35 живых сцен. Настройте её яркость, цвет и скорость движения.",
+    "Choose from 50 animated scenes. Adjust the light, speed and color of each one.",
+    "Выберите одну из 50 живых сцен. Настройте её яркость, цвет и скорость движения.",
     "pulse/windows-detail.png",
   ],
   [
@@ -94,7 +94,7 @@ const chapters = [
   ],
 ];
 const tones = [
-  "#a6d9ff",
+  "#b4dbff",
   "#7fbfff",
   "#ffb38b",
   "#ffdea6",
@@ -127,10 +127,10 @@ let gl,
 const modal = () => !!$("dialog[open]");
 if (ru) {
   document.documentElement.lang = "ru";
-  document.title = "Браузер VANTA — Silk";
+  document.title = "Браузер VANTA — Mirage";
   $("#credits").href = "explore.html?lang=ru#credits";
   $("#help").href = "download-ru.html#install";
-  $("#glassPreview").href="silk.html?lang=ru";
+  $("nav a[href*='explore.html']").href="explore.html?lang=ru#gallery";
   for (const el of all('a[href$=".html"]')) el.href += "?lang=ru";
 }
 all("[data-en]").forEach(
@@ -156,11 +156,9 @@ for (const d of all("dialog")) {
   d.querySelector(".exit").ariaLabel = tr("Close", "Закрыть");
   d.querySelector(".exit").onclick = () => d.close();
   d.onclick = (e) => {
-    if (
-      (e.target === d && e.clientX < d.getBoundingClientRect().left) ||
-      (e.target === d && e.clientX > d.getBoundingClientRect().right)
-    )
-      d.close();
+    if (e.target !== d) return;
+    const r = d.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
   };
   d.onclose = () => {
     $("#film").pause();
@@ -168,14 +166,28 @@ for (const d of all("dialog")) {
     wake();
   };
 }
-$("#menu").onclick = () =>
-  ($("#menu").ariaExpanded = $("nav").classList.toggle("open") + "");
+const menu = $("#menu"), nav=$("nav");
+const hideMenu = () => {
+  nav.classList.remove("open");
+  menu.ariaExpanded = "false";
+};
+menu.onclick = () => {
+  const open=nav.classList.toggle("open");
+  menu.ariaExpanded=String(open);
+  if(open) nav.firstElementChild.focus({preventScroll:true});
+};
+document.addEventListener("pointerdown",e=>{
+  if(nav.classList.contains("open") && !nav.contains(e.target) && !menu.contains(e.target)) hideMenu();
+});
+document.addEventListener("focusin",e=>{
+  if(nav.classList.contains("open") && !nav.contains(e.target) && !menu.contains(e.target)) hideMenu();
+});
 $(".get").onclick = () => openDialog($("#downloads"));
 function view(film) {
   $("#film").hidden = !film;
   $("#panel").hidden = film;
   $("#caption").textContent = film
-    ? tr("VANTA · Silk film", "VANTA · Фильм Silk")
+    ? tr("VANTA · Mirage film", "VANTA · Фильм Mirage")
     : $("#feature").textContent;
   if (!film) {
     $("#panel").src = chapters[cur][7];
@@ -237,12 +249,12 @@ function title(n) {
   $("#word").hidden = !!n;
   const design = $("#design22");
   if (n) design.removeAttribute("href");
-  else design.href=ru?"silk.html?lang=ru":"silk.html";
+  else design.href=ru?"mirage.html?lang=ru":"mirage.html";
   $("#feature").textContent = ch[ru ? 4 : 3];
   $("#lead").textContent = ch[ru ? 6 : 5];
   $("#label").textContent = n
     ? "0" + n + "　/　" + ch[ru ? 2 : 1]
-    : "Silk　/　1.13.1";
+    : "Mirage　/　1.14.0";
   $("#cta span").textContent =
     n === 3
       ? tr("Try wallpapers", "Выбрать обои")
@@ -269,6 +281,7 @@ $(".brand").onclick = (e) => {
   go(0);
 };
 function pausedUI() {
+  document.body.classList.toggle("still",paused || reduce.matches);
   $("#pause").hidden = reduce.matches;
   $("#pause").textContent = paused ? "▶" : "Ⅱ";
   $("#pause").ariaLabel = paused
@@ -277,14 +290,15 @@ function pausedUI() {
 }
 $("#pause").onclick = () => {
   paused = !paused;
+  dirty = true;
   pausedUI();
   wake();
 };
 document.addEventListener("keydown", (e) => {
   if (modal() || e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key === "Escape") {
-    $("nav").classList.remove("open");
-    $("#menu").ariaExpanded = "false";
+  if (e.key === "Escape" && nav.classList.contains("open")) {
+    hideMenu();
+    menu.focus({preventScroll:true});
   }
   const at = Math.round(scrollY / travel);
   const next = {
@@ -380,7 +394,45 @@ function crossRings(v, still) {
   }
   ice.globalAlpha = 1;
 }
-function background(v, speed) {
+// Screen-space point lens. A distant source produces a primary image and a
+// smaller, inverted image on the opposite side of the apparent Einstein ring.
+// Only project stars close to the lens. The far field is drawn in one pass.
+function lensStar(lens,x,y,r,alpha) {
+  const dx=x-lens.x, dy=y-lens.y, dist=Math.sqrt(dx*dx+dy*dy);
+  const u=Math.max(.0001,dist/lens.radius);
+  if(u>=4.5) return false;
+  const weight=smooth((4.5-u)/2);
+  const root=Math.sqrt(u*u+4);
+  const secondary=.5*(root-u)*lens.radius;
+  const sx=dx/Math.max(.0001,dist), sy=dy/Math.max(.0001,dist);
+  const extension=Math.min(13,r*.68/Math.max(.033,u));
+  const strength=Math.min(1,alpha*(1+.21/u));
+  function project(radius,brightness,stretch) {
+    const cx=lens.x+sx*radius, cy=lens.y+sy*radius;
+    if(cx<0 || cy<0 || cx>W || cy>H || brightness<.014) return;
+    sky.globalAlpha=brightness;
+    if(stretch<r) {
+      sky.fillRect(cx,cy,r,r);
+      return;
+    }
+    sky.lineWidth=r;
+    sky.beginPath();
+    sky.moveTo(cx+sy*stretch,cy-sx*stretch);
+    sky.quadraticCurveTo(cx,cy,cx-sy*stretch,cy+sx*stretch);
+    sky.stroke();
+    if(stretch>2.2){
+      sky.globalAlpha*=.2;
+      sky.lineWidth=r*4;
+      sky.stroke();
+    }
+  }
+  project(dist+secondary*weight,strength,extension);
+  if(secondary>lens.shadow) {
+    project(-secondary,strength*.82*smooth((secondary-lens.shadow)/Math.max(1,lens.shadow*.18)),extension*.82);
+  }
+  return true;
+}
+function background(v, speed, lens) {
   // Group streaks by luminous intensity to keep the canvas draw count bounded.
   const streaks =
     speed > 0.05 && !reduce.matches && !paused
@@ -388,6 +440,7 @@ function background(v, speed) {
       : null;
   sky.clearRect(0, 0, W, H);
   sky.fillStyle = "#e1eeff";
+  sky.strokeStyle = "#c2dfff";
   const N = Math.min(2500, Math.floor((W * H) / 520) + 450);
   for (let i = 0; i < N; i++) {
     const [a, b, z, l] = dots[i],
@@ -399,6 +452,7 @@ function background(v, speed) {
     const alpha =
         (0.2 + l ** 4 * 0.8) * smooth((k - 0.95) * 2.7) * smooth(depth * 6),
       r = Math.min((0.48 + l ** 6 * 1.35) * Math.sqrt(k), 3);
+    if(lens && lensStar(lens,x,y,r,alpha)) continue;
     sky.globalAlpha = alpha;
     sky.fillRect(x, y, r, r);
     if (l > 0.978) {
@@ -416,6 +470,7 @@ function background(v, speed) {
     }
   }
   if (streaks) {
+    sky.lineWidth = 1;
     sky.strokeStyle = "#c7ddff";
     for (let i = 1; i < 6; i++) {
       sky.globalAlpha = i * 0.076;
@@ -453,12 +508,12 @@ function resize() {
 }
 // A cached accretion disk. Draw far-side arcs, the shadow and the near side
 // in depth order. During the flight only transform and opacity change.
-const hole23 = $("#hole23");
+const hole23 = $("#hole23"), photon=$("#photon");
 function horizon23(){
   const cx=hole23.getContext("2d");
   if(!cx)return;
   hole23.width=1440;hole23.height=960;
-  cx.translate(720,480);cx.rotate(-.16);
+  cx.translate(720,480);cx.rotate(-.21);
   let seed=30301;
   function rand(){seed=seed*16807%2147483647;return seed/2147483647}
   function glow(x,y,r,colors,ratio=1){
@@ -467,8 +522,8 @@ function horizon23(){
     for(const [a,b] of colors)g.addColorStop(a,b);
     cx.fillStyle=g;cx.fillRect(-r,-r,r*2,r*2);cx.restore();
   }
-  glow(-40,-20,445,[[0,"#8aafe77a"],[.36,"#637cbd5b"],[.7,"#65598423"],[1,"#04061200"]]);
-  glow(-65,8,640,[[0,"#ffe7c0ee"],[.41,"#d99e6e45"],[.75,"#5f76c827"],[1,"#00000000"]],.28);
+  glow(-40,-20,445,[[0,"#7394d07b"],[.36,"#415d983d"],[.7,"#45356b1f"],[1,"#04061200"]]);
+  glow(-65,8,640,[[0,"#e2f5ffee"],[.41,"#a1c9ff49"],[.75,"#485dad26"],[1,"#00000000"]],.28);
   cx.globalCompositeOperation="lighter";
   // A virtual radius maps each annulus to a pair of strongly bent arcs.
   function arc(radius,front,phase,coverage,color,width,alpha){
@@ -479,7 +534,7 @@ function horizon23(){
       const a=phase+coverage*i/steps;
       const x=Math.cos(a)*radius;
       const bend=Math.exp(-Math.pow(x/(198+114*k),2));
-      const y=Math.sin(a)*(front?radius*.162+6:-radius*.145-(134+95*k)*bend)+(front?10:1);
+      const y=Math.sin(a)*(front?radius*.166+7:-radius*.145-(175+128*k)*bend)+(front?10:1);
       if(!i)cx.moveTo(x,y);else cx.lineTo(x,y);
     }
     cx.strokeStyle=color;cx.globalAlpha=alpha;cx.lineWidth=width;cx.stroke();
@@ -489,7 +544,7 @@ function horizon23(){
       const t=rand()**1.64;
       const r=159+500*t;
       const heat=(1-t)**2*(.64+.24*Math.cos(172*t)+.12*Math.sin(520*t));
-      const tint=t<.18?"#ffd1a0":t<.4?"#f19c64":"#748fe5";
+      const tint=t<.18?"#cbf7ff":t<.4?"#719bf9":"#9f8ee8";
       const a=rand()*Math.PI;
       const len=Math.min(Math.PI-a,.08+rand()*.95);
       const beam=.82-.35*Math.cos(a);
@@ -500,18 +555,18 @@ function horizon23(){
   }
   disk(false);
   cx.globalCompositeOperation="source-over";
-  glow(0,0,210,[[0,"#000104"],[.645,"#020309"],[.665,"#141627"],[.676,"#ffdfb4"],[.686,"#ffcf977a"],[.725,"#fdb38636"],[1,"#0e122300"]]);
+  glow(0,0,210,[[0,"#000104"],[.645,"#020309"],[.665,"#141627"],[.676,"#f1fbff"],[.686,"#95cdff94"],[.725,"#427cbd42"],[1,"#0e122300"]]);
   cx.globalCompositeOperation="lighter";
   for(let i=0;i<210;i++){
     const r=141+rand()**2*38;
     cx.beginPath();cx.ellipse(0,0,r,r*.995,0,0,Math.PI*2);
-    cx.strokeStyle="rgba(255,201,140,"+(.03*(179-r)/38)+")";cx.lineWidth=rand()*1.3;cx.stroke();
+    cx.strokeStyle="rgba(164,210,255,"+(.03*(179-r)/38)+")";cx.lineWidth=rand()*1.3;cx.stroke();
   }
-  glow(-160,9,355,[[0,"#fffde8db"],[.25,"#ffe9c9cc"],[.47,"#ffba827b"],[.82,"#dd8e4714"],[1,"#00000000"]],.077);
-  glow(174,19,269,[[0,"#ffc681aa"],[.55,"#eb954552"],[1,"#00000000"]],.084);
+  glow(-160,9,355,[[0,"#edfaffeb"],[.25,"#bbdfffbb"],[.47,"#77a4ff8c"],[.82,"#dd8e4714"],[1,"#00000000"]],.077);
+  glow(174,19,269,[[0,"#c6afffbd"],[.55,"#9257e064"],[1,"#00000000"]],.084);
   disk(true);
-  glow(-168,19,117,[[0,"#ffefcc99"],[.44,"#ffc28250"],[1,"#00000000"]]);
-  glow(-160,19,538,[[0,"#ffedbc8c"],[.58,"#ffca8540"],[1,"#ffedbc00"]],.014);
+  glow(-168,19,117,[[0,"#d6feff99"],[.44,"#76b3ff4a"],[1,"#00000000"]]);
+  glow(-160,19,538,[[0,"#eefaff9e"],[.58,"#9ac4ff40"],[1,"#b9daff00"]],.014);
 }
 horizon23();
 function approach23(x,y,r,a,d){
@@ -521,7 +576,7 @@ function approach23(x,y,r,a,d){
   hole23.style.transform="translate3d("+x+"px,"+y+"px,0) rotate("+tilt+"rad) scale("+z+") translate(-50%,-50%)";
 }
 
-function place(n, d, intro) {
+function geometry(n, d, intro) {
   const approach = Math.max(0, d),
     leave = Math.max(0, -d);
   const k = 1 + approach * approach * 7.9 - smooth(leave) * 0.9;
@@ -544,12 +599,12 @@ function place(n, d, intro) {
     pitch * r * 0.022 -
     H * smooth(leave) * (tall ? 0.25 : 0.12) + (n===3 ? H*.13*Math.sin(Math.PI*leave) : 0);
   const opacity = 1 - smooth((Math.abs(d) - 0.63) / 0.37);
+  return {x,y,r,opacity};
+}
+function place(n, d, intro) {
+  if(!n) return;
+  const {x,y,r,opacity}=geometry(n,d,intro);
   if (opacity <= 0) return;
-  if (!n) {
-    if(p<0.5){$("#halo").style.opacity=0;$("#flare").style.opacity=0}
-    approach23(x,y,r*(tall?.94:1.04),opacity,d);
-    return;
-  }
   const i = n;
   renderPlanet(i, x, y, r, opacity);
   if (n === 1 || n === 4 || n === 6) {
@@ -613,18 +668,33 @@ function draw(now) {
   if (!still) time += dt;
   const intro = still ? 1 : smooth((now - init) / 1200),
     d = p - n;
-  yaw += ((still ? 0 : aimX) - yaw) * (1 - Math.exp(-dt * 5));
-  pitch += ((still ? 0 : aimY) - pitch) * (1 - Math.exp(-dt * 5));
+  if (still) yaw=pitch=aimX=aimY=0;
+  else {yaw += (aimX-yaw)*(1-Math.exp(-dt*5)); pitch += (aimY-pitch)*(1-Math.exp(-dt*5));}
+  let lens;
+  if (p < 1) {
+    const {x,y,r,opacity}=geometry(0,-p,intro);
+    if(p<.5){$("#halo").style.opacity=0;$("#flare").style.opacity=0}
+    const size=r*(tall?1.06:1.10);
+    approach23(x,y,size,opacity,-p);
+    const shadow=size*141/211;
+    if(opacity>.001) lens={x,y,shadow,radius:shadow*1.53*opacity};
+    photon.hidden=!lens;
+    if(lens){
+      photon.style.opacity=opacity;
+      photon.style.transform="translate3d("+x+"px,"+y+"px,0) scale("+lens.radius/208+") translate(-50%,-50%)";
+    }
+  }
   if (
-    dirty ||
+    dirty || intro < 1 ||
     last !== p ||
     Math.abs(aimX - yaw) + Math.abs(aimY - pitch) > 0.001
   )
-    background(p, Math.abs(velocity));
+    background(p, Math.abs(velocity),lens);
   crossRings(p, still);
   dirty = false;
   if (gl) gl.clear(gl.COLOR_BUFFER_BIT);
   else fallback.getContext("2d").clearRect(0, 0, W, H);
+  if (p>=1 && !photon.hidden) photon.hidden=true;
   if (p>=1 && hole23.style.opacity!=="0")hole23.style.opacity=0;
   if (renderPlanet) {
     place(Math.ceil(p), Math.ceil(p) - p, intro);
@@ -653,7 +723,7 @@ function draw(now) {
     warmNext?.(n + 1);
   if (
     !still &&
-    (gl ||
+    ((gl && p>0) ||
       last !== p ||
       Math.abs(velocity) > 0.0001 ||
       intro < 1 ||
@@ -711,6 +781,7 @@ addEventListener(
     if (e.pointerType === "mouse" && !paused && !reduce.matches) {
       aimX = e.clientX / W - 0.5;
       aimY = e.clientY / H - 0.5;
+      wake();
     }
   },
   { passive: true },

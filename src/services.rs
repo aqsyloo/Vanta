@@ -66,7 +66,7 @@ pub fn fetch(p: Proxy, weather: bool, city: String) {
         let script = if weather {
             r#"[Console]::OutputEncoding=[Text.Encoding]::UTF8; $w=(Invoke-RestMethod -TimeoutSec 7 -Uri ('https://wttr.in/'+[uri]::EscapeDataString($env:VANTA_CITY)+'?format=j1')).current_condition[0]; if($w){$w.temp_C+'°C|'+$w.weatherCode}"#
         } else {
-            r#"$r=@(Invoke-RestMethod -TimeoutSec 7 -Uri 'https://api.github.com/repos/aqsyloo/Vanta/releases'|ForEach-Object {$_}|Where-Object {!$_.draft -and ($_.assets.name -contains 'Vanta-Setup-x64.exe') -and $_.tag_name -match '^v\d+\.\d+\.\d+$'});if($r.Count){$stable=$r|Where-Object {!$_.prerelease}|Select-Object -First 1;$r[0].tag_name+'|'+$stable.tag_name}"#
+            include_str!("update.ps1")
         };
         let mut value = String::new();
         if let Ok(o) = std::process::Command::new(
@@ -75,6 +75,7 @@ pub fn fetch(p: Proxy, weather: bool, city: String) {
         )
         .args(["-NoProfile", "-NonInteractive", "-Command", script])
         .env("VANTA_CITY", city)
+        .env("VANTA_CHECK_ONLY","yes")
         .creation_flags(0x08000000)
         .output()
         {
@@ -90,44 +91,5 @@ pub fn fetch(p: Proxy, weather: bool, city: String) {
             &p,
             json!({"op":if weather{"weather-result"}else{"updates-result"},"value":value}),
         );
-    });
-}
-pub fn installer(p: Proxy, auto: bool) {
-    std::thread::spawn(move || {
-        let installed = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap())
-            .join("Programs/VANTA/vanta.exe");
-        if auto
-            && std::env::current_exe().ok().is_none_or(|x| {
-                !x.to_string_lossy()
-                    .eq_ignore_ascii_case(&installed.to_string_lossy())
-            })
-        {
-            return;
-        }
-        let result = std::process::Command::new(
-            PathBuf::from(std::env::var_os("SystemRoot").unwrap())
-                .join("System32/WindowsPowerShell/v1.0/powershell.exe"),
-        )
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-Command",
-            include_str!("update.ps1"),
-        ])
-        .env(
-            "VANTA_UPDATE_PID",
-            if auto {
-                std::process::id().to_string()
-            } else {
-                String::new()
-            },
-        )
-        .creation_flags(0x08000000)
-        .output();
-        let status = match result {
-            Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).trim().to_string(),
-            _ => "error".into(),
-        };
-        send(&p, json!({"op":"installer","status":status}));
     });
 }

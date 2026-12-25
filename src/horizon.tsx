@@ -93,6 +93,7 @@ export const horizon = {
       hud?: boolean;
       cap?: number;
       keep?: string[];
+      resume24?:boolean;
     }
   >,
 };
@@ -229,6 +230,7 @@ export function Horizon(p: Props) {
     [pause, pauseSet] = useState(db.gamePause),
     [silent, silentSet] = useState(db.gameSilent),
     [hudGame, setHudGame] = useState(db.gameHud),
+    [resume24,setResume24]=useState(db.gameReturn24),
     [quiet, Q] = useState(true),
     [site, S] = useState(false),
     [bands, B] = useState([0, 0, 0, 0, 0]),
@@ -713,6 +715,7 @@ export function Horizon(p: Props) {
                       hud: hudGame,
                       cap: kb,
                       keep: keepList(hosts),
+                      resume24,
                     },
                   },
                 });
@@ -735,6 +738,7 @@ export function Horizon(p: Props) {
             <button aria-pressed={silent} onClick={() => silentSet(!silent)}>
               {tr("Без уведомлений", "No notices")}
             </button>
+            <button aria-pressed={resume24} className={resume24?"on":""} onClick={()=>setResume24(!resume24)}>{tr("Вернуть вкладки","Reload tabs")}</button>
             <button aria-pressed={hudGame} onClick={() => setHudGame(!hudGame)}>
               HUD
             </button>
@@ -751,6 +755,7 @@ export function Horizon(p: Props) {
                   pauseSet(v.pause ?? db.gamePause);
                   silentSet(v.silent ?? db.gameSilent);
                   setHudGame(v.hud ?? db.gameHud);
+                  setResume24(v.resume24??db.gameReturn24);
                 }}
               >
                 {tr("Изменить", "Edit")} · {k}

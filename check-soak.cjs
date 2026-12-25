@@ -63,7 +63,7 @@ const log = (data) =>
     JSON.stringify({ time: new Date().toISOString(), ...data }) + "\n",
   );
 for (const f of ["WebView2Loader.dll", "vanta.exe"])
-  fs.copyFileSync("target/release/" + f, path.join(root, f));
+  fs.copyFileSync(path.join(process.env.CARGO_TARGET_DIR || "target","release",f), path.join(root, f));
 let ticks = 0,
   app,
   monitor;
@@ -85,7 +85,7 @@ const server = http
         auto: false,
         filters: false,
         lang: "en",
-        seenBuild: "1.4.0",
+        seenBuild: fs.readFileSync("src/release.ts","utf8").match(/build = "([^"]+)"/)[1],
         onboard: true,
       }),
     );

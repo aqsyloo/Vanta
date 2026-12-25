@@ -35,7 +35,7 @@
       ),
       "Windows x64",
       "WebView2",
-      "35",
+      "50",
     ],
     [
       "Android",
@@ -47,7 +47,7 @@
       ),
       "Android 8+",
       "WebView",
-      "35",
+      "50",
     ],
     [
       "iPhone",
@@ -59,7 +59,7 @@
       ),
       "iOS 16+",
       "WebKit",
-      "35",
+      "50",
     ],
     [
       "iPad",
@@ -71,7 +71,7 @@
       ),
       "iPadOS 16+",
       "WebKit",
-      "35",
+      "50",
     ],
   ];
   const buttons = Array.from(tour.querySelectorAll("button"));
@@ -128,7 +128,7 @@
     buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
     const [label, slug, heading, detail, ...features] = models[i];
     const img = new Image();
-    img.alt = "VANTA Silk · " + label;
+    img.alt = "VANTA · " + label;
     const preview = "pulse/" + slug + (showDetail ? "-detail" : "");
     img.srcset = preview + ".webp 1x";
     img.src = preview + ".png";
@@ -176,7 +176,7 @@
         if (restore) activate.focus({preventScroll:true});
         title.textContent = showDetail
           ? i === 0
-            ? t("35 live scenes.", "35 живых сцен.")
+            ? t("50 live scenes.", "50 живых сцен.")
             : t("All tabs in one tap.", "Все вкладки в одно касание.")
           : heading;
         tour.querySelector(".description15").textContent = showDetail

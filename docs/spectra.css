@@ -732,3 +732,54 @@ h2 {
 #word {transform-origin:left center}
 
 #hole23 {inset:0 auto auto 0;width:1440px;height:960px;transform-origin:0 0;opacity:0;pointer-events:none}
+
+#photon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 480px;
+  height: 480px;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+#photon::before, #photon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 13deg, transparent, #7dcbffbd 12deg, transparent 26deg 100deg, #afdfff66 127deg, transparent 135deg 168deg, #ecebff 192deg, transparent 216deg 323deg, #7397b14d 348deg, transparent);
+  mask-image: radial-gradient(closest-side, transparent 85%, #0002 86%, #000 86.65%, transparent 87%, #0002 88%, transparent 90%);
+  opacity: .8;
+}
+#photon::after {
+  inset: 4.5%;
+  opacity: .42;
+  background: conic-gradient(from 5deg, #c0dbffbb, transparent 22deg 110deg, #b995ff 123deg, transparent 151deg 310deg, #c0dbffbb);
+}
+@keyframes lens-orbit { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion:no-preference) {
+  #photon::before {animation: lens-orbit 47s linear infinite}
+  #photon::after {animation: lens-orbit 34s linear infinite reverse}
+  .still #photon::before, .still #photon::after {animation-play-state:paused}
+}
+@media (prefers-reduced-motion:reduce) {
+  #stage :is(button:active,a:active,.primary:hover) { transform: none }
+}
+.mirage-link {color:#b4dbff}
+#word {filter: drop-shadow(0 3px 20px #0000004a)}
+.stop23 {border-color:#e3f6ff; box-shadow:0 0 7px #65a2ff, inset 0 0 4px #a0e3ff55}
+.stop23::before {background:linear-gradient(90deg,transparent,#e1faff 28%,#91c3ff 63%,transparent)}
+@media (min-width:851px) and (max-width:1180px) {
+  nav {gap:1.55vw;font-size:13px;left:48%}
+  .tools {gap:12px}
+}
+@media (max-width:960px) {
+  nav {display:none}
+  #menu {display:flex;width:34px;height:42px}
+  nav.open {display:grid;left:auto;right:0;transform:none;top:110%;padding:12px 30px;background:#10131afc;border:1px solid var(--line);border-radius:20px;gap:4px;min-width:180px;max-height:calc(100dvh - 90px);overflow-y:auto}
+}
+@media (max-aspect-ratio:9/10), (max-width:650px) and (orientation:portrait){
+  #menu {width:28px}
+  .stop23 {display:none}
+  .tag {letter-spacing:.18em}
+}

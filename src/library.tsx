@@ -649,8 +649,9 @@ export function Hub({
   logo,
   checking,
   checked,
-  onCheck,
+  onCheck, busy, updateAction, updateHint,
 }: {
+  busy:boolean; updateAction:React.ReactNode; updateHint:React.ReactNode;
   checking: boolean;
   checked: boolean;
   onCheck: () => void;
@@ -666,7 +667,7 @@ export function Hub({
       <div className="hubHero hub95">
         <img src={logo} alt="" />
         <div>
-          <small>WINDOWS x64　/　SILK</small>
+          <small>WINDOWS x64　/　MIRAGE</small>
           <h1>VANTA {build}</h1>
           <button onClick={() => go(site)}>
             <Globe />
@@ -693,14 +694,10 @@ export function Hub({
                         "Последний выпуск на GitHub · ",
                         "Latest on GitHub · ",
                       ) + version}
-          <small>
-            {tr(
-              "Автообновление можно включить в основных настройках.",
-              "Enable automatic updates in General settings.",
-            )}
-          </small>
+          {updateHint}
         </div>
-        <button disabled={checking} onClick={onCheck}>
+        {updateAction}
+        <button disabled={checking||busy} onClick={onCheck}>
           {tr("Проверить обновления", "Check for updates")}
         </button>
       </div>
@@ -717,6 +714,7 @@ export function Hub({
         ))}
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
+      <p>1.14.0 Mirage　·　{tr("Связанные вкладки, черновики адреса, 15 живых сцен и обновления при выходе.","Tab trails, address drafts, 15 live scenes and updates on exit.")}</p>
       <p>
         1.13.1 Silk　·　{tr("Исправлены выделение и ввод адреса после перехода на сайт.","Fixed selecting and editing the address after navigation.")}
       </p>

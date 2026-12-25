@@ -7,9 +7,9 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
-[assembly:AssemblyVersion("1.13.1.0")]
+[assembly:AssemblyVersion("1.14.0.0")]
 [assembly:AssemblyProduct("VANTA")]
-[assembly:AssemblyInformationalVersion("1.13.1")]
+[assembly:AssemblyInformationalVersion("1.14.0")]
 partial class Setup:Form {
  static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
  static string dir=Path.Combine(local,"Programs","VANTA");
@@ -66,7 +66,7 @@ partial class Setup:Form {
  Invalidate();
  }
  Setup(){
- Text=product+"  /  1.13.1";Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
+ Text=product+"  /  1.14.0";Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
  pulse.Tick+=delegate{phase=Math.Min(1,phase+.038);shown+=(percent-shown)*(SystemInformation.IsMenuAnimationEnabled?.16:1);if(Math.Abs(shown-percent)<.15)shown=percent;Invalidate();if(phase==1&&shown==percent)pulse.Stop();};
  Shown+=delegate{if(!SystemInformation.IsMenuAnimationEnabled)phase=1;pulse.Start();};
  FormClosed+=delegate{pulse.Dispose();hint.Dispose();backdrop.Dispose();};
@@ -156,7 +156,7 @@ partial class Setup:Form {
  if(!File.Exists(lang))File.WriteAllText(lang,ru?"ru":"en");
  Shortcut(menu,makeMenu);Shortcut(desktop,makeDesktop);Register();
  using(var k=Registry.CurrentUser.CreateSubKey(key)){
- k.SetValue("DisplayName",product);k.SetValue("DisplayVersion","1.13.1");k.SetValue("DisplayIcon",exe);
+ k.SetValue("DisplayName",product);k.SetValue("DisplayVersion","1.14.0");k.SetValue("DisplayIcon",exe);
  k.SetValue("InstallLocation",dir);k.SetValue("UninstallString","\""+helper+"\" /remove");}
  success=true;
  if(progress!=null)progress(100);
@@ -176,6 +176,8 @@ partial class Setup:Form {
  Registry.CurrentUser.DeleteSubKeyTree(key,false);Registry.CurrentUser.DeleteSubKeyTree(caps,false);Registry.CurrentUser.DeleteSubKeyTree(cls,false);
  using(var k=Registry.CurrentUser.CreateSubKey(reg))k.DeleteValue("VANTA",false);
  }
+ [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
+ static extern bool QueryFullProcessImageName(IntPtr process,uint flags,System.Text.StringBuilder path,ref int length);
  [STAThread]static void Main(string[] args){
  Application.EnableVisualStyles();
  string installed=Registered();
@@ -186,8 +188,21 @@ partial class Setup:Form {
  Process old=null;
  try{old=Process.GetProcessById(pid);}catch(ArgumentException){}
  if(old!=null)using(old){
- if(!old.HasExited&&!String.Equals(old.MainModule.FileName,exe,StringComparison.OrdinalIgnoreCase))return;
- if(!old.WaitForExit(120000))throw new TimeoutException(T("Закройте VANTA","Close VANTA"));
+ // Keep a handle while waiting. GetProcessById alone does not retain one
+ // for ExitCode on .NET Framework after an externally started process exits.
+ IntPtr handle;
+ try{handle=old.Handle;}catch(InvalidOperationException){handle=IntPtr.Zero;}
+ if(handle!=IntPtr.Zero){
+ if(!old.HasExited){
+ int size=32768;
+ var image=new System.Text.StringBuilder(size);
+ if(QueryFullProcessImageName(handle,0,image,ref size)){
+ if(!String.Equals(image.ToString(),exe,StringComparison.OrdinalIgnoreCase))return;
+ }else if(!old.HasExited)return;
+ }
+ old.WaitForExit();
+ if(old.ExitCode!=0)return;
+ }
  }
  makeMenu=File.Exists(menu);makeDesktop=File.Exists(desktop);Apply();
  }catch(Exception e){MessageBox.Show(e.Message,product);}

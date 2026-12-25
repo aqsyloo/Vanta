@@ -17,7 +17,7 @@ async function listen(server) {
 }
 
 async function measure(size, guards = false) {
-  assert(Number.isInteger(size) && size >= 100 && size <= 1000);
+  assert(Number.isInteger(size) && size >= 10 && size <= 1000);
   const server = http.createServer((req, res) => {
     res.setHeader("Content-Type", "text/html");
     if (guards && req.url === "/1") {
@@ -255,11 +255,12 @@ async function measure(size, guards = false) {
       );
       await wait(120);
     }
-    let results = await p.evaluate(async () => {
+    const runs=process.env.VANTA_STRESS==="1"?5000:120;
+    let results = await p.evaluate(async (runs) => {
       let ts = [],
         f = [],
         rows = Array.from(document.querySelectorAll(".tabs .row"));
-      for (let i = 0; i < 128; i++) {
+      for (let i = 0; i < runs + 8; i++) {
         await new Promise((r) => requestAnimationFrame(r));
         let start = performance.now();
         const el = rows[i % 8];
@@ -276,20 +277,21 @@ async function measure(size, guards = false) {
       function stats(arr) {
         arr.sort((a, b) => a - b);
         return [
-          (arr[59] + arr[60]) / 2,
-          arr[113],
-          arr[118],
+          (arr[runs / 2-1] + arr[runs / 2]) / 2,
+          arr[Math.ceil(.95*runs)-1],
+          arr[Math.ceil(.99*runs)-1],
           arr.at(-1),
           arr.filter((t) => t > 16.67).length,
         ].map((x) => +x.toFixed(2));
       }
       return [stats(ts), stats(f)];
-    });
+    },runs);
     console.log(
       size + " session, 8 warm UI and frame median,p95,p99,max,>16.67",
       results,
     );
 
+    if (size<16) return;
     // Switch past the visible part of the strip, then close a background tab.
     await p
       .locator(".tabs .row")
