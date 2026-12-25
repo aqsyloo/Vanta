@@ -198,7 +198,13 @@ public final class BrowserActivity extends Activity {
         back=button(R.drawable.back,tr("Back","Назад"),this::goBack);
         next=button(R.drawable.forward,tr("Forward","Вперёд"),()->active.page.goForward());
         nav.addView(back); nav.addView(next);
-        nav.addView(button(R.drawable.book,tr("Bookmarks","Закладки"),this::bookmarks));
+        if(prefs.getBoolean("quickDownload",false)){
+            TextView quick=text("↓",24,MINT);
+            quick.setContentDescription(tr("Downloads","Загрузки"));
+            quick.setBackground(softPress());
+            quick.setOnClickListener(v->downloads());
+            nav.addView(quick,dp(48),dp(48));
+        }else nav.addView(button(R.drawable.book,tr("Bookmarks","Закладки"),this::bookmarks));
         star=button(R.drawable.star,tr("Bookmark","В закладки"),()->toggle(active.url));
         nav.addView(star);
         TextView menu=text("⋯",24,WHITE);menu.setContentDescription(tr("Menu","Меню"));
@@ -707,9 +713,9 @@ public final class BrowserActivity extends Activity {
 
     private void preferences(){
         String[] labels={tr("Energy saver","Энергосбережение"),tr("Haptics","Тактильная отдача"),
-            tr("Favorites on Home","Избранное на главной"),tr("Biometric lock for private tabs","Биометрия для приватных вкладок"),tr("Address bar at the top","Адресная строка сверху"),tr("Tabs on the left","Вкладки слева")};
-        String[] keys={"eco","touch","tiles","bio","addressTop","leftTabs"};
-        boolean[] checked={eco(),prefs.getBoolean("touch",true),prefs.getBoolean("tiles",true),prefs.getBoolean("bio",false),prefs.getBoolean("addressTop",false),prefs.getBoolean("leftTabs",false)};
+            tr("Favorites on Home","Избранное на главной"),tr("Biometric lock for private tabs","Биометрия для приватных вкладок"),tr("Address bar at the top","Адресная строка сверху"),tr("Tabs on the left","Вкладки слева"),tr("Downloads instead of bookmarks","Загрузки вместо закладок")};
+        String[] keys={"eco","touch","tiles","bio","addressTop","leftTabs","quickDownload"};
+        boolean[] checked={eco(),prefs.getBoolean("touch",true),prefs.getBoolean("tiles",true),prefs.getBoolean("bio",false),prefs.getBoolean("addressTop",false),prefs.getBoolean("leftTabs",false),prefs.getBoolean("quickDownload",false)};
         new AlertDialog.Builder(this).setTitle(tr("Settings and tools","Настройки и инструменты"))
             .setMultiChoiceItems(labels,checked,(d,i,on)->{
                 if(i==3){
@@ -769,7 +775,11 @@ public final class BrowserActivity extends Activity {
                         }
                         if(horizontal){
                             view.setTranslationX(dx);
-                            view.setAlpha(Math.max(.12f,1-Math.abs(dx)/view.getWidth()));
+                            float fraction=Math.min(1f,Math.abs(dx)/Math.max(1,view.getWidth()));
+                            view.setAlpha(1-.92f*fraction*fraction);
+                            if(!eco() && android.animation.ValueAnimator.areAnimatorsEnabled()){
+                                view.setScaleX(1-.07f*fraction);view.setScaleY(1-.07f*fraction);
+                            }
                         }
                         return true;
                     case MotionEvent.ACTION_UP:
@@ -782,12 +792,12 @@ public final class BrowserActivity extends Activity {
                             if(horizontal && Math.abs(dx)>Math.abs(dy)*1.3f && (Math.abs(dx)>view.getWidth()*.33f || flick)){
                                 closing=true;
                                 view.animate().translationX(Math.copySign(view.getWidth()*1.25f,dx))
-                                        .alpha(0).setDuration(180).withEndAction(remove).start();
+                                        .alpha(0).setDuration(eco()?0:177).withEndAction(remove).start();
                                 return true;
                             }
                             if(!horizontal && !vertical && Math.max(Math.abs(dx),Math.abs(dy))<=slop){view.performClick();return true;}
                         }
-                        view.animate().translationX(0).alpha(1).setDuration(160).start();
+                        view.animate().translationX(0).alpha(1).scaleX(1).scaleY(1).setDuration(eco()?0:165).start();
                         return true;
                 }
                 return true;
@@ -820,7 +830,7 @@ public final class BrowserActivity extends Activity {
             home.addView(mark,width/4,width/4);
             TextView word=text("VANTA",16,WHITE);word.setLetterSpacing(.18f);word.setTypeface(Typeface.DEFAULT_BOLD);
             home.addView(word,FILL,dp(27));
-            TextView pulse=text("PRISM",9,MINT);pulse.setLetterSpacing(.26f);
+            TextView pulse=text("OBSIDIAN",9,MINT);pulse.setLetterSpacing(.26f);
             home.addView(pulse,FILL,dp(22));
             TextView search=text(tr("Search the web","Начать поиск"),10,WHITE);
             search.setBackground(pill(0x20ffffff,24));
@@ -843,7 +853,7 @@ public final class BrowserActivity extends Activity {
         item.addView(label,width,dp(34));
         item.setContentDescription(tr("Switch to ","Перейти на ")+tabTitle(tab));
         item.setOnClickListener(v->{
-            feedback();
+            if(tab==active)feedback();
             if(tab.secret || eco() || !android.animation.ValueAnimator.areAnimatorsEnabled()){choose.run();return;}
             int[] at=new int[2],origin=new int[2];
             v.getLocationOnScreen(at);content.getLocationOnScreen(origin);
@@ -855,7 +865,7 @@ public final class BrowserActivity extends Activity {
             content.setScaleX(ratio);content.setScaleY(ratio);
             content.setTranslationX(at[0]-origin[0]);content.setTranslationY(at[1]-origin[1]);
             content.animate().translationX(0).translationY(0).scaleX(1).scaleY(1)
-                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.82f,.24f,1f)).setDuration(370).start();
+                .setInterpolator(new android.view.animation.PathInterpolator(.19f,.82f,.21f,1f)).setDuration(340).start();
         });
         item.setTag(tab);
         makeSwipeable(item,remove);
@@ -1150,23 +1160,31 @@ public final class BrowserActivity extends Activity {
             content.addView(active.page,FILL,FILL);
         } else {
             LinearLayout home=row(true);
-            home.setPadding(0,dp(12),0,dp(wide?204:174));
+            home.setPadding(dp(18),dp(22),dp(18),dp(32));
             content.addView(new Sky(),FILL,FILL);
             ImageView mark=new ImageView(this);
             mark.setImageResource(R.drawable.mark);
-            home.addView(mark,dp(84),dp(84));
+            home.addView(mark,dp(64),dp(64));
             TextView word=text("VANTA",32,WHITE);
             word.setTypeface(Typeface.DEFAULT_BOLD);
             word.setLetterSpacing(.18f);
-            home.addView(word,WRAP,dp(64));
-            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"PRISM"),12,MINT);
+            home.addView(word,WRAP,dp(48));
+            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"OBSIDIAN"),12,MINT);
             if(!active.failed)subtitle.setLetterSpacing(.34f);
             home.addView(subtitle,WRAP,dp(28));
             TextView action=text(active.failed?tr("Try again","Повторить"):tr("Search the web","Начать поиск"),16,MINT);
-            action.setBackground(lens(24,MINT,190));
+            if(!active.failed){
+                View gap=new View(this);
+                home.addView(gap,new LinearLayout.LayoutParams(FILL,dp(28),1f));
+                action.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.find,0,0,0);
+                action.setCompoundDrawablePadding(dp(12));
+                action.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+            }
+            action.setTextColor(WHITE);
+            action.setBackground(lens(28,MINT,192));
             action.setPadding(dp(18),0,dp(18),0);
             action.setOnClickListener(v->{if(active.failed) visit(active.url);else focusAddress();});
-            LinearLayout.LayoutParams button=new LinearLayout.LayoutParams(WRAP,dp(48));
+            LinearLayout.LayoutParams button=new LinearLayout.LayoutParams(wide?dp(498):FILL,dp(54));
             button.topMargin=dp(16);
             home.addView(action,button);
             if(!active.failed && !active.secret && prefs.getBoolean("tiles",true))shortcuts(home);
@@ -1328,6 +1346,26 @@ public final class BrowserActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onShowCustomView(View view,CustomViewCallback callback){
+                if(active!=tab||tab.page!=web||movie!=null||isFinishing()){
+                    callback.onCustomViewHidden();return;
+                }
+                Dialog player=new Dialog(BrowserActivity.this,android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+                player.setContentView(view,new ViewGroup.LayoutParams(FILL,FILL));
+                player.setOnDismissListener(d->{
+                    if(movie==player)movie=null;
+                    if(view.getParent() instanceof ViewGroup parent)parent.removeView(view);
+                    callback.onCustomViewHidden();
+                });
+                movie=player;
+                player.show();
+                Window window=player.getWindow();
+                if(window!=null){
+                    window.setLayout(FILL,FILL);
+                    window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
+                }
+            }
+            @Override public void onHideCustomView(){if(movie!=null&&tab==active)movie.dismiss();}
             @Override public void onProgressChanged(WebView w,int value) {
                 if(active==tab && w==tab.page) progress.setProgress(value);
             }
@@ -1362,7 +1400,8 @@ public final class BrowserActivity extends Activity {
         else if(!active.url.isEmpty()) close(active);
         else finish();
     }
-    @Override public void onBackPressed() { goBack(); }
+    private Dialog movie;
+    @Override public void onBackPressed() { if(movie!=null)movie.dismiss();else goBack(); }
     @Override protected void onPause() {
         if(active!=null && active.page!=null) active.page.onPause();
         timer.removeCallbacks(poll);timer.removeCallbacks(cleanup);save();super.onPause();
@@ -1371,7 +1410,7 @@ public final class BrowserActivity extends Activity {
         super.onResume();isStopped=false;rate();restartIsland();timer.removeCallbacks(cleanup);timer.postDelayed(cleanup,30000);
         if(active!=null && active.page!=null) active.page.onResume();
     }
-    @Override protected void onDestroy() { artwork.shutdownNow();clearMini();timer.removeCallbacks(poll);
+    @Override protected void onDestroy() { if(movie!=null)movie.dismiss();artwork.shutdownNow();clearMini();timer.removeCallbacks(poll);
         timer.removeCallbacks(cleanup);
         for(Tab tab:tabs) dispose(tab);
         super.onDestroy();
@@ -1443,7 +1482,7 @@ public final class BrowserActivity extends Activity {
         entries.add(tr("Settings and tools","Настройки и инструменты"));
         entries.add(tr("Reader","Чтение"));
         if(!active.secret)entries.add(tr("Offline reading","Без интернета"));
-        showMenu(new AlertDialog.Builder(this).setTitle("VANTA   /   PRISM").setItems(entries.toArray(new String[0]),(d,i)->{
+        showMenu(new AlertDialog.Builder(this).setTitle("VANTA   /   OBSIDIAN").setItems(entries.toArray(new String[0]),(d,i)->{
             if(i==more){advanced();return;}
             if(i==more+1){reader();return;}
             if(i==more+2){offline();return;}
@@ -1602,7 +1641,7 @@ public final class BrowserActivity extends Activity {
     private static final int[] WALL_ART={R.drawable.scene1,R.drawable.scene2,R.drawable.scene3,R.drawable.scene4,R.drawable.scene5,R.drawable.scene6,R.drawable.scene7,R.drawable.scene8,R.drawable.scene9,R.drawable.scene10,R.drawable.scene11,R.drawable.scene12,R.drawable.scene13,R.drawable.scene14,R.drawable.scene15,R.drawable.scene16,R.drawable.scene17,R.drawable.scene18,R.drawable.scene19,R.drawable.scene20,R.drawable.scene21,R.drawable.scene22,R.drawable.scene23,R.drawable.scene24,R.drawable.scene25,R.drawable.scene26,R.drawable.scene27,R.drawable.scene28,R.drawable.scene29,R.drawable.scene30,R.drawable.scene31,R.drawable.scene32,R.drawable.scene33,R.drawable.scene34,R.drawable.scene35};
     private static final int[] WALL_MINI={R.drawable.mini1,R.drawable.mini2,R.drawable.mini3,R.drawable.mini4,R.drawable.mini5,R.drawable.mini6,R.drawable.mini7,R.drawable.mini8,R.drawable.mini9,R.drawable.mini10,R.drawable.mini11,R.drawable.mini12,R.drawable.mini13,R.drawable.mini14,R.drawable.mini15,R.drawable.mini16,R.drawable.mini17,R.drawable.mini18,R.drawable.mini19,R.drawable.mini20,R.drawable.mini21,R.drawable.mini22,R.drawable.mini23,R.drawable.mini24,R.drawable.mini25,R.drawable.mini26,R.drawable.mini27,R.drawable.mini28,R.drawable.mini29,R.drawable.mini30,R.drawable.mini31,R.drawable.mini32,R.drawable.mini33,R.drawable.mini34,R.drawable.mini35};
     private void wallpaperGallery(String title){
-        final int selected=prefs.getInt("continuum.sky",0);
+        final int selected=prefs.getInt("continuum.sky",25);
         GridView grid=new GridView(this);
         grid.setNumColumns(wide?4:2);
         grid.setHorizontalSpacing(dp(8));grid.setVerticalSpacing(dp(10));
@@ -1636,7 +1675,7 @@ public final class BrowserActivity extends Activity {
             dialog.dismiss();display();
         });
         dialog.show();
-        grid.setSelection(Math.max(0,selected-(wide?4:2)));
+        if(prefs.contains("continuum.sky")) grid.setSelection(Math.max(0,selected-(wide?4:2)));
     }
     private Bitmap wallBitmap;
     private int wallLoaded=-1,wallRequested=-1;
@@ -1645,7 +1684,7 @@ public final class BrowserActivity extends Activity {
         boolean still;
         final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         final RectF rect=new RectF();
-        final int sky=Math.max(0,Math.min(WALL_NAMES.length-1,prefs.getInt("continuum.sky",0)));
+        final int sky=Math.max(0,Math.min(WALL_NAMES.length-1,prefs.getInt("continuum.sky",25)));
         Sky(){
             super(BrowserActivity.this);
             if(wallLoaded==sky){wallRequested=-1;return;}
@@ -1681,7 +1720,7 @@ public final class BrowserActivity extends Activity {
                     paint.setColor(Color.argb((int)(66+56*Math.sin(t*4+j)),255,255,255));
                     c.drawCircle(w*(float)(.5+.5*Math.cos(j*53+t)),h*(float)(.5+.5*Math.sin(j*19+t)),dp(1),paint);
                 }
-                postInvalidateDelayed(42);
+                postInvalidateOnAnimation(37);
             }
         }
         @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);invalidate();}
