@@ -133,7 +133,7 @@ export function PerformanceLab({
     >
       <div className="mast13">
         <span>
-          <Activity size={15} /> LUMEN　/　2.0.0
+          <Activity size={15} /> LUMEN　/　2.0.0 BETA
         </span>
         <button onClick={reset}>
           {tr("Сбросить замеры", "Clear samples")}

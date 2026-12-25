@@ -156,7 +156,17 @@ impl Listing {
         json!([])
     }
 }
+// Incoming categories are granted per approved peer, for this hub only.
+fn category(kind: &Value) -> u8 {
+    match kind.as_str() {
+        Some("file" | "files" | "part" | "large") => 1,
+        Some("text") => 2,
+        Some("marks") => 4,
+        _ => 8,
+    }
+}
 struct Device {
+    blocked: u8,
     local: Listing,
     remote: Listing,
     last: Instant,
@@ -233,6 +243,14 @@ impl Parts {
             });
         }
         let s = slot.as_mut()?;
+        // A lost local acknowledgement may repeat the latest non-final block.
+        if pos > 0 && s.device == device && s.to_pc == to_pc && s.size == total
+            && s.name == title && s.bytes.len() == pos + bytes.len()
+            && s.bytes.len() < total && s.bytes[pos..] == bytes[..]
+        {
+            s.last = Instant::now();
+            return Some(Value::Null);
+        }
         if s.device != device
             || s.to_pc != to_pc
             || s.size != total
@@ -273,7 +291,7 @@ impl Parts {
         }
         let pos = v["data"].as_str().unwrap_or("0").parse::<usize>().ok()?;
         // A newly accepted offer can restart from byte zero after an interrupted read.
-        if pos != 0 && pos != s.sent {
+        if pos != 0 && pos != s.sent && pos.checked_add(PIECE) != Some(s.sent) {
             return None;
         }
         let end = (pos + PIECE).min(s.size);
@@ -360,6 +378,7 @@ impl Hub {
                 } else {
                     "Android".into()
                 },
+                blocked: 0,
                 approved: false,
                 key: std::mem::replace(&mut self.key, next),
                 inbox: Value::Null,
@@ -374,6 +393,9 @@ impl Hub {
             return json!({"state":"pending"});
         }
         dev.last = Instant::now();
+        if v["op"] == "send" && dev.blocked & category(&v["kind"]) != 0 {
+            return json!({"state":"denied"});
+        }
         let mut res = json!({"state":"paired"});
         if v["op"] == "poll" {
             if let Some(seed)=&self.installation {
@@ -381,7 +403,7 @@ impl Hub {
                     res["peer"]=json!(Sha256::digest(format!("glide-link/{seed}/{}",dev.recognition)).iter().map(|b|format!("{b:02x}")).collect::<String>());
                 }
             }
-            dev.remote.set(&v["tabs"]);
+            if dev.blocked & 8 == 0 { dev.remote.set(&v["tabs"]); }
             res["tabs"] = dev.local.read();
         }
         match v["op"].as_str().unwrap_or("") {
@@ -449,6 +471,27 @@ impl Hub {
             }
             if d.approved {
                 match v["action"].as_str().unwrap_or("") {
+                    "discard" if d.outbox.is_null() => {
+                        if self.parts.as_ref().is_some_and(|p| p.device == num && !p.to_pc) {
+                            self.parts = None;
+                        }
+                    }
+                    "policy" => {
+                        if let Some(mask) = v["blocked"].as_u64().filter(|n| *n <= 15) {
+                            d.blocked = mask as u8;
+                            if d.blocked & 8 != 0 { d.remote = Listing(None); }
+                            // Batches are homogeneous. Discard pending offers on revocation.
+                            if !d.inbox.is_null() && d.blocked & category(&d.inbox["kind"]) != 0 {
+                                d.inbox = Value::Null;
+                                d.receiving.clear();
+                            }
+                            if d.blocked & 1 != 0 && self.parts.as_ref()
+                                .is_some_and(|p| p.device == num && p.to_pc)
+                            {
+                                self.parts = None;
+                            }
+                        }
+                    }
                     "list" => d.local.set(&v["tabs"]),
                     "send" if v["kind"] == "part" => {
                         if let Some(offer) = d
@@ -505,7 +548,7 @@ impl Hub {
         }
         result["code"] = json!(format!("{}{}", self.prefix, self.key));
         result["ttl"] = json!(LIFETIME.saturating_sub(self.start.elapsed().as_secs()));
-        result["devices"]=Value::Array(self.devices.iter_mut().map(|d|json!({"tabs":d.remote.read(),"online":d.last.elapsed().as_secs()<12,"id":d.number,"name":d.name,"recognition":d.recognition,"approved":d.approved,"finger":&d.client[..6],"incoming":brief(&d.inbox),"outgoing":brief(&d.outbox)})).collect());
+        result["devices"]=Value::Array(self.devices.iter_mut().map(|d|json!({"tabs":d.remote.read(),"blocked":d.blocked,"online":d.last.elapsed().as_secs()<12,"id":d.number,"name":d.name,"recognition":d.recognition,"approved":d.approved,"finger":&d.client[..6],"incoming":brief(&d.inbox),"outgoing":brief(&d.outbox)})).collect());
         result
     }
 }
@@ -768,12 +811,19 @@ mod tests {
             let message = json!({"title":"limit.bin","data":format!("{MAX_FILE}:{pos}:{}", STANDARD.encode(bytes))});
             offer = Parts::append(&mut slot, &message, 1, false, &mut seq).unwrap();
             assert_eq!(offer.is_null(), pos + PIECE < MAX_FILE);
+            if pos == PIECE {
+                assert!(Parts::append(&mut slot, &message, 2, false, &mut seq).is_none());
+                assert_eq!(Parts::append(&mut slot, &message, 1, false, &mut seq), Some(Value::Null));
+            }
         }
         assert_eq!(offer["size"], 104857600);
         for pos in (0..MAX_FILE).step_by(PIECE) {
             let take = json!({"seq":seq,"data":pos.to_string()});
             let result = Parts::read(&mut slot, &mut offer, &take, 1, false, false).unwrap();
             assert_eq!(result["offset"], pos);
+            if pos == PIECE {
+                assert_eq!(Parts::read(&mut slot, &mut offer, &take, 1, false, false), Some(result.clone()));
+            }
             let block = STANDARD.decode(result["data"].as_str().unwrap()).unwrap();
             assert_eq!(block.len(), PIECE);
             assert!(block.iter().all(|n| *n == (pos / PIECE) as u8));
@@ -874,6 +924,9 @@ mod tests {
         phone["data"] = json!("ok");
         assert_eq!(hub.mobile(&phone)["state"], "pending");
         hub.desktop(&json!({"action":"approve","device":1}));
+        hub.desktop(&json!({"action":"policy","device":1,"blocked":2}));
+        assert_eq!(hub.mobile(&phone)["state"], "denied");
+        hub.desktop(&json!({"action":"policy","device":1,"blocked":0}));
         assert_eq!(hub.mobile(&phone)["state"], "sent");
         assert_eq!(hub.mobile(&phone)["state"], "busy");
         let mut accept = json!({"action":"accept","seq":1,"device":1});

@@ -76,7 +76,7 @@ partial class Setup {
    var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
    float t=state.hover;
    bool main=kind=="main",close=kind=="close",lang=kind=="language";
-   int y=state.down?3:2,rad=main?16:lang||close?18:11;
+   int y=state.down?3:2,rad=main?27:lang||close?18:16;
    var r=new Rectangle(2,y,Width-5,Height-5);
    Color fg=Enabled?Color.White:Mist;
    if(main){
@@ -179,20 +179,23 @@ partial class Setup {
   var img=new Bitmap(640,254);
   using(var g=Graphics.FromImage(img)){
    g.Clear(Ink);g.SmoothingMode=SmoothingMode.AntiAlias;
-   Glow(g,150,86,285,168,Color.FromArgb(65,49,121,209));
-   Glow(g,550,110,296,156,Color.FromArgb(70,139,92,235));
+   Glow(g,150,86,285,168,Color.FromArgb(80,46,130,215));
+   Glow(g,550,110,296,156,Color.FromArgb(86,139,92,235));
    var rand=new Random(170);
    for(int i=0;i<380;i++){
     int x=rand.Next(640),y=rand.Next(240);
     float s=i%21==0?2:1;
     using(var b=new SolidBrush(Color.FromArgb(rand.Next(35,170),224,238,255)))g.FillEllipse(b,x,y,s,s);
    }
-   for(int i=0;i<46;i++){
-    float q=i/45f;
-    using(var pen=new Pen(Color.FromArgb(25+(int)(q*q*155),97,215,255),.9f)){
-     g.DrawBezier(pen,-10,174-95*q,132,260-180*q,135,32+140*q,386,138);
-     pen.Color=Color.FromArgb(20+(int)(q*q*166),187,136,255);
-     g.DrawBezier(pen,262,148,420,163-200*q,524,4+227*q,662,136-33*q);
+   var tint=chosen==3?Color.FromArgb(95,102,127):chosen==2?Color.FromArgb(203,228,251):chosen==1?Color.FromArgb(125,231,249):Color.FromArgb(160,170,255);
+   for(int i=0;i<=128;i++){
+    float q=i/128f;
+    float edge=(float)(Math.Pow(q,25)+Math.Pow(1-q,19));
+    int a=(int)(14+edge*161+35*q*q);
+    using(var pen=new Pen(Color.FromArgb(a,Mix(Ice,tint,q)),1.6f)){
+     g.DrawBezier(pen,-25,137+q*65,160,262-240*q,146,28+72*q,367,154-38*q);
+     pen.Color=Color.FromArgb(a,Mix(tint,chosen==0?Color.FromArgb(237,161,255):Ice,q));
+     g.DrawBezier(pen,262,116+24*q,405,259-180*q,523,0+94*q,665,132-69*q);
     }
    }
    Glow(g,318,123,246,211,Color.FromArgb(255,10,13,22));
@@ -224,11 +227,11 @@ partial class Setup {
  protected override void OnPaint(PaintEventArgs e){
   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
   if(e.ClipRectangle.Top<254)g.DrawImageUnscaled(backdrop,0,0);
-  Caption(g,"G L I D E   /    1.16.0",new Rectangle(28,16,270,36),12,Color.FromArgb(209,222,247),true,false);
+  Caption(g,"L U M E N    /    2.0.0   BETA",new Rectangle(28,16,270,36),12,Color.FromArgb(209,222,247),true,false);
   int size=99-(int)(9*Math.Pow(1-phase,3));
   Logo(g,size);
   Wordmark(g);
-  Caption(g,done?T("Установка завершена","Installation complete"):T("Браузер для Windows x64","Browser for Windows x64"),new Rectangle(0,176,640,30),15,done?Ice:Mist,false,true);
+  Caption(g,done?T("Установка завершена","Installation complete"):T("Windows x64   ·   Отдельный профиль бета-версии","Windows x64   ·   Separate beta profile"),new Rectangle(0,176,640,30),15,done?Ice:Mist,false,true);
   Caption(g,done?T("Установлено в","Installed in"):T("Папка установки","Install location"),new Rectangle(38,229,500,24),15,Color.White,true,false);
   Panel(g,new Rectangle(38,263,563,58),14,Color.FromArgb(22,25,32),Color.FromArgb(17,19,25),Color.FromArgb(51,55,67));
   using(var pen=new Pen(Ice,1.6f)){

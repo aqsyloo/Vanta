@@ -179,7 +179,7 @@ async function measure() {
   });
   const dir = mkdtempSync(path.join(os.tmpdir(), "vanta-switch-"));
   const lumen = process.argv.includes("--lumen");
-  const profile = path.join(dir, process.env.LUMEN_EXE?"VantaBrowser-LumenPreview":"VantaBrowser");
+  const profile = path.join(dir, process.env.LUMEN_EXE?"VantaBrowser-LumenBeta":"VantaBrowser");
   mkdirSync(profile);
   const url = "http://127.0.0.1:" + (await listen(server)) + "/";
   server.unref();

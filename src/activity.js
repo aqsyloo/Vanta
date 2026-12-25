@@ -63,7 +63,13 @@
     streams = new Set();
   let last = 0;
   const signal = () => {
-    const flags = Number(forms.size > 0) + 2 * Number(streams.size > 0);
+    let flags = Number(forms.size > 0) + 2 * Number(streams.size > 0);
+    for(const stream of streams) {
+      for(const track of stream.getTracks?.() || []){
+        if(track.readyState!=="live")continue;
+        flags |= track.kind==="audio"?4:8;
+      }
+    }
     if (flags !== last && window.ipc?.postMessage) {
       window.ipc.postMessage("guard:" + flags);
       last = flags;
@@ -103,6 +109,7 @@
   function watch(stream) {
     if (!stream?.active || streams.has(stream)) return;
     streams.add(stream);
+    for(const track of stream.getTracks?.() || [])track.addEventListener("ended",signal,{once:true});
     signal();
     stream.addEventListener(
       "inactive",

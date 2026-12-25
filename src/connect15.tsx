@@ -1,3 +1,5 @@
+import {LookCard} from "./BetaView";
+import {parseLook} from "./beta";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Monitor,
@@ -28,6 +30,7 @@ type Device = {
   recognition: string;
   approved: boolean;
   online?: boolean;
+  blocked?: number;
   tabs?: string[];
   incoming?: Item;
   outgoing?: Item;
@@ -54,6 +57,7 @@ const safe = (s: string) => {
 };
 const PairQR = React.memo(QR);
 export function Connect15({
+  look,applyLook,spaceName,
   inbox, queueLink, removeLink,
   tabId,
   resume,
@@ -68,6 +72,7 @@ export function Connect15({
   add,
   open,
 }: {
+  look:string; applyLook:(value:ReturnType<typeof parseLook>)=>void;spaceName:string;
   inbox:{url:string;at:number}[];queueLink:(url:string)=>void;removeLink:(url:string)=>void;
   tabId: number;
   resume: (url: string, ratio: number, seconds: number) => void;
@@ -110,6 +115,9 @@ export function Connect15({
     complete: (ok: boolean) => void;
   } | null>(null);
   const serial19 = useRef(0);
+  type Upload = {device:number; file:File; offset:number; pause:boolean};
+  const upload = useRef<Upload | null>(null);
+  const [paused, pauseAt] = useState<Upload | null>(null);
   const lastFiles = useRef<number | undefined>(undefined);
   const latestSeq = useRef(new Set<number>());
   function track(direction: string, item: Item) {
@@ -150,6 +158,14 @@ export function Connect15({
       const s = (e as CustomEvent<State>).detail;
       live.current = s.state === "ready";
       set(s);
+      const current = upload.current;
+      if (current) {
+        const peer = s.devices?.find(d => d.id === current.device && d.approved);
+        if (!live.current || !peer || peer.outgoing) {
+          upload.current = null;
+          pauseAt(null);
+        } else if (peer.online === false) current.pause = true;
+      }
       if (
         tx19.current &&
         (s.uploaded === tx19.current.token || s.error || !live.current)
@@ -277,6 +293,7 @@ export function Connect15({
     }, 1300);
     return () => {
       live.current = false;
+      upload.current = null;
       tx19.current?.complete(false);
       tx19.current = null;
       receive19.current = null;
@@ -326,24 +343,35 @@ export function Connect15({
     window.addEventListener("position18", position);
     return () => window.removeEventListener("position18", position);
   }, [state, url, tabId]);
-  async function files(d: Device, items: File[]) {
-    if (!items.length || tx19.current) return;
+  async function files(d: Device, items: File[], resume?:Upload) {
+    if (!items.length || tx19.current || !live.current || reading !== undefined) return;
+    if (upload.current && upload.current !== resume) {
+      tell(tr("Сначала завершите передачу", "Finish the current transfer first"));
+      return;
+    }
+    if (resume && (resume !== upload.current || d.id !== resume.device || d.outgoing)) return;
     const file = items[0];
     if (items.length === 1 && file.size > 8388608) {
       if (file.size > 104857600) {
         tell(tr("Максимум 100 МиБ", "100 MiB maximum"));
         return;
       }
-      progress(0);
+      const transfer = resume ?? { device:d.id, file, offset:0, pause:false };
+      upload.current = transfer;
+      transfer.pause = false;
+      pauseAt(null);
+      tell("");
+      progress(Math.round(100 * transfer.offset / file.size));
       try {
-        for (let pos = 0; pos < file.size; pos += 1048576) {
+        for (let pos = transfer.offset; pos < file.size; pos += 1048576) {
+          if (transfer.pause) { pauseAt(transfer); return; }
           const bytes = await new Promise<string>((resolve, reject) => {
             const r = new FileReader();
             r.onload = () => resolve(String(r.result).split(",")[1]);
             r.onerror = reject;
             r.readAsDataURL(file.slice(pos, pos + 1048576));
           });
-          if (!live.current) return;
+          if (!live.current || upload.current !== transfer) return;
           const token = ++serial19.current;
           const ok = await new Promise<boolean>((resolve) => {
             const timer = setTimeout(() => {
@@ -365,13 +393,18 @@ export function Connect15({
             });
           });
           if (!ok) throw Error();
+          transfer.offset = Math.min(file.size, pos+1048576);
           progress(
             Math.min(100, Math.round(((pos + 1048576) * 100) / file.size)),
           );
         }
+        upload.current = null;
         retry.current.delete(d.id);
       } catch {
-        tell(tr("Не удалось передать файл", "File transfer failed"));
+        if (live.current && upload.current === transfer) {
+          pauseAt(transfer);
+          tell(tr("Передача прервана. Можно продолжить в этом сеансе.", "Transfer interrupted. Resume during this session."));
+        }
       } finally {
         progress(undefined);
       }
@@ -428,7 +461,7 @@ export function Connect15({
             <ArrowLeftRight />
             <Smartphone />
           </div>
-          <small>VANTA LINK 3.0</small>
+          <small>VANTA LINK 4.0</small>
           <h2>{tr("С компьютера на телефон", "From desktop to mobile")}</h2>
           <p>
             {tr(
@@ -486,6 +519,7 @@ export function Connect15({
             <label>
               {tr("Передача файла", "Transferring file")}{" "}
               <progress max={100} value={reading} />
+              {upload.current && <button onClick={()=>{if(upload.current)upload.current.pause=true}}>{tr("Пауза","Pause")}</button>}
             </label>
           )}
           {!!activity.length && (
@@ -571,6 +605,18 @@ export function Connect15({
                     </button>
                   )}
                   <div className="peer25">
+                    <details className="details17">
+                      <summary>{tr("Что можно принимать в этом сеансе","Allow this session")}</summary>
+                      {[tr("Файлы","Files"),tr("Текст и оформление","Text and appearance"),tr("Закладки","Bookmarks"),tr("Вкладки и группы","Tabs and groups")].map((name,i)=>
+                        <label key={i}><input type="checkbox" checked={!((d.blocked??0)&(1<<i))}
+                          onChange={()=>post("policy",d.id,{blocked:(d.blocked??0)^(1<<i)})}/>{name}</label>)}
+                      <p>{tr("Отключение удалит ожидающие элементы этой категории.","Turning a category off discards pending items in it.")}</p>
+                    </details>
+                    {paused?.device===d.id && <div className="line15">
+                      <small>{paused.file.name.slice(0,32)} · {Math.floor(100*paused.offset/paused.file.size)}%</small>
+                      <button disabled={!d.online||!!d.outgoing} onClick={()=>files(d,[paused.file],paused)}>{tr("Продолжить","Resume")}</button>
+                      <button onClick={()=>{upload.current=null; pauseAt(null); post("discard",d.id);tell("")}}>{tr("Отменить","Cancel")}</button>
+                    </div>}
                     <div className="line15">
                       <span className={d.online?"online25":""}>{d.online?tr("На связи","Connected"):tr("Ожидание","Waiting")}</span>
                       <button aria-pressed={sharing.includes(d.id)} onClick={()=>{
@@ -649,6 +695,8 @@ export function Connect15({
                     </div>
                   ) : (
                     <>
+                      {look&&<button onClick={()=>deliver(d,"text",look,"Lumen")}>{tr("Передать оформление","Share appearance")}</button>}
+                      {pages25.length>0&&<details className="details17"><summary>{tr("Отправить пространство","Send space")} · {spaceName} · {pages25.length}</summary>{pages25.map((url,i)=><p key={i}>{url}</p>)}<button onClick={()=>deliver(d,"group",JSON.stringify(pages25),spaceName)}>{tr("Передать как группу HTTPS-вкладок","Send as HTTPS tab group")}</button></details>}
                       {pages.length > 0 && (
                         <details className="details17">
                           <summary>
@@ -811,7 +859,7 @@ export function Connect15({
               )}
             </div>
           ))}
-          {received && (
+          {parseLook(received)?<LookCard value={received} tr={tr} cancel={()=>output("")} apply={applyLook}/>:received && (
             <>
               <button
                 onClick={async () => {

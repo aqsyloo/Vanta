@@ -1,6 +1,12 @@
-# Privacy in VANTA 2.0.0 Lumen Alpha
+# Privacy in VANTA 2.0.0 Lumen Beta
 
-The Windows preview uses `%LOCALAPPDATA%\VantaBrowser-LumenPreview` and separate upgrade backups under `%LOCALAPPDATA%\VantaBackups-LumenPreview`. Automatic updates start disabled. The installer and mobile sections below describe the existing releases.
+The Windows preview uses `%LOCALAPPDATA%\VantaBrowser-LumenBeta` and separate upgrade backups under `%LOCALAPPDATA%\VantaBackups-LumenBeta`. Automatic updates start disabled. The setup and ZIP builds share this isolated profile. The Android test package uses a preview ID. The iOS build keeps the existing app ID. Back up your mobile data before testing. The sections on stable channels and paths below describe the public release.
+
+## Lumen Beta controls
+
+An optional Windows Hello prompt locks the browser window when you switch into a selected space. These spaces still use one profile and do not have separate data stores. Website media indicators use observed page activity, not an operating system audit. Local templates retain tile layout choices.
+
+Link permissions apply to incoming categories on one approved device during the current session. Disabling a category discards pending items for it. A look transfers only the scene number and material. A shared tab group contains up to 50 HTTPS URLs and may include sensitive URL parameters. Large file preparation can be paused on Windows. The browser retains the selected file reference and partial data in memory while the session is open. It does not resume a file after exit.
 
 ## Spaces and permissions
 

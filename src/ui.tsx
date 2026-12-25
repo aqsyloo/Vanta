@@ -1,3 +1,5 @@
+import {defaults28,clean28,encodeLook,effectiveCap} from "./beta";
+import {MotionControls,Activity28,Engines} from "./BetaView";
 import { topic, byTopic, topicLabels, profileLabels, avatars } from "./silk23";
 import {lumen,recordMoment,normalizeLumen,galleryScene,activityPressure,type Moment} from "./lumen";
 import {Light,Studio as LumenStudio,LumenPreferences,Privacy,GameStatus,Island,SpaceHistory} from "./LumenView";
@@ -326,7 +328,7 @@ export type Data = typeof spectra & typeof controls14 &
   typeof horizon &
   typeof phantom &
   typeof eclipse &
-  typeof settings & typeof glassDefaults & typeof lumen & typeof glide26 & {
+  typeof settings & typeof glassDefaults & typeof defaults28 & typeof lumen & typeof glide26 & {
     layout: typeof layout;
     glass: number;
     oled16: boolean;
@@ -374,6 +376,7 @@ export type Data = typeof spectra & typeof controls14 &
 const defaults: Data = {
   ...spectra,
   ...glide26,
+  ...defaults28,
   ...lumen,
   dock26:true,
   ...glassDefaults,
@@ -657,7 +660,7 @@ function App() {
     [second, setSecond] = useState(0),
     [extra, more] = useState<number[]>([]),
     [height, vertical] = useState(0.5),
-    [locked, lock] = useState(false),
+    [systemLocked, lock] = useState(false),
     [items, vault] = useState<Secret[] | null>(null),
     [hidden, hide] = useState(false),
     [float, pop] = useState(""),
@@ -707,8 +710,18 @@ function App() {
     ru = db.lang === "ru",
     tr = (a: string, b: string) => (ru ? a : b),
     privateTab = space === 3,
-    localGame = boost || (db.auto && auto),
+    localGame = db.profile28==="Gaming" || boost || (db.auto && auto),
     fast = localGame || (db.linkNexus && nexusBoost(db.nexusMode, nexus));
+  // Derive the gate before rendering the new space or sending visibility to WebView2.
+  const lastSpace28 = useRef<number | null>(null);
+  const gate28 = !!(ready && db.lockStart && !systemLocked && lastSpace28.current !== null
+    && lastSpace28.current !== space && (db.guard28 & (1 << space)));
+  const locked = systemLocked || gate28;
+  React.useLayoutEffect(()=>{
+    if (!ready) return;
+    lastSpace28.current=space;
+    if (gate28) { lock(true); send("lock"); }
+  },[space,gate28,ready]);
   const problem = tab.pending || !tab.url ? "" : problems[id];
   const profile7 = React.useMemo(()=>{
     if(!fast)return undefined;
@@ -997,6 +1010,7 @@ function App() {
   }
   const studio23=()=> <>
     <GlassSettings unavailable={!nativeGlass} db={db} tr={tr} save={save} url={privateTab||db.streamer?"":tab.url}/>
+    <MotionControls {...{db,save,tr}}/>
     <LumenPreferences {...{db,save,tr}}/>
     <div className={"studio23 demo23-"+db.layout23+" at23-"+db.searchPlace}>
       <div style={{borderRadius:db.radius}}>
@@ -1214,7 +1228,7 @@ function App() {
     sideLast = useRef(""),
     latestTabs = useRef(tabs);
   latestTabs.current = tabs;
-  const saving = battery && db.batterySaver,
+  const saving = db.profile28==="Eco" || (battery && db.batterySaver),
     focusDeadline = Math.max(db.focusEnd, db.focusDaily && db.focusList.length ? scheduledEnd(db.focusFrom,db.focusTo,time) : 0),
     focusMode = focusDeadline > moment;
   const barred = (url: string) => focusMode && matchHost(url, db.focusList);
@@ -1544,7 +1558,7 @@ function App() {
   }, [panel, locked, ready, space, background]);
   useEffect(() => {
     if (!ready || locked) return;
-    const age = sleepMinutes(db.sleepAfter, memoryMode, saving);
+    const age = db.profile28==="Eco"?Math.min(3,db.sleepAfter||3):sleepMinutes(db.sleepAfter, memoryMode, saving);
     const rest25=db.quickRest25 && db.smartRest && !age;
     function check() {
       const current = Date.now();
@@ -1590,7 +1604,7 @@ function App() {
     keep12,
     saving,
     memoryMode,
-    db.sleepAfter,
+    db.profile28,db.sleepAfter,
     db.smartRest,db.quickRest25,background,fast,
     db.deepSleep,
     protectedTabs,
@@ -2807,7 +2821,7 @@ function App() {
     [activeScene, wall, db.tone, video, sceneData.ink].join("/"),
   );
   const limit14 = frameLimit(
-    economy27?Math.min(sceneData.fps,30):sceneData.fps,
+    effectiveCap(db.profile28,sceneData.fps,economy27),
     db.wallBudget,
     battery || pressure > 0 || stats.cpu > 65 || (stats.gpu ?? 0) > 80,
   );
@@ -3208,6 +3222,8 @@ function App() {
         ...normalize26(m.data||{}),
         ...normalizeGlass(m.data),
         ...normalizeLumen(m.data),
+        ...clean28(m.data),
+        ...(!m.data?.material26 ? {material26:"Diamond",glassAlpha:37}:{}),
         ...(!m.data ? {scene:63,dock26:true,...(m.lumenPreview?{lang:"ru" as const}:{})} : {}),
         updates: !m.lumenPreview && (!m.data || m.data.updates===true),
         beta25:!m.lumenPreview&&m.data?.beta25===true,
@@ -3265,6 +3281,7 @@ function App() {
           clear: true,
           reactive: false,
         });
+      if (!m.data && ["Crystal","Frost","Obsidian","Diamond"].includes(m.installFinish))d.material26=m.installFinish;
       if (!m.data && (m.setupLang === "en" || m.setupLang === "ru"))
         d.lang = m.setupLang;
       if (d.clear) d.log = [];
@@ -3358,7 +3375,9 @@ function App() {
     }
     if (m.op === "authorized") {
       if (m.kind === "enableLock") save({ lockStart: true });
-      if (m.kind === "disableLock") save({ lockStart: false, lockIdle: 0 });
+      if (m.kind === "disableLock") save({ lockStart: false, lockIdle: 0, guard28:0 });
+      if (db.lockStart && /^dropGuard28[0-3]$/.test(m.kind))
+        save({guard28: db.guard28 & ~(1 << Number(m.kind.slice(-1)))});
       if (m.kind === "manualLock") send("lock");
     }
     if (m.op === "denied")
@@ -4562,6 +4581,7 @@ function App() {
         {
           "--customBase": db.customBase,
           "--customPanel": db.customPanel,
+          "--timing28": (reduced?0:Math.min(db.tempo,295))+"ms",
           "--speed": (reduced ? 0 : db.tempo) + "ms",
           "--curve": [
             "cubic-bezier(.2,.7,.25,1)",
@@ -4893,6 +4913,7 @@ function App() {
         </div>
         <footer>
           {releaseButton24(true)}
+          {!!((tab.activity||0)&2)&&<button className="stream28" onClick={()=>openPanel("privacy")} title={tr("Страница использует мультимедиа","Page media capture")}>{!!(tab.activity&8)&&<Camera size={16}/>} {!!(tab.activity&4)&&<AudioLines size={16}/>} <span>LIVE</span></button>}
           {capture.live && (
             <button className="rec" onClick={() => capture.stop()}>
               ● REC
@@ -5270,6 +5291,7 @@ function App() {
                 playing={()=>current&&send("media",{id:current.id})}
                 inbox={validInbox(inbox26,Date.now()).length} devices={peers27} transfer={linkNotice}
                 volume={volume[current?.id||id]??100} change={v=>current&&setVolume(current.id,v)}/>}
+              {!db.streamer&&!privateTab&&<Activity28 tr={tr} open={openPanel} progress={progress} meter={meter25} install={install24}/>}
               <div className="nline quick12">
                 <button onClick={() => openPanel("overview")}>
                   <LayoutGrid />
@@ -5565,6 +5587,7 @@ function App() {
             )}
             {boardEnabled ? (
               <AlphaHome
+                incoming={privateTab||db.streamer?[]:validInbox(inbox26,Date.now())}
                 key={id}
                 {...{
                   db,
@@ -5644,7 +5667,7 @@ function App() {
                     <img className="symbol" src={mark} />
                     <img className="type" alt="VANTA" src={word} />
                     {!studio && !privateTab && (
-                      <div className="pulseTag">GLIDE</div>
+                      <div className="pulseTag">LUMEN</div>
                     )}
                     <div className="search" key={id} onMouseDown={e => {
                       if (e.button !== 0 || (e.target as Element).closest("button,input")) return;
@@ -6032,6 +6055,8 @@ function App() {
             {panel === "connect" &&
               (!privateTab && !db.streamer && !locked ? (
                 <Connect15
+                  look={encodeLook(activeScene,db.material26)} spaceName={spaces[space]}
+                  applyLook={look=>{if(look&&!locked&&!privateTab&&!db.streamer)save({liquidGlass:true,material26:look.material26,spaceWall:db.spaceWall.map((w,i)=>space===i?look.scene:w)})}}
                   tabId={id}
                   inbox={validInbox(inbox26,Date.now())}
                   queueLink={url=>store26(old=>validInbox([{url,at:Date.now()},...old.filter(x=>x.url!==url)],Date.now()))}
@@ -6208,8 +6233,9 @@ function App() {
             {panel === "gaming" && (
               <>
                 <div className="gameHero24"><div><b>VANTA Boost</b><span>{fast?gameLabel:tr("Ожидание игры","Standby")}</span></div>
-                  <button aria-pressed={boost} onClick={()=>turbo(!boost)}>{boost?tr("Отключить Boost","Stop Boost"):tr("Включить Boost","Start Boost")}</button>
+                  <button aria-pressed={boost||db.profile28==="Gaming"} onClick={()=>{if(db.profile28==="Gaming")save({profile28:"Balanced"});turbo(!(boost||db.profile28==="Gaming"))}}>{boost||db.profile28==="Gaming"?tr("Отключить Boost","Stop Boost"):tr("Включить Boost","Start Boost")}</button>
                 </div>
+                <Engines {...{db,tr,save}}/>
                 <GameStatus {...{db,tr,save,fast,hud}} live={!!nexus} link={nexus?.mode||"Online"} toggle={()=>send("hud",{value:!hud})}
                   active={rows.filter(t=>t.url&&!t.pending&&!jobs[t.id]?.sleeping).length}
                   resting={rows.filter(t=>t.url&&(t.pending||jobs[t.id]?.sleeping)).length}/>
@@ -7596,6 +7622,14 @@ function App() {
                         : tr("Включить", "Enable")}
                     </button>
                   </label>
+                  {db.lockStart && <details className="details17">
+                    <summary>{tr("Windows Hello при переходе в пространство","Windows Hello on space entry")}</summary>
+                    <p>{tr("Блокирует окно при переключении. Вкладки останутся в общей библиотеке профиля.","Locks the window on entry. Tabs remain in the shared profile library.")}</p>
+                    {spaces.map((name,i)=><label key={i}>{name}
+                      <input type="checkbox" checked={!!(db.guard28 & (1<<i))}
+                        onChange={e=>e.target.checked?save({guard28:db.guard28|(1<<i)}):send("auth",{kind:"dropGuard28"+i})}/>
+                    </label>)}
+                  </details>}
                   {db.lockStart && (
                     <label>
                       {tr(

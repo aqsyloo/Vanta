@@ -10,6 +10,7 @@ export type Tile =
   | "recent"
   | "links"
   | "timer"
+  | "inbox"
   | "pulse";
 export type Board = {
   preset: string;

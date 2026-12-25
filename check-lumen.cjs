@@ -89,12 +89,31 @@ module.exports = async (p) => {
     await shot("Island");
     await close();
     await action("settings");
+    await p.locator(".settingsNav button").nth(1).click();
+    const samples=p.locator(".materials26 button");
+    await samples.last().waitFor();
+    assert.equal(await samples.count(),4);
+    for(const n of [1,2,0,3]){
+      await samples.nth(n).click();
+      await wait(175);
+      assert.equal(await samples.nth(n).getAttribute("aria-pressed"),"true");
+    }
+    await p.locator(".glassSource").first().evaluate(el=>el.scrollIntoView({block:"start"}));
+    await p.mouse.move(80,190);
+    await shot("Diamond");
     await p.locator(".settingsNav button").nth(3).click();
     await p
       .getByRole("button", { name: ru ? "Игровой режим" : "Gaming", exact: true })
       .first()
       .click();
     await p.locator(".game27").waitFor();
+    const power=p.locator(".engine28 button");
+    for(const n of [0,3,1]){
+      await power.nth(n).click();
+      await wait(240);
+      assert.equal(await power.nth(n).getAttribute("aria-pressed"),"true");
+    }
+    await p.mouse.move(115,170);
     await shot("Gaming");
     const hud = p.locator(".game27 .route27");
     const before = await hud.textContent();

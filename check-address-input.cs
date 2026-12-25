@@ -28,7 +28,7 @@ class AddressInput {
         SetProcessDPIAware();
         var p=Process.GetProcessById(int.Parse(args[0]));
         var host=p.MainWindowHandle;
-        if((p.ProcessName!="vanta" && p.ProcessName!="VANTA-Lumen") || host==IntPtr.Zero) return 1;
+        if((p.ProcessName!="vanta" && p.ProcessName!="VANTA-Lumen" && p.ProcessName!="VANTA-Lumen-Beta") || host==IntPtr.Zero) return 1;
         bool page=args[1]=="page", typing=args[1]=="type";
         if(page) SetForegroundWindow(host);
         Rect frame;

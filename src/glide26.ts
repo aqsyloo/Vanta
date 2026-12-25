@@ -1,4 +1,4 @@
-export const finishes26 = ["Crystal","Frost","Obsidian"] as const;
+export const finishes26 = ["Crystal","Frost","Obsidian","Diamond"] as const;
 export const dockTools = ["stars","downloads","media","translate","spaces","gaming","connect"] as const;
 export const glide26 = {
   material26: "Crystal", lite26: false, dock26: false,

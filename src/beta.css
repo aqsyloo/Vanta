@@ -1,0 +1,59 @@
+/* Lumen Diamond. Highlights are painted once. Shared backdrop layers keep
+   text, hit testing and the native content view independent of the optics. */
+#root .app.lumen27 .materials26 {grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#root .app.lumen27 .swatch26 {background-image:url('/continuum/scene68.webp');height:clamp(72px,8vw,116px)}
+#root .app.lumen27 .swatch26.m3 i {backdrop-filter:saturate(170%) blur(1.5px);border-color:#ffffff8c;box-shadow:inset 0 2px 3px #ffffff90,inset 0 -2px 4px #a5e5ff55,0 6px 12px #0005;background:linear-gradient(147deg,#ffffff4a,#0f132c17 42%,#c9eeff28)}
+#root .lumen27.material-Diamond.liquidWindow:not(.solidWindow,.lite26,.lean24,.fastDrag13,.light,.oled16) {
+  --gleam27: inset 0 1px 0 #ffffff9e,inset 1px 0 1px #ffffff45,inset -1px 0 1px #aac5fc35,inset 0 -1px 1px #bdefff64;
+  --edge-glass:var(--gleam27);
+  --shadow-glass:var(--gleam27),0 10px 24px #03061a3d;
+  --ring-glass:#c6e4ff45;
+  --dia28:linear-gradient(157deg,#d9ebff30,transparent 28% 66%,#c5edff12),linear-gradient(173deg,#ffffff10,transparent 60%),color-mix(in srgb,var(--ink-glass) calc(25% + var(--density)*.75),transparent);
+  --diaEdge28:var(--gleam27),inset 0 -3px 6px #b3dbff19,inset 0 3px 5px #f4ffff10,0 8px 26px #01051942;
+  & .chromeSheet {background:linear-gradient(114deg,#badbff12,transparent 65%),color-mix(in srgb,var(--ink-glass) calc(22% + var(--density)*.78),transparent)}
+  &.pageGlass .chromeSheet {background:linear-gradient(116deg,color-mix(in srgb,var(--accent) 15%,#080d19),#0b0d17)}
+  & header .address:not(:focus-within),& .tabs .row.on {background:var(--dia28);box-shadow:var(--gleam27),inset 0 0 9px #c5efff12}
+  & .tabs .row.on {background:linear-gradient(120deg,#f9fdff34,transparent),color-mix(in srgb,var(--accent) 22%,#161d30)}
+  & :is(.minimalA .homeCore .searchA,.rail27,.dock26,.aLinks:not(.folder21),.timeA,.planet12) {
+    background:var(--dia28);box-shadow:var(--diaEdge28);border-color:#dbeaff38
+  }
+  & .minimalA .homeCore .searchA {height:62px;border-radius:33px;padding-inline:20px 8px}
+  & .minimalA .homeCore .searchA:focus-within {background:var(--text-glass);box-shadow:var(--diaEdge28),0 0 0 3px #b4e1ff52}
+  & .minimalA .homeCore .searchA input::placeholder {color:#eef5ff}
+  & .dock26 {gap:4px;padding:7px 10px}
+  & .dock26 button {background:linear-gradient(175deg,#e1f4ff20,transparent);border-color:#ffffff15}
+  & .minimalA .aLinks {padding:10px 12px;gap:6px;border-radius:30px}
+  & :is(.context,.siteMenu,.glassSuggestions,.suggest,.cmd13,.islandBody,.miniPreview,.switch26>div,.inset27) {
+    background:linear-gradient(141deg,#deedff10,transparent 27%),var(--text-glass);box-shadow:var(--diaEdge28)
+  }
+  &.bright22 {--dia28:linear-gradient(160deg,#c8e8ff20,#0c10221a),#090f22af}
+}
+#root .lumen27 .engine28 {margin:0 0 16px}
+#root .lumen27 .engine28>div {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+#root .lumen27 .engine28 button {display:flex;align-items:center;gap:8px;padding:0 11px;min-width:0;height:52px;color:inherit;font-weight:500;border:1px solid #cde2ff25;border-radius:17px;background:#a4bed511}
+#root .lumen27 .engine28 button>svg:first-child {color:var(--accent)}
+#root .lumen27 .engine28 button>svg:last-child {margin-left:auto}
+#root .lumen27 .engine28 p {font-size:13px;line-height:1.55;opacity:.8;margin:0}
+#root .lumen27 .timing28 {display:flex;align-items:center;gap:5px;margin:12px 0;flex-wrap:wrap}
+#root .lumen27 .timing28 span {margin-right:auto}
+#root .lumen27 .timing28 button {border-radius:20px;padding:8px 13px;border:1px solid var(--line27);color:inherit;background:var(--faint27)}
+#root .lumen27 :is(.engine28,.timing28) button[aria-pressed=true] {background:linear-gradient(138deg,#ffffff17,transparent),color-mix(in srgb,var(--accent) 23%,transparent);box-shadow:var(--gleam27);border-color:var(--accent)}
+#root .lumen27 .incoming28 button,#root .lumen27 .activity28 button {display:flex;align-items:center;gap:9px;font-size:13px;border-radius:14px;min-height:32px;width:100%;padding:6px 10px;color:inherit;background:var(--faint27);margin:4px auto}
+#root .lumen27 .incoming28 span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#root .lumen27 .activity28 progress {max-width:45%;margin-left:auto;accent-color:var(--accent)}
+#root .lumen27 .look28 {display:flex;align-items:center;gap:14px;margin:14px 0}
+#root .lumen27 .look28 img {width:32%;border-radius:20px}
+#root .lumen27 .clock28-1 {font-family:Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:.06em}
+#root .lumen27 .clock28-2 {font-variant-numeric:tabular-nums;font-weight:350}
+#root .lumen27 footer .stream28 {padding-inline:7px;width:auto;gap:4px;font-size:10px;color:#7affcd;background:#0b352c}
+#root .lumen27 .address .engine21 span {min-width:1.3em;text-overflow:clip}
+@media(max-width:980px) {
+  #root .app.lumen27 :is(.materials26,.engine28>div){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #root .lumen27 footer .stream28 span {display:none}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #root .lumen27:not(.instant,.lite26,.lean24,.fastDrag13) :is(.engine28,.timing28,.rail27,.dock26,.aLinks,.islandBody) button {
+    transition:transform var(--timing28) var(--swift27),background-color var(--timing28) ease
+  }
+  #root .lumen27:not(.instant,.lite26,.lean24,.fastDrag13) :is(.engine28,.timing28,.rail27,.dock26,.aLinks,.islandBody) button:active {transform:scale(.958)}
+}

@@ -1,3 +1,5 @@
+import {Inbound} from "./BetaView";
+import {displayTime} from "./beta";
 import React, { useState, useRef } from "react";
 import {
   Folder, BookOpen,
@@ -90,6 +92,7 @@ export function PaletteAlpha({ db, save, tr }: Base) {
   );
 }
 const labels: Record<Tile, [string, string]> = {
+  inbox:["С устройств","From devices"],
   clock: ["Часы", "Clock"],
   weather: ["Погода", "Weather"],
   calendar: ["Календарь", "Calendar"],
@@ -104,6 +107,7 @@ const labels: Record<Tile, [string, string]> = {
   pulse: ["Статистика", "Activity"],
 };
 export function AlphaHome({
+  incoming,
   db,
   tr,
   save,
@@ -129,6 +133,7 @@ export function AlphaHome({
   editing,
   edit,
 }: Base & {
+  incoming:{url:string;at:number}[];
   desk: Desk;
   saveDesk: (d: Partial<Desk>) => void;
   space: number;
@@ -154,6 +159,8 @@ export function AlphaHome({
   const board = (db.lumenClean&&!editing?undefined:db.boards[space]) || preset("Minimal"),
     locale = db.lang === "ru" ? "ru" : "en-GB";
   const [picked,pick]=useState("");
+  const [template, chooseTemplate]=useState(0);
+  const slot = 20 + space*3 + template;
   const folders=React.useMemo(()=>Array.from(new Set(db.stars.map(x=>x.collection).filter((x):x is string=>!!x))),[db.stars]);
   const activeFolder=folders.includes(picked)?picked:"";
   const displayed=React.useMemo(()=>activeFolder ? db.stars.filter(x=>x.collection===activeFolder) : links.slice(0,db.homeSize),[activeFolder,db.stars,links,db.homeSize]);
@@ -175,17 +182,15 @@ export function AlphaHome({
       day: "numeric",
       month: "long",
     }),
-    clock = time.toLocaleTimeString(locale, {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    clock = displayTime(time,db.clock28,locale);
   const titles = (v: Tile) => tr(...labels[v]);
   function card(k: Tile) {
     switch (k) {
+      case "inbox":return <Inbound items={incoming} tr={tr} open={url=>url?go(url):open("connect")}/>;
       case "clock":
         return (
           <>
-            <strong>{clock}</strong>
+            <strong className={"clock28-"+db.clock28}>{clock}</strong>
             <small>{date}</small>
           </>
         );
@@ -466,7 +471,7 @@ export function AlphaHome({
                   </button>
                 ))}
               </div>
-              <div className="timeA">
+              <div className={"timeA clock28-"+db.clock28}>
                 <b>{clock}</b>
                 <button className="date27" onClick={()=>open("journal")}>{date}</button>
                 {weather && <button onClick={()=>open("settings")}>{weather}</button>}
@@ -477,7 +482,7 @@ export function AlphaHome({
             <div className="boardEdit">
               <div>
                 <PanelsTopLeft />
-                <b>VANTA Home</b>
+                <b>VANTA Home</b><button onClick={()=>save({clock28:(db.clock28+1)%3})} title={tr("Стиль часов","Clock style")}>{[tr("Часы","Clock"),tr("Цифры","Digital"),"AM / PM"][db.clock28]}</button>
                 {Object.keys(presets).map((n) => (
                   <button
                     key={n}
@@ -508,6 +513,15 @@ export function AlphaHome({
                   <Check />
                   {tr("Готово", "Done")}
                 </button>
+              </div>
+              <div>
+                <label>{tr("Шаблон","Template")} <select value={template} onChange={e=>chooseTemplate(+e.target.value)}>
+                  {[0,1,2].map(n=><option key={n} value={n}>{n+1}{db.boards[20+space*3+n]?" · ✓":""}</option>)}
+                </select></label>
+                <button onClick={()=>save({boards:{...db.boards,[slot]:board}})}>
+                  {db.boards[slot]?tr("Заменить","Replace"):tr("Сохранить","Save")}
+                </button>
+                <button disabled={!db.boards[slot]} onClick={()=>apply(db.boards[slot])}>{tr("Применить","Apply")}</button>
               </div>
               <div>
                 {(Object.keys(labels) as Tile[]).map((k) => (
