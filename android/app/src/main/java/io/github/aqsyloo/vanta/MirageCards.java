@@ -45,7 +45,7 @@ final class MirageCards {
         private final View item, preview, corner;
         private final RectF from, to;
         private final Path clip=new Path();
-        float progress;
+        float progress,shiftX,shiftY;
         private RectF bounds(View view) {
             int[] p=new int[2], q=new int[2];
             view.getLocationOnScreen(p);
@@ -63,10 +63,18 @@ final class MirageCards {
             setElevation(16*density);
         }
         void track(float fraction){progress=fraction;invalidate();}
+        void drag(float fraction,float dx,float dy,float anchorX,float anchorY){
+            // Counter the expansion at the touch point, then converge on the final viewport.
+            float ex=to.left-from.left+anchorX*(to.width()-from.width());
+            float ey=to.top-from.top+anchorY*(to.height()-from.height());
+            shiftX=Relay.follow(dx-ex*fraction,64*density,fraction);
+            shiftY=Relay.follow(dy-ey*fraction,104*density,fraction);
+            track(fraction);
+        }
         @Override public void onDraw(Canvas canvas){
             if(preview.getWidth()==0 || preview.getHeight()==0)return;
             final float p=progress;
-            float x=from.left+(to.left-from.left)*p, y=from.top+(to.top-from.top)*p;
+            float x=from.left+(to.left-from.left)*p+shiftX, y=from.top+(to.top-from.top)*p+shiftY;
             float w=from.width()+(to.width()-from.width())*p;
             float h=from.height()+(to.height()-from.height())*p;
             float r=(1-p)*17*density;
@@ -108,12 +116,15 @@ final class MirageCards {
         if(settle!=null)settle.cancel();
         float remaining=open?1-zoom.progress:zoom.progress;
         if(!motion||remaining<.002f){reset();if(open)choose.run();return;}
+        float startX=zoom.shiftX,startY=zoom.shiftY;
         settle=ValueAnimator.ofFloat(zoom.progress,open?1:0);
         settle.setDuration(Math.max(100,Math.round((open?320:196)*Math.sqrt(remaining)/(1+Math.min(.8f,Math.abs(speed)/2600)))));
         settle.setInterpolator(smooth);
         settle.addUpdateListener(a->{
             if(overlay!=zoom)return;
             if(!zoom.item.isAttachedToWindow()){reset();return;}
+            zoom.shiftX=startX*(1-a.getAnimatedFraction());
+            zoom.shiftY=startY*(1-a.getAnimatedFraction());
             zoom.track((float)a.getAnimatedValue());
             if(a.getAnimatedFraction()>=1f){
                 settle=null;
@@ -132,7 +143,7 @@ final class MirageCards {
         });
         item.setOnLongClickListener(v->{menu.run();return true;});
         item.setOnTouchListener(new View.OnTouchListener(){
-            float startX,startY,initial,offset,travel;
+            float startX,startY,initial,offset,travel,anchorX,anchorY;
             boolean horizontal,vertical,closing,held,canPull,scrolling;
             Mirage.ScreenMotion velocity;
             private void stop(){
@@ -160,6 +171,8 @@ final class MirageCards {
                     if(overlay==null)item.setAlpha(1);
                     startX=event.getRawX();startY=event.getRawY();offset=event.getY();
                     held=horizontal=scrolling=false;vertical=initial>0;
+                    anchorX=Mirage.progress(event.getX(),Math.max(1,preview.getWidth()));
+                    anchorY=Mirage.progress(offset,Math.max(1,preview.getHeight()));
                     travel=Math.max(80*density,Math.min(preview.getHeight()*.57f,stage.getHeight()*.23f));
                     canPull=!grid.canScrollVertically(-1) || offset<=44*density;
                     stop();
@@ -185,7 +198,7 @@ final class MirageCards {
                         item.setTranslationX(dx);
                         float p=Mirage.progress(Math.abs(dx),item.getWidth());
                         item.setAlpha(1-.93f*p*p);
-                    }else if(vertical && motion)show(item,preview,corner).track(Mirage.progress(initial*travel+dy,travel));
+                    }else if(vertical && motion)show(item,preview,corner).drag(Mirage.progress(initial*travel+dy,travel),dx,dy,anchorX,anchorY);
                     return true;
                 }
                 if(action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL || action==MotionEvent.ACTION_POINTER_DOWN){

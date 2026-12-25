@@ -8,8 +8,8 @@ public final class MirageTest {
         checked++;
     }
     public static void main(String[] args) {
-        String current="v1.14.0", next="v1.14.1";
-        String file="Vanta-Mirage-1.14.1-Android.apk";
+        String current="v1.15.0", next="v1.15.1";
+        String file="Vanta-Relay-1.15.1-Android.apk";
         String link=Mirage.RELEASES+"download/"+next+"/"+file;
         expect(Mirage.eligible(current,next,false,false,file,link,"uploaded",1000),"valid APK");
         expect(!Mirage.eligible(current,next,true,false,file,link,"uploaded",1000),"draft");
@@ -60,6 +60,27 @@ public final class MirageTest {
         expect("https://x.test/#?utm_id=2".equals(Mirage.cleanLink("https://x.test/#?utm_id=2")),"fragment");
         expect(Mirage.shortcut("@GITHUB").equals("https://github.com/search?q="),"case-insensitive shortcut");
         expect(Mirage.shortcut("@other")==null,"unknown engine");
-        System.out.println("Mirage checks passed: "+checked);
+        int[] parents={3,-1,0,1,1,-1};
+        expect(Relay.walk(parents,-1).equals(java.util.List.of(1,3,0,2,4,5)),"ordered forest despite pinning");
+        expect(Relay.walk(parents,3).equals(java.util.List.of(3,0,2)),"close selected branch only");
+        expect(Relay.walk(new int[]{1,0,-1},-1).equals(java.util.List.of(2)),"ignore cycle on restore");
+        expect(Relay.walk(new int[]{0,-1,100},-1).equals(java.util.List.of(0,1,2)),"detached roots");
+        int[] deep=new int[10000];
+        for(int n=0;n<deep.length;n++)deep[n]=n-1;
+        expect(Relay.walk(deep,0).size()==deep.length,"deep trail, no recursion");
+        String url="https://example.org";
+        expect(Relay.entry(url,-1,0)&&Relay.entry(url,0,1)&&Relay.entry(url,48,49),"valid trail entries");
+        for(Object parent:new Object[]{null,-2,"-1",1.0,2,3,Boolean.FALSE})
+            expect(!Relay.entry(url,parent,2),"invalid parent "+parent);
+        expect(!Relay.entry(url,0,0)&&!Relay.entry(url,-1,50),"no self-parent or overflow");
+        for(String bad:new String[]{"","file:///tmp/test","http://example.org","https://guest@example.org","https://example.org:65536","https://bad\\host.org","https:///empty","https://foo%40bar.org",url+"/"+"я".repeat(4096)})
+            expect(!Relay.entry(bad,-1,0),"invalid address");
+        String limit="я".repeat(262144);
+        expect(Relay.fits(limit)&&!Relay.fits(limit+"!"),"UTF-8 byte budget");
+        expect(Relay.dock("543210").equals("543210"),"custom toolbar order");
+        for(String order:new String[]{null,"","0123456","012344","123456"})
+            expect(Relay.dock(order).equals("012345"),"keep every button accessible");
+        expect(Relay.follow(60,40,1)==0 && Relay.follow(-60,40,0)==-40 && Relay.follow(20,40,.5f)==15,"finger tracking converges");
+        System.out.println("Relay checks passed: "+checked);
     }
 }

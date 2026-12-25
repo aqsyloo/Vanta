@@ -1,6 +1,6 @@
-# VANTA Mirage for Android
+# VANTA Relay for Android
 
-VANTA 1.14.0 supports Android 8.0 and later. The controls use translucent gradients without live screen blur. The tablet layout keeps a horizontal tab strip. Phones keep the tab counter next to the address field. Long press the counter to switch between private and regular browsing. The biometric lock, if enabled, still applies.
+VANTA 1.15.0 supports Android 8.0 and later. The controls use translucent gradients without live screen blur. The tablet layout keeps a horizontal tab strip. Phones keep the tab counter next to the address field. Long press the counter to switch between private and regular browsing. The biometric lock, if enabled, still applies.
 
 ## Tabs and navigation
 
@@ -9,6 +9,13 @@ VANTA 1.14.0 supports Android 8.0 and later. The controls use translucent gradie
 - Only normal tabs can have image previews. Private cards show a lock. A single overlay draws the selected card during a gesture. The page keeps its layout size throughout. Energy saver and disabled system animations skip the zoom. Energy saver also freezes the sky, requests smaller previews and unloads eligible pages earlier.
 - Swipe along the unfocused address bar to switch. Edits and cursor position stay in memory per tab. Unfocused fields show the page URL. Tap the field again to resume. Use × while editing to discard the draft. Leaving private mode clears private drafts.
 - Try `@youtube game trailers`, `@github rust` or `@steam racing`. In a regular tab, long press Search for Paste and go, Copy address and Copy without tracking tags. Link cleanup removes UTM, gclid, fbclid and yclid parameters and preserves the remaining query and fragment.
+
+## Relay
+
+- Choose **Menu → VANTA Trails** to see a tree of regular tabs. Opening a child keeps the current page as its parent. Select a row to open it, return to its parent or close a branch after confirmation. **Restore** brings back the last branch in this session, including its pinned tabs. Relaunching restores saved HTTPS pages and their relationships.
+- Hold **Menu** or use **Preferences → Toolbar** to move a control to another slot. **Reset** restores the original order. Preferences also lets you swap Bookmarks for Downloads.
+- In fullscreen video, double-tap near either side to seek ten seconds on compatible pages. Pull down through the middle to exit. A short pull springs back.
+- Downloads show queued, waiting, running and completed jobs. When enough data is available the list estimates speed and time remaining. Tap a completed file to open or share it using the Android chooser.
 
 ## Updates
 
@@ -20,7 +27,11 @@ Reader saves text from normal pages for offline use. Biometric locking needs And
 
 Normal browsing restores all saved HTTPS pages on demand and keeps the last 200 history entries. Private tabs require Android System WebView with multi-profile support. VANTA never falls back to the regular profile for a private tab. See [Privacy](../PRIVACY.md).
 
-Use your system camera to scan a QR from VANTA Connect on Windows or paste the private pairing link in the menu. Check the device ID before approving, then tap Refresh to receive a pending item. Links must use HTTPS. Use VANTA 1.9 on both devices for one file up to 100 MiB with a known size. Batches of up to six files share an 8 MiB limit.
+## VANTA Link 2.0
+
+Scan the Windows pairing QR using the system camera or paste the pairing link in **Menu → VANTA Link**. Verify the device ID on the PC. While the panel is open in the foreground, VANTA checks that specific paired device for offers. Accept the item to continue. Received addresses stay in the session list until disconnect. Clipboard access requires an explicit command.
+
+**Show my tabs** is off by default. After confirmation it shares up to 50 regular HTTPS addresses with Windows. Leaving the panel stops sharing. The listing expires on Windows within 12 seconds of its last refresh. To send a whole branch, choose **Send branch** and review the addresses. Both devices need Relay for Trails. A branch can contain up to 50 HTTPS links and 512 KiB of UTF-8 data. Single files can be up to 100 MiB with a known size. Batches of up to six files share an 8 MiB limit.
 
 ## Build and verification
 

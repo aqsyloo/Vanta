@@ -5,7 +5,7 @@ export ANDROID_USER_HOME="$HOME/.android"
 export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
 export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
 mkdir -p capture "$ANDROID_AVD_HOME" build/mirage-tests
-javac -encoding UTF-8 -d build/mirage-tests app/src/main/java/io/github/aqsyloo/vanta/Mirage.java checks/MirageTest.java
+javac -encoding UTF-8 -d build/mirage-tests app/src/main/java/io/github/aqsyloo/vanta/Mirage.java app/src/main/java/io/github/aqsyloo/vanta/Relay.java checks/MirageTest.java
 java -cp build/mirage-tests io.github.aqsyloo.vanta.MirageTest
 image="system-images;android-35;google_apis;x86_64"
 sdkmanager "platform-tools" "emulator" "$image"
@@ -27,7 +27,7 @@ for i in {1..120}; do
 done
 sleep 12
 adb shell input keyevent 82
-adb install -t Vanta-Mirage-1.14.0-Android.apk
+adb install -t Vanta-Relay-1.15.0-Android.apk
 pkg=io.github.aqsyloo.vanta.preview
 start() {
   adb shell am start -W -n "$pkg/io.github.aqsyloo.vanta.BrowserActivity"
@@ -99,14 +99,65 @@ screen phone
 grep -q 'Search the web' capture/phone.xml
 tap phone Menu
 screen menu
-grep -q 'VANTA Connect' capture/menu.xml
+grep -q 'VANTA Link' capture/menu.xml
+# Exercise Relay against the same freshly installed preview before the main flow.
+tap menu 'VANTA Trails'
+screen trails
+tap trails 'New child'
+screen child
+grep -q 'content-desc="All tabs, 2"' capture/child.xml
+tap child Menu
+tap menu 'VANTA Trails'
+screen tree
+grep -q '↳' capture/tree.xml
+tap tree 'New tab'
+screen branch
+tap branch 'Close branch'
+screen confirmBranch
+grep -q 'including pinned.*2' capture/confirmBranch.xml
+tap confirmBranch Close
+screen closedBranch
+tap closedBranch Restore
+screen restoredBranch
+grep -q 'content-desc="All tabs, 2"' capture/restoredBranch.xml
+tap restoredBranch Menu
+tap menu Downloads
+screen downloads
+grep -q 'All files\|ALL FILES' capture/downloads.xml
+adb shell input keyevent 4
+sleep 1
+python3 - <<'PY'
+import re,subprocess,xml.etree.ElementTree as ET
+menu=next(e for e in ET.parse("capture/restoredBranch.xml").iter("node") if e.get("content-desc")=="Menu")
+l,t,r,b=map(int,re.findall(r'\d+',menu.get("bounds")))
+x,y=(l+r)//2,(t+b)//2
+subprocess.run(["adb","shell","input","swipe",str(x),str(y),str(x),str(y),"950"],check=True)
+PY
+sleep 1
+screen toolbar
+tap toolbar '1    Back'
+screen slots
+tap slots 'Position 2'
+screen reordered
+grep -q '2    Back' capture/reordered.xml
+tap reordered Reset
+screen originalOrder
+grep -q '1    Back' capture/originalOrder.xml
+tap originalOrder Done
+echo 'Android Trails, restore, downloads and toolbar reorder passed'
+adb shell am force-stop "$pkg"
+adb shell pm clear "$pkg"
+start
+screen phone
+tap phone Menu
+screen menu
 tap menu Updates
 screen updatePanel
 grep -q 'Check GitHub daily' capture/updatePanel.xml
-grep -q 'v1.14.0' capture/updatePanel.xml
+grep -q 'v1.15.0' capture/updatePanel.xml
 tap updatePanel Done
 tap phone Menu
-tap menu 'VANTA Connect'
+tap menu 'VANTA Link'
 screen connect
 grep -q 'vanta://pair' capture/connect.xml
 adb shell input keyevent 4
