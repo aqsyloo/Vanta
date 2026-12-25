@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.12.0 · Obsidian
+
+- Choose Obsidian Black, Titanium, Graphite or Frost on Windows. The focus light expands from the center of the address field. Bright wallpaper samples increase the contrast of Home controls.
+- Open up to three additional local browser profiles from Settings → General. Each keeps separate WebView2 data, settings, sessions and backups. Local profiles share the Windows account.
+- Find a setting with the arrow keys and Enter. Review duplicates and tabs idle for 30 minutes. Before closing a reviewed selection, VANTA rechecks loading, editing, downloads, playback, visible panes and protections.
+- Open Tools for split view, per-tab volume, the temporary Shelf, device transfers and session checkpoints. Drop files, an HTTPS link or text onto an approved device in Connect, then confirm. Gaming can pause background audio and video on request.
+- Mobile starts with Totality on new profiles. Choose a quick action, use swipe gestures and pause wallpaper activity in the tab grid. Android supports fullscreen video. On iPhone and iPad the quick button can open bookmarks or tools.
+- Explore the new [design preview](https://aqsyloo.github.io/Vanta/obsidian.html), measured timings and 1080p60 film.
+
 ## 1.11.0 · Prism
 
 - Windows keeps the address field in place while you change engines by clicking the provider or pressing Alt + Down. Suggestions stay local.

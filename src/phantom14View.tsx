@@ -285,7 +285,7 @@ export function WallpaperTools({ db, save, tr }: Settings) {
     <div className="stats14">
       <div className="cap14">
         <Sparkles size={16} />
-        PRISM　/　{tr("Эффекты", "Effects")}
+        OBSIDIAN　/　{tr("Эффекты", "Effects")}
       </div>
       <label>
         {tr("Реакция звёзд на курсор", "Interactive stardust")}
@@ -331,9 +331,9 @@ export function WallpaperTools({ db, save, tr }: Settings) {
 }
 
 export function useWallTint(enabled: boolean, source: string) {
-  const [accent, set] = useState("");
+  const [sampled,set] = useState({accent:"",bright:false});
   useEffect(() => {
-    set("");
+    set(prev=>prev.accent || prev.bright ? {accent:"",bright:false} : prev);
     if (!enabled) return;
     let timer = 0;
     let tries = 0;
@@ -350,9 +350,16 @@ export function useWallTint(enabled: boolean, source: string) {
         const ctx = document.createElement("canvas").getContext("2d")!;
         ctx.canvas.width = ctx.canvas.height = 18;
         ctx.drawImage(el, 0, 0, 18, 18);
-        const value = wallTint(ctx.getImageData(0, 0, 18, 18).data);
-        if (value) {
-          set(value);
+        const data = ctx.getImageData(0,0,18,18).data;
+        const value = wallTint(data);
+        // Reuse the tint sample to assess the central controls. No extra GPU readback.
+        let brightPixels=0;
+        for(let y=4;y<14;y++) for(let x=3;x<15;x++){
+          const i=4*(18*y+x);
+          if(data[i+3]>170 && data[i]*.213+data[i+1]*.715+data[i+2]*.072>154) brightPixels++;
+        }
+        if (value || brightPixels>12) {
+          set({accent:value||"",bright:brightPixels>12});
           return;
         }
       } catch {}
@@ -361,7 +368,7 @@ export function useWallTint(enabled: boolean, source: string) {
     timer = window.setTimeout(sample, 350);
     return () => clearTimeout(timer);
   }, [enabled, source]);
-  return accent;
+  return sampled;
 }
 
 export function Stardust({ paused }: { paused: boolean }) {

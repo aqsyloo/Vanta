@@ -1,12 +1,14 @@
 <p align="center"><img width="112" src="mark.svg" alt="VANTA"></p>
 
-# VANTA 1.11.0 · Prism
+# VANTA 1.12.0 · Obsidian
 
-[Download Prism](https://aqsyloo.github.io/Vanta/download.html#install) for Windows, Android, iPhone and iPad.
+[Download Obsidian](https://aqsyloo.github.io/Vanta/download.html#install) for Windows, Android, iPhone and iPad.
 
-![VANTA Prism on Windows](docs/pulse/windows.png)
+![VANTA Obsidian on Windows](docs/pulse/windows.png)
 
-**Prism** adds a search engine switcher (Alt + ↓), bookmark folders on the Minimal start page and a daily Focus schedule. Choose Customize to move search or hide the start controls. Press Esc to bring them back. The mobile browser shows sharper tab previews and file sizes in Downloads.
+**Obsidian** brings four glass finishes to Windows. Open Settings → General for separate local browser profiles. In Tabs, select duplicates or pages idle for 30 minutes and review the selection before closing. On mobile, choose the quick action next to the address bar.
+
+[Try the finishes and see the frame timings](https://aqsyloo.github.io/Vanta/obsidian.html)
 
 - **Save images** by holding an image on iPhone, iPad or Android. Use Save Image or Save to Photos. Android 10+ uses Pictures/VANTA. Older Android devices open the file picker. On Windows, right-click the image and choose Save image as.
 - **Flow** opens a movable preview on mobile. Swipe up from the address bar for your tabs or swipe sideways to switch.
@@ -18,16 +20,17 @@
 
 - **Connect 4** shares reading progress and compatible video positions. It transfers groups of up to 50 HTTPS tabs, a single tab, text, bookmarks, one file up to 100 MiB or up to six files totaling 8 MiB on the same local network. Open Connect from the command menu, scan the one-time QR, compare device IDs and approve on Windows. Tap Refresh on the phone to receive an offer. The session ends when the desktop panel closes or after 15 minutes. Remember devices, share clipboard text on request or merge bookmarks without propagating deletions.
 - **Dynamic Island 6** shows track art, artist, seek controls and download speed. The indicator shrinks when idle.
-- **Mobile** lets you move the address bar and undo closing a tab. Tap the tab count to open a searchable grid. On iPhone, the page menu lets you choose Compact, Bottom or Top in Settings. The iPad keeps a horizontal tab strip. Tap a card to switch. Swipe left or right, or tap ×, to close it. Previews stay in memory and private pages show a lock. On iPad and Android, drag the top tabs to reorder them. Pin pages, reopen closed tabs or save articles for offline reading. Prism also includes tab groups, session restore, private browsing, a local host filter, downloads, wallpapers, search settings and opt-in translation. See [Android](android/README.md) and [iPhone and iPad](ios/README.md) for platform limitations and signing instructions.
+- **Mobile** lets you move the address bar and undo closing a tab. Tap the tab count to open a searchable grid. On iPhone, the page menu lets you choose Compact, Bottom or Top in Settings. The iPad keeps a horizontal tab strip. Tap a card to switch. Swipe left or right, or tap ×, to close it. Previews stay in memory and private pages show a lock. On iPad and Android, drag the top tabs to reorder them. Pin pages, reopen closed tabs or save articles for offline reading. Obsidian also includes tab groups, session restore, private browsing, a local host filter, downloads, wallpapers, search settings and opt-in translation. See [Android](android/README.md) and [iPhone and iPad](ios/README.md) for platform limitations and signing instructions.
 - **Lens** recognizes text from an area of the screen with the Windows OCR languages installed on your PC. Translation is optional and sends text to Google.
 - **Windows** offers configurable mouse gestures, a frame monitor and adjustable tab sleep. It reuses session snapshots during media and progress updates and skips redundant tab grouping.
 
-## Current public release · Prism
+## Current public release · Obsidian
 
-[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.11.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.11.0/Vanta-Prism-1.11.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.11.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
+[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.12.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.12.0/Vanta-Obsidian-1.12.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.12.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
 
-Windows x64 is the stable desktop release. The signed Android 8+ APK uses the same signing certificate as 1.10.0. The 1.4 preview has a separate app identity. The unsigned IPA requires signing both the app and its search widget before installation on iOS or iPadOS 16+.
+Windows x64 is the stable desktop release. The signed Android 8+ APK uses the same signing certificate as 1.11.0. The 1.4 preview has a separate app identity. The unsigned IPA requires signing both the app and its search widget before installation on iOS or iPadOS 16+.
 
+- Open Tools for Split view, VANTA Clean, per-tab volume, Shelf, Drop and Rewind. In Connect, drop files, an HTTPS link or text onto a paired device and confirm the transfer. In Gaming, choose whether to pause background media.
 - In Tabs, find a phrase inside loaded pages, save a set or bring back a recently closed group. Duplicate warnings help you switch to an existing tab.
 - In Media, choose a source, seek, adjust its volume or float a video above other windows. Site support varies.
 - In Settings, tune glass opacity, simplify the toolbar and match the accent to the wallpaper. Choose an animated scene or import a local MP4 or WebM. Eco caps rendered scenes at 24 FPS.
@@ -47,28 +50,28 @@ The [Android project](android/README.md) runs on Android 8.0 and up with the sys
 
 ## VANTA for Windows
 
-**1.11.0 Prism** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
+**1.12.0 Obsidian** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
 
 A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separate work and gaming tabs, put idle pages to sleep and recover only the tabs you need. The start page works offline. No VANTA account is required.
 
-[Explore seven planets](https://aqsyloo.github.io/Vanta/) · [Solar System and Prism wallpapers](https://aqsyloo.github.io/Vanta/explore.html) · [Tab switching results](https://aqsyloo.github.io/Vanta/explore.html#speed) · [Try the demo](https://aqsyloo.github.io/Vanta/demo.html) · [Release history](https://aqsyloo.github.io/Vanta/history.html) · [Watch the Prism film](https://aqsyloo.github.io/Vanta/spectra.mp4) · [Telegram](https://t.me/nexusaq) · [Changelog](CHANGELOG.md)
+[Explore seven planets](https://aqsyloo.github.io/Vanta/) · [Solar System and Obsidian wallpapers](https://aqsyloo.github.io/Vanta/explore.html) · [Tab switching results](https://aqsyloo.github.io/Vanta/explore.html#speed) · [Try the demo](https://aqsyloo.github.io/Vanta/demo.html) · [Release history](https://aqsyloo.github.io/Vanta/history.html) · [Watch the Obsidian film](https://aqsyloo.github.io/Vanta/spectra.mp4) · [Telegram](https://t.me/nexusaq) · [Changelog](CHANGELOG.md)
 
-![Prism wallpaper collection on Windows](docs/pulse/windows-detail.png)
+![Obsidian wallpaper collection on Windows](docs/pulse/windows-detail.png)
 
-## Download 1.11.0 · Prism
+## Download 1.12.0 · Obsidian
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.11.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.11.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.12.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.12.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
 
 Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These binaries are unsigned. Compare the output of `Get-FileHash .\Vanta-Setup-x64.exe -Algorithm SHA256` with the published checksum. Close VANTA before installing or replacing files. For the ZIP, extract all files together and launch vanta.exe.
 
-## Prism upgrade and privacy
+## Obsidian upgrade and privacy
 
 - The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with earlier stable versions. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
-- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Prism privacy](https://github.com/aqsyloo/Vanta/blob/v1.11.0/PRIVACY.md).
+- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Obsidian privacy](https://github.com/aqsyloo/Vanta/blob/v1.12.0/PRIVACY.md).
 - Legacy Windows beta builds have separate profiles. Use Diagnostics to import bookmarks from a preview library.json.
 - Check for updates in About. In General settings, opt into automatic installation on exit at the standard install location. Use manual downloads for custom paths or portable copies.
 
-## Explore Prism
+## Explore Obsidian
 
 - Memory Engine 2.0 adjusts to system pressure. Edited forms, calls and playing media are protected from automatic unloading.
 - Review [benchmark results and test limits](VALIDATION.md) before comparing machines.
@@ -107,7 +110,7 @@ cargo build --release --locked
 ./package.ps1 -Preview
 ```
 
-The preview switch keeps the installer, ZIP and checksums under qa-pulse-1.11.0 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
+The preview switch keeps the installer, ZIP and checksums under qa-pulse-1.12.0 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
 
 With Microsoft Edge and playwright-core installed, run `node check-tour.cjs`, `node check-tour.cjs motion` and `node check-nebula.cjs` to validate the website.
 

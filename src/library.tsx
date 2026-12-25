@@ -666,7 +666,7 @@ export function Hub({
       <div className="hubHero hub95">
         <img src={logo} alt="" />
         <div>
-          <small>WINDOWS x64　/　PRISM</small>
+          <small>WINDOWS x64　/　OBSIDIAN</small>
           <h1>VANTA {build}</h1>
           <button onClick={() => go(site)}>
             <Globe />
@@ -718,15 +718,15 @@ export function Hub({
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
       <p>
-        1.11.0 Prism　·　
+        1.12.0 Obsidian　·　
         {tr(
-          "Быстрая смена поисковика, папки на стартовой странице и расписание концентрации.",
-          "Switch engines as you type, open bookmark folders from Home and schedule Focus.",
+          "Четыре отделки стекла, раздельные профили и безопасный выбор дубликатов.",
+          "Four glass finishes, separate browser profiles and duplicate review.",
         )}
       </p>
       <details className="advanced13">
         <summary>{tr("Предыдущие версии", "Earlier versions")}</summary>
-        <p>1.10.0　·　Glass</p><p>1.9.0　·　Aurora</p><p>1.8.0　·　Spectra</p><p>1.7.0　·　Continuum</p><p>1.6.1　·　Eclipse X</p><p>1.5.0　·　Pulse</p>
+        <p>1.11.0　·　Prism</p><p>1.10.0　·　Glass</p><p>1.9.0　·　Aurora</p><p>1.8.0　·　Spectra</p><p>1.7.0　·　Continuum</p><p>1.6.1　·　Eclipse X</p><p>1.5.0　·　Pulse</p>
         <p>1.4.0　·　Phantom</p>
         <p>1.3.0　·　Velocity</p>
         <p>1.2.0　·　Nebula</p>

@@ -128,22 +128,28 @@ export function SettingsSearch({
     [focus, set] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const menu = root.current?.closest("article");
-  const matches = q.trim()
-    ? Array.from(
-        menu?.querySelectorAll<HTMLElement>(
-          "[data-category] label,[data-category] button,.settingsNav button",
-        ) || [],
-      )
-        .map((el) => {
-          const target = el.cloneNode(true) as HTMLElement;
-          target
-            .querySelectorAll("select,small,svg")
-            .forEach((n) => n.remove());
-          return { el, name: target.textContent?.trim() || "" };
-        })
-        .filter((x) => x.name.toLowerCase().includes(q.trim().toLowerCase()))
-        .slice(0, 12)
-    : [];
+  const [cursor,move]=useState(0);
+  // Read labels once per editing session. Do not copy nested SVGs, selects or menus.
+  const entries = React.useMemo(()=>{
+    if (!focus || !menu) return [];
+    function label(node:Node):string {
+      if (node.nodeType===Node.TEXT_NODE) return node.nodeValue??"";
+      if (node instanceof Element && node.matches("select,small,svg,style,script")) return "";
+      return Array.from(node.childNodes,label).join("");
+    }
+    return Array.from(menu.querySelectorAll<HTMLElement>(
+      "[data-category] label,[data-category] button,.settingsNav button"
+    ),el=>{
+      const name=label(el).trim() || el.getAttribute("aria-label") || "";
+      return {el,name,search:name.toLowerCase()};
+    });
+  },[menu,focus]);
+  const term=q.trim().toLowerCase();
+  const matches=React.useMemo(()=>term ? entries.filter(x=>x.search.includes(term)).slice(0,12) : [],[term,entries]);
+  const index=Math.min(cursor,matches.length-1);
+  React.useEffect(()=>{
+    if (index>=0) root.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({block:"nearest"});
+  },[index,term]);
   function show(el: HTMLElement) {
     query("");
     set(false);
@@ -175,16 +181,25 @@ export function SettingsSearch({
     >
       <Search />
       <input
+        role="combobox" aria-controls="settings-list22" aria-expanded={focus && !!term}
+        aria-activedescendant={index>=0 ? "setting-"+index : undefined}
         placeholder={tr("Найти настройку", "Search settings")}
         type="search"
         value={q}
         onChange={(e) => {
-          query(e.target.value);
+          query(e.target.value);move(0);
           set(true);
         }}
         onFocus={() => set(true)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && matches.length) show(matches[0].el);
+          if (e.nativeEvent.isComposing) return;
+          if (["ArrowDown","ArrowUp"].includes(e.key) && matches.length) {
+            e.preventDefault();e.stopPropagation();
+            move((index+(e.key==="ArrowDown"?1:-1)+matches.length)%matches.length);
+          }
+          if (e.key === "Enter" && index>=0) {
+            e.preventDefault();e.stopPropagation();show(matches[index].el);move(0);
+          }
           if (e.key === "Escape" && q) {
             e.stopPropagation();
             query("");
@@ -192,13 +207,13 @@ export function SettingsSearch({
         }}
       />
       {focus && q.trim() && (
-        <div>
+        <div role="listbox" id="settings-list22">
           {matches.length === 0 && <p>{tr("Совпадений нет", "No matches")}</p>}
           {matches.map(({ el, name }, i) => (
             <button
               key={i}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => show(el)}
+              role="option" aria-selected={i===index} id={"setting-"+i} onClick={() => show(el)}
             >
               {name}
               <ArrowRight />

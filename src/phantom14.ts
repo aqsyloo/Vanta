@@ -8,6 +8,8 @@ export const controls14 = {
   spark14: false,
   glassAlpha: 89,
   searchPlace: "center",
+  finish22: 0,
+  gamePause22: false,
   depthPrism: true,
   cleanPrism: false,
   focusDaily: false,

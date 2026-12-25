@@ -1,0 +1,118 @@
+/* Obsidian. Keep native controls and both editable baselines stationary. */
+.finish22-0 {--stone:#0d0e12;--mineral:#bdc9dc;--alloy:#333742;--vein:#858b99}
+.finish22-1 {--stone:#272320;--mineral:#ffdbad;--alloy:#695b51;--vein:#d1bba6}
+.finish22-2 {--stone:#20242a;--mineral:#d8e2ed;--alloy:#444e5a;--vein:#758692}
+.finish22-3 {--stone:#16263b;--mineral:#aff0ff;--alloy:#447797;--vein:#99d9ff}
+.app.obsidian22.eclipse:not(.oled16,.pure17) {
+  --base: color-mix(in srgb,var(--stone),black 48%);
+  --panel: var(--stone);
+  --surface:color-mix(in srgb,var(--alloy),var(--stone) 35%);
+  --card:color-mix(in srgb,var(--mineral) 8%,var(--stone));
+  --shine:color-mix(in srgb,var(--mineral) 8%,transparent);
+  --stroke:color-mix(in srgb,var(--mineral) 19%,transparent);
+  --rim:inset 0 1px #ffffff38,inset 0 -1px #ffffff0f,inset 1px 0 #ffffff0c;
+  --lens:linear-gradient(112deg,#ffffff22,transparent 58%,#ffffff0d),color-mix(in srgb,var(--alloy) 76%,var(--accent) 24%);
+}
+.app.obsidian22.eclipse:not(.oled16,.pure17) > :is(aside,header) {
+  background:linear-gradient(105deg, var(--shine), transparent 34%,#ffffff03 72%,var(--shine)),var(--stone);
+}
+.app.obsidian22.eclipse:not(.oled16,.pure17) > aside {box-shadow:inset 0 1px #ffffff14}
+.app.obsidian22.eclipse:not(.oled16,.pure17) header .address {
+  background:linear-gradient(174deg,#fff1,transparent 36%),color-mix(in srgb,var(--stone) 59%,var(--alloy));
+  border-color:#ffffff21;
+}
+.app.obsidian22.glass20 .address {position:relative}
+.app.obsidian22.glass20 .address::after {
+  content:"";position:absolute;inset:auto 5% -1px;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--accent) 28%,currentColor 50%,var(--accent) 72%,transparent);
+  opacity:0;transform:scaleX(.18);transform-origin:center;border-radius:100%;
+}
+.app.obsidian22.glass20 .address:focus-within::after {opacity:.96;transform:scaleX(1)}
+.app.obsidian22.glass20:not(.instant,.boosted,.idle13) .address::after {
+  transition:transform 230ms cubic-bezier(.16,.76,.22,1),opacity .13s;
+}
+.app.obsidian22.eclipse:not(.oled16,.pure17) .minimalA .homeCore {
+  width:min(636px,88%);
+}
+.app.obsidian22.eclipse .minimalA .wordA {
+  width:clamp(138px,21vh,196px);filter:drop-shadow(0 3px 12px #000b);
+}
+.app.obsidian22.eclipse .minimalA .emblemA {filter:drop-shadow(0 2px 9px #0009)}
+.app.obsidian22.eclipse.glass20:not(.oled16,.pure17) .minimalA .homeCore .searchA {
+  background:linear-gradient(117deg,#ffffff1e,transparent 36%,#ffffff08 81%,#ffffff1a), var(--glass-ink);
+  padding:8px 9px 8px 22px;
+  box-shadow:inset 0 1px 1px #ffffff59,inset 0 -2px 5px #f4fbff0a,0 12px 34px #0303064d;
+  border-color:#f5fbff3d;
+}
+.app.obsidian22.eclipse.glass20 .minimalA .homeCore .searchA input {font-size:16px}
+.app.obsidian22.eclipse.glass20 .minimalA .homeCore .searchA button {
+  color:var(--stone);background:linear-gradient(150deg,#fff 20%,color-mix(in srgb,var(--mineral),white 47%));
+}
+.app.obsidian22.eclipse.glass20 :is(.address,.homeCore .searchA) input::placeholder {color:#dfe3ed;opacity:.86}
+.app.obsidian22.eclipse.glass20 .minimalA .aLinks {
+  border-radius:30px;padding:12px 13px 10px;gap:6px;max-width:98%;
+  background:linear-gradient(130deg,#ffffff13,#ffffff03 70%,#ffffff09), var(--glass-ink);
+  border-color:#ffffff23;
+}
+.app.obsidian22.eclipse.glass20 .minimalA .aLinks button {gap:7px}
+.app.obsidian22.eclipse.glass20 .minimalA .aLinks span {font-size:12px;font-weight:500;letter-spacing:.01em}
+.app.obsidian22.eclipse.glass20 .minimalA .aLinks i {
+  border-radius:16px;background:linear-gradient(138deg,#ffffff12,transparent 75%),var(--card);
+  border-color:var(--stroke);box-shadow:var(--rim),0 3px 5px #04040929;
+}
+.app.obsidian22.eclipse.glass20 .minimalA .aLinks button:is(:hover,:focus-visible) i {background:var(--lens)}
+.app.obsidian22.glass20 :is(.context,.siteMenu,.islandBody,.suggest.glassSuggestions,.miniPreview) {
+  background:var(--glint),var(--glass-sheet);box-shadow:var(--rim),0 14px 42px #0005;
+  border:1px solid var(--stroke);border-radius:20px;
+}
+.app.obsidian22.glass20 article .finishes22 {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(114px,1fr));gap:10px;margin:12px 1px 24px;
+}
+.app.obsidian22.glass20 article .finishes22 button {
+  display:flex;flex-direction:column;justify-content:center;align-items:stretch;
+  height:auto;width:100%;background:var(--card);border-radius:20px;
+  padding:6px 6px 10px;gap:8px;font-size:12px;text-align:center;box-shadow:inset 0 0 0 1px var(--stroke);
+}
+.app.obsidian22.glass20 article .finishes22 i {
+  position:relative;display:block;overflow:hidden;height:58px;border-radius:15px;box-shadow:var(--rim);
+  background:radial-gradient(ellipse 75% 180% at 73% 144%,var(--stone) 42%,var(--vein) 44%,var(--mineral) 44.6%,transparent 46%),
+    radial-gradient(ellipse 95% 132% at 0 -20%,var(--stone) 53%,var(--vein) 55%,#fff 55.8%,transparent 57%),
+    linear-gradient(128deg,var(--mineral),var(--alloy) 62%,var(--stone));
+}
+.app.obsidian22.glass20 article .finishes22 i:after {
+  content:"";position:absolute;inset:30% 23%;border-radius:99px;background:#fff2;
+  box-shadow:inset 0 1px 1px #fffa,inset 0 -1px 1px #fff3,0 2px 5px #0003;
+}
+.app.obsidian22.glass20 article .finishes22 button[aria-pressed=true] {
+  outline:2px solid currentColor;outline-offset:1px;
+}
+.app.obsidian22.glass20 .search2 button[aria-selected=true] {background:var(--lens)}
+.app.obsidian22 .profiles22 {margin-bottom:20px}
+.app.obsidian22 .profiles22 > div {display:flex;flex-wrap:wrap;gap:8px}
+.app.obsidian22 article .profiles22 button {width:auto;flex:1;justify-content:center;min-width:120px}
+.app.obsidian22 .target22 {margin:12px 0;padding:24px 10px;border:1px dashed currentColor;border-radius:18px;text-align:center}
+.app.obsidian22 .target22.over {background:var(--lens)}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  .app.obsidian22.glass20 {--glass-ink:var(--panel);--glass-sheet:var(--panel)}
+  .app.obsidian22.glass20 :is(.homeCore .searchA,.minimalA .aLinks,.context,.siteMenu) {backdrop-filter:none!important}
+}
+
+.app.obsidian22.bright22.glass20:not(.light) .minimalA {
+  --glass-ink:color-mix(in srgb,var(--panel) max(86%, var(--glass14)),transparent);
+}
+.app.obsidian22.bright22.glass20:not(.light) .homeCore :is(.wordA,.emblemA) {
+  filter:drop-shadow(0 1px 5px #000b) drop-shadow(0 3px 20px #000c);
+}
+.app.obsidian22.glass20:is(.boosted,.idle13,.instant,.fastDrag13) :is(.homeCore .searchA,.minimalA .aLinks) {backdrop-filter:none}
+
+.app.obsidian22 article .work22 {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));
+  border-block:1px solid var(--stroke);padding:12px 0;margin:20px 0;gap:4px;
+}
+.app.obsidian22 article .work22 button {
+  height:auto;width:100%;text-align:left;padding:14px;gap:14px;justify-content:flex-start;background:none;
+  line-height:1.35;font-size:15px;border-radius:20px;
+}
+.app.obsidian22 article .work22 button:is(:hover,:focus-visible) {background:var(--lens);box-shadow:var(--rim)}
+.app.obsidian22 article .work22 svg {width:23px;height:23px;flex-shrink:0;color:var(--accent)}
+.app.obsidian22 article .work22 small {display:block;margin:4px 0 0;font-size:12px;color:inherit;opacity:.73}

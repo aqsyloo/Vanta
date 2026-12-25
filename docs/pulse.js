@@ -28,10 +28,10 @@
     [
       "Windows",
       "windows",
-      t("Change engines mid-search.", "Поиск на лету."),
+      t("Four finishes for glass.", "Четыре оттенка стекла."),
       t(
-        "Click the engine name or press Alt + ↓ to change providers without retyping your query.",
-        "Нажмите на имя поисковика или используйте Alt + ↓, чтобы сменить его и сохранить запрос.",
+        "Open Customize on a new tab to try Obsidian Black, Titanium, Graphite and Frost.",
+        "На новой вкладке нажмите «Настроить» и попробуйте Obsidian Black, Titanium, Graphite или Frost.",
       ),
       "Windows x64",
       "WebView2",
@@ -128,7 +128,7 @@
     buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
     const [label, slug, heading, detail, ...features] = models[i];
     const img = new Image();
-    img.alt = "VANTA Prism · " + label;
+    img.alt = "VANTA Obsidian · " + label;
     const preview = "pulse/" + slug + (showDetail ? "-detail" : "");
     img.srcset = preview + ".webp 1x";
     img.src = preview + ".png";

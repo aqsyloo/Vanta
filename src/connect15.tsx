@@ -625,6 +625,24 @@ export function Connect15({
                           </button>
                         </details>
                       )}
+                      <div className="target22"
+                        onDragOver={e=>{e.preventDefault(); e.stopPropagation();e.dataTransfer.dropEffect="copy";e.currentTarget.classList.add("over")}}
+                        onDragLeave={e=>e.currentTarget.classList.remove("over")}
+                        onDrop={e=>{
+                          e.preventDefault();e.stopPropagation();e.currentTarget.classList.remove("over");
+                          if (reading!==undefined || !d.approved || d.outgoing) return;
+                          const files22=Array.from(e.dataTransfer.files);
+                          const uri=e.dataTransfer.getData("text/uri-list").split(/\r?\n/).find(v=>v && !v.startsWith("#"));
+                          const raw=(uri||e.dataTransfer.getData("text/plain")).trim();
+                          if (!files22.length && !raw) return;
+                          if (!files22.length && (raw.length>4096 || (uri && !safe(raw)))) {
+                            tell(tr("Нужна HTTPS-ссылка или текст до 4096 символов","Use an HTTPS link or text up to 4096 characters"));return;
+                          }
+                          const what=files22.length ? files22.map(f=>f.name).join(", ") : raw;
+                          if (!confirm(tr("Отправить на ","Send to ")+d.name+" · "+d.finger+"?\n\n"+what.slice(0,180))) return;
+                          if (files22.length) void files(d,files22);
+                          else deliver(d,safe(raw)?"link":"text",raw);
+                        }}>{tr("Перетащите сюда файлы, ссылку или текст","Drop files, a link or text here")}</div>
                       <div className="line15">
                         <button
                           disabled={!safe(url)}

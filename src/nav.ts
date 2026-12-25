@@ -73,7 +73,7 @@ export const titles13 = (tr: Tr) => ({
 const aliases: Record<string, string> = {
   command:
     "control center центр управления horizon phantom spectre phantom · spectre",
-  settings: "ultimate vanta ultimate яркость настройки settings",
+  settings: "vanta profiles профили ultimate vanta ultimate яркость настройки settings",
   library: "clean очистка дубликаты объединить",
   gaming: "gaming 6.0 vanta boost игровые профили hud nexus link",
   performance:
@@ -84,22 +84,22 @@ const aliases: Record<string, string> = {
   motion: "liquid glass motion liquid glass · motion анимации",
   hub: "vanta hub changes что нового what's new обновления",
   ghostMode: "ghost инкогнито",
-  connect: "передача телефон qr wifi mobile android ios",
+  connect: "vanta drop передача телефон qr wifi mobile android ios",
   sync: "vanta sync onedrive",
   bench: "workbench json diff regexp base64 html hex rgb",
   pulse: "vanta pulse",
-  tabs: "все вкладки all tabs",
+  tabs: "все вкладки all tabs vanta clean idle дубликаты без действий",
   overview: "обзор вкладок tab overview time machine",
   privacy: "vanta shield 2.0",
-  split: "второй сайт second site flow",
+  split: "vanta split второй сайт second site flow",
   media: "музыка медиа видео",
   studioAudio: "медиацентр media center эквалайзер",
-  sound: "split audio",
+  sound: "split audio vanta audio",
   drop: "drop quick look",
   infinity: "vanta infinity",
-  capture: "скриншот webm",
+  capture: "vanta lens ocr распознать скриншот webm",
   quotes19: "clips выделение цитаты фрагменты заметки",
-  replay: "replay контрольные точки",
+  replay: "vanta rewind replay контрольные точки",
   searchPlus: "vanta search конвертер валют",
   configure: "домашняя страница home оформление стартовая",
 };
@@ -129,6 +129,7 @@ export function commands13(
   const ru = titles13((x) => x),
     en = titles13((_, x) => x);
   function rank(k: string) {
+    if (Object.hasOwn(redirects,q) && redirects[q]===k) return 5;
     if (k.toLowerCase() === q || names[k].toLowerCase() === q) return 4;
     if (
       [ru[k as keyof typeof ru], en[k as keyof typeof en]].some(

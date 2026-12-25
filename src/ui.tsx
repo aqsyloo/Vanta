@@ -65,6 +65,7 @@ import { preferenceReset } from "./polish";
 import { summarize as stats2 } from "./responsiveness";
 import { candidate, cleanTracking, inWindow } from "./candidate";
 import { DownloadRC, Extras, ShieldRC, type Receipt } from "./rcViews";
+import { review22 } from "./clean22";
 import { alpha, canSleep, transferPlan, activityTime } from "./alpha";
 import { AlphaHome, PaletteAlpha } from "./alphaHome";
 import { Hosts, PdfReader, Translate99 } from "./ultimateView";
@@ -369,7 +370,7 @@ const defaults: Data = {
   ...studio,
   ...compact,
   ...controls14,
-  scene: 1,
+  scene: 26,
 
   magnify: {},
   ...phantom,
@@ -577,6 +578,7 @@ function App() {
     arg?: string;
   } | null>(null);
   const updateQueued = useRef(false);
+  const [profile22,setProfile22]=useState(0);
   const [safe, safeSet] = useState(false),
     [problems, setProblems] = useState<Record<number, string>>({});
   const [db, set] = useState(defaults),
@@ -632,7 +634,7 @@ function App() {
     last = useRef(db),
     drag = useRef(0),
     timer = useRef(0);
-  const tab = tabs.find((x) => x.id === id)!,
+  const tab = React.useMemo(()=>tabs.find((x)=>x.id===id)!,[tabs,id]),
     space = tab.space,
     ru = db.lang === "ru",
     tr = (a: string, b: string) => (ru ? a : b),
@@ -837,7 +839,7 @@ function App() {
     () => strip(rows, db.autoDomains),
     [rows, db.autoDomains],
   );
-  const stripWindow = pageWindow(
+  const stripWindow = React.useMemo(()=>pageWindow(
       !folded.length
         ? grouped
         : grouped.filter(
@@ -848,7 +850,7 @@ function App() {
               x.pin,
           ),
       id,
-    ),
+    ),[grouped,folded,space,id]),
     shown = stripWindow.shown;
   const mediaRows = React.useMemo(
     () => rows.filter((x) => x.track || x.playing),
@@ -896,6 +898,19 @@ function App() {
     update((t) => [...t, ...items]);
     select(items[0].id);
   }
+  const selected22 = React.useMemo(()=>new Set(picked),[picked]);
+  const cleanable22 = (t:Tab) => canSleep({...t,pending:false},tiles,keep12,transfers);
+  const reviewMode22=useRef<"duplicates"|"inactive"|null>(null);
+  const reviewTabs22=()=> review22(matches17,cleanable22,idle.current,Date.now());
+  const finishes22=()=> (
+    <div className="finishes22" role="group" aria-label={tr("Стекло","Glass finish")}>
+      {["Obsidian Black","Titanium","Graphite","Frost"].map((item,n)=>
+        <button key={item} className={"finish22-"+n} aria-pressed={db.theme==="eclipse" && !db.oled16 && db.finish22===n}
+          onClick={()=>save({finish22:n,theme:"eclipse",oled16:false})}>
+          <i aria-hidden="true"/><span>{item}</span>
+        </button>)}
+    </div>
+  );
   function batch(list: Tab[]) {
     list = list.filter((t) => !t.protected && !t.detached);
     if (list.some((x) => tiles.includes(x.id))) pair(0);
@@ -1320,6 +1335,7 @@ function App() {
     function check() {
       const current = Date.now();
       const retired: Tab[] = [];
+      const preserveRecent = db.smartRest && !memoryMode && !saving && !fast ? new Set(recent.current.slice(0,4)) : null;
       for (let x of latestTabs.current) {
         if (!x.url || x.pending) continue;
         const protect = !canSleep(x, tiles, keep12, transfers);
@@ -1337,7 +1353,7 @@ function App() {
           continue;
         }
         if (
-          current - idle.current.get(x.id)! >= age * 60000 * (db.smartRest && !memoryMode && !saving && !fast && recent.current.slice(0,4).includes(x.id)?1.5:1) &&
+          current - idle.current.get(x.id)! >= age * 60000 * (preserveRecent?.has(x.id)?1.5:1) &&
           !slept.current.has(x.id)
         ) {
           send("suspend", { id: x.id });
@@ -1488,7 +1504,7 @@ function App() {
     clearTimeout(hoverTimer.current);
     if (hover) hoverTimer.current = window.setTimeout(() => over(0), 260);
   }
-  const ctx = tabs.find((x) => x.id === context);
+  const ctx = context ? tabs.find((x) => x.id === context) : undefined;
   function save(change: Partial<Data>) {
     if(change.scene!==undefined){
       change={...change,scene:sceneId(change.scene),daily:false,
@@ -1623,6 +1639,7 @@ function App() {
     clearTimeout(hoverTimer.current);
     over(0);
     design(false);
+    reviewMode22.current=null;
     if (picked.length) markTabs([]);
     translate("");
     field.current?.blur();
@@ -2144,7 +2161,7 @@ function App() {
     saving ||
     (db.autoEffects && (stats.cpu > 85 || (stats.gpu??0)>88 || memoryMode===2)) ||
     matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const order = shown.map((x) => x.id).join(",");
+  const order = React.useMemo(()=>shown.map((x) => x.id).join(","),[shown]);
   React.useLayoutEffect(() => {
     if (reduced || !db.tempo) {
       coords.current.clear();
@@ -2197,7 +2214,7 @@ function App() {
     }
   }, [tabs]);
   useEffect(() => {
-    recent.current = [id, ...recent.current.filter((k) => k !== id)];
+    if (recent.current[0]!==id) recent.current = [id, ...recent.current.filter((k) => k !== id)];
   }, [id]);
   const loadedTabs = React.useMemo(
     () => tabs.filter((t) => t.url && !t.pending),
@@ -2342,7 +2359,7 @@ function App() {
   const matches = (s: string) => commands13(names, s.slice(1), privateTab);
   const answer = (s: string) => convert(s, db.rates) || calculate(s) || calc(s);
   const wall = db.spaceWall[space];
-  const tint14 = useWallTint(
+  const {accent:tint14,bright:bright22} = useWallTint(
     !!startup &&
       db.wallpaperTint &&
       !safe &&
@@ -2739,7 +2756,12 @@ function App() {
       send("exit");
       return;
     }
+    if (m.op === "profileBusy22") {
+      message(tr("Профиль уже открыт или недоступен","Profile already open or unavailable"));
+      return;
+    }
     if (m.op === "init") {
+      setProfile22(m.slot22 || 0);
       sentRecovery.current = null;
       const d: Data = {
         ...defaults,
@@ -2759,6 +2781,7 @@ function App() {
       d.gestures18=d.gestures18===true;
       d.directions18=spectra.directions18.map((v,k)=>["back","forward","up","down","reload","off"].includes(d.directions18?.[k])?d.directions18[k]:v);
       if(![60,90,120,144,165,240].includes(d.frameTarget))d.frameTarget=60;
+      if (![0,1,2,3].includes(d.finish22)) d.finish22=0;
       d.scene = sceneId(d.scene);
       if (m.data && m.data.scene === undefined && m.data.tone !== undefined) d.scene=sceneId(m.data.tone);
       d.spaceWall = [0,1,2,3].map(i=>sceneId(d.spaceWall?.[i])||-1);
@@ -3561,6 +3584,20 @@ function App() {
     }
     gameMuted.current = after;
   }, [fast, db.quiet, profile7, id, second, extra, tabs, keep12]);
+  const paused22 = useRef(new Set<number>());
+  useEffect(()=>{
+    const next = new Set<number>();
+    if (fast && db.gamePause22 && !locked) {
+      for (const t of loadedTabs) {
+        if (!t.playing || tiles.includes(t.id) || keepTab(t) || t.detached || t.protected) continue;
+        next.add(t.id);
+        if (!paused22.current.has(t.id)) send("media",{id:t.id,action:"pause22"});
+      }
+    }
+    paused22.current=next;
+  },[fast, db.gamePause22, locked, loadedTabs, id, second, extra, keep12]);
+  const clean22=React.useMemo(()=>panel==="tabs" ? reviewTabs22() : null,
+    [panel,rows,term17,folded,space,content14,privateTab,db.streamer,hits14.hits,id,second,extra,keep12,transfers,Math.floor(Date.now()/60000)]);
   function wakeLater(index = -1) {
     const queued = last.current.later;
     const due = queued.filter((v, i) =>
@@ -3896,7 +3933,8 @@ function App() {
         (tint ? "smart110 " : "") +
         (tab.theater && !panel && !focus ? "theater110 " : "") +
         (db.depthPrism && !background && !tab.url && !pressure ? "optics21 " : "") +
-        "prism21 glass20 aurora19 spectra18 app skin" +
+        (bright22 && !tab.url ? "bright22 " : "") +
+        "obsidian22 finish22-"+db.finish22+" prism21 glass20 aurora19 spectra18 app skin" +
         db.skin +
         (db.reflections && !reduced ? " reflect " : " ") +
         (reduced || !db.tempo ? "instant " : "") +
@@ -3987,7 +4025,7 @@ function App() {
         <div className="splash">
           <img src={mark} />
           <img src={word} />
-          <span>PRISM</span>
+          <span>OBSIDIAN</span>
         </div>
       )}
       <aside
@@ -4683,7 +4721,7 @@ function App() {
             >
               <div className="tools">
                 <b>Dynamic Island 6.0</b>
-                <small>{fast ? "GAMING 6.0" : "PRISM"}</small>
+                <small>{fast ? "GAMING 6.0" : "OBSIDIAN"}</small>
                 <button onClick={() => inflate(false)}>
                   <X />
                 </button>
@@ -5108,7 +5146,7 @@ function App() {
                     <img className="symbol" src={mark} />
                     <img className="type" alt="VANTA" src={word} />
                     {!studio && !privateTab && (
-                      <div className="pulseTag">PRISM</div>
+                      <div className="pulseTag">OBSIDIAN</div>
                     )}
                     <div className="search" key={id} onMouseDown={e => {
                       if (e.button !== 0 || (e.target as Element).closest("button,input")) return;
@@ -5522,6 +5560,8 @@ function App() {
                     </button>
                   ))}
                 </div>
+                <h2>{tr("Отделка стекла", "Glass finish")}</h2>
+                {finishes22()}
                 <h2>{tr("Макет и виджеты", "Layout and widgets")}</h2>
                 <label>{tr("Поиск · минимализм","Search · Minimal")}
                   <select className="place21" value={db.searchPlace} onChange={e=>save({searchPlace:e.target.value})}>
@@ -5638,6 +5678,10 @@ function App() {
                     checked={db.gameUnload}
                     onChange={() => save({ gameUnload: !db.gameUnload })}
                   />
+                </label>
+                <label>
+                  {tr("На паузу в игре · фоновое аудио и видео", "Pause background audio and video while gaming")}
+                  <input type="checkbox" checked={db.gamePause22} onChange={()=>save({gamePause22:!db.gamePause22})}/>
                 </label>
                 {current && !privateTab && !db.streamer && (
                   <button onClick={() => detach("music")}>
@@ -5981,6 +6025,19 @@ function App() {
                   <button disabled={!tab.url} onClick={()=>{read("");send("reader",{id});pane("reader")}}><BookOpen/>{names.reader}</button>
                   <button disabled={!tab.url} onClick={()=>{pane("");send("media",{id,action:"pip"})}}><PictureInPicture/>PiP</button>
                   {["mini","capture","focusMode"].map(k=><button key={k} onClick={()=>openPanel(k)}>{icons13[k]}{names[k]}</button>)}
+                </div>
+                <div className="work22">
+                  {[
+                    ["split",names.split,tr("До четырёх сайтов","Up to four sites")],
+                    ["tabs","VANTA Clean",tr("Дубликаты и неактивные","Duplicates and idle tabs")],
+                    ["sound",names.sound,tr("Громкость по вкладкам","Volume by tab")],
+                    ["drop",names.drop,tr("Файлы и заметки до выхода","Temporary files and notes")],
+                    ["connect","VANTA Drop",tr("Передача по Wi-Fi","Transfer over Wi-Fi")],
+                    ["replay","VANTA Rewind",tr("Контрольные точки","Session checkpoints")],
+                  ].filter(([key])=>!(privateTab||db.streamer)||["tabs","split","sound"].includes(key)).map(([key,title,summary])=>
+                    <button key={key} onClick={()=>openPanel(key)}>
+                      {icons13[key]}<span>{title}<small>{summary}</small></span>
+                    </button>)}
                 </div>
                 <Extras
                   {...{ db, tr, save, clips }}
@@ -6444,7 +6501,7 @@ function App() {
               <>
                 <SettingsSearch tr={tr} choose={categoryPick} />
                 <div className="settingsNav">
-                  <small>VANTA　/　PRISM</small>
+                  <small>VANTA　/　OBSIDIAN</small>
                   {[
                     tr("Общие", "General"),
                     tr("Внешний вид", "Appearance"),
@@ -6481,6 +6538,12 @@ function App() {
                   </button>
                 </div>
                 <div data-category="0" hidden={categoryView !== 0}>
+                  {!privateTab && !safe && <div className="profiles22">
+                    <h2>{tr("Профили","Profiles")}　/　{profile22 ? "0"+profile22 : tr("Основной","Main")}</h2>
+                    <p>{tr("У каждого профиля свои вкладки, настройки, закладки и входы на сайты.","Each profile has its own tabs, settings, bookmarks and site logins.")}</p>
+                    {profile22===0 && <div>{[1,2,3].map(n=>
+                      <button key={n} onClick={()=>send("profile22",{slot:n})}>{tr("Профиль ","Profile ")}0{n} ↗</button>)}</div>}
+                  </div>}
                   <Gestures {...{db,tr,save}}/>
                   <label>
                     {tr("Язык", "Language")}
@@ -6555,6 +6618,7 @@ function App() {
                   {routes13(["searchPlus", "mini", "translate", "tools"])}
                 </div>
                 <div data-category="1" hidden={categoryView !== 1}>
+                  {finishes22()}
                   {routes13([
                     "configure",
                     "engine",
@@ -7314,30 +7378,18 @@ function App() {
                     <div className="chips">
                       <button
                         onClick={() =>
-                          markTabs(picked.length ? [] : matches17.map((x) => x.id))
+                          (reviewMode22.current=null,markTabs(picked.length ? [] : matches17.map((x) => x.id)))
                         }
                       >
                         {picked.length
                           ? tr("Снять выбор", "Deselect")
                           : tr("Выбрать все", "Select all")}
                       </button>
-                      <button
-                        onClick={() => {
-                          let seen = new Set<string>();
-                          batch(
-                            [tab, ...rows.filter((x) => x !== tab)].filter(
-                              (x) => {
-                                if (!x.url) return false;
-                                if (seen.has(x.url)) return !x.pin;
-                                seen.add(x.url);
-                                return false;
-                              },
-                            ),
-                          );
-                        }}
-                      >
-                        {tr("Убрать дубликаты", "Remove duplicates")}
-                      </button>
+                      {clean22 && (["duplicates","inactive"] as const).map(mode=>
+                        <button key={mode} disabled={!clean22[mode].length} onClick={()=>{
+                          reviewMode22.current=mode;
+                          markTabs(clean22[mode]);
+                        }}>{mode==="duplicates" ? tr("Дубликаты","Duplicates") : tr("Без действий 30 мин","Idle 30 min")} · {clean22[mode].length}</button>)}
                       <button
                         onClick={() => {
                           if (
@@ -7359,9 +7411,13 @@ function App() {
                       </button>
                       {!!picked.length && (
                         <button
-                          onClick={() =>
-                            batch(rows.filter((x) => picked.includes(x.id)))
-                          }
+                          onClick={() => {
+                            const mode = reviewMode22.current;
+                            const allowed=mode ? new Set(reviewTabs22()[mode]) : null;
+                            const closing=rows.filter(x=>selected22.has(x.id) && (!allowed || allowed.has(x.id)));
+                            if (closing.length) batch(closing);
+                            markTabs([]);reviewMode22.current=null;
+                          }}
                         >
                           {tr("Закрыть", "Close")} · {picked.length}
                         </button>

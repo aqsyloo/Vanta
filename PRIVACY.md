@@ -1,4 +1,6 @@
-# Privacy in VANTA 1.11.0 Prism
+# Privacy in VANTA 1.12.0 Obsidian
+
+**Windows profiles.** Settings → General opens up to three additional local browser profiles. Each has a separate WebView2 data folder, settings, library and recovery files under %LOCALAPPDATA%/VantaBrowser-Profile-N. Pre-upgrade copies use VantaBackups-Profile-N. These are separate browsing contexts under the same Windows account. Files in Downloads, the OS clipboard and optional Nexus integration are shared. Extra profiles and backups are kept on uninstall. Exit VANTA before removing their folders manually.
 
 ## Search and saved quotes
 

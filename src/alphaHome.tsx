@@ -154,9 +154,9 @@ export function AlphaHome({
   const board = db.boards[space] || preset("Minimal"),
     locale = db.lang === "ru" ? "ru" : "en-GB";
   const [picked,pick]=useState("");
-  const folders=Array.from(new Set(db.stars.map(x=>x.collection).filter((x):x is string=>!!x)));
+  const folders=React.useMemo(()=>Array.from(new Set(db.stars.map(x=>x.collection).filter((x):x is string=>!!x))),[db.stars]);
   const activeFolder=folders.includes(picked)?picked:"";
-  const displayed=activeFolder ? db.stars.filter(x=>x.collection===activeFolder) : links.slice(0,6);
+  const displayed=React.useMemo(()=>activeFolder ? db.stars.filter(x=>x.collection===activeFolder) : links.slice(0,6),[activeFolder,db.stars,links]);
   const shortcut = useRef(-1);
   const [task, change] = useState(""),
     drag = useRef<Tile | null>(null);

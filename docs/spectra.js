@@ -14,12 +14,12 @@ const $ = (q) => document.querySelector(q),
 const chapters = [
   [
     "home",
-    "Prism",
-    "Prism",
+    "Obsidian",
+    "Obsidian",
     "",
     "",
-    "Separate work and play. Carry your tabs from desktop to phone over your own Wi-Fi.",
-    "Разделите работу и игры. Передавайте вкладки с компьютера на телефон по своей сети Wi-Fi.",
+    "Give each profile its own logins and tabs. Choose a glass finish to make it yours.",
+    "У каждого профиля свои вкладки и входы на сайты. Выберите оттенок стекла под свой стиль.",
     "",
   ],
   [
@@ -127,10 +127,10 @@ let gl,
 const modal = () => !!$("dialog[open]");
 if (ru) {
   document.documentElement.lang = "ru";
-  document.title = "Браузер VANTA — Prism";
+  document.title = "Браузер VANTA — Obsidian";
   $("#credits").href = "explore.html?lang=ru#credits";
   $("#help").href = "download-ru.html#install";
-  $("#glassPreview").href="download-ru.html#pulse15";
+  $("#glassPreview").href="obsidian.html?lang=ru";
   for (const el of all('a[href$=".html"]')) el.href += "?lang=ru";
 }
 all("[data-en]").forEach(
@@ -175,7 +175,7 @@ function view(film) {
   $("#film").hidden = !film;
   $("#panel").hidden = film;
   $("#caption").textContent = film
-    ? tr("VANTA · Prism film", "VANTA · Фильм Prism")
+    ? tr("VANTA · Obsidian film", "VANTA · Фильм Obsidian")
     : $("#feature").textContent;
   if (!film) {
     $("#panel").src = chapters[cur][7];
@@ -234,11 +234,14 @@ function title(n) {
   const ch = chapters[n];
   document.body.style.setProperty("--a", tones[n]);
   $("#word").hidden = !!n;
+  const design = $("#design22");
+  if (n) design.removeAttribute("href");
+  else design.href=ru?"obsidian.html?lang=ru":"obsidian.html";
   $("#feature").textContent = ch[ru ? 4 : 3];
   $("#lead").textContent = ch[ru ? 6 : 5];
   $("#label").textContent = n
     ? "0" + n + "　/　" + ch[ru ? 2 : 1]
-    : "Prism　/　1.11.0";
+    : "Obsidian　/　1.12.0";
   $("#cta span").textContent =
     n === 3
       ? tr("Try wallpapers", "Выбрать обои")
@@ -313,6 +316,25 @@ const belt = $("#belt19"), ice = belt.getContext("2d");
 const shards = Array.from({length: 620}, () => [
   (random() - .5) * 2.5, (random() - .5) * .18, random(), random(), random()
 ]);
+// Build the rock silhouettes once. The existing belt pass handles depth and occlusion.
+const stones22=Array.from({length:6},(_,n)=>{
+  const sprite=document.createElement("canvas");
+  sprite.width=sprite.height=96;
+  const ctx=sprite.getContext("2d");
+  ctx.translate(48,48);
+  const pts=Array.from({length:12},(_,i)=>{
+    const a=i*Math.PI/6, r=34+10*Math.sin(i*12.7+n*27+i*i);
+    return [r*Math.cos(a),r*Math.sin(a)*.75];
+  });
+  const point=[-8-n,-10];
+  for(let i=0;i<pts.length;i++){
+    const [x,y]=pts[i],l=Math.round(44+96*Math.max(0,(-x*.6-y*.8)/31)+9*Math.sin(i*17+n));
+    ctx.beginPath();ctx.moveTo(...point);ctx.lineTo(...pts[i]);ctx.lineTo(...pts[(i+1)%12]);ctx.closePath();
+    ctx.fillStyle="rgb("+(l+6)+","+l+","+(l-7)+")";
+    ctx.fill();ctx.strokeStyle=ctx.fillStyle;ctx.stroke();
+  }
+  return sprite;
+});
 function crossRings(v, still) {
   const t = (v - 3.045) / .91;
   if (still || t <= 0 || t >= 1) {
@@ -342,6 +364,13 @@ function crossRings(v, still) {
     if (x < -40 || x > w+40 || y < -40 || y > h+40) continue;
     const r = (.35 + 1.65*b*b) / z;
     ice.globalAlpha = a * (.16+.62*luma) * smooth((z-.05)*6);
+    if (r>2.65) {
+      const zsize = r*(1.22+.43*b);
+      ice.save();ice.translate(x,y);ice.rotate((luma-.5)*1.6+t*(b-.5)*2);
+      ice.drawImage(stones22[Math.floor(luma*6)],-zsize,-zsize,zsize*2,zsize*2);
+      ice.restore();
+      continue;
+    }
     ice.fillStyle = luma>.44 ? "#ffeace" : "#b5b4b1";
     ice.beginPath();ice.ellipse(x,y,r,.55*r,luma*5,0,Math.PI*2);ice.fill();
     if (r>2) {
@@ -448,7 +477,7 @@ function place(n, d, intro) {
   const i = n || 8;
   renderPlanet(i, x, y, r, opacity);
   if (n === 0 || n === 1 || n === 4 || n === 6) {
-    const u = time * 0.022 + n * 2.7;
+    const u = time * 0.046 + n * 2.7 - d * 1.3;
     renderPlanet(
       5,
       x + r * (-1.16 + 0.15 * Math.sin(u)),
@@ -473,13 +502,13 @@ function place(n, d, intro) {
       "px) scale(" +
       Math.min(2, r / 160) +
       ")";
-    $("#flare").style.opacity = n === 0 ? light : 0;
+    $("#flare").style.opacity = light * (n===0 ? .92+.08*Math.sin(time*.49) : n===2||n===4 ? .32 : 0);
   }
 }
 function wake() {
   if (!raf && !document.hidden) raf = requestAnimationFrame(draw);
 }
-let warmNext;
+let warmNext,wordSettled22=false;
 function draw(now) {
   raf = 0;
   if (document.hidden || modal()) return;
@@ -530,6 +559,12 @@ function draw(now) {
     (cinematicTarget == null || cinematicTarget === n
       ? 1
       : 1 - smooth(Math.abs(velocity) / 2.3));
+  if (intro < 1 || !wordSettled22) {
+    const k=1-intro;
+    $("#word").style.transform="translate3d(0,"+(k*22)+"px,0) scale("+(1.085-.085*intro)+")";
+    $("#word").style.opacity=smooth(intro*1.35);
+    wordSettled22=intro===1;
+  }
   $("#story").style.opacity = fade * smooth(0.25 + intro);
   $("#story").style.transform =
     "translateY(calc(-50% + " + ((1 - intro) * 24 - d * 65) + "px))";

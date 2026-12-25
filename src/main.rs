@@ -225,6 +225,21 @@ fn load_profile(settings: &std::path::Path, recovery: &std::path::Path) -> (Opti
     let read = |file: &std::path::Path| fs::read(file).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok());
     (read(settings), read(recovery))
 }
+fn profile_slot22(arg: Option<&str>) -> u8 {
+    match arg {
+        Some("--profile=1") => 1,
+        Some("--profile=2") => 2,
+        Some("--profile=3") => 3,
+        _ => 0,
+    }
+}
+#[test]
+fn only_known_profiles() {
+    assert_eq!(profile_slot22(Some("--profile=2")),2);
+    for a in ["--profile=4","--profile=../","--safe-mode","https://example.org"] {
+        assert_eq!(profile_slot22(Some(a)),0);
+    }
+}
 fn main() {
     let launched=std::time::Instant::now();
     let mut measured=false;
@@ -236,7 +251,21 @@ fn main() {
         (false, true) => "VantaBrowser-Safe",
         (false, false) => "VantaBrowser",
     };
-    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join(profile);
+    let slot = profile_slot22(std::env::args_os().nth(1).as_deref().and_then(|v| v.to_str()));
+    let base = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap());
+    let profile_dir = move |n: u8| if n == 0 {base.join(profile)} else {base.join(format!("{profile}-Profile-{n}"))};
+    let root = profile_dir(slot);
+    // Keep an exclusive handle for the lifetime of a secondary profile.
+    let reserve = move |n| {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = profile_dir(n);
+        fs::create_dir_all(&dir)?;
+        fs::OpenOptions::new().create(true).truncate(false).read(true).write(true)
+            .share_mode(0).open(dir.join(".session.lock"))
+    };
+    let _reservation = if slot != 0 {
+        match reserve(slot) {Ok(file) => Some(file), Err(_) => return}
+    } else {None};
     fs::create_dir_all(&root).expect("Vanta profile");
     let settings = root.join("library.json");
     // Parse the profile while Windows initializes the first WebView.
@@ -248,7 +277,7 @@ fn main() {
         if !safe && loaded.0.as_ref().is_some_and(|db| {
             db["clear"] != true && db["seenBuild"].as_str().is_some_and(|v| v != version)
         }) {
-            let folder = "VantaBackups";
+            let folder = if slot == 0 {String::from("VantaBackups")} else {format!("VantaBackups-Profile-{slot}")};
             let profile = initial_settings.parent().unwrap();
             let backups = profile.with_file_name(folder);
             upgrade::snapshot(profile, &backups, version)?;
@@ -258,7 +287,7 @@ fn main() {
     let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Pulse"})
+        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Obsidian"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
@@ -962,6 +991,16 @@ notify(&ui, msg)
                     "language13"|"activity13" => {
                         if tabs.contains_key(&id) { notify(&ui,msg); }
                     }
+                    "profile22" if !safe && !lock && slot == 0 => {
+                        if let Some(target @ 1..=3) = msg["slot"].as_u64() {
+                            let launch = reserve(target as u8).and_then(|file|{
+                                drop(file);
+                                std::process::Command::new(std::env::current_exe()?)
+                                    .arg(format!("--profile={target}")).spawn()
+                            });
+                            if launch.is_err() {notify(&ui,json!({"op":"profileBusy22"}));}
+                        }
+                    }
                     "ready" => {
                         let (data,recovered) = if let Some(task) = initial.take() {
                             match task.join() {
@@ -981,7 +1020,7 @@ notify(&ui, msg)
                         let arg = std::env::args().nth(1).filter(|s| valid(s));
                         notify(
                             &ui,
-                            json!({"op":"init","safe":safe,"setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
+                            json!({"op":"init","slot22":slot,"safe":safe,"setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
                         );
                     }
                     "save" => {
@@ -1105,7 +1144,9 @@ notify(&ui, msg)
                             {
                                 return obsidian::media(v, action);
                             }
-                            if msg["action"]=="volume" {
+                            if msg["action"]=="pause22" {
+                                let _=v.evaluate_script("document.querySelectorAll('audio,video').forEach(m=>{if(!m.paused)m.pause()})");
+                            } else if msg["action"]=="volume" {
                                 set_volume(v,msg["volume"].as_f64().unwrap_or(1.));
                             } else {
                                 phantom14::transport(v,p.clone(),id,&msg);
