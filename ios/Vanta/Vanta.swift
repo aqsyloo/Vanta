@@ -2224,7 +2224,7 @@ struct Launchpad:View {
                         Toggle(ru ? "Избранное":"Favorites",isOn:$tiles)
                         Toggle(ru ? "Недавние сайты":"Recently visited",isOn:$recent)
                     }
-                    NavigationLink(ru ? "Обои":"Wallpaper"){WallpaperGallery(selected:$sky,title:ru ? "Обои":"Wallpaper")}
+                    NavigationLink(ru ? "Обои":"Wallpaper"){WallpaperGallery(selected:$sky,title:ru ? "Обои":"Wallpaper",ru:ru)}
                 }.navigationTitle(ru ? "Стартовая страница":"Start Page")
                 .toolbar {Button(ru ? "Готово":"Done"){customize=false}}
             }
