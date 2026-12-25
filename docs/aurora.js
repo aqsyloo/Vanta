@@ -19,10 +19,12 @@ $("h1").textContent = historyPage
 document.title = "VANTA · " + $("h1").textContent;
 
 const explore = $("#explore");
+$("#relay").href="relay.html"+suffix;
+$("#relay").textContent=t("Try Relay ↗","Попробовать Relay ↗");
 $("#mirage").href="mirage.html"+suffix;
 $("#mirage").textContent=t("Try Mirage ↗","Попробовать Mirage ↗");
 explore.href = "explore.html" + suffix;
-explore.textContent = t("Explore Mirage ↗", "Галерея Mirage ↗");
+explore.textContent = t("Wallpapers ↗", "Обои ↗");
 function demo() {
   $("#lead").textContent = t(
     "Try 50 live wallpapers, pause the sample download or open the Film tab and dim the lights.",
@@ -164,6 +166,11 @@ function demo() {
     $("#player").hidden = !video;
     refreshMotion();
     $(".controls").inert = video;
+    if (video && !$("video").dataset.language) {
+      const player=$("video");
+      player.dataset.language=document.documentElement.lang;
+      for(const track of player.textTracks) track.mode=track.language===player.dataset.language?"showing":"disabled";
+    }
     if (!video) {
       $("video").pause();
       light(false);
@@ -185,6 +192,7 @@ async function releases() {
     "Учитываются скачивания версий для Windows, APK и IPA с GitHub, включая тестовые сборки.",
   );
   const archive = [
+    "1.15.0 Relay",
     "1.14.0 Mirage",
     "1.13.1 Silk",
     "1.13.0 Silk",
@@ -215,6 +223,7 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t("Select a branch of tabs in Windows and accept it on your phone over Wi-Fi. Private tabs stay on the laptop.","Выберите ветку вкладок в Windows и примите её на телефоне по Wi-Fi. Приватные вкладки останутся на компьютере."),
     t("Trace related tabs, preview links and get updates from GitHub on Windows. Try 15 new wallpapers on all devices.","Цепочки вкладок, предпросмотр ссылок и обновления с GitHub в Windows. На всех устройствах доступны 15 новых обоев."),
     t("Windows · Click the address after navigation to select it, or drag across just the part you want to edit.","Windows · После перехода щёлкните по адресу, чтобы выделить его целиком, или выделите мышью только нужную часть."),
     t("Personalize Favorites, group tabs by topic and pick up a page on another device. On phones, your tabs sit beside the address bar.","Настройте избранное, объединяйте вкладки по темам и продолжайте чтение на другом устройстве. На телефоне вкладки доступны рядом с адресной строкой."),
@@ -316,7 +325,7 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.14.0"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v1.15.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {

@@ -4,7 +4,7 @@ const fs = require("node:fs"),
   http = require("node:http"),
   assert = require("node:assert/strict");
 const root = path.resolve("docs"),
-  out = path.resolve(process.argv[2] || "../VANTA-Silk");
+  out = path.resolve(process.argv[2] || "../VANTA-Relay/Site/Flight");
 fs.mkdirSync(out, { recursive: true });
 const server = http.createServer((req, res) => {
   const file = path.resolve(
@@ -108,6 +108,19 @@ const server = http.createServer((req, res) => {
         await p.keyboard.press("Home");
         await p.waitForFunction(() => cur === 0 && p < 0.01);
       }
+      // Keyboard, desktop pointer and narrow menu all reach the same map.
+      if(await p.isVisible("#menu")) await p.click("#menu");
+      await p.click("#tour");
+      assert.equal(await p.locator("#destinationsList button").count(),8);
+      if(width===1440 || width===390) {
+        await p.waitForFunction(()=>[...document.querySelectorAll("#destinationsList img")].every(im=>im.naturalWidth));
+        await shot("map");
+      }
+      await p.locator("#destinationsList button").nth(4).click();
+      await p.waitForFunction(()=>cur===4&&p>3.98);
+      assert.equal(await p.locator("#cta span").innerText(),mobile?"Демо Link 2.0":"Try Link 2.0");
+      await p.keyboard.press("Home");
+      await p.waitForFunction(()=>cur===0&&p<.01);
       await p.click(".get");
       assert.equal(await p.locator(".versions a").count(), 4);
       await p.keyboard.press("Escape");

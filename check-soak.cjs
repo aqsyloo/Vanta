@@ -8,6 +8,7 @@ function summarize(file) {
     .trim()
     .split(/\r?\n/)
     .map((line) => JSON.parse(line));
+  const target=records[0].targetMinutes||240;
   const end = records.at(-1),
     samples = records.filter(
       (r) =>
@@ -21,8 +22,8 @@ function summarize(file) {
     const values = samples.map((r) => Number(r.hostAndTreeBytes[index]));
     if (!values.length) return null;
     // Ignore the first ten minutes when comparing the early and late windows.
-    const first = median(values.slice(10, 40)),
-      last = median(values.slice(-30));
+    const first = median(target>=70?values.slice(10,40):values.slice(1,5)),
+      last = median(values.slice(target>=70?-30:-4));
     return {
       peak: mib(Math.max(...values)),
       earlyMedian: first ? mib(first) : null,
@@ -32,11 +33,12 @@ function summarize(file) {
   };
   const complete =
     end.code === 0 &&
-    end.elapsed >= 14400000 &&
-    end.ticks >= 420 &&
-    samples.length >= 220;
+    end.elapsed >= target*60000 &&
+    end.ticks >= target*1.75 &&
+    samples.length >= Math.floor(target*11/12);
   return {
     build: records[0].build,
+    targetMinutes:target,
     complete,
     samples: samples.length,
     requests: end.ticks,
@@ -52,6 +54,8 @@ if (process.argv[2]) {
   console.log(JSON.stringify(summary, null, 2));
   process.exit(summary.complete ? 0 : 1);
 }
+const targetMinutes=Number(process.env.VANTA_SOAK_MINUTES||240);
+if(!Number.isInteger(targetMinutes)||targetMinutes<10||targetMinutes>1440)throw Error("Invalid test duration");
 const root = fs.mkdtempSync(path.resolve("qa-soak-")),
   env = { ...process.env, LOCALAPPDATA: root };
 const start = Date.now(),
@@ -95,6 +99,7 @@ const server = http
       { windowsHide: true, env, cwd: root },
     );
     log({
+      targetMinutes,
       pid: app.pid,
       root,
       build: require("crypto")
@@ -109,7 +114,7 @@ const server = http
       process.exit(summary.complete ? 0 : 1);
     });
     function poll() {
-      let stop = Date.now() - start >= 4 * 60 * 60 * 1000;
+      let stop = Date.now() - start >= targetMinutes * 60 * 1000;
       const report = cp.spawnSync(
         "powershell.exe",
         [

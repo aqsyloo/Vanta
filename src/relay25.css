@@ -1,0 +1,81 @@
+.relay25 {
+  --bevel25:inset 0 1px 0 #ffffff32,inset 0 -1px 0 #ffffff07;
+  --mist25:linear-gradient(112deg,#ffffff16,transparent 28%,transparent 68%,#ffffff0c);
+  --layer25:color-mix(in srgb,var(--accent) var(--glaze25),var(--stone,#161820));
+}
+.app.relay25.mirage24.silk23.eclipse.obsidian22:not(.oled16,.pure17,.light) > aside {
+  background:radial-gradient(ellipse at 23% -45%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 60%),
+    linear-gradient(184deg,#ffffff05,transparent),var(--stone);
+}
+.app.relay25.mirage24.silk23.eclipse.obsidian22:not(.oled16,.pure17,.light) > header{
+  background:linear-gradient(180deg,var(--stone),color-mix(in srgb,var(--layer25) 63%,var(--stone)));
+}
+.app.relay25.mirage24.silk23.eclipse.obsidian22:not(.oled16,.pure17,.light) header .address {
+  background:var(--mist25),linear-gradient(180deg,#ffffff09,transparent 40%),var(--layer25);
+  border-color:#ffffff21;
+  box-shadow:inset 0 1px 0 #ffffff16,0 1px 4px #0002;
+}
+.app.relay25.mirage24.silk23.eclipse.obsidian22:not(.oled16,.pure17,.light) header .address:focus-within{
+  border-color:color-mix(in srgb,var(--accent) 73%,white);
+  box-shadow:var(--bevel25),0 0 0 2px color-mix(in srgb,var(--accent) 14%,transparent);
+}
+.app.relay25.mirage24.silk23.eclipse.obsidian22:not(.oled16,.pure17,.light) .indicator13{
+  background:linear-gradient(165deg,#fff3,transparent 29%,#ffffff0b 84%,#fff2),var(--layer25);
+  border-color:color-mix(in srgb,var(--accent) 32%,#ffffff28);
+  box-shadow:var(--bevel25),0 3px 8px #0002;
+}
+.app.relay25.mirage24:not(.light,.oled16,.pure17) :is(.context,.siteMenu){
+  background:var(--mist25),var(--layer25);
+  border:1px solid #ffffff21; border-radius:21px;padding:8px;
+  box-shadow:var(--bevel25),0 18px 58px #0006;
+}
+.app.relay25 :is(.siteMenu,.context) button {border-radius:12px;padding:8px 12px}
+.app.relay25:not(.instant,.lean24) :is(.context,.siteMenu) button {transition:background-color .13s ease}
+.app.relay25 :is(.siteMenu,.context) button:hover {background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.app.relay25 :is(.space25,.profiles25,.peer25,.download25) {
+  display:block; padding:16px; border:1px solid var(--edge24);border-radius:21px;
+  background:linear-gradient(125deg,var(--mist24),transparent),color-mix(in srgb,var(--accent) 6%,transparent);
+  margin:12px 0;box-shadow:inset 0 1px 0 #ffffff12;
+}
+.app.relay25 summary{cursor:pointer}
+.app.relay25 .space25 summary {display:flex;align-items:center;gap:12px;font-size:16px;font-weight:600}
+.app.relay25 .space25 summary span{margin-left:auto;font-size:13px;font-weight:400;opacity:.8}
+.space25 summary:after{content:"＋"}
+.space25[open] summary:after{content:"−"}
+.relay25 .space25 select{max-width:48%}
+.app.relay25 .actions25 {display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.app.relay25 .actions25 button,.app.relay25 .peer25 button{
+  display:inline-flex;align-items:center;gap:8px;background:var(--mist24);border:1px solid var(--edge24);
+  border-radius:18px;padding:8px 13px;max-width:100%;overflow-wrap:anywhere;min-height:34px;
+}
+.app.relay25 .actions25 button:is(:hover,[aria-pressed=true]),.app.relay25 .peer25 button[aria-pressed=true]{
+  background:color-mix(in srgb,var(--accent) 23%,transparent);border-color:var(--accent)
+}
+.app.relay25 :is(.profiles25,.peer25,.download25) p{font-size:13px;line-height:1.55;opacity:.78}
+.app.relay25 :is(.profiles25,.space25) small{letter-spacing:.045em;font-size:12px}
+.online25:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#76e5b7;margin-right:6px}
+.app.relay25 .pairArt15{position:relative;isolation:isolate}
+.app.relay25 .pairArt15:before{
+  content:"";position:absolute;inset:-25% 0;z-index:-1;
+  background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--accent) 22%,transparent),transparent)
+}
+.app.relay25 .linkHero15 h2{font-size:clamp(23px,2.4vw,36px);line-height:1.08;letter-spacing:-.032em;margin:16px auto}
+.app.relay25 .linkHero15 p{max-width:50ch;margin:12px auto;line-height:1.6}
+.app.relay25 .linkHero15 .primary15{border-radius:40px;padding:13px 23px}
+.app.relay25 .studio23{border-radius:18px;overflow:hidden}
+.app.relay25 .studio23>div{box-shadow:var(--bevel25),0 10px 24px #0003}
+.app.relay25 .studio23 .top23{background:var(--mist25),var(--layer25)}
+@media(prefers-reduced-motion:reduce){.app.relay25 * {animation-duration:0s!important;transition-duration:0s!important}}
+
+.app.relay25 .meter25 {font-variant-numeric:tabular-nums;margin:12px 0;font-size:13px}
+.app.relay25 .meter25 progress {display:block;width:100%;height:7px;accent-color:var(--accent);margin-bottom:7px}
+.app.relay25 .download25 label{min-height:36px;margin:0 0 8px;display:flex;align-items:center;justify-content:space-between}
+
+.app.relay25 .settingsRail25{position:sticky;top:0;height:0;width:100%;z-index:5}
+.app.relay25 .settings7 .settingsRail25 .settingsNav{
+  width:max(220px,21vw);inset:auto auto auto calc(-1 * max(245px,24vw) + 3px);top:-18px;
+  min-height:calc(100vh - 128px);max-height:calc(100vh - 128px);overflow-y:auto;border-radius:16px
+}
+.app.relay25 .settings7 .settingsRail25 {top:0}
+.app.relay25 .settings7 .updateNote24{max-width:none;opacity:1}
+.app.relay25 .download25{box-shadow:none;background:none;border:0;border-top:1px solid var(--edge24);border-radius:0;padding:8px 0;margin:10px 0 0}

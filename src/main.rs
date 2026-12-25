@@ -308,7 +308,7 @@ fn main() {
     let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Mirage"})
+        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Relay"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
@@ -499,7 +499,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                 if closing{return;}
                 if op=="exit"{
                     closing=true;
-                    updater.on_exit();
+                    updater.on_exit(msg["restart"]==true);
                     if link_state.is_some(){link::stop()}
                     for (_,v) in tabs.drain(){retire(v,&rules,&p,&mut retiring);}
                     if retiring.is_empty(){*flow=ControlFlow::Exit;}
@@ -1041,13 +1041,13 @@ notify(&ui, msg)
                             notify(&ui, json!({"op":"missing"}))
                         }
                     }
-                    "update" if !safe && !lock => updater.prepare(p.clone(),msg["tag"].as_str().unwrap_or("").chars().take(24).collect()),
+                    "update" if !safe && !lock => updater.prepare(p.clone(),msg["tag"].as_str().unwrap_or("").chars().take(32).collect(),msg["beta"]==true),
                     "cancelUpdate" => updater.cancel(),
                     "installer" => notify(&ui, msg),
                     "weather" | "updates" => services::fetch(
                         p.clone(),
                         msg["op"] == "weather",
-                        msg["city"].as_str().unwrap_or("").into(),
+                        msg["city"].as_str().unwrap_or("").into(),msg["beta"]==true,
                     ),
                     "weather-result" | "updates-result" | "auto" => notify(&ui, msg),
                     "firstPaint13" if !measured => {

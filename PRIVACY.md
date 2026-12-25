@@ -1,10 +1,18 @@
-# Privacy in VANTA 1.14.0 Mirage
+# Privacy in VANTA 1.15.0 Relay
+
+## VANTA Link 2.0
+
+A paired phone or tablet and a Windows PC exchange selected trails of up to 50 HTTPS addresses and their parent indices. The receiving device must accept a transfer. Closing Link on Windows ends the session. A remembered device ID helps recognition on a future pairing. Pairing still requires a new QR code and approval.
+
+**Share my open tabs** exposes addresses to the approved peer, including paths, query strings and fragments. These can contain private information. Leave the switch off unless you trust the peer. The desktop shares eligible pages from the current space. Private tabs are excluded. Open Link views refresh the list within the session. A listing expires on the host after 12 seconds without refresh. Opening or saving a shared address can retain it in the recipient's normal history. Clipboard transfer requires a user action.
 
 ## Release checks and tab trails
 
-Windows checks the public aqsyloo/Vanta release list on GitHub at startup and every six hours when enabled. New profiles start with checks on. Existing choices are preserved. Private tabs, a locked browser, safe mode and active gaming suspend scheduled checks. Manual checks use the same release list. Requests reveal ordinary connection metadata such as an IP address and user agent. VANTA sends no history or tab contents with these requests. Turn off scheduled checks under Settings → General.
+The Stable channel is the default. Choosing Beta + RC also checks preview packages. The browser displays a short extract from the GitHub release notes. Switching channels disables automatic installation. You can postpone reminders and automatic staging for 24 hours. Update and restart reopens VANTA after a successful installation.
 
-Automatic installation is a separate opt-in for the default Windows installation. VANTA downloads a stable Windows setup package to the temporary directory, verifies its size and SHA-256 against GitHub metadata and checks the file contents again on exit. Cancel an update before exiting to discard its staged package. A crash or interrupted download can leave temporary files. Matching a digest does not establish a publisher signature. Portable and custom installs use manual downloads. On mobile, manual and optional daily checks use GitHub release metadata. Download and installation require a user action.
+Windows checks the public aqsyloo/Vanta release list on GitHub at startup and every six hours when enabled. New profiles start with checks on. Existing choices are preserved. Private tabs, a locked browser, safe mode and active gaming suspend scheduled checks. Manual checks use the same release list. When GitHub returns 403 or 429, the Windows client reads a copy of the stable release metadata from aqsyloo.github.io/Vanta/windows-update.json. Packages still come from GitHub Releases. Requests reveal ordinary connection metadata such as an IP address and user agent. VANTA sends no history or tab contents with these requests. Turn off scheduled checks under Settings → General.
+
+Automatic installation is a separate opt-in for the default Windows installation. VANTA downloads a Windows setup package to the temporary directory, verifies its size and SHA-256 against the release metadata and checks the file contents again on exit. Cancel an update before exiting to discard its staged package. A crash or interrupted download can leave temporary files. Matching a digest does not establish a publisher signature. Portable and custom installs use manual downloads. On mobile, manual and optional daily checks use GitHub release metadata. Download and installation require a user action.
 
 Windows keeps unfinished address drafts in memory for the current browser session. Private tabs, Streamer mode and clear-on-exit sessions do not retain drafts across tabs. Trails link tabs within a space. Saving a trail writes titles, addresses and their relationships to the local library. Explicit Quick Peek opens the selected web address and can contact that site and its redirects.
 

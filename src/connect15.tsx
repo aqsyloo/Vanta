@@ -11,6 +11,7 @@ import {
   Wifi,
   Power,
 } from "lucide-react";
+import { decode25, allowed25, type WireNode } from "./relay25";
 import { QR } from "./studio";
 
 type Item = {
@@ -26,6 +27,8 @@ type Device = {
   finger: string;
   recognition: string;
   approved: boolean;
+  online?: boolean;
+  tabs?: string[];
   incoming?: Item;
   outgoing?: Item;
 };
@@ -57,7 +60,7 @@ export function Connect15({
   url,
   stars,
   group,
-  receiveGroup,
+  receiveGroup, pages25, trail, receiveTrail,
   remembered,
   remember,
   add,
@@ -70,6 +73,9 @@ export function Connect15({
   url: string;
   stars: { url: string }[];
   group: { name: string; links: string[] };
+  pages25: string[];
+  trail: WireNode[];
+  receiveTrail:(items:WireNode[])=>void;
   receiveGroup: (name: string, links: string[]) => void;
   remembered: string[];
   remember: (ids: string[]) => void;
@@ -117,15 +123,19 @@ export function Connect15({
       ),
     );
   }
+  const [sharing,listFor] = useState<number[]>([]);
+  const table=useRef({sharing,pages25});
+  table.current={sharing,pages25};
   const live = useRef(false),
-    latest = useRef({ add, open, tr, resume });
-  latest.current = { add, open, tr, resume };
+    latest = useRef({ add, open, tr, resume, receiveTrail });
+  latest.current = { add, open, tr, resume, receiveTrail };
   const post = (action: string, device = 0, params = {}) =>
     send("connect15", { action, device, ...params });
   const names: Record<string, string> = {
     link: tr("Вкладка", "Tab"),
     resume: tr("Продолжить на устройстве", "Continue on device"),
     text: tr("Текст", "Text"),
+    trail: tr("Ветка вкладок","Tab trail"),
     group: tr("Группа вкладок", "Tab group"),
     marks: tr("Закладки", "Bookmarks"),
     large: tr("Большой файл", "Large file"),
@@ -151,6 +161,7 @@ export function Connect15({
       )
         receive19.current = null;
       if (!live.current) {
+        listFor([]);
         latestSeq.current.clear();
         retry.current.clear();
         recent19.current.clear();
@@ -191,6 +202,11 @@ export function Connect15({
           latest.current.resume(v.url, v.ratio, v.seconds);
         }
         if (p.kind === "text") output(p.data);
+        if (p.kind === "trail") {
+          const nodes=decode25(p.data);
+          if(!nodes.length) throw Error();
+          latest.current.receiveTrail(nodes);
+        }
         if (p.kind === "group") {
           const links = JSON.parse(p.data);
           if (
@@ -248,7 +264,10 @@ export function Connect15({
     };
     window.addEventListener("pulse15", onMessage);
     const timer = setInterval(() => {
-      if (live.current) post("poll");
+      if (!live.current) return;
+      const {sharing,pages25}=table.current;
+      if(!sharing.length)post("poll");
+      for(const peer of sharing) post("list",peer,{tabs:pages25});
     }, 1300);
     return () => {
       live.current = false;
@@ -397,12 +416,12 @@ export function Connect15({
             <ArrowLeftRight />
             <Smartphone />
           </div>
-          <small>VANTA LINK / CONNECT 4.0</small>
+          <small>VANTA LINK 2.0</small>
           <h2>{tr("С компьютера на телефон", "From desktop to mobile")}</h2>
           <p>
             {tr(
-              "Отправляйте вкладки, текст, закладки и файл до 100 МиБ или до 6 файлов общим размером 8 МиБ в одной сети Wi-Fi. Облачный аккаунт не нужен.",
-              "Share tabs, text, bookmarks and one file up to 100 MiB or 6 files (8 MiB total) on the same Wi-Fi network. No cloud account needed.",
+              "Продолжите чтение на другом устройстве или передайте целую ветку вкладок. Подключитесь по QR-коду в одной сети Wi-Fi и сверьте код устройства.",
+              "Continue reading on a different screen or send an entire tab trail. Scan the QR code on the same Wi-Fi network and verify the device code.",
             )}
           </p>
           <button className="primary15" onClick={() => post("start")}>
@@ -538,6 +557,24 @@ export function Connect15({
                         : tr("Запомнить устройство", "Remember device")}
                     </button>
                   )}
+                  <div className="peer25">
+                    <div className="line15">
+                      <span className={d.online?"online25":""}>{d.online?tr("На связи","Connected"):tr("Ожидание","Waiting")}</span>
+                      <button aria-pressed={sharing.includes(d.id)} onClick={()=>{
+                        const toggle=!sharing.includes(d.id);
+                        listFor(old=>toggle?[...old,d.id]:old.filter(x=>x!==d.id));
+                        post("list",d.id,{tabs:toggle?pages25:[]});
+                      }}>{sharing.includes(d.id)?tr("Скрыть мои вкладки","Hide my tabs"):tr("Показывать мои вкладки","Share my open tabs")}</button>
+                    </div>
+                    <p>{tr("Только в этом сеансе · до 50 HTTPS-адресов текущего пространства","This session only · up to 50 HTTPS addresses in this space")}</p>
+                    {!!d.tabs?.length&&<details><summary>{tr("Вкладки на устройстве","Device tabs")} · {d.tabs.length}</summary>
+                      {d.tabs.filter(allowed25).map((u,i)=><button key={i} title={u} onClick={()=>open(u)}>{new URL(u).hostname}</button>)}
+                    </details>}
+                    {trail.length>0&&<details><summary>VANTA Trails · {trail.length}</summary>
+                      {trail.map(({url,parent},i)=><p key={i} title={url}>{parent>=0?"↳ "+(parent+1)+"  ":""}{new URL(url).hostname}</p>)}
+                      <button disabled={!!d.outgoing} onClick={()=>deliver(d,"trail",JSON.stringify(trail),names.trail+" · "+trail.length)}>{tr("Передать ветку","Send trail")}</button>
+                    </details>}
+                  </div>
                   {d.incoming && (
                     <div className="in15">
                       <p>

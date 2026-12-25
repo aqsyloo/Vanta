@@ -98,7 +98,12 @@ module.exports = async function checkMirage(p, url) {
       assert.match(await p.locator(".updateNote24").innerText(),/install on exit/);
       await p.locator(".check95 .mirageUpdate").click();
       await p.getByText("Cancel update",{exact:true}).waitFor();
+      await event({op:"installer",status:"progress",got:2097152,total:8388608,elapsed:1000});
+      await p.locator(".meter25 progress").waitFor();
+      assert.equal(await p.locator(".meter25 progress").getAttribute("value"),"25");
+      assert.match(await p.locator(".meter25").innerText(),/2.00 MiB\/s.*3 s/);
       await event({op:"installer",status:"staged"});
+      await p.getByText("Update and restart",{exact:true}).waitFor();
       await p.getByText("Quit and install",{exact:true}).waitFor();
       await p.getByText("Cancel update",{exact:true}).click();
       await wait(220);

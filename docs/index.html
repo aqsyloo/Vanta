@@ -10,13 +10,13 @@
     <meta name="theme-color" content="#06080d" />
     <meta
       name="description"
-      content="Meet VANTA Mirage. Explore related tabs, preview links and browse 50 wallpapers on a flight through the Solar System."
+      content="Try VANTA Relay. Send a branch of tabs to your phone over local Wi-Fi, customize spaces and explore 50 live wallpapers."
     />
     <meta
       property="og:image"
       content="https://aqsyloo.github.io/Vanta/social.png"
     />
-    <title>VANTA Browser — Mirage</title>
+    <title>VANTA Browser — Relay</title>
     <link rel="icon" href="mark.svg" />
     <link rel="stylesheet" href="spectra-fonts.css" />
     <link rel="stylesheet" href="spectra.css" />
@@ -56,6 +56,22 @@
           <canvas id="hole23"></canvas>
           <canvas id="belt19" hidden></canvas>
           <div id="flare"></div>
+          <div id="signal" hidden>
+            <svg viewBox="-256 -256 512 512">
+              <defs>
+                <linearGradient id="tint" x1="0" x2="1" y1=".1" y2=".6">
+                  <stop stop-color="#b6ffff" stop-opacity=".85"/>
+                  <stop offset=".48" stop-color="#a7e8ff" stop-opacity=".18"/>
+                  <stop offset="1" stop-color="#e4ffff" stop-opacity=".73"/>
+                </linearGradient>
+                <path id="linkArc" d="M-199 -54C-126 -181 107 -226 203 -52C218 -24 223 9 222 33"/>
+              </defs>
+              <use href="#linkArc" stroke="url(#tint)" stroke-width="1"/>
+              <use href="#linkArc" class="transit" stroke="#d8ffff" stroke-width="1.7" stroke-dasharray="31 600"/>
+              <circle cx="-199" cy="-54" r="3.3"/>
+              <circle cx="222" cy="33" r="3.3"/>
+            </svg>
+          </div>
         </div>
         <header>
           <a class="brand" href="#home" aria-label="VANTA"
@@ -65,8 +81,8 @@
               width="104"
           /></a>
           <nav id="primary-nav">
-            <a href="mirage.html" class="mirage-link" data-en="Try Mirage" data-ru="Демо Mirage"></a>
-            <button id="tour" data-en="Explore" data-ru="Обзор"></button
+            <a href="relay.html" class="relay-link" data-en="Try Link 2.0" data-ru="Демо Link 2.0"></a>
+            <button id="tour" data-en="Planets" data-ru="Планеты" aria-haspopup="dialog" aria-controls="map"></button
             ><a href="explore.html#gallery" data-en="Wallpapers" data-ru="Обои"></a
             ><a href="history.html" data-en="Releases" data-ru="Версии"></a
             ><a href="https://github.com/aqsyloo/Vanta"
@@ -88,7 +104,7 @@
         </header>
         <article id="story" aria-live="polite">
           <div class="tag">
-            <i></i><a id="design22" href="mirage.html"><span id="label">Mirage　/　1.14.0</span></a>
+            <i></i><a id="design22" href="relay.html"><span id="label">Relay　/　1.15.0</span></a>
           </div>
           <h1>
             <img id="word" src="wordmark.svg" alt="VANTA" /><span
@@ -128,16 +144,24 @@
         </footer>
       </section>
     </main>
-    <dialog id="downloads">
+    <dialog id="map" aria-labelledby="destinations">
       <div class="top">
-        <h2 data-en="Get VANTA" data-ru="Скачать VANTA"></h2>
+        <h2 id="destinations" data-en="Choose a destination" data-ru="Выберите планету"></h2>
+        <button class="disc exit"><svg><use href="#close" /></svg></button>
+      </div>
+      <div id="destinationsList"></div>
+      <a id="atlas" href="explore.html" data-en="Open the 3D solar system ↗" data-ru="Карта Солнечной системы в 3D ↗"></a>
+    </dialog>
+    <dialog id="downloads" aria-labelledby="getTitle">
+      <div class="top">
+        <h2 id="getTitle" data-en="Get VANTA" data-ru="Скачать VANTA"></h2>
         <button class="disc exit">
           <svg><use href="#close" /></svg>
         </button>
       </div>
       <div class="versions">
         <a
-          href="https://github.com/aqsyloo/Vanta/releases/download/v1.14.0/Vanta-Setup-x64.exe"
+          href="https://github.com/aqsyloo/Vanta/releases/download/v1.15.0/Vanta-Setup-x64.exe"
           ><div>
             Windows x64<small
               data-en="Installer · Unsigned"
@@ -148,7 +172,7 @@
             >EXE <svg><use href="#down" /></svg></b
         ></a>
         <a
-          href="https://github.com/aqsyloo/Vanta/releases/download/v1.14.0/Vanta-Windows-x64.zip"
+          href="https://github.com/aqsyloo/Vanta/releases/download/v1.15.0/Vanta-Windows-x64.zip"
           ><div>
             Windows x64<small
               data-en="Portable · Unsigned"
@@ -159,30 +183,30 @@
             >ZIP <svg><use href="#down" /></svg></b
         ></a>
         <a
-          href="https://github.com/aqsyloo/Vanta/releases/download/v1.14.0/Vanta-Mirage-1.14.0-Android.apk"
+          href="https://github.com/aqsyloo/Vanta/releases/download/v1.15.0/Vanta-Relay-1.15.0-Android.apk"
           ><div>
             Android 8+<small
-              data-en="1.14.0 · Signed application"
-              data-ru="1.14.0 · С подписью разработчика"
+              data-en="1.15.0 · Signed application"
+              data-ru="1.15.0 · С подписью разработчика"
             ></small>
           </div>
           <b
             >APK <svg><use href="#down" /></svg></b
         ></a>
         <a
-          href="https://github.com/aqsyloo/Vanta/releases/download/v1.14.0/Vanta-unsigned.ipa"
+          href="https://github.com/aqsyloo/Vanta/releases/download/v1.15.0/Vanta-unsigned.ipa"
           ><div>
             iPhone & iPad · 16+<small
-              data-en="1.14.0 · Requires signing"
-              data-ru="1.14.0 · Нужно подписать IPA"
+              data-en="1.15.0 · Requires signing"
+              data-ru="1.15.0 · Нужно подписать IPA"
             ></small>
           </div>
           <b
             >IPA <svg><use href="#down" /></svg></b
         ></a>
       </div>
-      <a id="glassPreview" href="mirage.html"
-        data-en="Try the Mirage demo ↗" data-ru="Попробовать Mirage ↗"></a>
+      <a id="glassPreview" href="relay.html"
+        data-en="Try Link 2.0 in the Relay demo ↗" data-ru="Демо Relay с Link 2.0 ↗"></a>
       <a
         id="help"
         href="download.html#install"
@@ -196,7 +220,7 @@
         data-ru="Источники текстур"
       ></a>
     </dialog>
-    <dialog id="preview">
+    <dialog id="preview" aria-labelledby="caption">
       <div class="top">
         <h2 id="caption"></h2>
         <button class="disc exit">
@@ -210,8 +234,8 @@
         preload="none"
         hidden
       >
-        <track kind="subtitles" src="mirage-en.vtt" srclang="en" label="English">
-        <track kind="subtitles" src="mirage-ru.vtt" srclang="ru" label="Русский">
+        <track kind="subtitles" src="relay-en.vtt" srclang="en" label="English">
+        <track kind="subtitles" src="relay-ru.vtt" srclang="ru" label="Русский">
       </video>
       <a
         href="demo.html"

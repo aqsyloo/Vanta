@@ -6,6 +6,10 @@ $oldTemp=$env:TEMP
 $oldTmp=$env:TMP
 $oldTag=$env:VANTA_TAG
 $oldMode=$env:VANTA_CHECK_ONLY
+$oldChannel=$env:VANTA_CHANNEL
+$env:VANTA_CHANNEL='stable'
+$source=Get-Content -Raw -LiteralPath "$PSScriptRoot/src/update.ps1"
+$program=[scriptblock]::Create($source.Replace('exit','return').Replace('[Net.WebRequest]::Create($url)','(New-ResponseFixture $url)'))
 $fixture=@{requests=0;offline=$false;releases=@()}
 $hash="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
 
@@ -17,18 +21,31 @@ function New-TestRelease($version) {
  )}
 }
 function Invoke-RestMethod($Uri,$TimeoutSec,$Headers){
+ if ($Uri -ceq 'https://aqsyloo.github.io/Vanta/windows-update.json'){
+  if(!$fixture.limited){throw 'Unexpected fallback'}
+  return $fixture.fallback
+ }
+ if ($fixture.limited){
+   $errorObject=[Exception]::new('Rate limit')
+   Add-Member -InputObject $errorObject -MemberType NoteProperty -Name Response -Value @{StatusCode=403}
+   throw $errorObject
+ }
  if ($Uri -cne 'https://api.github.com/repos/aqsyloo/Vanta/releases?per_page=30'){throw 'API URL'}
  if ($fixture.offline){throw 'Offline'}
  return ,$fixture.releases
 }
-function Invoke-WebRequest([switch]$UseBasicParsing,$Uri,$OutFile,$TimeoutSec){
+function New-ResponseFixture($Uri){
  $fixture.requests++
- if ((Split-Path -Parent $OutFile) -ne $root -or $Uri -cne $next.assets[0].browser_download_url){throw 'Unexpected request'}
- [IO.File]::WriteAllText($OutFile,'abc',[Text.Encoding]::ASCII)
+ if ($Uri -cne $next.assets[0].browser_download_url){throw 'Unexpected request'}
+ $r=[pscustomobject]@{Timeout=0; ReadWriteTimeout=0; UserAgent=''; ResponseUri=[uri]$Uri}
+ Add-Member -InputObject $r -MemberType ScriptMethod -Name GetResponse -Value {return $this}
+ Add-Member -InputObject $r -MemberType ScriptMethod -Name GetResponseStream -Value {return [IO.MemoryStream]::new([Text.Encoding]::ASCII.GetBytes('abc'))}
+ Add-Member -InputObject $r -MemberType ScriptMethod -Name Dispose -Value {}
+ return $r
 }
 function Test-Rejection([string]$reason){
  $caught=$null
- try { & "$PSScriptRoot/src/update.ps1" | Out-Null } catch { $caught=$_.Exception.Message }
+ try { & $program | Out-Null } catch { $caught=$_.Exception.Message }
  if(!$caught -or !$caught.Contains($reason)){throw "Expected '$reason', got '$caught'"}
  if(Get-ChildItem -LiteralPath $root){throw "Unexpected file after $reason"}
 }
@@ -44,7 +61,19 @@ try {
  $preview.prerelease=$true
  $fixture.releases=@($draft,$preview,$mobile,(New-TestRelease 'v98.8.9'),$next,(New-TestRelease 'v98.13.5-rc.2'))
  $env:VANTA_CHECK_ONLY='yes'
- if ((& "$PSScriptRoot/src/update.ps1") -cne 'v98.13.4|v98.13.4'){throw 'Release selection'}
+ if ((& $program) -cne 'v98.13.4|v98.13.4'){throw 'Release selection'}
+ $env:VANTA_CHANNEL='beta'
+ $rc=New-TestRelease 'v98.13.5-rc.2'
+ $rc.prerelease=$true
+ $fixture.releases+=$rc
+ if ((& $program) -cne 'v98.13.5-rc.2|v98.13.4'){throw 'RC selection'}
+ $env:VANTA_CHANNEL='stable'
+ $fixture.limited=$true
+ $fixture.fallback=$next
+ if ((& $program) -cne 'v98.13.4|v98.13.4'){throw 'Stable mirror'}
+ $fixture.fallback=$rc
+ Test-Rejection 'Invalid mirror metadata'
+ $fixture.limited=$false
  $fixture.offline=$true
  Test-Rejection 'Offline'
  $fixture.offline=$false
@@ -64,14 +93,16 @@ try {
  $next.assets[0].size=4
  Test-Rejection 'Incomplete download'
  $next.assets[0].size=3
- $reply=& "$PSScriptRoot/src/update.ps1"
+ $live=@(& $program)
+ if ($live[0] -notmatch '^progress\|3\|3\|\d+$'){throw 'No progress'}
+ $reply=$live[-1]
  if ($reply -cnotmatch ('^([a-f0-9]{32})\|'+$hash+'$')){throw 'Wrong reply'}
  $verified=Join-Path $root ("Vanta-"+$Matches[1]+".exe")
  if(!(Test-Path -LiteralPath $verified)){throw 'Missing verified package'}
  Remove-Item -LiteralPath $verified
  $fixture.releases=@((New-TestRelease 'v0.0.1'))
- if ((& "$PSScriptRoot/src/update.ps1") -cne 'current' -or $fixture.requests -ne 3){throw 'Downgrade'}
- "Stable selection, offline, release race, URL, metadata, hash, length, success, downgrade OK"
+ if ((& $program) -cne 'current' -or $fixture.requests -ne 3){throw 'Downgrade'}
+ "Stable and preview selection, rate limit, offline, release race, URL, metadata, hash, length, success, downgrade OK"
 } finally {
  $env:TEMP=$oldTemp
  $env:TMP=$oldTmp

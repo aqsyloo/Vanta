@@ -14,12 +14,12 @@ const $ = (q) => document.querySelector(q),
 const chapters = [
   [
     "home",
-    "Mirage",
-    "Mirage",
+    "Relay",
+    "Relay",
     "",
     "",
-    "Trace the links between tabs. Preview a page with Quick Peek, then open both pages side by side.",
-    "Смотрите, откуда открылась каждая вкладка. Загляните по ссылке и откройте две страницы рядом.",
+    "Send a whole branch of tabs from your laptop to your phone over local Wi-Fi. You choose which pages go.",
+    "Передайте ветку вкладок с ноутбука на телефон по Wi-Fi. Вы сами выбираете, какие страницы отправить.",
     "",
   ],
   [
@@ -28,9 +28,9 @@ const chapters = [
     "Нептун",
     "Spaces",
     "Пространства",
-    "Give work, games and everyday browsing their own tabs. Switch spaces without closing a page.",
-    "Создайте отдельные наборы вкладок для работы, игр и личных дел. Переключайтесь между ними в один клик.",
-    "flight/panel1.png",
+    "Choose a background and a set of tabs for each space. Switch between work and games without rebuilding your setup.",
+    "Выберите фон и набор вкладок для каждого пространства. Переключайтесь с работы на игры, сохраняя открытые страницы.",
+    "relay-windows.png",
   ],
   [
     "gaming",
@@ -38,8 +38,8 @@ const chapters = [
     "Марс",
     "Gaming",
     "Игры",
-    "Start a game profile to pause scheduled downloads and put idle tabs to sleep. Keep voice chat awake.",
-    "Приостановите загрузки по расписанию и усыпите фоновые вкладки. Добавьте голосовой чат в исключения.",
+    "Set a Windows profile for each game. Pause scheduled downloads, put idle tabs to sleep and keep voice chat awake.",
+    "Создайте в Windows профиль для каждой игры. Приостановите загрузки, усыпите фоновые вкладки и оставьте голосовой чат.",
     "screens17/gaming.png",
   ],
   [
@@ -56,10 +56,10 @@ const chapters = [
     "connect",
     "Earth",
     "Земля",
-    "VANTA Connect",
-    "VANTA Connect",
-    "Send a file up to 100 MiB over Wi-Fi or pick up a page on your phone where you left off.",
-    "Передайте файл до 100 МиБ по Wi-Fi или продолжите чтение на телефоне с того же места.",
+    "Link 2.0",
+    "Link 2.0",
+    "Choose a branch in Trails. Scan a one-time QR code and review the tabs on your phone before accepting.",
+    "Выберите ветку в Trails. Считайте одноразовый QR-код и проверьте список вкладок на телефоне перед приёмом.",
     "screens17/connect.png",
   ],
   [
@@ -88,13 +88,13 @@ const chapters = [
     "Уран",
     "Downloads",
     "Загрузки",
-    "Schedule downloads around your day or set a speed limit to leave room for calls and games.",
-    "Задайте время загрузки или ограничьте скорость, чтобы оставить запас для звонков и игр.",
+    "Schedule downloads and set a speed limit. On Windows, choose an update channel and follow the download progress.",
+    "Планируйте загрузки и ограничивайте скорость. В Windows выберите канал обновлений и следите за ходом загрузки.",
     "flight/panel7.png",
   ],
 ];
 const tones = [
-  "#b4dbff",
+  "#a4f6ed",
   "#7fbfff",
   "#ffb38b",
   "#ffdea6",
@@ -127,7 +127,7 @@ let gl,
 const modal = () => !!$("dialog[open]");
 if (ru) {
   document.documentElement.lang = "ru";
-  document.title = "Браузер VANTA — Mirage";
+  document.title = "Браузер VANTA — Relay";
   $("#credits").href = "explore.html?lang=ru#credits";
   $("#help").href = "download-ru.html#install";
   $("nav a[href*='explore.html']").href="explore.html?lang=ru#gallery";
@@ -147,8 +147,8 @@ $("#lang span").textContent = tr("EN", "RU");
 $("#lang").onclick = () =>
   location.assign(location.pathname + (ru ? "" : "?lang=ru") + location.hash);
 const openDialog = (d) => {
-  $("nav").classList.remove("open");
-  $("#menu").ariaExpanded = "false";
+  if (nav.classList.contains("open")) { hideMenu(); menu.focus({preventScroll:true}) }
+  clearTimeout(snap);
   d.showModal();
   document.body.style.overflow = "hidden";
 };
@@ -187,7 +187,7 @@ function view(film) {
   $("#film").hidden = !film;
   $("#panel").hidden = film;
   $("#caption").textContent = film
-    ? tr("VANTA · Mirage film", "VANTA · Фильм Mirage")
+    ? tr("VANTA · Relay film", "VANTA · Фильм Relay")
     : $("#feature").textContent;
   if (!film) {
     $("#panel").src = chapters[cur][7];
@@ -196,13 +196,16 @@ function view(film) {
   openDialog($("#preview"));
   if (film) {
     const v = $("#film");
-    if (!v.src) v.src = "spectra.mp4";
+    if (!v.src) {
+      v.src = "spectra.mp4";
+      for (const track of v.textTracks) track.mode=track.language === document.documentElement.lang ? "showing" : "disabled";
+    }
     v.play().catch(() => {});
   }
 }
 $("#filmOpen").onclick = () => view(true);
 $("#cta").onclick = () => {
-  if (cur === 0) openDialog($("#downloads"));
+  if (cur <= 0 || cur === 4) location.href = ru ? "relay.html?lang=ru" : "relay.html";
   else if (cur === 3)
     location.href = ru
       ? "explore.html?lang=ru#gallery"
@@ -235,9 +238,9 @@ function go(n) {
 const stops = chapters.map((ch, n) => {
   const b = document.createElement("button");
   b.className = "stop";
-  b.ariaLabel = ch[ru ? 2 : 1];
+  b.ariaLabel = n ? ch[ru?2:1]+" · "+ch[ru?4:3] : tr("Home · Relay","Начало · Relay");
   b.onclick = () => go(n);
-  if (n) b.innerHTML = '<img alt="" src="' + smallWorlds[n].src + '">';
+  if (n) b.innerHTML = '<img loading="lazy" alt="" src="' + smallWorlds[n].src + '">';
   else b.innerHTML = '<span class="stop23" aria-hidden="true"></span>';
   $("#track").append(b);
   return b;
@@ -249,24 +252,23 @@ function title(n) {
   $("#word").hidden = !!n;
   const design = $("#design22");
   if (n) design.removeAttribute("href");
-  else design.href=ru?"mirage.html?lang=ru":"mirage.html";
+  else design.href=ru?"relay.html?lang=ru":"relay.html";
   $("#feature").textContent = ch[ru ? 4 : 3];
   $("#lead").textContent = ch[ru ? 6 : 5];
   $("#label").textContent = n
     ? "0" + n + "　/　" + ch[ru ? 2 : 1]
-    : "Mirage　/　1.14.0";
+    : "Relay　/　1.15.0";
   $("#cta span").textContent =
     n === 3
       ? tr("Try wallpapers", "Выбрать обои")
-      : n
-        ? tr("View in VANTA", "Посмотреть")
-        : tr("Get VANTA", "Скачать VANTA");
-  $("#cta use").setAttribute("href", n ? "#out" : "#down");
+      : n === 4 ? tr("Try Link 2.0","Демо Link 2.0")
+      : n ? tr("View in VANTA","Посмотреть") : tr("Try Relay","Демо Relay");
+  $("#cta use").setAttribute("href", n===0 || n===4 ? "#next" : "#out");
   $("#count").textContent = "0" + (n + 1) + "　/　08";
   $("#prev").disabled = !n;
   $("#forward").ariaLabel =
     n === 7 ? tr("Back to start", "К началу") : tr("Next", "Далее");
-  stops.forEach((b, j) => b.setAttribute("aria-current", String(n === j)));
+  for(const rows of [stops,destinations]) rows.forEach((b, j) => b.setAttribute("aria-current",String(n===j)));
   $("#begin span").textContent =
     n === 7
       ? tr("Back to start", "К началу")
@@ -275,7 +277,28 @@ function title(n) {
 $("#begin").onclick = $("#forward").onclick = () =>
   go((Math.round(scrollY / travel) + 1) % 8);
 $("#prev").onclick = () => go(Math.round(scrollY / travel) - 1);
-$("#tour").onclick = () => go(1);
+const destinations=chapters.map((ch,i)=>{
+  const row=document.createElement("button");
+  const globe=document.createElement("img");
+  globe.alt="";
+  globe.loading="lazy";
+  globe.src=smallWorlds[i].src;
+  const details=document.createElement("span"),planet=document.createElement("small");
+  planet.textContent=i?ch[ru?2:1]:tr("Home","Начало");
+  details.append(planet, i?ch[ru?4:3]:"VANTA Relay");
+  row.append(globe,details);
+  row.onclick=()=>{
+    $("#map").close();
+    (menu.offsetWidth?menu:$("#tour")).focus({preventScroll:true});
+    go(i);
+  };
+  $("#destinationsList").append(row);
+  return row;
+});
+$("#tour").onclick=()=>{
+  openDialog($("#map"));
+  destinations[Math.max(cur,0)].focus({preventScroll:true});
+};
 $(".brand").onclick = (e) => {
   e.preventDefault();
   go(0);
@@ -587,14 +610,17 @@ function geometry(n, d, intro) {
       ? Math.min(W * (ring ? 0.233 : 0.33), H * (ring ? 0.123 : 0.161))
       : Math.min(W * (ring ? 0.149 : 0.212), H * (ring ? 0.238 : 0.339))) *
     scale;
+  // A short, reversible arc for each approach. Its derivative vanishes at
+  // both stops, keeping the camera stable while reading or changing direction.
+  const orbitPath = (n % 2 ? 1 : -1) * Math.sin(Math.PI * approach) ** 2;
   const x =
-    W * (0.5 + (tall ? 0 : 0.219) / k) +
+    W * (0.5 + (tall ? 0 : 0.219) / k) + W * (tall ? .105 : .042) * orbitPath +
     yaw * r * 0.028 +
     (tall ? 1 : 0) * W * smooth(leave) * 1.3;
   const y =
     H *
       ((tall ? 0.295 : 0.48) +
-        (tall ? 0.122 : 0) * smooth(approach) +
+        (tall ? 0.122 : 0) * smooth(approach) + .073 * orbitPath +
         0.07 * (1 - intro)) +
     pitch * r * 0.022 -
     H * smooth(leave) * (tall ? 0.25 : 0.12) + (n===3 ? H*.13*Math.sin(Math.PI*leave) : 0);
@@ -636,7 +662,24 @@ function place(n, d, intro) {
     $("#flare").style.opacity = light * (n===2||n===4 ? .32 : 0);
   }
 }
+const signal = $("#signal");
+function signalPath(position, intro) {
+  // A packet traces a relay arc around the home lens and Earth. Geometry is
+  // tied to the same camera as the planets. CSS runs the packet independently.
+  const body = position < .65 ? 0 : 4;
+  const d = body-position;
+  signal.hidden = Math.abs(d) >= .65;
+  if (signal.hidden) return;
+  const {x,y,r} = geometry(body,d,intro);
+  const alpha=(1-smooth((Math.abs(d)-.08)/.57))*intro;
+  signal.style.opacity=alpha;
+  signal.style.transform="translate3d("+x+"px,"+y+"px,0) scale("+r/(body ? 174 : 169)+") rotate("+(body ? -.24 : -.36)+"rad) translate(-50%,-50%)";
+}
+// A scheduled still-frame refresh must never delay input. Cancel it as
+// soon as a gesture, texture decode or navigation requests a new frame.
+let refresh=0;
 function wake() {
+  if(refresh) { clearTimeout(refresh); refresh=0 }
   if (!raf && !document.hidden) raf = requestAnimationFrame(draw);
 }
 let warmNext,wordSettled22=false;
@@ -671,6 +714,7 @@ function draw(now) {
   if (still) yaw=pitch=aimX=aimY=0;
   else {yaw += (aimX-yaw)*(1-Math.exp(-dt*5)); pitch += (aimY-pitch)*(1-Math.exp(-dt*5));}
   let lens;
+  signalPath(p,intro);
   if (p < 1) {
     const {x,y,r,opacity}=geometry(0,-p,intro);
     if(p<.5){$("#halo").style.opacity=0;$("#flare").style.opacity=0}
@@ -721,15 +765,10 @@ function draw(now) {
   if (n > 1) prepare(n - 1);
   if (gl && !still && Math.abs(velocity) < 0.02 && intro === 1)
     warmNext?.(n + 1);
-  if (
-    !still &&
-    ((gl && p>0) ||
-      last !== p ||
-      Math.abs(velocity) > 0.0001 ||
-      intro < 1 ||
-      Math.abs(aimX - yaw) + Math.abs(aimY - pitch) > 0.001)
-  )
-    wake();
+  const moving=last!==p || Math.abs(velocity)>.0001 || intro<1 ||
+    Math.abs(aimX-yaw)+Math.abs(aimY-pitch)>.001;
+  if (!still && moving) wake();
+  else if (!still && gl && p>0) refresh=setTimeout(wake,32);
 }
 function locate() {
   const key = location.hash.slice(1);
@@ -803,9 +842,10 @@ space.addEventListener("webglcontextrestored", () => {
 });
 resize();
 locate();
+title(Math.round(p));
 pausedUI();
 init = performance.now();
-Promise.all([0, 3, 5, 10].map(load17)).then((done) => {
+Promise.all([0, 5, 10].map(load17)).then((done) => {
   try {
     if (location.protocol === "file:" || !done.every(Boolean)) useFallback();
     else initGPU();

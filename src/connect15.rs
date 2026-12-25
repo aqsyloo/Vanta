@@ -58,6 +58,22 @@ fn item(v: &Value, seq: u64) -> Option<Value> {
         }
         "link" if safe_link(data) => data.len(),
         "text" if !data.is_empty() && data.len() <= 262144 => data.len(),
+        "trail" if data.len() <= 524288 => {
+            let list = serde_json::from_str::<Vec<Value>>(data).ok()?;
+            if !(1..=50).contains(&list.len()) {
+                return None;
+            }
+            for (i, node) in list.iter().enumerate() {
+                let parent = node["parent"].as_i64()?;
+                if node.as_object()?.len() != 2
+                    || !(-1..i as i64).contains(&parent)
+                    || !safe_link(node["url"].as_str()?)
+                {
+                    return None;
+                }
+            }
+            data.len()
+        }
         kind @ ("marks" | "group") if data.len() <= 524288 => {
             let list = serde_json::from_str::<Vec<String>>(data).ok()?;
             if (kind == "group" && !(1..=50).contains(&list.len()))
@@ -117,7 +133,33 @@ fn brief(v: &Value) -> Value {
     }
     json!({"title":v["title"],"kind":v["kind"],"seq":v["seq"],"size":v["size"]})
 }
+// Listings are volatile, per peer and opt-in. Never cache or advertise a URL outside the approved session.
+#[derive(Default)]
+struct Listing(Option<(Instant, Value)>);
+impl Listing {
+    fn set(&mut self, data: &Value) {
+        self.0 = data
+            .as_array()
+            .filter(|list| {
+                (1..=50).contains(&list.len())
+                    && list.iter().all(|u| u.as_str().is_some_and(safe_link))
+            })
+            .map(|_| (Instant::now(), data.clone()));
+    }
+    fn read(&mut self) -> Value {
+        if let Some((at, data)) = &self.0 {
+            if at.elapsed().as_secs() < 12 {
+                return data.clone();
+            }
+        }
+        self.0 = None;
+        json!([])
+    }
+}
 struct Device {
+    local: Listing,
+    remote: Listing,
+    last: Instant,
     client: String,
     recognition: String,
     name: String,
@@ -284,6 +326,9 @@ impl Hub {
             self.seq += 1;
             self.devices.push(Device {
                 client: client.into(),
+                last: Instant::now(),
+                local: Listing::default(),
+                remote: Listing::default(),
                 // A local recognition hint, never a credential or approval shortcut.
                 recognition: v["recognition"]
                     .as_str()
@@ -315,7 +360,12 @@ impl Hub {
         if !dev.approved {
             return json!({"state":"pending"});
         }
+        dev.last = Instant::now();
         let mut res = json!({"state":"paired"});
+        if v["op"] == "poll" {
+            dev.remote.set(&v["tabs"]);
+            res["tabs"] = dev.local.read();
+        }
         match v["op"].as_str().unwrap_or("") {
             "send" if v["kind"] == "part" && dev.inbox.is_null() => {
                 if let Some(offer) =
@@ -381,6 +431,7 @@ impl Hub {
             }
             if d.approved {
                 match v["action"].as_str().unwrap_or("") {
+                    "list" => d.local.set(&v["tabs"]),
                     "send" if v["kind"] == "part" => {
                         if let Some(offer) = d
                             .outbox
@@ -435,7 +486,7 @@ impl Hub {
         }
         result["code"] = json!(format!("{}{}", self.prefix, self.key));
         result["ttl"] = json!(LIFETIME.saturating_sub(self.start.elapsed().as_secs()));
-        result["devices"]=Value::Array(self.devices.iter().map(|d|json!({"id":d.number,"name":d.name,"recognition":d.recognition,"approved":d.approved,"finger":&d.client[..6],"incoming":brief(&d.inbox),"outgoing":brief(&d.outbox)})).collect());
+        result["devices"]=Value::Array(self.devices.iter_mut().map(|d|json!({"tabs":d.remote.read(),"online":d.last.elapsed().as_secs()<12,"id":d.number,"name":d.name,"recognition":d.recognition,"approved":d.approved,"finger":&d.client[..6],"incoming":brief(&d.inbox),"outgoing":brief(&d.outbox)})).collect());
         result
     }
 }
@@ -727,6 +778,29 @@ mod tests {
         }
     }
     #[test]
+    fn relay_trails_and_expiring_lists() {
+        let url = "https://example.org/a";
+        let trail = |list: Value| item(&json!({"kind":"trail","data":list.to_string()}), 5);
+        let root = json!({"url":url,"parent":-1});
+        assert!(trail(json!([root,{"url":url,"parent":0}])).is_some());
+        for rows in [
+            json!([]),
+            json!([{"url":url,"parent":0}]),
+            json!([root,{"url":url,"parent":1}]),
+            json!([{"url":"file:///x","parent":-1}]),
+            json!(vec![root.clone(); 51]),
+        ] {
+            assert!(trail(rows).is_none());
+        }
+        let mut list = Listing::default();
+        list.set(&json!([url]));
+        assert_eq!(list.read(), json!([url]));
+        list.0.as_mut().unwrap().0 -= std::time::Duration::from_secs(14);
+        assert_eq!(list.read(), json!([]));
+        list.set(&json!([url, "https://secret@x.test/"]));
+        assert_eq!(list.read(), json!([]));
+    }
+    #[test]
     fn tab_groups_are_bounded_and_only_accept_web_links() {
         let group = |urls: Vec<&str>| {
             item(
@@ -915,24 +989,62 @@ mod tests {
                 .collect::<String>()
         );
         let port = param("port").parse::<u16>().unwrap();
-        let conn = rustls::ClientConnection::new(
-            Arc::new(config),
-            rustls::pki_types::ServerName::try_from("127.0.0.1").unwrap(),
-        )
-        .unwrap();
-        let socket = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
-        socket
-            .set_read_timeout(Some(Duration::from_secs(5)))
+        let config = Arc::new(config);
+        let post = |msg: Value| {
+            let conn = rustls::ClientConnection::new(
+                config.clone(),
+                rustls::pki_types::ServerName::try_from("127.0.0.1").unwrap(),
+            )
             .unwrap();
-        let mut tls = StreamOwned::new(conn, socket);
-        let data =
-            json!({"client":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","key":param("key"),"op":"poll"})
-                .to_string();
-        write!(tls,"POST /pulse HTTP/1.1\r\nContent-Length: {}\r\nContent-Type: application/json\r\n\r\n{}",data.len(),data).unwrap();
-        tls.flush().unwrap();
-        let mut response = String::new();
-        tls.read_to_string(&mut response).unwrap();
-        assert!(response.contains("pending"));
+            let socket = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            let mut tls = StreamOwned::new(conn, socket);
+            let data = msg.to_string();
+            write!(tls,"POST /pulse HTTP/1.1\r\nContent-Length: {}\r\nContent-Type: application/json\r\n\r\n{}",data.len(),data).unwrap();
+            tls.flush().unwrap();
+            let mut response = String::new();
+            tls.read_to_string(&mut response).unwrap();
+            serde_json::from_str::<Value>(response.split_once("\r\n\r\n").unwrap().1).unwrap()
+        };
+        let mut phone = json!({"client":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","key":param("key"),"op":"poll","tabs":["https://phone.example/path"]});
+        let desktop = |v: Value| bridge.state.lock().unwrap().desktop(&v);
+        assert_eq!(post(phone.clone())["state"], "pending");
+        assert_eq!(
+            desktop(json!({"action":"poll"}))["devices"][0]["tabs"],
+            json!([])
+        );
+        desktop(json!({"action":"approve","device":1}));
+        desktop(json!({"action":"list","device":1,"tabs":["https://desktop.example/"]}));
+        assert_eq!(post(phone.clone())["tabs"][0], "https://desktop.example/");
+        assert_eq!(
+            desktop(json!({"action":"poll"}))["devices"][0]["tabs"],
+            phone["tabs"]
+        );
+        let tree=json!([{"url":"https://desktop.example/a","parent":-1},{"url":"https://desktop.example/b","parent":0}]).to_string();
+        desktop(json!({"action":"send","device":1,"kind":"trail","data":tree}));
+        phone["tabs"] = json!([]);
+        let offer = post(phone.clone())["offer"].clone();
+        assert_eq!(offer["kind"], "trail");
+        assert!(offer["data"].is_null());
+        phone["op"] = json!("take");
+        phone["seq"] = offer["seq"].clone();
+        assert_eq!(post(phone.clone())["payload"]["data"], tree);
+        assert!(post(phone.clone())["payload"].is_null());
+        phone["op"] = json!("send");
+        phone["kind"] = json!("trail");
+        phone["data"] = json!(tree);
+        assert_eq!(post(phone.clone())["state"], "sent");
+        let d = desktop(json!({"action":"poll"}))["devices"][0].clone();
+        assert_eq!(d["tabs"], json!([]));
+        assert_eq!(
+            desktop(json!({"action":"accept","device":1,"seq":d["incoming"]["seq"]}))["payload"]
+                ["data"],
+            tree
+        );
+        desktop(json!({"action":"remove","device":1}));
+        assert_eq!(post(phone)["state"], "denied");
         drop(bridge);
         thread::sleep(Duration::from_millis(200));
         assert!(TcpStream::connect((Ipv4Addr::LOCALHOST, port)).is_err());

@@ -56,10 +56,32 @@ export function restoreTabs(raw: unknown): Tab[] {
         ...(Number.isInteger(x.group) && x.group >= 0 && x.group <= 3
           ? { group: x.group }
           : {}),
+        ...(Number.isSafeInteger(x.parent24)?{parent24:x.parent24}:{}),
         pending: true,
       });
     } catch {
       continue;
+    }
+  }
+  // Recovery accepts reordered branches. Prune missing, cross-space and
+  // cyclic references once, without traversing each chain for every tab.
+  if(tabs.some(t=>t.parent24!==undefined)){
+    const index=new Map(tabs.map(t=>[t.id,t]));
+    const resolved=new Set<number>();
+    for(const root of tabs){
+      if(resolved.has(root.id))continue;
+      const path=new Set<number>();
+      let row=root;
+      while(row.parent24!==undefined&&!resolved.has(row.id)){
+        path.add(row.id);
+        const parent=index.get(row.parent24);
+        if(!parent||parent.space!==row.space||path.has(parent.id)){
+          delete row.parent24;
+          break;
+        }
+        row=parent;
+      }
+      for(const id of path)resolved.add(id);
     }
   }
   return tabs;

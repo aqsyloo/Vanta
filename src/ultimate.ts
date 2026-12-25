@@ -36,7 +36,7 @@ export function hostForTab(tab: Tab) {
 export function recoveryEncoder() {
   let prior: Pick<
     Tab,
-    "id" | "space" | "url" | "title" | "pin" | "group" | "folder" | "protected"
+    "id" | "space" | "url" | "title" | "pin" | "group" | "folder" | "protected" | "parent24"
   >[] = [];
   let encoded = "[]";
   return (rows: Tab[]) => {
@@ -54,6 +54,7 @@ export function recoveryEncoder() {
         t.pin !== old.pin ||
         t.group !== old.group ||
         t.folder !== old.folder ||
+        t.parent24 !== old.parent24 ||
         t.protected !== old.protected
       ) {
         changed = true;
@@ -73,6 +74,7 @@ export function recoveryEncoder() {
             pin,
             group,
             folder,
+            parent24,
           }) => ({
             protected: guard,
             id,
@@ -82,6 +84,7 @@ export function recoveryEncoder() {
             pin,
             group,
             folder,
+            parent24,
           }),
         );
       encoded = JSON.stringify(prior);

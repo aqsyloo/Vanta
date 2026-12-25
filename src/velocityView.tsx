@@ -133,7 +133,7 @@ export function PerformanceLab({
     >
       <div className="mast13">
         <span>
-          <Activity size={15} /> MIRAGE　/　1.14.0
+          <Activity size={15} /> RELAY　/　1.15.0
         </span>
         <button onClick={reset}>
           {tr("Сбросить замеры", "Clear samples")}

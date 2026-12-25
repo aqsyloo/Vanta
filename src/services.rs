@@ -61,7 +61,7 @@ pub fn monitor(p: Proxy, reduced:std::sync::Arc<std::sync::atomic::AtomicBool>) 
         }
     });
 }
-pub fn fetch(p: Proxy, weather: bool, city: String) {
+pub fn fetch(p: Proxy, weather: bool, city: String, beta: bool) {
     std::thread::spawn(move || {
         let script = if weather {
             r#"[Console]::OutputEncoding=[Text.Encoding]::UTF8; $w=(Invoke-RestMethod -TimeoutSec 7 -Uri ('https://wttr.in/'+[uri]::EscapeDataString($env:VANTA_CITY)+'?format=j1')).current_condition[0]; if($w){$w.temp_C+'°C|'+$w.weatherCode}"#
@@ -76,6 +76,7 @@ pub fn fetch(p: Proxy, weather: bool, city: String) {
         .args(["-NoProfile", "-NonInteractive", "-Command", script])
         .env("VANTA_CITY", city)
         .env("VANTA_CHECK_ONLY","yes")
+        .env("VANTA_CHANNEL",if beta {"beta"} else {"stable"})
         .creation_flags(0x08000000)
         .output()
         {
@@ -83,13 +84,13 @@ pub fn fetch(p: Proxy, weather: bool, city: String) {
                 value = String::from_utf8_lossy(&o.stdout)
                     .trim()
                     .chars()
-                    .take(48)
+                    .take(if weather {48} else {9000})
                     .collect();
             }
         }
         send(
             &p,
-            json!({"op":if weather{"weather-result"}else{"updates-result"},"value":value}),
+            json!({"op":if weather{"weather-result"}else{"updates-result"},"value":value,"beta":beta}),
         );
     });
 }

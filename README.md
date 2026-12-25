@@ -1,16 +1,20 @@
 <p align="center"><img width="112" src="mark.svg" alt="VANTA"></p>
 
-# VANTA 1.14.0 · Mirage
+# VANTA 1.15.0 · Relay
 
-[Download Mirage](https://aqsyloo.github.io/Vanta/download.html#install) for Windows, Android, iPhone and iPad.
+[Download Relay](https://aqsyloo.github.io/Vanta/download.html#install) for Windows, Android, iPhone and iPad.
 
-![VANTA Mirage on Windows](docs/mirage-windows.png)
+![VANTA Relay on Windows](docs/relay-windows.png)
 
-**Mirage** keeps related pages together. Open links in new tabs, choose **Tabs → Trails** and save the branch for later. On Windows, switch tabs mid-search and click back into the address bar to resume typing. Try `@github rust browser`, `@steam strategy` or `@youtube astronomy` on desktop or mobile. On a phone, pull a tab card down to open it or swipe sideways to dismiss it.
+**Relay** moves a whole branch of pages between Windows and a phone or tablet. Open **VANTA Link** on the same Wi-Fi, scan the one-time QR code and approve the device. Share a trail of up to 50 HTTPS addresses with parent links, or enable **Share my open tabs** for this session. Private tabs stay out of Link. You can turn sharing off at any time.
+
+On Windows, customize the wallpaper, favorites and saved layouts under **Tabs → Spaces**. In Gaming, choose a profile for Counter-Strike 2, Dota 2 or VALORANT. In **Settings → General**, check release notes, review download progress or postpone reminders for a day. Stable is the default channel. Beta + RC requires manual installation approval.
+
+**Trails** keeps related pages together. Open links in new tabs, choose **Tabs → Trails** and save the branch for later. On Windows, switch tabs mid-search and click back into the address bar to resume typing. Try `@github rust browser`, `@steam strategy` or `@youtube astronomy` on desktop or mobile. On a phone, pull a tab card down to open it or swipe sideways to dismiss it.
 
 Use **VANTA Link** to continue reading on a paired device. Cinema UI can hide the desktop toolbar as you scroll. Optional same-origin hover previews load a page in a private view, so external requests may occur. Hold Shift to preview manually.
 
-[Try Mirage and compare tab timings](https://aqsyloo.github.io/Vanta/mirage.html)
+[Try Relay and compare tab timings](https://aqsyloo.github.io/Vanta/relay.html)
 
 - **Save images** by holding an image on iPhone, iPad or Android. Use Save Image or Save to Photos. Android 10+ uses Pictures/VANTA. Older Android devices open the file picker. On Windows, right-click the image and choose Save image as.
 - **Flow** opens a movable preview on mobile. Swipe up from the address bar for your tabs or swipe sideways to switch.
@@ -20,17 +24,17 @@ Use **VANTA Link** to continue reading on a paired device. Cinema UI can hide th
 - **Wallpaper Studio** offers 50 live scenes. Windows adds favorites, a full-screen preview, per-scene controls and static fallback images. Android and Apple use the same artwork with lighter motion.
 - **Glass controls** include OLED, glass transparency, opt-in cookie rejection on supported sites and a mobile game timer.
 
-- **Connect 4** shares reading progress and compatible video positions. It transfers groups of up to 50 HTTPS tabs, a single tab, text, bookmarks, one file up to 100 MiB or up to six files totaling 8 MiB on the same local network. Open Connect from the command menu, scan the one-time QR, compare device IDs and approve on Windows. Tap Refresh on the phone to receive an offer. The session ends when the desktop panel closes or after 15 minutes. Remember devices, share clipboard text on request or merge bookmarks without propagating deletions.
+- **Link 2.0** shares reading progress and compatible video positions. It transfers groups of up to 50 HTTPS tabs, a single tab, text, bookmarks, one file up to 100 MiB or up to six files totaling 8 MiB on the same local network. Open Connect from the command menu, scan the one-time QR, compare device IDs and approve on Windows. Keep Link open to receive an offer. The session ends when the desktop panel closes or after 15 minutes. Remember devices, share clipboard text on request or merge bookmarks without propagating deletions.
 - **Dynamic Island 6** shows track art, artist, seek controls and download speed. The indicator shrinks when idle.
 - **Mobile** lets you move the address bar and undo closing a tab. Tap the tab count to open a searchable grid. On iPhone, the page menu lets you choose Compact, Bottom or Top in Settings. The iPad keeps a horizontal tab strip. Tap a card to switch. Swipe left or right, or tap ×, to close it. Previews stay in memory and private pages show a lock. On iPad and Android, drag the top tabs to reorder them. Pin pages, reopen closed tabs or save articles for offline reading. Silk also includes tab groups, session restore, private browsing, a local host filter, downloads, wallpapers, search settings and opt-in translation. See [Android](android/README.md) and [iPhone and iPad](ios/README.md) for platform limitations and signing instructions.
 - **Lens** recognizes text from an area of the screen with the Windows OCR languages installed on your PC. Translation is optional and sends text to Google.
 - **Windows** offers configurable mouse gestures, a frame monitor and adjustable tab sleep. It reuses session snapshots during media and progress updates and skips redundant tab grouping.
 
-## Current public release · Mirage
+## Current public release · Relay
 
-[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.14.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.14.0/Vanta-Mirage-1.14.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.14.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
+[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.15.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.15.0/Vanta-Relay-1.15.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.15.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
 
-Windows x64 is the stable desktop release. The signed Android 8+ APK uses the same signing certificate as 1.13.0. The 1.4 preview has a separate app identity. The unsigned IPA requires signing both the app and its search widget before installation on iOS or iPadOS 16+.
+Windows x64 is the stable desktop release. The signed Android 8+ APK uses the same signing certificate as 1.14.0. The 1.4 preview has a separate app identity. The unsigned IPA requires signing both the app and its search widget before installation on iOS or iPadOS 16+.
 
 - Open Tools for Split view, VANTA Clean, per-tab volume, Shelf, Drop and Rewind. In VANTA Link (Connect on mobile), drop files, an HTTPS link or text onto a paired device and confirm the transfer. In Gaming, choose whether to pause background media.
 - In Tabs, find a phrase inside loaded pages, save a set or bring back a recently closed group. Duplicate warnings help you switch to an existing tab.
@@ -58,28 +62,28 @@ The [Android project](android/README.md) runs on Android 8.0 and up with the sys
 
 A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separate work and gaming tabs, put idle pages to sleep and recover only the tabs you need. The start page works offline. No VANTA account is required.
 
-[Explore seven planets](https://aqsyloo.github.io/Vanta/) · [Solar System and Mirage wallpapers](https://aqsyloo.github.io/Vanta/explore.html) · [Tab switching results](https://aqsyloo.github.io/Vanta/explore.html#speed) · [Try the demo](https://aqsyloo.github.io/Vanta/demo.html) · [Release history](https://aqsyloo.github.io/Vanta/history.html) · [Watch the Silk film](https://aqsyloo.github.io/Vanta/spectra.mp4) · [Telegram](https://t.me/nexusaq) · [Changelog](CHANGELOG.md)
+[Explore seven planets](https://aqsyloo.github.io/Vanta/) · [Solar System and wallpapers](https://aqsyloo.github.io/Vanta/explore.html) · [Tab switching results](https://aqsyloo.github.io/Vanta/relay.html#timings) · [Try the demo](https://aqsyloo.github.io/Vanta/demo.html) · [Release history](https://aqsyloo.github.io/Vanta/history.html) · [Watch the Relay film](https://aqsyloo.github.io/Vanta/spectra.mp4) · [Telegram](https://t.me/nexusaq) · [Changelog](CHANGELOG.md)
 
 ![Silk wallpaper collection on Windows](docs/pulse/windows-detail.png)
 
-## Download 1.14.0 · Mirage
+## Download 1.15.0 · Relay
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.14.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.14.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.15.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.15.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
 
 Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These binaries are unsigned. Compare the output of `Get-FileHash .\Vanta-Setup-x64.exe -Algorithm SHA256` with the published checksum. Close VANTA before installing or replacing files. For the ZIP, extract all files together and launch vanta.exe.
 
-## Mirage upgrade and privacy
+## Relay upgrade and privacy
 
 - The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with earlier stable versions. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
-- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Mirage privacy](https://github.com/aqsyloo/Vanta/blob/v1.14.0/PRIVACY.md).
+- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Relay privacy](https://github.com/aqsyloo/Vanta/blob/v1.15.0/PRIVACY.md).
 - Legacy Windows beta builds have separate profiles. Use Diagnostics to import bookmarks from a preview library.json.
 - Windows checks for stable releases on GitHub at launch and every six hours when enabled. A new profile starts with checks on. Existing preferences carry over. Use **Settings → General** to enable them or **About VANTA** to check manually. When **Update** appears, click it to review the release and download it. VANTA verifies the package and lets you quit and install, defer until exit or cancel.
 - To download automatically, turn on **Install stable updates on exit** in General. This requires the standard installer folder. Portable or custom installs open GitHub for a manual download. Mobile update notices link to GitHub. Android requires installation confirmation and iOS requires signing.
 
 
-## Explore Mirage
+## Explore Relay
 
-- Memory Engine 2.0 adjusts to system pressure. Edited forms, calls and playing media are protected from automatic unloading.
+- Memory Engine 3.0 adjusts to system pressure. Edited forms, calls and playing media are protected from automatic unloading.
 - Review [benchmark results and test limits](VALIDATION.md) before comparing machines.
 
 - The tab strip and address bar now have a continuous background. This fixes a rectangular patch and duplicate window controls showing through on Windows.
@@ -116,7 +120,9 @@ cargo build --release --locked
 ./package.ps1 -Preview
 ```
 
-The preview switch keeps the installer, ZIP and checksums under qa-pulse-1.14.0 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
+After verifying all four release downloads, write their SHA-256 digests to `SHA256SUMS.txt` and run `node write-update.cjs <release-directory>`. The script checks the Windows installer digest and writes the stable GitHub Pages fallback used when GitHub rate-limits API requests. Include the manifest in the matching site deployment.
+
+The preview switch keeps the installer, ZIP and checksums under qa-pulse-1.15.0 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
 
 With Microsoft Edge and playwright-core installed, run `node check-tour.cjs`, `node check-tour.cjs motion` and `node check-nebula.cjs` to validate the website.
 

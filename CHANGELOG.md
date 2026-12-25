@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.15.0 · Relay
+
+- VANTA Link 2.0 transfers branches of up to 50 HTTPS tabs between Windows and mobile, preserving their hierarchy. Open-tab listings are opt-in per session and peer.
+- Windows restores trail relationships, adds per-space favorites and layout controls, and keeps the address field in place during glass transitions. Settings now includes a live appearance preview.
+- The memory engine skips unloaded tabs during idle checks. Gaming profiles for CS2, Dota 2 and VALORANT prioritize communication and music. The HUD uses less screen space.
+- The Windows update center adds download progress, release notes, restart, reminders and manual Beta + RC previews. When the GitHub API rate-limits requests the browser can read stable release metadata from the project site.
+- Android, iPhone and iPad add trail navigation, toolbar customization, revised gestures and download controls. iPad supports a second window on supported configurations.
+- The bilingual website includes an interactive Link demo, a guided flight, comparative Windows timings and a 30-second film.
+
 ## 1.14.0 · Mirage
 
 - Windows can check GitHub for stable releases, show an Update button and verify the installer before applying it at exit. Automatic downloads require opt-in. The portable edition opens the release page.

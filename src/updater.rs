@@ -93,7 +93,7 @@ impl Updater {
             pkg.discard()
         }
     }
-    pub fn prepare(&self, p: Proxy, tag: String) {
+    pub fn prepare(&self, p: Proxy, tag: String, beta: bool) {
         if !supported() {
             send(&p, json!({"op":"installer","status":"manual"}));
             return;
@@ -108,6 +108,7 @@ impl Updater {
             s.generation
         };
         std::thread::spawn(move || {
+            use std::io::{BufRead, BufReader};
             let reply = Command::new(
                 PathBuf::from(std::env::var_os("SystemRoot").unwrap())
                     .join("System32/WindowsPowerShell/v1.0/powershell.exe"),
@@ -120,11 +121,25 @@ impl Updater {
             ])
             .env("VANTA_CHECK_ONLY", "no")
             .env("VANTA_TAG", tag)
+            .env("VANTA_CHANNEL", if beta {"beta"}else{"stable"})
             .creation_flags(0x08000000)
-            .output()
-            .ok()
-            .filter(|o| o.status.success())
-            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null())
+            .spawn().ok().and_then(|mut child|{
+                let mut line=String::new();
+                for record in BufReader::new(child.stdout.take()?).lines().map_while(Result::ok){
+                    if let Some(fields)=record.strip_prefix("progress|"){
+                        if generation != state.lock().unwrap().generation {continue}
+                        let fields:Vec<_>=fields.split('|').map(str::parse::<u64>).collect::<Result<_,_>>().unwrap_or_default();
+                        if let [got,total,ms]=fields.as_slice(){
+                            if got<=total && *total>0 && *total<=268435456{
+                                send(&p,json!({"op":"installer","status":"progress","got":got,"total":total,"elapsed":ms}));
+                            }
+                        }
+                    }else{line=record;}
+                }
+                child.wait().ok()?.success().then_some(line)
+            })
             .unwrap_or_default();
             let package = Package::parse(&reply);
             let mut s = state.lock().unwrap();
@@ -146,7 +161,7 @@ impl Updater {
             send(&p, json!({"op":"installer","status":status}));
         });
     }
-    pub fn on_exit(&self) {
+    pub fn on_exit(&self, restart: bool) {
         let mut s = self.0.lock().unwrap();
         s.generation = s.generation.wrapping_add(1);
         let Some(pkg) = s.package.take() else { return };
@@ -155,6 +170,7 @@ impl Updater {
             if let Ok(_lock) = pkg.verified() {
                 if Command::new(&pkg.path)
                     .args(["/afterexit", &std::process::id().to_string()])
+                    .args(restart.then_some("/restart"))
                     .spawn()
                     .is_ok()
                 {

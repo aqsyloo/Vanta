@@ -54,7 +54,7 @@ async function measure(size, guards = false) {
     JSON.stringify({
       lang: "en",
       onboard: true,
-      seenBuild: require("node:fs").readFileSync(path.join(__dirname, "src/release.ts"),"utf8").match(/build = "([^"]+)"/)[1],
+      seenBuild: process.env.VANTA_TEST_BUILD || require("node:fs").readFileSync(path.join(__dirname, "src/release.ts"),"utf8").match(/build = "([^"]+)"/)[1],
       updates: false,
       filters: false,
       limit: 8,
@@ -71,6 +71,7 @@ async function measure(size, guards = false) {
       })),
     }),
   );
+  const started = Date.now();
   const app = spawn(
     process.env.VANTA_TEST_EXE ||
       path.join(__dirname, "target", "release", "vanta.exe"),
@@ -105,6 +106,7 @@ async function measure(size, guards = false) {
       (url) => document.querySelector("header input")?.value === url + "1",
       url,
     );
+    const startMs = Date.now() - started;
     p = page;
     const wait = (ms) => p.waitForTimeout(ms),
       title = (name) =>
@@ -291,6 +293,22 @@ async function measure(size, guards = false) {
       results,
     );
 
+    if (process.env.VANTA_MEASURE) {
+      const sampleMemory=()=>{
+      const sample = require("node:child_process").execFileSync("powershell.exe", ["-NoProfile", "-Command", `$p=Get-Process -Id ${app.pid};$list=Get-CimInstance Win32_Process; $ids=@($p.Id);for($level=0;$level -lt 5;$level++){ $ids+=@($list | Where-Object {$_.ParentProcessId -in $ids -and $_.ProcessId -notin $ids}|ForEach-Object {$_.ProcessId}) };$p.PrivateMemorySize64;($list | Where-Object {$_.ProcessId -in $ids} |Measure-Object -Property PrivatePageCount -Sum).Sum`], { windowsHide:true, timeout:15000 }).toString().trim().split(/\s+/).map(v=>+(v/1048576).toFixed(2));
+      assert(sample[1]>0);
+      console.log({ startMs, hostMiB: sample[0], treeMiB: sample[1] });
+      };
+      sampleMemory();
+      if(process.env.VANTA_IDLE==="1"){
+        await delay(202000);
+        console.log("Idle 202s");
+        sampleMemory();
+        await p.locator(".tabs .row").first().click();
+        await p.waitForFunction(base=>document.querySelector("header input").value===base+"1",url);
+        console.log("Wake OK");
+      }
+    }
     if (size<16) return;
     // Switch past the visible part of the strip, then close a background tab.
     await p

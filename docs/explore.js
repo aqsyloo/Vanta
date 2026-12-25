@@ -27,21 +27,21 @@ $("#gallery p").textContent = t(
   "Выберите сцену для просмотра. В приложении можно настроить частоту кадров, движение и цвета.",
 );
 $("#speed h2").textContent = t("Switching tabs", "Переключение вкладок");
-const bench=window.mirageBench;
+const bench=window.relayBench;
 const runs=bench?.rows?.filter(row=>row.length===5&&row.every(Number.isFinite)) || [];
 $("#speed p").textContent = t(
-  "Silk 1.13.1 and Mirage 1.14.0 on Windows. The bars show the median time from click to next interface frame, excluding page rendering.",
-  "Silk 1.13.1 и Mirage 1.14.0 для Windows. Полосы показывают медиану времени от клика до следующего кадра интерфейса без отрисовки сайта.",
+  "Mirage 1.14.0 and Relay 1.15.0 on Windows. The bars show the median time from click to next interface frame, excluding page rendering.",
+  "Mirage 1.14.0 и Relay 1.15.0 для Windows. Полосы показывают медиану времени от клика до следующего кадра интерфейса без отрисовки сайта.",
 );
 const full=Math.max(1,...runs.flatMap(row=>[row[1],row[3]]));
 for(const [size,before,,after] of runs){
   const row=document.createElement("div");
   row.className="series";
-  for(const [title,ms] of [["Silk",before],["Mirage",after]]){
+  for(const [title,ms] of [["Mirage",before],["Relay",after]]){
     const tag=document.createElement("b"),bar=document.createElement("i"),amount=document.createElement("span");
     tag.textContent=size+" · "+title;
     bar.style.width=ms/full*100+"%";
-    if(title==="Mirage") bar.className="new";
+    if(title==="Relay") bar.className="new";
     amount.textContent=ms.toLocaleString(ru?"ru":"en",{maximumFractionDigits:2})+t(" ms"," мс");
     row.append(tag,bar,amount);
   }
@@ -51,7 +51,7 @@ if (!runs.length) $("#speed").hidden=true;
 else{
   const link=document.createElement("a");
   link.textContent=t("See the test details ↗","Условия замеров ↗");
-  link.href="mirage.html"+lang+"#timings";
+  link.href="relay.html"+lang+"#timings";
   $("#speed").append(link);
 }
 const features = [
@@ -71,10 +71,10 @@ const features = [
   ],
   [
     "connect",
-    "VANTA Connect",
-    "VANTA Connect",
-    "Pair using a QR code and share a group of HTTPS tabs on your local network.",
-    "Подключитесь по QR-коду и передайте группу HTTPS-вкладок по локальной сети.",
+    "VANTA Link 2.0",
+    "VANTA Link 2.0",
+    "Choose a branch in Trails and accept it on your phone using a one-time QR code.",
+    "Выберите ветку в Trails и примите её на телефоне по одноразовому QR-коду.",
   ],
   [
     "gaming",
@@ -124,7 +124,7 @@ const host = $("#space"),
 function describe(i) {
   index = i;
   const f = features[i];
-  $("#where").textContent = i < 0 ? "VANTA　 /　 MIRAGE" : name(i);
+  $("#where").textContent = i < 0 ? "VANTA　 /　 RELAY" : name(i);
   $("#feature h2").textContent = f
     ? f[ru ? 2 : 1]
     : current === atlas
@@ -133,14 +133,14 @@ function describe(i) {
   $("#feature p").textContent = f
     ? f[ru ? 4 : 3]
     : t(
-        "Try the Mirage demo or see the complete wallpaper collection.",
-        "Попробуйте функции Mirage в демо или откройте галерею обоев.",
+        "Try the Relay demo or see the complete wallpaper collection.",
+        "Попробуйте передачу вкладок в демо или откройте галерею обоев.",
       );
   $("#visit").textContent =
     f && f[0]
       ? t("Explore feature ↗", "О функции ↗")
       : t("Try VANTA ↗", "Попробовать ↗");
-  $("#visit").href = f && f[0] ? "./" + lang + "#" + f[0] : "mirage.html" + lang;
+  $("#visit").href = f && f[0] ? "./" + lang + "#" + f[0] : "relay.html" + lang;
   $("#counter").textContent =
     current === atlas ? (i < 0 ? system : name(i)) : scenes[current - 1];
   Array.from($("#picker").children).forEach((el, k) =>

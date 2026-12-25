@@ -26,9 +26,9 @@ test("Release checks distinguish latest and stable versions", () => {
   });
   assert.equal(newer("v" + build), false);
   assert.equal(newer("v1.0.0"), false);
-  assert.equal(newer("v1.14.1", build), true);
+  assert.equal(newer("v1.15.1", build), true);
   assert.equal(newer("v1.2.1", preview), false);
-  assert.equal(newer("v1.14.0", preview), preview.includes("-"));
+  assert.equal(newer("v1.15.0", preview), preview.includes("-"));
   assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
   assert.equal(newer("v0.10.0", "0.9.9"), true);
   assert.equal(newer("v0.9.5", "1.0.0"), false);
@@ -51,7 +51,7 @@ test("Windows installer follows the build while download links and updater remai
   for (const file of [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Mirage-" + mobile + "-Android.apk",
+    "Vanta-Relay-" + mobile + "-Android.apk",
     "Vanta-unsigned.ipa",
   ]) {
     const version = /\.(apk|ipa)$/.test(file) ? mobile : build;
@@ -68,7 +68,7 @@ test("Windows installer follows the build while download links and updater remai
   assert.deepEqual(files, [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Mirage-" + mobile + "-Android.apk",
+    "Vanta-Relay-" + mobile + "-Android.apk",
     "Vanta-unsigned.ipa",
   ]);
   assert.equal(html.match(/[A-F0-9]{64}/g)?.length, 4);
@@ -166,7 +166,7 @@ test("The interactive preview, downloads and release archive stay connected", ()
   assert.ok(text("docs/demo.html").includes("spectra.mp4"));
   assert.ok(text("docs/demo.html").includes("eclipse.js"));
   new Script(text("docs/eclipse.js"));
-  assert.ok(text("docs/aurora.js").includes(build + " Mirage"));
+  assert.ok(text("docs/aurora.js").includes(build + " Relay"));
   for (let i = 1; i <= 7; i++)
     assert.ok(existsSync("docs/thumb" + i + ".webp"));
 });
@@ -190,4 +190,17 @@ test("Silk comparison uses real start and detail screens for all platforms", () 
       assert.ok(encoded.length < 400000, file);
     }
   }
+});
+
+test("The rate limit fallback describes only the published Windows package",()=>{
+ const feed=JSON.parse(text("docs/windows-update.json"));
+ assert.equal(feed.tag_name,"v"+build);
+ assert.equal(feed.prerelease,false);
+ assert.equal(feed.draft,false);
+ assert.equal(feed.assets.length,1);
+ const [asset]=feed.assets;
+ assert.equal(asset.browser_download_url,repository+"/releases/download/v"+build+"/Vanta-Setup-x64.exe");
+ assert.equal(asset.name,"Vanta-Setup-x64.exe");
+ assert.ok(asset.size>0&&asset.size<=268435456);
+ assert.equal(asset.digest,"sha256:"+text("SHA256SUMS.txt").slice(0,64).toLowerCase());
 });

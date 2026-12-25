@@ -4,7 +4,7 @@ const fs = require("node:fs"),
   http = require("node:http"),
   assert = require("node:assert/strict");
 const root = path.resolve("docs"),
-  out = path.resolve(process.argv[2] || "../VANTA-Mirage/Site");
+  out = path.resolve(process.argv[2] || "../VANTA-Relay/Site/QA");
 const server = http.createServer((req, res) => {
   const file = path.resolve(
     root,
@@ -118,7 +118,7 @@ server.listen(0, "127.0.0.1", async () => {
         }
         if(file==="history"){
           const newest=await p.locator("#versions a").first().getAttribute("href");
-          assert(newest.endsWith("/tag/v1.14.0"));
+          assert(newest.endsWith("/tag/v1.15.0"));
         }
         if (file === "demo") {
           // A loaded still can mask a shader error. Require two actual worker

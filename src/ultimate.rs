@@ -15,7 +15,7 @@ impl Hud {
             .with_always_on_top(true)
             .with_focused(false)
             .with_resizable(false)
-            .with_inner_size(LogicalSize::new(520., 86.))
+            .with_inner_size(LogicalSize::new(444., 68.))
             .with_position(LogicalPosition::new(24., 32.))
             .build(el)
             .ok()?;
@@ -37,7 +37,7 @@ impl Hud {
         use tao::platform::windows::WindowExtWindows;
         let scale = m["scale"].as_f64().unwrap_or(100.).clamp(75., 150.) / 100.;
         self.window
-            .set_inner_size(LogicalSize::new(520. * scale, 86. * scale));
+            .set_inner_size(LogicalSize::new(444. * scale, 68. * scale));
         let opacity = (m["opacity"].as_f64().unwrap_or(92.).clamp(45., 100.) * 2.55).round() as u8;
         unsafe {
             let h = self.window.hwnd();

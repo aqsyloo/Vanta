@@ -186,7 +186,7 @@ async function measure() {
       seenBuild: require("node:fs")
         .readFileSync("src/release.ts", "utf8")
         .match(/build = "([^"]+)"/)[1],
-      scene: process.argv.includes("--mirage") ? 46 : 28,
+      scene: (process.argv.includes("--relay")||process.argv.includes("--mirage")) ? 46 : 28,
       lang: process.argv.includes("--native") ? "ru" : process.argv[2] || "ru",
       auto: false,
       updates: false,
@@ -265,6 +265,7 @@ async function measure() {
       console.log("500 rapid reloads followed by an address edit and navigation OK");
       return;
     }
+    if(process.argv.includes("--relay")){await require("./check-relay.cjs")(p);return;}
     if (process.argv.includes("--mirage")) {
       await require("./check-mirage.cjs")(p, url);
       return;

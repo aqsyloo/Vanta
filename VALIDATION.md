@@ -1,3 +1,43 @@
+# VANTA 1.15.0 Relay
+
+RC1 was tested in the release branch using the 1.15.0 version identifiers. Only the stable release is distributed. The Windows tests use isolated application data. No production profile is required.
+
+## Windows
+
+- 99 Node checks, TypeScript compilation, 27 Rust checks and the Windows PowerShell 5.1 update fixtures passed. Run `node --test *.test.mjs`, `cargo test --locked --release` and `./check-update.ps1`. The update fixtures cover stable and preview selection, a simulated outage, rate limiting, a changed release, unexpected assets, wrong hashes, truncated files, progress and downgrade prevention.
+- `node check-address.cjs --native` and the WebView2 checks covered clicks after navigation, caret placement, drag selection, replacement, Escape and a second navigation at 100%, 125% and 150% display scaling. Shortcuts were simulated. The reload scenario performed 500 rapid local reloads followed by an address edit. `node check-switch.cjs guards` exercised editing, activity resets, active page protection and simulated Nexus states.
+- `node check-address.cjs en --relay` and `ru --relay` covered the appearance preview, space templates, game presets, received trail UI, release notes, channel placement and deferral. The desktop peer UI used fixture data. `en --mirage --installed-fixture` checked staging, progress, restart controls and cancellation without executing a staged download. The installer harness separately tested 1.14.0 to 1.15.0 migration, locked files, rollback, profile preservation and exit codes.
+- The Rust loopback test used a real TLS socket with two logical endpoints. It exercised pairing and approval, opt-in listings, bidirectional branch transfer, one-time acceptance and removal. A separate unit test expired an old listing. No physical phone-to-PC exchange was verified.
+- During preflight the unauthenticated GitHub API rate-limited the test network. Windows now supports stable metadata from the project site for HTTP 403 and 429. A fixture populated with the published 1.14.0 metadata downloaded the actual Windows installer from GitHub and matched its digest. Preview installation requires manual approval. No public preview package was used in testing.
+
+## Windows measurements
+
+The same test host ran the portable 1.14.0 and 1.15.0 packages. Each session switched between eight warm loopback pages 120 times after eight warm-up clicks. The table shows the median of three runs of each statistic. The second pair reversed the order of the builds. The interval ends on the next shell frame, before the site necessarily paints. The launch figure includes test harness and CDP connection time. It is not a cold boot metric. Memory is process-tree private memory sampled after switching, including the host and WebView2 descendants.
+
+| Build | Session tabs | Median ms | p95 ms | Launch to test-ready ms | Private MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mirage | 100 | 6.60 | 8.90 | 550 | 667.62 |
+| Mirage | 500 | 6.50 | 8.70 | 616 | 675.63 |
+| Mirage | 1000 | 6.50 | 9.10 | 620 | 679.95 |
+| Relay | 100 | 6.50 | 9.00 | 570 | 675.77 |
+| Relay | 500 | 6.60 | 8.70 | 591 | 684.07 |
+| Relay | 1000 | 6.65 | 9.00 | 688 | 698.23 |
+
+The 1,000-tab stress run performed 5,000 measured switches. Median 6.3 ms, p95 8.5 ms, p99 10 ms, maximum 13.2 ms. Intervals above 16.67 ms · 0.
+
+Set `VANTA_TEST_EXE` and `VANTA_TEST_BUILD` to the corresponding binary and version. Enable `VANTA_MEASURE=1` and run `node check-switch.cjs`. For the stress case use `VANTA_STRESS=1` and `node check-switch.cjs 1000`. Values vary with background activity, machine, WebView2 version, display and content.
+
+- The separate 100-tab idle check used `VANTA_IDLE=1` and eight warm pages. After 202 seconds the two overlapping test sessions reported 554.80 MiB for Mirage and 562.86 MiB for Relay. Both returned to the first tab. This run does not demonstrate a 15–25% RAM reduction.
+- A 15-minute RC1 soak with 30 local requests produced 16 memory samples. The early and late process-tree medians were 340.85 and 344.76 MiB. This short run preceded the final recovery and update changes. The four-hour, 480-request soak was for 1.14.0. No claim about long-term memory behavior or sustained frame rates on other refresh-rate displays follows from these results.
+
+## Mobile and web
+
+- [Android build and emulator](https://github.com/aqsyloo/Vanta/actions/runs/51761771258) covered the tab overview, trail close and undo, downloads, toolbar order and image saving. The release APK was signed separately. Its certificate matches 1.14.0.
+- [Apple build and simulators](https://github.com/aqsyloo/Vanta/actions/runs/51762121404) covered iPhone and iPad layouts and four iPhone UI tests including gesture response, address drafts, Trails and saving an image. The unsigned IPA contains the app and widget at version 1.15.0, build 16. Sign both targets. The devices were simulators. Physical iPad window management and third-party video playback remain unverified. Xcode reports a delegate compatibility warning for a future Swift 6 migration.
+- The site checks covered 22 viewport sizes in both languages for the planetary tour and 12 sizes for the Link demonstration. The tour includes a fallback without WebGL. The interactive demo simulates sharing and uses example URLs. The film is 30 seconds, 1,800 frames at 1920 × 1080, with stereo audio and English and Russian captions.
+
+---
+
 # VANTA 1.14.0 Mirage
 
 ## Windows release checks

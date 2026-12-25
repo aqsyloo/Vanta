@@ -224,7 +224,7 @@ partial class Setup {
  protected override void OnPaint(PaintEventArgs e){
   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
   if(e.ClipRectangle.Top<254)g.DrawImageUnscaled(backdrop,0,0);
-  Caption(g,"M I R A G E   /    1.14.0",new Rectangle(28,16,270,36),12,Color.FromArgb(209,222,247),true,false);
+  Caption(g,"R E L A Y   /    1.15.0",new Rectangle(28,16,270,36),12,Color.FromArgb(209,222,247),true,false);
   int size=99-(int)(9*Math.Pow(1-phase,3));
   Logo(g,size);
   Wordmark(g);
