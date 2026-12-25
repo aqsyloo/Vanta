@@ -426,12 +426,16 @@ export function AlphaHome({
                 </select>
                 <button onClick={()=>open("stars")} aria-label={tr("Изменить папки","Edit folders")}><Plus size={16}/></button>
               </div>}
+              {displayed.length>0 && !activeFolder && <div className="favorites23">
+                <strong>{tr("Избранное","Favorites")}</strong>
+                <button onClick={()=>open("configure")}>{tr("Изменить","Edit")}</button>
+              </div>}
               <div className={"aLinks"+(activeFolder?" folder21":"")}>
                 {displayed.map((x, i) => (
                   <button
                     key={i}
                     draggable={!activeFolder}
-                    title={x.url}
+                    aria-label={x.title} title={x.url}
                     onDragStart={() => (shortcut.current = i)}
                     onDragEnd={() => (shortcut.current = -1)}
                     onDragOver={(e) => e.preventDefault()}
@@ -451,7 +455,7 @@ export function AlphaHome({
                     }}
                     onClick={() => go(x.url)}
                   >
-                    <i>
+                    <i data-glyph={!desk.links.length && !db.stars.length ? db.order[i]:undefined}>
                       {desk.links.length || db.stars.length ? (
                         x.title.slice(0, 1).toUpperCase()
                       ) : (

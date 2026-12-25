@@ -32,18 +32,19 @@ export function SelectRecovery({
   streamer: boolean;
 }) {
   const [picks, set] = useState(() => new Set(tabs.map((t) => t.id))),
-    [q, find] = useState("");
+    [q, find] = useState(""),
+    [limit, page] = useState(60);
   const host = (t: Tab) => new URL(t.url).hostname;
-  const visible = tabs.filter(
+  const visible = React.useMemo(()=>tabs.filter(
     (t) =>
       streamer ||
       (t.title + " " + host(t)).toLowerCase().includes(q.toLowerCase()),
-  );
+  ),[tabs,q,streamer]);
   return (
     <div className="app instant rescue2">
       <section>
         <img src={logo} alt="" />
-        <small>VANTA　 /　 SMART RECOVERY</small>
+        <small>VANTA　 /　 VANTA RESTORE</small>
         <h1>{tr("Какие вкладки вернуть?", "Which tabs should reopen?")}</h1>
         <p>
           {tr(
@@ -58,7 +59,7 @@ export function SelectRecovery({
               type="search"
               placeholder={tr("Поиск по вкладкам", "Search tabs")}
               value={q}
-              onChange={(e) => find(e.target.value)}
+              onChange={(e) => {find(e.target.value);page(60)}}
             />
           )}
           <button onClick={() => set(new Set(tabs.map((t) => t.id)))}>
@@ -68,8 +69,13 @@ export function SelectRecovery({
             {tr("Снять выбор", "None")}
           </button>
         </div>
+        <div className="line2 restore23">
+          {tabs.some(t=>t.id===active) && <button onClick={()=>set(new Set([active]))}>{tr("Только активную","Active only")}</button>}
+          {[tr("Личное","Personal"),tr("Работа","Work"),tr("Игры","Gaming")].map((s,i)=>
+            visible.some(t=>t.space===i) && <button key={i} onClick={()=>set(new Set(visible.filter(t=>t.space===i).map(t=>t.id)))}>{s}</button>)}
+        </div>
         <div className="restoreList">
-          {visible.map((t) => (
+          {visible.slice(0,limit).map((t) => (
             <label key={t.id}>
               <input
                 type="checkbox"
@@ -99,6 +105,7 @@ export function SelectRecovery({
               {active === t.id && <b>●</b>}
             </label>
           ))}
+          {visible.length>limit && <button onClick={()=>page(limit+60)}>{tr("Показать ещё","Show more")} · {visible.length-limit}</button>}
         </div>
         <div className="line2">
           <button onClick={() => finish([])}>

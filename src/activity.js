@@ -2,10 +2,50 @@
 // field names, media data, URLs or browser commands across this boundary.
 (() => {
   if (window !== window.top) return;
+  // No target, URL or page content crosses IPC. A preview is resolved by
+  // the host only when a user has explicitly turned on hover previews.
+  let dwell, target, sent = false;
+  function cancelPreview() {
+    clearTimeout(dwell);
+    if (sent) window.ipc?.postMessage("silk-leave");
+    target = null;
+    sent = false;
+  }
+  addEventListener("pointerover", e => {
+    if (!e.isTrusted || e.pointerType !== "mouse" || e.buttons || e.shiftKey) return;
+    const link = e.target.closest?.("a[href]:not([download])");
+    if (link === target) return;
+    if (target) cancelPreview();
+    if (!link || location.protocol !== "https:" || link.origin !== location.origin) return;
+    target = link;
+    dwell = setTimeout(() => {
+      if (!document.hidden && document.hasFocus() && link.matches(":hover")) {
+        sent = true;
+        window.ipc?.postMessage("silk-hover");
+      }
+    }, 680);
+  }, {passive:true,capture:true});
+  addEventListener("pointerout", e => {
+    if (target && !target.contains(e.relatedTarget)) cancelPreview();
+  }, true);
+  for (const event of ["pointerdown","pagehide","blur"]) addEventListener(event,cancelPreview);
+  let travel = 0, lastScroll = 0;
+  addEventListener("wheel", e => {
+    if (!e.isTrusted || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX)>=Math.abs(e.deltaY)) return;
+    if (target) cancelPreview();
+    const dy = e.deltaY * (e.deltaMode ? 30 : 1);
+    travel = (dy * travel > 0 ? travel : 0) + dy;
+    const now = performance.now();
+    if (Math.abs(travel) < 52 || now-lastScroll < 260) return;
+    window.ipc?.postMessage(travel > 0 ? "silk-down" : "silk-up");
+    travel = 0;
+    lastScroll = now;
+  }, {passive:true});
   // Signal a single Shift transition. Rust checks the actual key, window and tab.
   addEventListener(
     "keydown",
     (event) => {
+      if (target) cancelPreview();
       if (event.isTrusted && event.key === "Shift" && !event.repeat)
         window.ipc?.postMessage("peek-shift");
     },

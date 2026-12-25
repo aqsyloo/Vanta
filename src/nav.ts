@@ -57,7 +57,7 @@ export const titles13 = (tr: Tr) => ({
   link: tr("Ссылки", "Links"),
   drop: "VANTA Shelf",
   bench: tr("Разработчику", "Developer tools"),
-  connect: "VANTA Connect",
+  connect: "VANTA Link",
   sync: tr("Резервная копия", "Folder backup"),
   pulse: tr("Время на сайтах", "Site activity"),
   mini: tr("Мини-окно", "Mini"),
@@ -68,7 +68,7 @@ export const titles13 = (tr: Tr) => ({
   control: tr("Главное меню", "Main menu"),
   command: "VANTA Command",
   vault: tr("Хранилище", "Vault"),
-  configure: tr("Новая вкладка", "New tab layout"),
+  configure: "VANTA Studio",
 });
 const aliases: Record<string, string> = {
   command:
@@ -84,11 +84,11 @@ const aliases: Record<string, string> = {
   motion: "liquid glass motion liquid glass · motion анимации",
   hub: "vanta hub changes что нового what's new обновления",
   ghostMode: "ghost инкогнито",
-  connect: "vanta drop передача телефон qr wifi mobile android ios",
+  connect: "vanta drop vanta connect vanta link передача телефон qr wifi mobile android ios",
   sync: "vanta sync onedrive",
   bench: "workbench json diff regexp base64 html hex rgb",
   pulse: "vanta pulse",
-  tabs: "все вкладки all tabs vanta clean idle дубликаты без действий",
+  tabs: "smart tabs группы по темам все вкладки all tabs vanta clean idle дубликаты без действий",
   overview: "обзор вкладок tab overview time machine",
   privacy: "vanta shield 2.0",
   split: "vanta split второй сайт second site flow",
@@ -101,7 +101,7 @@ const aliases: Record<string, string> = {
   quotes19: "clips выделение цитаты фрагменты заметки",
   replay: "vanta rewind replay контрольные точки",
   searchPlus: "vanta search конвертер валют",
-  configure: "домашняя страница home оформление стартовая",
+  configure: "studio new tab layout новая вкладка домашняя страница home оформление стартовая",
 };
 export const quick13 = [
   "tabs",

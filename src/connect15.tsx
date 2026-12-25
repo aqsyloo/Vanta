@@ -124,7 +124,7 @@ export function Connect15({
     send("connect15", { action, device, ...params });
   const names: Record<string, string> = {
     link: tr("Вкладка", "Tab"),
-    resume: tr("С позицией", "With position"),
+    resume: tr("Продолжить на устройстве", "Continue on device"),
     text: tr("Текст", "Text"),
     group: tr("Группа вкладок", "Tab group"),
     marks: tr("Закладки", "Bookmarks"),
@@ -397,7 +397,7 @@ export function Connect15({
             <ArrowLeftRight />
             <Smartphone />
           </div>
-          <small>VANTA / CONNECT 4.0</small>
+          <small>VANTA LINK / CONNECT 4.0</small>
           <h2>{tr("С компьютера на телефон", "From desktop to mobile")}</h2>
           <p>
             {tr(
@@ -789,8 +789,8 @@ export function Connect15({
             <PairQR url={state.code} />
             <p>
               {tr(
-                "Откройте QR-код камерой телефона с VANTA 1.9. Сверьте код устройства, подтвердите его здесь и нажмите «Обновить» на телефоне.",
-                "Scan with the phone camera and open in VANTA 1.9. Match the device code, approve it here, then tap Refresh on mobile.",
+                "Откройте QR-код камерой телефона с VANTA. Сверьте код устройства, подтвердите его здесь и нажмите «Обновить» на телефоне.",
+                "Scan with the phone camera and open in VANTA. Match the device code, approve it here, then tap Refresh on mobile.",
               )}
             </p>
             <button

@@ -1,35 +1,35 @@
-# VANTA 1.12.0 · Obsidian validation
+# VANTA 1.13.0 Silk
 
 ## Windows
 
-- TypeScript, the production bundle, 87 Node tests and 23 Rust tests passed. The new cases cover protected duplicates, fragment and space boundaries, missing idle timestamps, 1,000 matches and profile selection. Command search preserves previous aliases.
-- Checked mixed Cyrillic and Latin input, full-height address clicks, rapid switching, partial selection, engine changes with the mouse and Alt+Down, Escape, Ctrl+L, calculator and suggestions at 100%, 125% and 150% browser scale. Input coordinates stayed fixed within each run. A selected suggestion reached the local HTTP server.
-- Captured both interface languages. Tested all four finishes, wallpaper-only mode and recovery with Escape. Reopened the layout panel to verify the current finish. Checked folder shortcuts and overnight Focus hours.
-- Opened a disposable secondary profile, verified that a second launch of that slot exited and that the default profile folder was untouched. Checked keyboard selection in settings search and reviewed a matching pair in Tabs. Opened all six new Tools shortcuts.
-- Simulated Nexus Eco, Boost and Monitor. The editing, active tab and background sleep guard tests passed. This does not measure game FPS.
-- Exercised the installer with a disposable registry key and directories. Checked installation, update from 1.11.0, migration, injected failure and rollback, locked files, uninstall and profile retention.
+- TypeScript no-emit check, production UI bundle, 24 Rust tests and 91 Node tests passed.
+- Checked input focus, typing, Escape, partial selection, engine switching, calculator, keyboard and mouse suggestions at 100%, 125% and 150% scaling. The address field stayed at one measured position per scale.
+- Tested the English and Russian interfaces using disposable profiles. Captured the four finishes across three Favorites layouts. Verified name and avatar edits, a second profile instance guard, settings search, Smart Tabs selection, duplicate review, daily Focus hours, bookmark folders and six Tools actions.
+- A 155-tab recovery fixture showed 60 entries, expanded to 120 and supported selecting 52 work tabs. Active only restored tab 7.
+- Tested Cinema UI wheel filtering in isolation and the native hide/reveal path with fixed signals from a local page. The WebView2 test connection exposed only the shell, so the complete hardware scroll interaction was not automated. Rust tests cover the automatic preview URL policy. Live remote hover behavior was not verified on arbitrary websites.
+- Checked simulated Nexus Eco, Monitor and Boost states, active-tab protection, edited forms and background tab sleep. No game FPS, physical network handoff or high-refresh display measurements were taken.
+- Repeated 3,000 tab changes and 50 panel cycles in the shell. After forced collections, the sample at 600 switches had 189 DOM nodes, 206 listeners and a 5.70 MiB JS heap. At 3,000 it had 189 nodes, 206 listeners and a 5.86 MiB heap. This short run cannot exclude long-term leaks or measure native and GPU memory.
+- Exercised setup, upgrade from 1.12.0, pre-upgrade backup, rollback, locked-file protection, uninstall and profile preservation in isolated paths. Setup and ZIP are unsigned.
 
-## Windows performance
+## Tab switching
 
-One comparison run of the published 1.11.0 portable build and the 1.12.0 release candidate on the same PC. The last changes after this measurement were command aliases, shortcuts in Tools and caching the list of cleanup candidates. Each session had eight warm local pages. The script clicked 128 times, discarded eight warm-up samples and timed the next interface animation frame. The figures exclude network latency and site rendering. Lower times are better.
+Each row shows the median and 95th percentile in milliseconds from click to the next interface frame. The final paired run used the same Windows computer and local WebView2 runtime, a checksum-verified 1.12.0 ZIP, and the 1.13.0 release executable. Each test warmed eight local pages and sampled 120 switches. Session size includes unloaded tabs. Network delay and page paint are excluded.
 
-| Session size | Prism median / p95 (ms) | Obsidian median / p95 (ms) | Obsidian max (ms) |
-| ---: | ---: | ---: | ---: |
-| 100 | 6.70 / 9.6 | 6.50 / 10.0 | 13.2 |
-| 500 | 6.75 / 9.1 | 7.10 / 10.3 | 12.4 |
-| 1,000 | 7.05 / 9.6 | 7.00 / 9.3 | 12.7 |
+| Session size | Obsidian 1.12.0 | Silk 1.13.0 |
+| --- | --- | --- |
+| 100 | 6.80 / 9.40 | 6.85 / 9.90 |
+| 500 | 7.80 / 11.00 | 6.20 / 8.40 |
+| 1,000 | 8.10 / 11.20 | 6.80 / 10.10 |
 
-Results vary. At 500 tabs both the median and p95 were higher in Obsidian. These figures cannot establish a consistent speedup or a guaranteed refresh rate.
-
-A separate stress check alternated three local pages 3,000 times and opened and closed the tab list 50 times. After forced collection at 600-switch intervals, UI JavaScript heap readings were 5.64, 5.71, 5.76, 5.79 and 5.80 MiB. All five samples had 189 DOM nodes and 206 listeners. This is a short check of the UI heap. It excludes native WebView memory, page heaps and GPU allocations. Long-duration behavior, launch time, and physical high-refresh displays still need measurement.
+An earlier development build measured 7.35 ms versus 7.00 ms at 500 tabs. The final build caches the strip's color calculations, reuses position indexes and combines visibility checks during rapid switching. Timings vary with machine load. The 100-tab result shows no improvement.
 
 ## Mobile
 
-- [Android](https://github.com/aqsyloo/Vanta/actions/runs/51694606160) built the preview and release targets, checked package IDs and version code 11200 and ran on an emulator. Tests include address entry, tab search, short drag, both swipe directions, close button, bookmarks, language persistence, a tablet viewport and long-press image saving. The locally signed release APK passed verification with the 1.11.0 certificate.
-- [Apple](https://github.com/aqsyloo/Vanta/actions/runs/51693971323) built an unsigned IPA and simulator targets. The iPhone 16 Pro simulator on iOS 18.6 passed both UI tests for card gestures and saving an image by long press. The iPad Pro 11-inch M4 simulator on iPadOS 18.6 passed layout checks for Home and the grid. The mobile sources match the tested revisions.
-- No physical mobile device, iOS 26+ native glass path, live two-device transfer, site-specific video compatibility or real game integration was verified. The Windows builds are unsigned. The IPA requires signing the application and its search widget.
+- [Apple build and UI checks](https://github.com/aqsyloo/Vanta/actions/runs/51703289458) passed. Captured the start page and overview on iPhone 16 Pro and iPad Pro 11-inch M4 simulators running 18.6. iPhone tests for card gestures and long-press image saving passed. The IPA requires signing of both the app and its widget.
+- [Android build and emulator tests](https://github.com/aqsyloo/Vanta/actions/runs/51703551152) passed. The emulator used the debug variant. The distributed APK was signed separately from the release variant, verified with v2 and v3 signatures, and matched the 1.12.0 certificate.
+- No physical mobile device was used. The screenshots show the available system materials. Newer OS glass rendering, battery use, DRM playback and real-world gesture latency may differ.
 
-## Website and presentation
+## Website
 
-- Tested 22 viewport sizes across eight chapters in both languages in Edge. Checked fallback mode, all 35 wallpaper previews, download destinations, the device comparison, seven interactive Obsidian preview states and six sizes for the design page in each language.
-- Decoded all 1,800 H.264 frames at 1920 × 1080 and 60 fps with stereo AAC. Verified 30-second playback in Edge and pause on closing the player. The film uses VANTA screenshots and the existing VANTA instrumental generated with Sound.
+- Checked 22 viewport sizes in both languages across eight stops, desktop and mobile layouts, fallback rendering and all 35 wallpaper previews. The Studio comparison has 12 start-page combinations and three panel views. Verified all 15 views in each language and layout widths from 320 to 1440 pixels.
+- Decoded the complete 1,800-frame H.264 presentation at 1920 × 1080 and 60 fps. The site player reported a 30-second duration and paused after the dialog closed. The soundtrack reuses an existing VANTA track, trimmed and retimed for this cut.

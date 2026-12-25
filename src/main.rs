@@ -39,6 +39,22 @@ extern "system" {
     fn GetForegroundWindow() -> isize;
 }
 
+fn context_for(pair: &mut (std::path::PathBuf, Option<WebContext>)) -> &mut WebContext {
+    let (path, context) = pair;
+    context.get_or_insert_with(|| WebContext::new(Some(path.clone())))
+}
+fn hover_allowed(source: &str, link: &str) -> bool {
+    let (Ok(from), Ok(to)) = (Url::parse(source), Url::parse(link)) else { return false };
+    from.scheme()=="https" && valid(link) && from.origin()==to.origin()
+        && (from.path()!=to.path() || from.query()!=to.query())
+}
+#[test]
+fn same_origin_preview_only() {
+    assert!(hover_allowed("https://a.com/start","https://a.com/news"));
+    for s in ["https://a.com/#here","http://a.com/news","https://b.com","https://x@a.com/news","https://a.com:400/news","file:///local"] {
+        assert!(!hover_allowed("https://a.com/",s));
+    }
+}
 fn valid(s: &str) -> bool {
     Url::parse(s).is_ok_and(|u| {
         matches!(u.scheme(), "http" | "https")
@@ -135,6 +151,10 @@ fn site(
         .with_initialization_script(include_str!("activity.js"))
         .with_ipc_handler(move |req| {
             let signal=req.body().as_str();
+            if matches!(signal, "silk-hover"|"silk-leave"|"silk-down"|"silk-up") {
+                send(&activity,json!({"op":signal,"id":id}));
+                return;
+            }
             if signal=="peek-shift" {
                 send(&activity,json!({"op":"peekStart","id":id}));
                 return;
@@ -287,7 +307,7 @@ fn main() {
     let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Obsidian"})
+        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Silk"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
@@ -301,9 +321,10 @@ fn main() {
     services::monitor(p.clone(),reduced_monitor.clone());
     let ps = p.clone();
     let mut local = WebContext::new(Some(root.join("Interface")));
-    let mut profiles: Vec<_> = ["Web", "Work", "Games", "Private"]
-        .map(|dir| WebContext::new(Some(root.join(dir))))
-        .into();
+    // A blank startup only needs the shell. Create each browsing context
+    // on its first navigation and retain it for the life of its WebViews.
+    let mut profiles = ["Web", "Work", "Games", "Private"]
+        .map(|dir| (root.join(dir), None::<WebContext>));
     let rules = evolution::Rules::default();
     let mut full = false;
     let mut detached=HashMap::<u64,Window>::new();
@@ -316,6 +337,9 @@ fn main() {
     let mut mini_hide = false;
     let mut mini_hotkey=phantom::Hotkey::default();
     let mut peek_enabled=false;
+    let mut hover_enabled = false;
+    let mut hover_seq: u64 = 0;
+    let mut hover_open = false;
     let mut next_peek=None::<std::time::Instant>;
 
     let shield: Flag = Default::default();
@@ -706,7 +730,37 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     "monitorMode"=>live_monitor=msg["live"]==true,
                     "peekPrefs"=>{
                         peek_enabled=msg["enabled"]==true;
-                        if !peek_enabled {next_peek=None;peek=None;seen_link.clear();}
+                        hover_seq = hover_seq.wrapping_add(1);
+                        hover_enabled = peek_enabled && msg["hover"]==true;
+                        if !peek_enabled || (hover_open && !hover_enabled) {
+                            hover_open=false;
+                            next_peek=None;
+                            peek=None;
+                            seen_link.clear();
+                        }
+                    }
+                    "silk-up" | "silk-down" if id==active && !lock && !minimized => {
+                        notify(&ui,msg);
+                    }
+                    "silk-leave" if id==active => {
+                        hover_seq = hover_seq.wrapping_add(1);
+                        if hover_open {peek=None;seen_link.clear();hover_open=false;}
+                    }
+                    "silk-hover" if id==active && hover_enabled && !minimized && !lock && peek.is_none() => {
+                        use tao::platform::windows::WindowExtWindows;
+                        if unsafe { GetForegroundWindow()!=win.hwnd() } { return; }
+                        if let Some(v)=tabs.get(&id).filter(|v| !features::is_private(v)) {
+                            hover_seq = hover_seq.wrapping_add(1);
+                            let seq = hover_seq;
+                            let proxy = p.clone();
+                            let _ = v.evaluate_script_with_callback(
+                                r#"(()=>{let a=document.querySelector('a[href]:hover:not([download])');if(!a)return null;let b=a.getBoundingClientRect();return [a.href,b.left+b.width/2>innerWidth/2]})()"#,
+                                move |s| {
+                                    if let Ok((link,right))=serde_json::from_str::<(String,bool)>(&s) {
+                                        send(&proxy,json!({"op":"peekLink","id":id,"url":link,"hover":seq,"right":right}));
+                                    }
+                                });
+                        }
                     }
                     "peekStart" if id==active => {
                         use tao::platform::windows::WindowExtWindows;
@@ -739,17 +793,21 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     }
                     "peekLink" => {
                         let s = msg["url"].as_str().unwrap_or("");
+                        use tao::platform::windows::WindowExtWindows;
+                        let hover = msg["hover"].is_u64();
+                        if hover && (!hover_enabled || msg["hover"]!=hover_seq || peek.is_some()
+                            || !tabs.get(&active).and_then(|v|v.url().ok()).is_some_and(|url| hover_allowed(&url,s))) {return;}
                         if id == active && peek_enabled && !minimized && !lock
                             && valid(s)
                             && s != seen_link
-                            && unsafe { GetAsyncKeyState(16) < 0 }
+                            && unsafe { GetForegroundWindow()==win.hwnd() && (hover || GetAsyncKeyState(16)<0) }
                         {
                             seen_link = s.into();
                             let peek_space = 3;
                             if let Ok(v) = site(
                                 &win,
                                 p.clone(),
-                                &mut profiles[peek_space],
+                                context_for(&mut profiles[peek_space]),
                                 u64::MAX,
                                 s,
                                 0.,
@@ -760,10 +818,11 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                             ) {
                                 let sz = win.inner_size().to_logical::<f64>(win.scale_factor());
                                 let _ = v.set_bounds(Rect {
-                                    position: LogicalPosition::new(sz.width * 0.19, 130.).into(),
-                                    size: LogicalSize::new(sz.width * 0.62, sz.height - 160.).into(),
+                                    position: LogicalPosition::new(sz.width * if !hover {0.19} else if msg["right"]==true {0.025} else {0.57}, 130.).into(),
+                                    size: LogicalSize::new(sz.width * if hover {0.405} else {0.62}, (sz.height - 160.).max(60.)).into(),
                                 });
                                 let _ = v.set_visible(true);
+                                hover_open = hover;
                                 peek = Some(v);
                             }
                         }
@@ -996,7 +1055,9 @@ notify(&ui, msg)
                             let launch = reserve(target as u8).and_then(|file|{
                                 drop(file);
                                 std::process::Command::new(std::env::current_exe()?)
-                                    .arg(format!("--profile={target}")).spawn()
+                                    .arg(format!("--profile={target}"))
+                                    .env("VANTA_SILK_NAME",msg["name"].as_str().unwrap_or("").chars().filter(|c| !c.is_control()).take(24).collect::<String>())
+                                    .env("VANTA_SILK_AVATAR",msg["avatar"].as_u64().unwrap_or(0).min(5).to_string()).spawn()
                             });
                             if launch.is_err() {notify(&ui,json!({"op":"profileBusy22"}));}
                         }
@@ -1020,7 +1081,7 @@ notify(&ui, msg)
                         let arg = std::env::args().nth(1).filter(|s| valid(s));
                         notify(
                             &ui,
-                            json!({"op":"init","slot22":slot,"safe":safe,"setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
+                            json!({"op":"init","slot22":slot,"name23":std::env::var("VANTA_SILK_NAME").unwrap_or_default(),"avatar23":std::env::var("VANTA_SILK_AVATAR").unwrap_or_default(),"safe":safe,"setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
                         );
                     }
                     "save" => {
@@ -1041,7 +1102,7 @@ notify(&ui, msg)
                                 site(
                                     &win,
                                     p.clone(),
-                                    &mut profiles[i],
+                                    context_for(&mut profiles[i]),
                                     id,
                                     s,
                                     left,
@@ -1060,6 +1121,7 @@ notify(&ui, msg)
                         }
                     }
                     "show" => {
+                        hover_seq=hover_seq.wrapping_add(1);hover_open=false;
                         if msg["editing"] != true { popup.clear(&tabs); }
                         peek = None;
                         seen_link.clear();

@@ -1,4 +1,6 @@
-# Privacy in VANTA 1.12.0 Obsidian
+# Privacy in VANTA 1.13.0 Silk
+
+Silk topic grouping uses local tab titles and hostnames. The optional hover preview makes an HTTPS request after a dwell, limited to a link on the same origin. The destination may redirect and observe a visit. Leave this option off to avoid loading sites on hover. Private tabs, Streamer mode and gaming mode disable automatic hover previews. The Shift shortcut remains separate. Scroll controls receive direction signals, never page text.
 
 **Windows profiles.** Settings → General opens up to three additional local browser profiles. Each has a separate WebView2 data folder, settings, library and recovery files under %LOCALAPPDATA%/VantaBrowser-Profile-N. Pre-upgrade copies use VantaBackups-Profile-N. These are separate browsing contexts under the same Windows account. Files in Downloads, the OS clipboard and optional Nexus integration are shared. Extra profiles and backups are kept on uninstall. Exit VANTA before removing their folders manually.
 

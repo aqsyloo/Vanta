@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.13.0 · Silk
+
+- Added editable Favorites to mobile, floating phone controls with a tab counter, and tablet layouts that keep horizontal tabs visible. Refined card transitions and video seeking.
+- Added local Smart Tabs topic groups, optional same-origin hover previews, scroll-driven Cinema UI and a live design preview on Windows.
+- Added names and avatars to local profiles, active-only and space filters to Restore, and a compact layout in Mini. VANTA Link exposes the existing local pairing workflow.
+- Deferred browser contexts until first use. Cached tab-strip decoration and combined visibility checks during fast selection. Added a configurable gaming tab limit and track information in the HUD.
+- Added an animated black hole to the website, an interactive Studio preview with measured frame timings and a new 30-second film.
+
 ## 1.12.0 · Obsidian
 
 - Choose Obsidian Black, Titanium, Graphite or Frost on Windows. The focus light expands from the center of the address field. Bright wallpaper samples increase the contrast of Home controls.

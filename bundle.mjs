@@ -51,6 +51,7 @@ fs.writeFileSync(
     fs.readFileSync("src/glass20.css","utf8") +
     fs.readFileSync("src/prism21.css","utf8") +
     fs.readFileSync("src/obsidian22.css","utf8") +
+    fs.readFileSync("src/silk23.css","utf8") +
     '</style><div id="root"></div><script>' +
     js.replaceAll("</script", "<\\/script") +
     "</script>",

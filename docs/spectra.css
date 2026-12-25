@@ -385,10 +385,9 @@ footer {
   flex: none;
   pointer-events: none;
 }
-.stop:first-child img {
-  width: 148%;
-  filter: hue-rotate(174deg);
-}
+.stop23 {position:relative;width:59%;aspect-ratio:1;border:1px solid #fff4e6;
+  background:black;box-shadow:0 0 7px #f7b172, inset 0 0 4px #ffd4a949;border-radius:50%;transform:rotate(-15deg)}
+.stop23::before{content:"";position:absolute;inset:48% -55% auto;height:1.5px;background:linear-gradient(90deg,transparent,#fff0cf 28%,#dfb68a 63%,transparent)}
 .stop:hover,
 .stop[aria-current="true"] {
   border-color: #b9daf7b3;
@@ -731,3 +730,5 @@ h2 {
 #design22[href]:after {content:" ↗";letter-spacing:normal}
 #label {font-size:clamp(11px,.93vw,16px)}
 #word {transform-origin:left center}
+
+#hole23 {inset:0 auto auto 0;width:1440px;height:960px;transform-origin:0 0;opacity:0;pointer-events:none}

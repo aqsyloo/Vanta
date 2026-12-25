@@ -28,10 +28,10 @@
     [
       "Windows",
       "windows",
-      t("Four finishes for glass.", "Четыре оттенка стекла."),
+      t("VANTA Studio.", "Студия VANTA."),
       t(
-        "Open Customize on a new tab to try Obsidian Black, Titanium, Graphite and Frost.",
-        "На новой вкладке нажмите «Настроить» и попробуйте Obsidian Black, Titanium, Graphite или Frost.",
+        "Choose a finish, adjust glass opacity and choose how Favorites appear on a new tab.",
+        "Выберите отделку стекла, прозрачность и вид избранного на новой вкладке.",
       ),
       "Windows x64",
       "WebView2",
@@ -40,10 +40,10 @@
     [
       "Android",
       "android",
-      t("Switch without dimming.", "Переключение без затемнения."),
+      t("Tabs at your fingertips.", "Вкладки под рукой."),
       t(
-        "Tap a tab to switch at full brightness. Swipe up from the address bar to open the tab grid.",
-        "Нажимайте на вкладки без затемнения страницы. Смахните вверх по адресной строке для обзора вкладок.",
+        "Open Favorites or tap the counter beside the address bar. Swipe a card sideways to close a tab.",
+        "Откройте избранное или нажмите счётчик у адреса, чтобы увидеть все вкладки. Смахните карточку вбок для закрытия.",
       ),
       "Android 8+",
       "WebView",
@@ -66,8 +66,8 @@
       "ipad",
       t("Room for every tab.", "Больше места для вкладок."),
       t(
-        "Drag a Flow preview to either edge and resize it to read two pages side by side.",
-        "Перетащите окно Flow к краю экрана и настройте ширину, чтобы читать две страницы рядом.",
+        "Keep the tab strip up top. Edit Favorites and switch to the card grid to find a page.",
+        "Переключайтесь между вкладками сверху. Настройте избранное или найдите страницу в сетке карточек.",
       ),
       "iPadOS 16+",
       "WebKit",
@@ -128,7 +128,7 @@
     buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
     const [label, slug, heading, detail, ...features] = models[i];
     const img = new Image();
-    img.alt = "VANTA Obsidian · " + label;
+    img.alt = "VANTA Silk · " + label;
     const preview = "pulse/" + slug + (showDetail ? "-detail" : "");
     img.srcset = preview + ".webp 1x";
     img.src = preview + ".png";

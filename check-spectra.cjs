@@ -4,7 +4,7 @@ const fs = require("node:fs"),
   http = require("node:http"),
   assert = require("node:assert/strict");
 const root = path.resolve("docs"),
-  out = path.resolve(process.argv[2] || "../VANTA-Obsidian");
+  out = path.resolve(process.argv[2] || "../VANTA-Silk");
 fs.mkdirSync(out, { recursive: true });
 const server = http.createServer((req, res) => {
   const file = path.resolve(

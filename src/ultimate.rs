@@ -47,7 +47,7 @@ impl Hud {
         }
         let _ = self.view.evaluate_script(&format!(
             "window.session?.({})",
-            json!([m["start"], m["music"], m["ru"]])
+            json!([m["start"], m["music"], m["ru"],m["track"]])
         ));
     }
     pub fn update(&self, m: &Value) {

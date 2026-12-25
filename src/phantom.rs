@@ -127,6 +127,10 @@ impl Mini {
                 SetLayeredWindowAttributes(h, 0, x.clamp(105, 255) as u8, 2);
             }
         }
+        if let Some(compact) = v["compact"].as_bool() {
+            let (w,h) = if compact {(390.,340.)} else {(490.,590.)};
+            self.w.set_inner_size(tao::dpi::LogicalSize::new(w,h));
+        }
         if v["back"] == true {
             unsafe {
                 let _ = self.page.webview().GoBack();

@@ -42,6 +42,7 @@
       #363943 var(--n, 0%)
     );
   }
+  #clock { display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0 }
   section {
     width: 16vw;
     white-space: nowrap;
@@ -79,14 +80,18 @@
   exit.onclick = () => window.ipc.postMessage("close");
   play.onclick = () => window.ipc.postMessage("media");
   let start = Date.now();
-  window.session = ([at, music, ru]) => {
+  let track = "";
+  window.session = ([at, music, ru, label]) => {
+    track = music ? label || "" : "";
+    clock.title = track;
+    tick();
     if (at) start = at;
     play.disabled = !music;
     play.title = ru ? "Пуск / пауза" : "Play / pause";
     exit.title = ru ? "Закрыть" : "Close";
   };
   function tick() {
-    clock.textContent = new Date().toLocaleTimeString("en-GB");
+    clock.textContent = track || new Date().toLocaleTimeString("en-GB");
     duration.textContent = new Date(Math.max(0, Date.now() - start))
       .toISOString()
       .slice(11, 19);

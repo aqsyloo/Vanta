@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8" /><style>
   body {
     margin: 6px;
-    background: #111114;
+    background: linear-gradient(110deg,#161b25,#101116);
     color: white;
     font: 13px Segoe UI;
   }
@@ -16,7 +16,7 @@
     color: white;
     border: 1px solid #fff2;
     padding: 7px;
-    border-radius: 10px;
+    border-radius: 18px;
     min-width: 0;
   }
   input {
@@ -34,7 +34,7 @@
   }
 </style>
 <div>
-  <button onclick="post({ back: true })">‹</button><input id="url" /><button
+  <button onclick="post({ back: true })">‹</button><button id="sizing" aria-pressed="false">⤡</button><input id="url" /><button
     onclick="go(url.value)"
   >
     ↗</button
@@ -71,6 +71,14 @@
       .join("　　 "));
   const ru = "LANGUAGE" === "ru",
     post = (v) => window.ipc.postMessage(JSON.stringify(v));
+  const sizing = document.querySelector("#sizing");
+  sizing.title = ru ? "Компактное окно" : "Compact window";
+  sizing.onclick = () => {
+    const compact = sizing.getAttribute("aria-pressed") !== "true";
+    sizing.setAttribute("aria-pressed", String(compact));
+    sizing.textContent = compact ? "⤢" : "⤡";
+    post({compact});
+  };
   url.placeholder = ru ? "Адрес или поиск" : "Address or search";
   note.placeholder = ru ? "Заметка или 2*3" : "Note or 2*3";
   function go(s) {

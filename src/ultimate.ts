@@ -25,7 +25,7 @@ export function domain(url: string) {
 // Immutable tab objects are shared across title, audio and progress updates.
 // Weak keys release private and closed tab data with the corresponding tab.
 const hosts = new WeakMap<Tab, { url: string; key: string }>();
-function hostForTab(tab: Tab) {
+export function hostForTab(tab: Tab) {
   const cached = hosts.get(tab);
   if (cached?.url === tab.url) return cached.key;
   const key = domain(tab.url);
@@ -112,11 +112,11 @@ export function strip(rows: Tab[], enabled: boolean) {
   return sorted;
 }
 
-export function pageWindow(rows: Tab[], id: number) {
+export function pageWindow(rows: Tab[], id: number, at?:number) {
   const size = 16,
     active = Math.max(
       0,
-      rows.findIndex((x) => x.id === id),
+      at ?? rows.findIndex((x) => x.id === id),
     );
   const start = Math.floor(active / size) * size;
   return {

@@ -7,9 +7,9 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
-[assembly:AssemblyVersion("1.12.0.0")]
+[assembly:AssemblyVersion("1.13.0.0")]
 [assembly:AssemblyProduct("VANTA")]
-[assembly:AssemblyInformationalVersion("1.12.0")]
+[assembly:AssemblyInformationalVersion("1.13.0")]
 partial class Setup:Form {
  static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
  static string dir=Path.Combine(local,"Programs","VANTA");
@@ -66,7 +66,7 @@ partial class Setup:Form {
  Invalidate();
  }
  Setup(){
- Text=product+"  /  1.12.0";Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
+ Text=product+"  /  1.13.0";Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
  pulse.Tick+=delegate{phase=Math.Min(1,phase+.038);shown+=(percent-shown)*(SystemInformation.IsMenuAnimationEnabled?.16:1);if(Math.Abs(shown-percent)<.15)shown=percent;Invalidate();if(phase==1&&shown==percent)pulse.Stop();};
  Shown+=delegate{if(!SystemInformation.IsMenuAnimationEnabled)phase=1;pulse.Start();};
  FormClosed+=delegate{pulse.Dispose();hint.Dispose();backdrop.Dispose();};
@@ -156,7 +156,7 @@ partial class Setup:Form {
  if(!File.Exists(lang))File.WriteAllText(lang,ru?"ru":"en");
  Shortcut(menu,makeMenu);Shortcut(desktop,makeDesktop);Register();
  using(var k=Registry.CurrentUser.CreateSubKey(key)){
- k.SetValue("DisplayName",product);k.SetValue("DisplayVersion","1.12.0");k.SetValue("DisplayIcon",exe);
+ k.SetValue("DisplayName",product);k.SetValue("DisplayVersion","1.13.0");k.SetValue("DisplayIcon",exe);
  k.SetValue("InstallLocation",dir);k.SetValue("UninstallString","\""+helper+"\" /remove");}
  success=true;
  if(progress!=null)progress(100);

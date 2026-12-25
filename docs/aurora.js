@@ -20,7 +20,7 @@ document.title = "VANTA · " + $("h1").textContent;
 
 const explore = $("#explore");
 explore.href = "explore.html" + suffix;
-explore.textContent = t("Explore Obsidian ↗", "Галерея Obsidian ↗");
+explore.textContent = t("Explore Silk ↗", "Галерея Silk ↗");
 function demo() {
   $("#lead").textContent = t(
     "Try 35 live wallpapers, pause the sample download or open the Film tab and dim the lights.",
@@ -153,6 +153,7 @@ async function releases() {
     "Учитываются скачивания версий для Windows, APK и IPA с GitHub, включая тестовые сборки.",
   );
   const archive = [
+    "1.13.0 Silk",
     "1.12.0 Obsidian",
     "1.11.0 Prism",
     "1.10.0 Glass",
@@ -180,6 +181,7 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t("Personalize Favorites, group tabs by topic and pick up a page on another device. On phones, your tabs sit beside the address bar.","Настройте избранное, объединяйте вкладки по темам и продолжайте чтение на другом устройстве. На телефоне вкладки доступны рядом с адресной строкой."),
     t("Choose a glass finish. Open a separate browser profile or review duplicate tabs before closing them. On mobile, choose the action next to your address bar.","Выбирайте отделку стекла, открывайте отдельные профили и проверяйте дубликаты перед закрытием. На телефоне можно назначить действие рядом с адресной строкой."),
     t("Switch search engines as you type. Put folders on your start page and schedule Focus. On mobile, browse sharper tab previews and check file sizes in Downloads.","Меняйте поисковик во время ввода, открывайте папки на стартовой странице и включайте Focus по расписанию. На телефоне стали чётче превью вкладок, а в загрузках появился размер файлов."),
     t("Click the full height of the Windows address field. Choose suggestions without hiding the page. Explore the new glass controls on desktop and mobile.","Нажимайте в любом месте по высоте адресной строки Windows. Выбирайте подсказки, не теряя страницу из вида. Попробуйте новые полупрозрачные панели на компьютере и телефоне."),
@@ -278,7 +280,7 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.12.0"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v1.13.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {
