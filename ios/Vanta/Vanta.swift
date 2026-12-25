@@ -585,8 +585,9 @@ private struct CardTouchSurface:UIViewRepresentable {
     let finish:(CGFloat,CGFloat)->Void
     let pull:(CGFloat)->Void
     let releasePull:(CGFloat,CGFloat)->Void
+    let menu:()->UIMenu
 
-    final class Surface:UIView,UIGestureRecognizerDelegate {
+    final class Surface:UIView,UIGestureRecognizerDelegate,UIContextMenuInteractionDelegate {
         var actions:CardTouchSurface?
         private var pulling = false
         override init(frame:CGRect) {
@@ -602,6 +603,14 @@ private struct CardTouchSurface:UIViewRepresentable {
             tap.require(toFail:pan)
             addGestureRecognizer(pan)
             addGestureRecognizer(tap)
+            // Attach the press menu directly to the hit surface. A SwiftUI
+            // contextMenu above this view can intercept ordinary taps.
+            addInteraction(UIContextMenuInteraction(delegate:self))
+        }
+        func contextMenuInteraction(_ interaction:UIContextMenuInteraction,configurationForMenuAtLocation location:CGPoint) -> UIContextMenuConfiguration? {
+            UIContextMenuConfiguration(identifier:nil,previewProvider:nil) { [weak self] _ in
+                self?.actions?.menu()
+            }
         }
         required init?(coder:NSCoder) {return nil}
         @objc private func openCard() {actions?.choose()}
@@ -655,6 +664,7 @@ struct TabCard: View {
     let ru:Bool
     let width:CGFloat
     let choose:(CGRect)->Void
+    let menu:()->UIMenu
     let close:()->Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var offset:CGFloat = 0
@@ -749,7 +759,7 @@ struct TabCard: View {
                         } else {
                             withAnimation(reduce ? nil:.interactiveSpring(response:0.23,dampingFraction:0.9)){travel=0}
                         }
-                    })
+                    },menu:menu)
             }
         }
         .overlay(alignment:.topTrailing) {
@@ -836,7 +846,7 @@ struct TabIndex:View {
     }
     private var dock:some View {
         HStack(spacing:7) {
-            Button(action:add) {circle("plus")}.accessibilityLabel(ru ? "Новая вкладка":"New tab").accessibilityIdentifier("newTab")
+            Button(action:add) {circle("plus")}.accessibilityLabel(ru ? "Новая вкладка":"New tab").accessibilityIdentifier("gridNewTab")
             Picker(ru ? "Режим":"Mode",selection:Binding(get:{isPrivate},set:changeMode)) {
                 Text(ru ? "Приватные":"Private").tag(true)
                 Text(countLabel).tag(false)
@@ -844,20 +854,24 @@ struct TabIndex:View {
             Button { dismiss() } label:{circle("checkmark",accent:true)}.accessibilityLabel(ru ? "Готово":"Done")
         }.prismGroup().frame(maxWidth:430)
     }
-    private func tabMenu(_ page: Page) -> some View {
-        Group {
-            Button {session.pin(page)} label: {
-                Label(page.pinned ? (ru ? "Открепить":"Unpin tab"):(ru ? "Закрепить":"Pin tab"),systemImage:page.pinned ? "pin.slash":"pin")
+    private func tabMenu(_ page: Page) -> UIMenu {
+        let label=page.pinned ? (ru ? "Открепить":"Unpin tab"):(ru ? "Закрепить":"Pin tab")
+        var actions=[UIAction(title:label,image:UIImage(systemName:page.pinned ? "pin.slash":"pin")){_ in session.pin(page)}]
+        if let url=URL(string:page.location),Address.valid(url) {
+            actions.append(UIAction(title:ru ? "Дублировать":"Duplicate",image:UIImage(systemName:"plus.square.on.square")){_ in
+                guard session.grid, session.active.secret==page.secret, session.tabs.contains(where:{$0===page}) else{return}
+                session.open(url,secret:page.secret,group:page.group)
+                dismiss()
+            })
+            if !page.secret {
+                actions.append(UIAction(title:ru ? "Открыть в Flow":"Open in Flow",image:UIImage(systemName:"rectangle.inset.filled")){_ in
+                    guard session.grid,!session.active.secret else{return}
+                    session.preview(url);dismiss()
+                })
             }
-            if let url=URL(string:page.location),Address.valid(url) {
-                Button {
-                    session.open(url,secret:page.secret,group:page.group)
-                    dismiss()
-                } label:{ Label(ru ? "Дублировать":"Duplicate",systemImage:"plus.square.on.square") }
-                if !page.secret { Button {session.preview(url);dismiss()} label:{Label(ru ? "Открыть в Flow":"Open in Flow",systemImage:"rectangle.inset.filled")} }
-            }
-            Button(role:.destructive){session.close(page)} label:{Label(ru ? "Закрыть вкладку":"Close tab",systemImage:"xmark")}
         }
+        actions.append(UIAction(title:ru ? "Закрыть вкладку":"Close tab",image:UIImage(systemName:"xmark"),attributes:.destructive){_ in session.close(page)})
+        return UIMenu(children:actions)
     }
     var matches:[Page] {
         let needle=query.trimmingCharacters(in:.whitespacesAndNewlines)
@@ -878,10 +892,9 @@ struct TabIndex:View {
                             ForEach(matches) { page in
                                 TabCard(page:page,current:session.active===page,ru:ru,width:width,choose:{
                                     rect in focus=false;select(page,rect)
-                                },close:{
+                                },menu:{tabMenu(page)},close:{
                                     withAnimation(reduce ? nil:.easeInOut(duration:0.22)) {session.close(page)}
                                 })
-                                .contextMenu {tabMenu(page)}
                                 .draggable(page.id.uuidString)
                                 .dropDestination(for:String.self){ids,_ in
                                     withAnimation(reduce ? nil:.easeInOut(duration:0.22)){
@@ -963,6 +976,7 @@ private struct OverviewButton: View {
         .accessibilityValue(String(count))
         .accessibilityIdentifier("tabOverview")
         .keyboardShortcut("o",modifiers:[.command,.shift])
+        .accessibilityHidden(session.grid)
     }
 }
 
@@ -1016,6 +1030,7 @@ struct Browser: View {
                     .opacity(folding ? (folded ? 0:1):(flight != nil && !expanded ? 0.1:1))
                     .zIndex(flight==nil && !folding ? 0:2)
                     .allowsHitTesting(!session.grid)
+                    .accessibilityElement(children:.contain)
                     .accessibilityHidden(session.grid)
                 if session.grid {
                     TabIndex(session:session,ru:ru,select:select)
@@ -1088,7 +1103,7 @@ struct Browser: View {
                 OverviewButton(session:session,ru:ru)
                 Button { session.open(secret:session.active.secret,group:session.active.group) } label: {
                     Image(systemName: "plus").frame(width: 44, height: 44)
-                }.accessibilityLabel(ru ? "Новая вкладка" : "New tab").accessibilityIdentifier("newTab").keyboardShortcut("t")
+                }.accessibilityLabel(ru ? "Новая вкладка" : "New tab").accessibilityIdentifier("newTab").keyboardShortcut("t").accessibilityHidden(session.grid)
                 .dropDestination(for:URL.self){urls,_ in
                     guard urls.count == 1,let url=urls.first else{return false}
                     return session.dropLink(url,beside:session.active)
@@ -1316,7 +1331,7 @@ struct PageView: View {
     private var addButton:some View {
         control("plus",tr("Новая вкладка","New tab")){
             session.open(secret:page.secret,group:page.group)
-        }.accessibilityIdentifier("newTab").keyboardShortcut("t")
+        }.accessibilityIdentifier("newTab").keyboardShortcut("t").accessibilityHidden(session.grid)
     }
     private var libraryButton:some View {
         control("book",tr("Закладки","Bookmarks")){showLibrary=true}.disabled(page.secret)
@@ -2559,7 +2574,12 @@ private struct FlowIsland:View {
                 if let id=downloads.transfers.keys.first {progress=downloads.fraction(id)}
                 if !page.location.isEmpty && !page.loading && !page.secret {
                     let script="(()=>{const e=document.querySelector('audio,video');return e&&(!e.paused||e.currentTime>0)&&!e.ended?[e.paused?'0':'1',(navigator.mediaSession?.metadata?.title||document.title||'Media').slice(0,80)]:[]})()"
-                    let value=try? await page.web.evaluateJavaScript(script,in:nil,in:.defaultClient)
+                    let value:Any? = await withCheckedContinuation { continuation in
+                        page.web.evaluateJavaScript(script,in:nil,in:.defaultClient) { result in
+                            continuation.resume(returning:try? result.get())
+                        }
+                    }
+                    guard !Task.isCancelled else{return}
                     let data=value as? [String] ?? []
                     playing=data.first=="1"
                     media=data.last ?? ""

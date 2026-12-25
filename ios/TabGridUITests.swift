@@ -49,14 +49,17 @@ final class TabGridUITests: XCTestCase {
         app.buttons["tabOverview"].tap()
         let card = app.buttons.matching(identifier: "tabCard").firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 12))
-        app.buttons["newTab"].tap()
+        app.buttons["gridNewTab"].tap()
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         XCTAssertNotEqual(field.value as? String, "mirage")
         app.buttons["tabOverview"].tap()
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.48, dy: 0.075))
         start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 142)))
-        XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription)
+        let selected = XCTNSPredicateExpectation(predicate:NSPredicate {_,_ in
+            !card.exists && field.exists && field.isHittable
+        },object:nil)
+        XCTAssertEqual(XCTWaiter.wait(for:[selected],timeout:12),.completed,app.debugDescription)
         field.tap()
         let restored = XCTNSPredicateExpectation(predicate: NSPredicate(format:"value == %@", "mirage"), object:field)
         XCTAssertEqual(XCTWaiter.wait(for:[restored],timeout:6),.completed)
@@ -94,7 +97,12 @@ final class TabGridUITests: XCTestCase {
         waitForCards(1)
         XCTAssertEqual(cards.count, 1)
         cards.firstMatch.tap()
-        XCTAssertTrue(overview.waitForExistence(timeout: 8))
+        // Wait for the flight to finish, not just for the live page behind
+        // the grid to have appeared in the accessibility tree.
+        let completed = XCTNSPredicateExpectation(predicate:NSPredicate {_,_ in
+            !cards.firstMatch.exists && overview.exists && overview.isHittable
+        },object:nil)
+        XCTAssertEqual(XCTWaiter.wait(for:[completed],timeout:10),.completed,browser.debugDescription)
         XCTAssertEqual(overview.value as? String, "1")
         XCTAssertTrue(overview.isHittable)
         XCTAssertFalse(cards.firstMatch.exists)
