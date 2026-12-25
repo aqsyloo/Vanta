@@ -34,21 +34,21 @@ jobs:
           set -euo pipefail
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"
           gradle --no-daemon :app:assembleDebug :app:assembleRelease
-          apk=Vanta-Obsidian-1.12.0-Android.apk
+          apk=Vanta-Silk-1.13.0-Android.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/apksigner" verify --verbose --print-certs "$apk"
           "$tools/aapt" dump badging "$apk" > badging.txt
-          grep -F "package: name='io.github.aqsyloo.vanta.preview' versionCode='11200' versionName='1.12.0'" badging.txt
+          grep -F "package: name='io.github.aqsyloo.vanta.preview' versionCode='11300' versionName='1.13.0'" badging.txt
           grep -F "sdkVersion:'26'" badging.txt
           "$tools/aapt" dump badging app/build/outputs/apk/release/app-release-unsigned.apk > release-badging.txt
-          grep -F "package: name='io.github.aqsyloo.vanta' versionCode='11200' versionName='1.12.0'" release-badging.txt
+          grep -F "package: name='io.github.aqsyloo.vanta' versionCode='11300' versionName='1.13.0'" release-badging.txt
           sha256sum "$apk" > SHA256SUMS-Android.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Vanta-Obsidian-Android
+          name: Vanta-Silk-Android
           path: |
-            android/Vanta-Obsidian-1.12.0-Android.apk
+            android/Vanta-Silk-1.13.0-Android.apk
             android/SHA256SUMS-Android.txt
             android/badging.txt
             android/app/build/outputs/apk/release/app-release-unsigned.apk
