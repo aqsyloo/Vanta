@@ -242,7 +242,7 @@ function title(n) {
   $("#lead").textContent = ch[ru ? 6 : 5];
   $("#label").textContent = n
     ? "0" + n + "　/　" + ch[ru ? 2 : 1]
-    : "Silk　/　1.13.0";
+    : "Silk　/　1.13.1";
   $("#cta span").textContent =
     n === 3
       ? tr("Try wallpapers", "Выбрать обои")

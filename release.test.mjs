@@ -11,6 +11,7 @@ import {
   repository,
 } from "./src/release.ts";
 const text = (file) => readFileSync(file, "utf8");
+const mobile = "1.13.0";
 const html = text("docs/download.html");
 
 test("Release checks distinguish latest and stable versions", () => {
@@ -25,9 +26,9 @@ test("Release checks distinguish latest and stable versions", () => {
   });
   assert.equal(newer("v" + build), false);
   assert.equal(newer("v1.0.0"), false);
-  assert.equal(newer("v1.13.1", build), true);
+  assert.equal(newer("v1.13.2", build), true);
   assert.equal(newer("v1.2.1", preview), false);
-  assert.equal(newer("v1.13.0", preview), preview.includes("-"));
+  assert.equal(newer("v1.13.1", preview), preview.includes("-"));
   assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
   assert.equal(newer("v0.10.0", "0.9.9"), true);
   assert.equal(newer("v0.9.5", "1.0.0"), false);
@@ -50,10 +51,11 @@ test("Windows installer follows the build while download links and updater remai
   for (const file of [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Silk-1.13.0-Android.apk",
+    "Vanta-Silk-" + mobile + "-Android.apk",
     "Vanta-unsigned.ipa",
   ]) {
-    const link = repository + "/releases/download/v" + build + "/" + file;
+    const version = /\.(apk|ipa)$/.test(file) ? mobile : build;
+    const link = repository + "/releases/download/v" + version + "/" + file;
     assert.equal(html.split(link).length - 1, 2);
     assert.ok(text("README.md").includes(link));
     assert.ok(text("docs/index.html").includes(link));
@@ -66,7 +68,7 @@ test("Windows installer follows the build while download links and updater remai
   assert.deepEqual(files, [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Silk-" + build + "-Android.apk",
+    "Vanta-Silk-" + mobile + "-Android.apk",
     "Vanta-unsigned.ipa",
   ]);
   assert.equal(html.match(/[A-F0-9]{64}/g)?.length, 4);

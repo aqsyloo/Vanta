@@ -1,3 +1,11 @@
+# VANTA 1.13.1 Silk for Windows
+
+- Reproduced the loss of keyboard focus on the first address click after a link navigation in the 1.13.0 portable package. The 1.13.1 portable package passed the same test. Both runs used isolated profiles and a local HTTP server.
+- Run `node check-address.cjs --native` on an interactive Windows desktop. The test disables CDP focus emulation, sends mouse messages to the actual WebView2 children and types into the window with native keyboard focus. It checks full selection, caret placement, dragging a range from an unfocused field, replacement, Escape, the Ctrl+L and Ctrl+K host dispatch path, Enter and another edit after a second navigation. Shortcut dispatch is simulated, not a physical key combination.
+- The release executable passed that test and the regular address suite at 100%, 125% and 150% WebView2 scale. The fixture does not depend on a public site.
+- TypeScript, production UI bundle, 24 Rust tests and 91 Node tests passed. Checked English and Russian downloads and the desktop and phone layouts with `check-continuum.cjs`.
+- Verified installation and upgrade from 1.13.0, backup and rollback, locked-file protection, uninstall and profile preservation in isolated paths. Windows packages are unsigned. The 1.13.0 Android and iOS downloads are unchanged.
+
 # VANTA 1.13.0 Silk
 
 ## Windows

@@ -133,7 +133,7 @@ export function PerformanceLab({
     >
       <div className="mast13">
         <span>
-          <Activity size={15} /> SILK　/　1.13.0
+          <Activity size={15} /> SILK　/　1.13.1
         </span>
         <button onClick={reset}>
           {tr("Сбросить замеры", "Clear samples")}

@@ -1153,7 +1153,10 @@ notify(&ui, msg)
                                 if v.set_visible(!minimized).is_ok(){ visible.insert(*k); }
                             }
                         }
-                        if minimized {return;}
+                        // A pointer press has already focused the shell. Calling MoveFocus
+                        // again while the mouse is down blurs the input, which sends a
+                        // second show message and returns the keyboard to the page.
+                        if minimized || msg["editing"] == true { return; }
                         if msg["finding"]!=true && (id > 0 || !grid.ids.is_empty()) {
                             let _ = tabs.get(&id).unwrap_or(&ui).focus();
                         } else {
@@ -1271,7 +1274,15 @@ notify(&ui, msg)
                             notify(&ui, msg);
                         }
                     }
-                    "favicon" | "file" | "cleared" | "blocked" | "error" | "key" | "title"
+                    "key" => {
+                        // Ctrl+L / Ctrl+K from a site have no pointer press to focus the
+                        // shell. Transfer focus before the DOM handler selects the URL.
+                        if grid.ids.contains(&id) && matches!(msg["key"].as_u64(), Some(75 | 76)) {
+                            let _ = ui.focus();
+                        }
+                        notify(&ui, msg);
+                    }
+                    "favicon" | "file" | "cleared" | "blocked" | "error" | "title"
                     | "popup" => notify(&ui, msg),
                     _ => (),
                 }

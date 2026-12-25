@@ -16,12 +16,153 @@ async function listen(server) {
   return server.address().port;
 }
 
+// Run with node check-address.cjs --native on an interactive Windows desktop.
+async function nativeAddress(p, app, dir, url, requests) {
+  const { execFileSync } = require("node:child_process");
+  const probe = path.join(dir, "AddressInput.exe");
+  const compiler = path.join(
+    process.env.SystemRoot,
+    "Microsoft.NET/Framework64/v4.0.30319/csc.exe",
+  );
+  execFileSync(
+    compiler,
+    [
+      "/nologo",
+      "/platform:x64",
+      "/out:" + probe,
+      path.join(__dirname, "check-address-input.cs"),
+    ],
+    { windowsHide: true },
+  );
+  const input = p.locator("header input");
+  const cdp = await p.context().newCDPSession(p);
+  // Playwright otherwise reports a focused shell while the site owns the keyboard.
+  await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: false });
+  const dpi = await p.evaluate(() => devicePixelRatio);
+  const drive = async (action, ...coords) => {
+    execFileSync(
+      probe,
+      [
+        String(app.pid),
+        action,
+        ...coords.map((v) =>
+          typeof v === "number" ? String(Math.round(v * dpi)) : v,
+        ),
+      ],
+      { windowsHide: true },
+    );
+    await p.waitForTimeout(300);
+  };
+  const state = () =>
+    input.evaluate((e) => [
+      document.hasFocus() && document.activeElement === e,
+      e.value,
+      e.selectionStart,
+      e.selectionEnd,
+    ]);
+  const address = url + "arrived";
+  await p.waitForTimeout(700);
+  await drive("page", 45, 45);
+  await p.waitForFunction(
+    (value) => document.querySelector("header input").value === value,
+    address,
+  );
+  await p.waitForTimeout(500);
+  assert(requests.includes("/arrived"));
+  assert.equal(
+    await p.evaluate(() => document.hasFocus()),
+    false,
+    "Site must own native focus before the click",
+  );
+  const box = await input.boundingBox(),
+    x = box.x + 46,
+    y = box.y + box.height / 2;
+  await drive("shell", x, y);
+  assert.deepEqual(
+    await state(),
+    [true, address, 0, address.length],
+    "First click must retain focus and select the URL",
+  );
+  await drive("shell", x + 26, y);
+  const [focused, value, a, b] = await state();
+  assert.ok(
+    focused && a === b && a > 0 && a < value.length,
+    "Second click places the caret",
+  );
+  await drive("page", 45, 45);
+  await p.waitForFunction(() => !document.hasFocus());
+  await drive("shell", x, y, x + 87);
+  const [editing, original, start, end] = await state();
+  assert.ok(
+    editing && start > 0 && end > start && end < original.length,
+    "First drag must anchor at the pressed character",
+  );
+  if (process.env.VANTA_FOCUS_SHOT)
+    await p.screenshot({
+      path: process.env.VANTA_FOCUS_SHOT,
+      clip: {
+        x: 0,
+        y: 0,
+        width: await p.evaluate(() => innerWidth),
+        height: 106,
+      },
+    });
+  await drive("type", "abc");
+  const expected = original.slice(0, start) + "abc" + original.slice(end);
+  assert.deepEqual(await state(), [true, expected, start + 3, start + 3]);
+  await drive("type", "Escape");
+  await p.waitForFunction(
+    (value) =>
+      document.querySelector("header input").value === value &&
+      !document.hasFocus(),
+    address,
+  );
+  // Exercise the same host dispatcher used after a site handles Ctrl+L/K.
+  for (const key of [76, 75]) {
+    await p.evaluate(
+      (key) =>
+        window.ipc.postMessage(JSON.stringify({ op: "key", id: 1, key })),
+      key,
+    );
+    await p.waitForTimeout(400);
+    assert.deepEqual(
+      await state(),
+      [true, address, 0, address.length],
+      "Address shortcut from page",
+    );
+    await drive("type", "Escape");
+    await p.waitForFunction(
+      () => document.querySelector("header input") !== document.activeElement,
+    );
+    await drive("page", 45, 45);
+    await p.waitForFunction(() => !document.hasFocus());
+  }
+  await drive("shell", x, y);
+  await drive("type", url + "changed");
+  assert.equal(await input.inputValue(), url + "changed");
+  await drive("type", "Enter");
+  await p.waitForFunction(
+    (value) =>
+      document.querySelector("header input").value === value &&
+      !document.hasFocus(),
+    url + "changed",
+  );
+  await p.waitForTimeout(450);
+  assert(requests.includes("/changed"));
+  await drive("shell", x, y);
+  assert.deepEqual(await state(), [true, url + "changed", 0, url.length + 7]);
+  console.log(
+    "Native click, caret, drag, text replacement, Escape, shortcut dispatch and second navigation OK",
+    dpi,
+  );
+}
+
 async function measure() {
   const requests = [];
   const server = http.createServer((req, res) => {
     requests.push(req.url);
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    res.end("<title>Local page</title>");
+    res.end('<title>Local page</title><a style="display:block;width:380px;height:340px" href="/arrived">Open page</a>');
   });
   const dir = mkdtempSync(path.join(os.tmpdir(), "vanta-switch-"));
   const profile = path.join(dir, "VantaBrowser");
@@ -39,7 +180,7 @@ async function measure() {
         .readFileSync("src/release.ts", "utf8")
         .match(/build = "([^"]+)"/)[1],
       scene: 28,
-      lang: process.argv[2] || "ru",
+      lang: process.argv.includes("--native") ? "ru" : process.argv[2] || "ru",
       auto: false,
       updates: false,
       filters: false,
@@ -96,6 +237,10 @@ async function measure() {
       url,
     );
     p = page;
+    if (process.argv.includes("--native")) {
+      await nativeAddress(p,app,dir,url,requests);
+      return;
+    }
     const wait = (ms) => p.waitForTimeout(ms),
       title = (name) =>
         p

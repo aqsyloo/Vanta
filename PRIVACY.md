@@ -1,4 +1,4 @@
-# Privacy in VANTA 1.13.0 Silk
+# Privacy in VANTA 1.13.1 Silk
 
 Silk topic grouping uses local tab titles and hostnames. The optional hover preview makes an HTTPS request after a dwell, limited to a link on the same origin. The destination may redirect and observe a visit. Leave this option off to avoid loading sites on hover. Private tabs, Streamer mode and gaming mode disable automatic hover previews. The Shift shortcut remains separate. Scroll controls receive direction signals, never page text.
 

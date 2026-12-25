@@ -54,6 +54,7 @@ export function AddressField({
 }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
   const initial = useRef(url);
+  const firstPress = useRef(false);
   const [active, highlight] = useState(-1);
   const menu = useRef<HTMLDivElement>(null);
   const host = focus
@@ -164,13 +165,28 @@ export function AddressField({
         ref={field}
         placeholder={search}
         value={focus ? (draft ?? initial.current) : streamer ? "" : url}
+        onMouseDown={(e) => {
+          firstPress.current = e.button === 0 && !e.shiftKey && !focus;
+        }}
         onFocus={(e) => {
           if (focus) return;
           initial.current = url;
           edit(true);
-          e.currentTarget.select();
+          // WebView2 can restore the old range during focus, even after Escape.
+          // Collapse it here so a new drag anchors at the pressed character.
+          if (firstPress.current) e.currentTarget.setSelectionRange(0, 0);
+          else e.currentTarget.select();
         }}
-        onBlur={() => edit(false)}
+        onClick={(e) => {
+          const input = e.currentTarget;
+          if (firstPress.current && e.detail === 1 && input.selectionStart === input.selectionEnd)
+            input.select();
+          firstPress.current = false;
+        }}
+        onBlur={() => {
+          firstPress.current = false;
+          edit(false);
+        }}
         onChange={(e) => change(e.target.value)}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing || e.keyCode === 229) {

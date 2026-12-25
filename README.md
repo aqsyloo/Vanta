@@ -1,6 +1,6 @@
 <p align="center"><img width="112" src="mark.svg" alt="VANTA"></p>
 
-# VANTA 1.13.0 · Silk
+# VANTA 1.13.1 · Silk
 
 [Download Silk](https://aqsyloo.github.io/Vanta/download.html#install) for Windows, Android, iPhone and iPad.
 
@@ -28,7 +28,7 @@ Use **VANTA Link** to continue reading on a paired device. Cinema UI can hide th
 
 ## Current public release · Silk
 
-[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.13.0/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.13.0/Vanta-Silk-1.13.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.13.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
+[**Download for Windows**](https://github.com/aqsyloo/Vanta/releases/download/v1.13.1/Vanta-Setup-x64.exe) · [**Android APK**](https://github.com/aqsyloo/Vanta/releases/download/v1.13.0/Vanta-Silk-1.13.0-Android.apk) · [**iPhone & iPad IPA**](https://github.com/aqsyloo/Vanta/releases/download/v1.13.0/Vanta-unsigned.ipa) · [All downloads](https://aqsyloo.github.io/Vanta/download.html#install)
 
 Windows x64 is the stable desktop release. The signed Android 8+ APK uses the same signing certificate as 1.12.0. The 1.4 preview has a separate app identity. The unsigned IPA requires signing both the app and its search widget before installation on iOS or iPadOS 16+.
 
@@ -52,6 +52,8 @@ The [Android project](android/README.md) runs on Android 8.0 and up with the sys
 
 ## VANTA for Windows
 
+**1.13.1 Silk for Windows** · Click the address after navigation to select it, or drag across just the part you want to edit. Android and iOS remain on 1.13.0.
+
 **1.13.0 Silk** · Press Ctrl+Space to search commands. Pin a tool to the toolbar or open Performance Lab to see memory use, startup time and tab switching latency.
 
 A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separate work and gaming tabs, put idle pages to sleep and recover only the tabs you need. The start page works offline. No VANTA account is required.
@@ -60,16 +62,16 @@ A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separa
 
 ![Silk wallpaper collection on Windows](docs/pulse/windows-detail.png)
 
-## Download 1.13.0 · Silk
+## Download 1.13.1 · Silk
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.13.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.13.0/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v1.13.1/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v1.13.1/Vanta-Windows-x64.zip) · [SHA-256](SHA256SUMS.txt)
 
 Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These binaries are unsigned. Compare the output of `Get-FileHash .\Vanta-Setup-x64.exe -Algorithm SHA256` with the published checksum. Close VANTA before installing or replacing files. For the ZIP, extract all files together and launch vanta.exe.
 
 ## Silk upgrade and privacy
 
 - The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with earlier stable versions. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
-- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Silk privacy](https://github.com/aqsyloo/Vanta/blob/v1.13.0/PRIVACY.md).
+- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Silk privacy](https://github.com/aqsyloo/Vanta/blob/v1.13.1/PRIVACY.md).
 - Legacy Windows beta builds have separate profiles. Use Diagnostics to import bookmarks from a preview library.json.
 - Check for updates in About. In General settings, opt into automatic installation on exit at the standard install location. Use manual downloads for custom paths or portable copies.
 
@@ -112,7 +114,7 @@ cargo build --release --locked
 ./package.ps1 -Preview
 ```
 
-The preview switch keeps the installer, ZIP and checksums under qa-pulse-1.13.0 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
+The preview switch keeps the installer, ZIP and checksums under qa-pulse-1.13.1 so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
 
 With Microsoft Edge and playwright-core installed, run `node check-tour.cjs`, `node check-tour.cjs motion` and `node check-nebula.cjs` to validate the website.
 

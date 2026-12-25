@@ -99,6 +99,7 @@
   box-shadow: none;
   transition: none;
   caret-color: currentColor;
+  user-select: text;
   padding-block: 0;
 }
 .app.glass20 .homeCore .searchA {

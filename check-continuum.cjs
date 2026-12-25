@@ -189,7 +189,7 @@ server.listen(0, "127.0.0.1", async () => {
           });
         if (file === "index") {
           await p.click(".get");
-          const packages = await p.locator("#downloads a[href*='/download/v1.13.0/']").evaluateAll(nodes=>nodes.map(el=>el.href.split("/").pop()).sort());
+          const packages = await p.locator("#downloads a[href*='/releases/download/v']").evaluateAll(nodes=>nodes.map(el=>el.href.split("/").pop()).sort());
           assert.deepEqual(packages, fs.readFileSync("SHA256SUMS.txt","utf8").trim().split(/\r?\n/).map(line=>line.split("  ")[1]).sort());
           await p.click("#downloads .exit");
           await p.click("#filmOpen");

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.1 · Silk for Windows
+
+- Fixed the address field losing keyboard focus back to the page during a click after navigation. A single click selects the URL, another click places the caret and dragging selects a range.
+- Escape restores the current URL. Ctrl+L and Ctrl+K move focus from the site to the address field.
+- Android and iOS remain on 1.13.0.
+
 ## 1.13.0 · Silk
 
 - Added editable Favorites to mobile, floating phone controls with a tab counter, and tablet layouts that keep horizontal tabs visible. Refined card transitions and video seeking.

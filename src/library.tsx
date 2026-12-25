@@ -718,6 +718,9 @@ export function Hub({
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
       <p>
+        1.13.1 Silk　·　{tr("Исправлены выделение и ввод адреса после перехода на сайт.","Fixed selecting and editing the address after navigation.")}
+      </p>
+      <p>
         1.13.0 Silk　·　{tr("Избранное, Студия, группы по темам и предпросмотр ссылок.","Favorites, Studio, topic groups and link previews.")}
       </p>
       <p>
