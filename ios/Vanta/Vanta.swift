@@ -2367,7 +2367,7 @@ struct PulseSettings:View {
             List {
                 if !page.secret {MirageUpdateSettings(ru:ru)}
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA  /  LUMEN  2.0.0  RC") {
+                Section("VANTA  /  LUMEN  2.0.0") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)

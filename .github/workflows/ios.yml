@@ -32,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.family == 'iPhone'
         with:
-          name: Vanta-LumenRC-iOS-unsigned
+          name: Vanta-Lumen-iOS-unsigned
           path: |
             ios/build/Vanta-unsigned.ipa
             ios/build/Vanta-AppOnly-unsigned.ipa
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.family == 'iPhone' && !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')
         with:
-          name: Vanta-LumenRC-Simulator
+          name: Vanta-Lumen-Simulator
           path: ios/build/Vanta-Simulator.zip
           if-no-files-found: error
       - name: Check ${{ matrix.family }} layout and take screenshots
@@ -51,7 +51,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')
         with:
-          name: Vanta-LumenRC-Screens-${{ matrix.family }}
+          name: Vanta-Lumen-Screens-${{ matrix.family }}
           path: ios/build/screens/${{ matrix.family }}*.png
           if-no-files-found: error
       - name: Check card gestures, Trails, Glide inbox and saving images
@@ -61,6 +61,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && matrix.family == 'iPhone' && !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')
         with:
-          name: Vanta-LumenRC-iPhone-Tests
+          name: Vanta-Lumen-iPhone-Tests
           path: ios/build/screens/iPhone-photo.png
           if-no-files-found: error

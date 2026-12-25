@@ -1961,7 +1961,7 @@ public final class BrowserActivity extends Activity {
         TextView info=text(tr("Checks public releases while using normal tabs. No browsing history is sent. Installation is always manual.",
                 "Проверка идёт в обычных вкладках. История не отправляется. Установка только вручную."),14,0xffc7cfda);
         info.setSingleLine(false);info.setGravity(Gravity.START);body.addView(info,FILL,WRAP);
-        showMenu(new AlertDialog.Builder(this).setTitle( "Lumen RC  ·  "+buildTag).setView(body)
+        showMenu(new AlertDialog.Builder(this).setTitle( "Lumen  ·  "+buildTag).setView(body)
             .setPositiveButton(hasUpdate()?tr("Update","Обновить"):tr("Check now","Проверить"),(d,n)->{
                 if(hasUpdate())openUpdate();else if(checkingUpdate)flash(tr("Checking GitHub…","Проверяем GitHub…"));else checkUpdate(true);
             }).setNegativeButton(tr("Done","Готово"),null));
