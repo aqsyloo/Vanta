@@ -28,13 +28,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.family == 'iPhone'
         with:
-          name: Vanta-Prism-iOS-unsigned
+          name: Vanta-Obsidian-iOS-unsigned
           path: ios/build/Vanta-unsigned.ipa
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: matrix.family == 'iPhone'
         with:
-          name: Vanta-Prism-Simulator
+          name: Vanta-Obsidian-Simulator
           path: ios/build/Vanta-Simulator.zip
           if-no-files-found: error
       - name: Check ${{ matrix.family }} layout and take screenshots
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Vanta-Prism-Screens-${{ matrix.family }}
+          name: Vanta-Obsidian-Screens-${{ matrix.family }}
           path: ios/build/screens/${{ matrix.family }}*.png
           if-no-files-found: error
       - name: Check card gestures, transition and saving images
@@ -53,6 +53,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && matrix.family == 'iPhone'
         with:
-          name: Vanta-Prism-iPhone-Tests
+          name: Vanta-Obsidian-iPhone-Tests
           path: ios/build/screens/iPhone-photo.png
           if-no-files-found: error

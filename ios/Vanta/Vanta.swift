@@ -189,6 +189,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     private func makeSurface()->WKWebView {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
+        config.allowsPictureInPictureMediaPlayback = true
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         if secret {config.websiteDataStore = .nonPersistent()}
         let web = WKWebView(frame: .zero, configuration: config)
@@ -648,7 +649,7 @@ struct TabCard: View {
             VStack(spacing:width*0.04) {
                 Image("Mark").resizable().scaledToFit().frame(width:width*0.22,height:width*0.22)
                 Text("VANTA").font(.system(size:width*0.09,weight:.bold)).tracking(3)
-                Text("PRISM").font(.system(size:width*0.045,weight:.bold)).tracking(2).foregroundStyle(.mint)
+                Text("OBSIDIAN").font(.system(size:width*0.045,weight:.bold)).tracking(2).foregroundStyle(.mint)
                 Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
                     .font(.system(size:width*0.055)).padding(.horizontal,10).padding(.vertical,6)
                     .background(.white.opacity(0.1),in:Capsule())
@@ -656,7 +657,7 @@ struct TabCard: View {
         }
     }
     var body:some View {
-        let shape=RoundedRectangle(cornerRadius:17,style:.continuous)
+        let shape=RoundedRectangle(cornerRadius:21,style:.continuous)
         ZStack {
             VStack(spacing:8) {
                 ZStack {
@@ -664,7 +665,7 @@ struct TabCard: View {
                     preview
                 }.frame(width:width,height:width*1.36)
                     .clipShape(shape)
-                    .overlay(shape.strokeBorder(current ? Color.mint : Color.white.opacity(0.18),lineWidth:current ? 2:1))
+                    .overlay(shape.strokeBorder(current ? Color(red:0.73,green:0.83,blue:1) : Color.white.opacity(0.18),lineWidth:current ? 2:1))
                 HStack(spacing:5) {
                     Image(systemName:page.secret ? "lock.fill" : (host.isEmpty ? "square.grid.3x3.fill":"globe"))
                         .foregroundStyle(current ? Color.mint:Color.secondary)
@@ -688,7 +689,9 @@ struct TabCard: View {
                     .frame(width:44,height:44).contentShape(Rectangle())
             }.accessibilityLabel((ru ? "Закрыть вкладку, ":"Close tab, ")+title)
         }
-        .offset(x:offset).opacity(1-min(1,Double(abs(offset)/width)))
+        .scaleEffect(reduce ? 1 : 1-min(0.055,abs(offset)/width*0.095))
+        .offset(x:offset)
+        .opacity(1-min(1,pow(Double(abs(offset)/width),1.35)))
         .allowsHitTesting(!closing)
     }
 }
@@ -841,7 +844,7 @@ private struct TabReveal: ViewModifier {
         let height = small ? min(size.height,start.height / ratio) : size.height
         content
             .mask(alignment: .top) {
-                RoundedRectangle(cornerRadius: small ? 17 / ratio : 0, style: .continuous)
+                RoundedRectangle(cornerRadius: small ? 21 / ratio : 0, style: .continuous)
                     .frame(width:size.width,height:height)
             }
             .scaleEffect(scale,anchor:.topLeading)
@@ -856,6 +859,7 @@ private struct OverviewButton: View {
         let count=session.visibleTabs.count
         Button {
             session.peek=nil
+            session.feedback()
             session.active.capture()
             session.grid=true
         } label:{
@@ -888,6 +892,7 @@ struct Browser: View {
 
     private func select(_ page:Page,_ rect:CGRect) {
         guard flight==nil, session.grid else{return}
+        if session.active===page {session.feedback()}
         session.switchTo(page)
         if quiet || rect.width<1 || page.secret {
             session.grid=false
@@ -937,8 +942,8 @@ struct Browser: View {
             do {
                 try await Task.sleep(nanoseconds:16_000_000)
                 guard session.grid,flight==from else{return}
-                withAnimation(.timingCurve(0.22,0.82,0.24,1,duration:0.40)){expanded=true}
-                try await Task.sleep(nanoseconds:405_000_000)
+                withAnimation(.timingCurve(0.19,0.82,0.21,1,duration:0.34)){expanded=true}
+                try await Task.sleep(nanoseconds:350_000_000)
                 guard flight==from else{return}
                 var t=Transaction()
                 t.disablesAnimations=true
@@ -1166,6 +1171,7 @@ struct PageView: View {
     @State private var address = ""
     @State private var invalid = false
     @GestureState private var swipe:CGFloat=0
+    @AppStorage("obsidianShortcut") private var shortcut=0
     @AppStorage("leftOverview") private var leftOverview=false
     @Environment(\.accessibilityReduceMotion) private var quietMotion
     @State private var showPulse = false
@@ -1215,8 +1221,21 @@ struct PageView: View {
             }
         }
     }
+    @ViewBuilder private var quickControl:some View {
+        if shortcut==1 {libraryButton}
+        else if shortcut==2 {
+            control("square.grid.2x2",tr("Инструменты","Tools")){showPulse=true}
+        } else if page.location.isEmpty && !page.back {addButton}
+        else {backButton}
+    }
     private var pageMenu:some View {
         Menu {
+            if shortcut != 0 && inline {backButton}
+            if !page.location.isEmpty {
+                Button {
+                    page.web.evaluateJavaScript("(()=>{const v=document.querySelector('video');if(v){v.controls=true;if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();else v.requestFullscreen?.()}})()",in:nil,in:.defaultClient,completionHandler:nil)
+                } label:{Label(tr("Видео на весь экран","Full screen video"),systemImage:"arrow.up.left.and.arrow.down.right")}
+            }
             Button {showPulse=true} label:{Label(tr("Настройки и инструменты","Settings and tools"),systemImage:"gearshape")}
             Button {showLibrary=true} label:{Label(tr("Закладки","Bookmarks"),systemImage:"book")}.disabled(page.secret)
             Button {session.toggle(page.location)} label:{
@@ -1255,8 +1274,7 @@ struct PageView: View {
                 if inline {
                     Group {
                         if leftOverview {overview}
-                        else if page.location.isEmpty && !page.back {addButton}
-                        else {backButton}
+                        else {quickControl}
                     }.glassSurface(Circle())
                 } else if !phone && size == .regular {tools}
             }
@@ -1305,7 +1323,7 @@ struct PageView: View {
             }else if inline {
                 HStack(spacing:0){
                     if leftOverview {
-                        if page.location.isEmpty && !page.back {addButton} else {backButton}
+                        quickControl
                     } else {overview}
                     pageMenu
                 }
@@ -1493,7 +1511,7 @@ private struct WallpaperGallery: View {
 
 struct PulseBackground: View {
     var still=false
-    @AppStorage("continuum.sky") private var index=0
+    @AppStorage("continuum.sky") private var index=25
     @AppStorage("eco") private var eco=false
     @Environment(\.accessibilityReduceMotion) var reduce
     @Environment(\.scenePhase) var phase
@@ -1519,7 +1537,7 @@ struct PulseBackground: View {
                             }
                         }
                     }
-                    LinearGradient(colors:[.black.opacity(0.54),.black.opacity(0.16),.black.opacity(0.30)],startPoint:.top,endPoint:.bottom)
+                    LinearGradient(colors:[.black.opacity(0.48),.black.opacity(0.05),.black.opacity(0.62)],startPoint:.top,endPoint:.bottom)
                 }.frame(width:size.width,height:size.height).clipped()
             }
         }.allowsHitTesting(false).accessibilityHidden(true)
@@ -1535,20 +1553,28 @@ struct Launchpad:View {
     @Environment(\.verticalSizeClass) private var vertical
     var body: some View {
         ZStack {
-            PulseBackground()
+            PulseBackground(still:session.grid)
+            GeometryReader { geo in
             ScrollView {
-                VStack(spacing:16) {
-                    Image("Mark").resizable().scaledToFit().frame(width:76,height:76)
-                    Text("VANTA").font(.largeTitle.bold()).tracking(7)
-                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "PRISM")
+                VStack(spacing:10) {
+                    Image("Mark").resizable().scaledToFit().frame(width:62,height:62)
+                    Text("VANTA").font(.system(size:36,weight:.semibold,design:.rounded)).tracking(6)
+                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "OBSIDIAN")
                         .font(.caption.bold()).tracking(5).foregroundStyle(Color(red:0.72,green:0.84,blue:1))
+                    Spacer(minLength:24)
                     Button(action:search) {
-                        Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
-                            .padding(.horizontal,22).frame(height:50)
-                    }.glassSurface(Capsule())
+                        HStack(spacing:12) {
+                            Image(systemName:"magnifyingglass")
+                            Text(ru ? "Начать поиск":"Search the web").lineLimit(1)
+                            Spacer()
+                            Image(systemName:"arrow.right").font(.body.bold()).foregroundStyle(.black)
+                                .frame(width:34,height:34).background(.white,in:Circle())
+                        }.padding(.leading,19).padding(.trailing,10).frame(height:54)
+                    }.glassSurface(Capsule()).frame(maxWidth:510).padding(.horizontal,20)
+                    .padding(.bottom,6)
                     if !page.secret && tiles {
                         HStack(spacing:16) {
-                            ForEach(Array((session.bookmarks.isEmpty ? ["https://github.com","https://www.youtube.com","https://wikipedia.org"] : session.bookmarks).prefix(3)),id:\.self) { link in
+                            ForEach(Array((session.bookmarks.isEmpty ? ["https://github.com","https://www.youtube.com","https://wikipedia.org"] : session.bookmarks).prefix(geo.size.width>640 ? 5 : 3)),id:\.self) { link in
                                 Button { if let url=URL(string:link){page.visit(url)} } label: {
                                     let host=URL(string:link)?.host?.replacingOccurrences(of:"www.",with:"") ?? ""
                                     VStack(spacing:7) {
@@ -1560,7 +1586,10 @@ struct Launchpad:View {
                             }
                         }.padding(12).glassSurface(RoundedRectangle(cornerRadius:29,style:.continuous))
                     }
-                }.frame(maxWidth:.infinity).padding(.top,vertical == .compact ? 12 : 36)
+                }.frame(maxWidth:.infinity,minHeight:max(240,geo.size.height*0.84))
+                .padding(.top,vertical == .compact ? 12 : geo.size.height*0.065)
+                .padding(.bottom,20)
+            }
             }
         }
     }
@@ -1616,7 +1645,7 @@ struct PulseSettings:View {
     @ObservedObject var page:Page
     @ObservedObject var downloads = Downloads.shared
     @Binding var ru:Bool
-    @AppStorage("continuum.sky") private var sky=0
+    @AppStorage("continuum.sky") private var sky=25
     @AppStorage("shield") private var shield=true
     @AppStorage("engine") private var engine=0
     @State private var group=""
@@ -1635,7 +1664,7 @@ struct PulseSettings:View {
         NavigationStack {
             List {
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA  /  PRISM  1.11.0") {
+                Section("VANTA  /  OBSIDIAN  1.12.0") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)
@@ -2269,10 +2298,10 @@ private struct FlowIsland:View {
                     .transition(.scale(scale:0.93).combined(with:.opacity))
             }
         }.animation(.easeOut(duration:0.22),value:media.isEmpty)
-        .task(id:phase){
-            guard phase == .active else{return}
+        .task(id:phase == .active && (end>0 || !downloads.transfers.isEmpty || !page.location.isEmpty)){
+            guard phase == .active && (end>0 || !downloads.transfers.isEmpty || !page.location.isEmpty) else{return}
             while !Task.isCancelled {
-                now=Date()
+                if end>0 {now=Date()}
                 if let id=downloads.transfers.keys.first {progress=downloads.fraction(id)}
                 if !page.location.isEmpty && !page.loading && !page.secret {
                     let script="(()=>{const e=document.querySelector('audio,video');return e&&(!e.paused||e.currentTime>0)&&!e.ended?[e.paused?'0':'1',(navigator.mediaSession?.metadata?.title||document.title||'Media').slice(0,80)]:[]})()"
@@ -2329,10 +2358,18 @@ private struct EclipsePreferences:View {
     @AppStorage("addressTop") private var addressTop=false
     @AppStorage("compactPhoneBar") private var compactBar=true
     @AppStorage("leftOverview") private var leftTabs=false
+    @AppStorage("obsidianShortcut") private var shortcut=0
     @AppStorage("cookies") var cookies=false
     @Environment(\.dismiss) var dismiss
     var body:some View {
-        Section("Glass"){
+        Section("Obsidian"){
+            if UIDevice.current.userInterfaceIdiom == .phone && compactBar && !addressTop {
+                Picker(ru ? "Быстрая кнопка":"Quick button", selection:$shortcut) {
+                    Text(ru ? "Новая или назад":"New or back").tag(0)
+                    Text(ru ? "Закладки":"Bookmarks").tag(1)
+                    Text(ru ? "Инструменты":"Tools").tag(2)
+                }
+            }
             if UIDevice.current.userInterfaceIdiom == .phone && compactBar && !addressTop {Toggle(ru ? "Вкладки слева":"Tabs on the left",isOn:$leftTabs)}
             if UIDevice.current.userInterfaceIdiom == .pad {
                 Toggle(ru ? "Адресная строка сверху":"Address bar at the top",isOn:$addressTop)
