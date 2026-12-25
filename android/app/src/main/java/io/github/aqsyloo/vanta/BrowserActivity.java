@@ -109,9 +109,9 @@ public final class BrowserActivity extends Activity {
         if(mode==3){
             int a=Math.max(138,alpha-20);
             surface.setColors(new int[]{
-                Color.argb(alpha,76+r,82+g,96+b),Color.argb(a,35+r,38+g,51+b),
+                Color.argb(alpha,89+r,98+g,114+b),Color.argb(a,29+r,36+g,48+b),
                 Color.argb(a,15+r,17+g,24+b),Color.argb(a,25+r,30+g,45+b),
-                Color.argb(alpha,53+r,64+g,83+b)});
+                Color.argb(alpha,47+r,72+g,91+b)});
             return;
         }
         surface.setColors(new int[]{
@@ -753,6 +753,9 @@ public final class BrowserActivity extends Activity {
     private void updateGlass(){
         int accent=active.accent;
         int opacity=prefs.getBoolean("oled",false)?255:255-prefs.getInt("glass",44);
+        // Use the luminance already measured while decoding. No per-frame reads.
+        if (!prefs.getBoolean("oled",false) && active.url.isEmpty() && wallLoaded >= 0 && finishIndex()==3)
+            opacity=Math.min(250,opacity+Math.max(0,wallLight-90)/3);
         tintLens(addressGlass,accent,opacity);
         addressGlass.setStroke(dp(1),address.hasFocus()?MINT:finishIndex()==3?0x80e0f2ff:0x51ffffff);
     }
@@ -1958,7 +1961,7 @@ public final class BrowserActivity extends Activity {
         TextView info=text(tr("Checks public releases while using normal tabs. No browsing history is sent. Installation is always manual.",
                 "Проверка идёт в обычных вкладках. История не отправляется. Установка только вручную."),14,0xffc7cfda);
         info.setSingleLine(false);info.setGravity(Gravity.START);body.addView(info,FILL,WRAP);
-        showMenu(new AlertDialog.Builder(this).setTitle( "Lumen Beta  ·  "+buildTag).setView(body)
+        showMenu(new AlertDialog.Builder(this).setTitle( "Lumen RC  ·  "+buildTag).setView(body)
             .setPositiveButton(hasUpdate()?tr("Update","Обновить"):tr("Check now","Проверить"),(d,n)->{
                 if(hasUpdate())openUpdate();else if(checkingUpdate)flash(tr("Checking GitHub…","Проверяем GitHub…"));else checkUpdate(true);
             }).setNegativeButton(tr("Done","Готово"),null));
@@ -2280,11 +2283,11 @@ public final class BrowserActivity extends Activity {
         dock.topMargin=dp(14);dock.bottomMargin=dp(14);
         home.addView(glass,dock);
     }
-    private static final String[] WALL_NAMES={"Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion","Prismatic Sand","Afterglow","Inkfall","Chromatic Tide","Eventide","Ice Arches","Dawn Lake","Signal Rain","Rose Quartz","Halo Drift","Eclipse Bay","Ion Veil","Solar Loom","Black Pearl","Lunar Path","Mercury Arc","Pearl Lens","Blue Chrome","Penumbra","Quiet Orbit","Dark Meridian","Amber Fold","Rose Veil","Midnight Satin","Arctic Curtain","Jade Crown","Violet Drift","Ionic","Azure Fold","Celadon","Rosewater","Citrus","Iridescence","Umbra","Kepler","Saturn Blue","Pale Sun","Marsrise","Equinox","Mist Lake","Northern Fjord","Coral Dawn","Silent Peaks","Salt Flats","Last Light","Cobalt","Burnished Gold","Ice Petals","Malachite","Amethyst","Silk Road","Silver Wake","Moon Jelly","Indigo Current","Solar Wind","Sea Glass","After Midnight"};
-    private static final int[] WALL_ART={R.drawable.scene1,R.drawable.scene2,R.drawable.scene3,R.drawable.scene4,R.drawable.scene5,R.drawable.scene6,R.drawable.scene7,R.drawable.scene8,R.drawable.scene9,R.drawable.scene10,R.drawable.scene11,R.drawable.scene12,R.drawable.scene13,R.drawable.scene14,R.drawable.scene15,R.drawable.scene16,R.drawable.scene17,R.drawable.scene18,R.drawable.scene19,R.drawable.scene20,R.drawable.scene21,R.drawable.scene22,R.drawable.scene23,R.drawable.scene24,R.drawable.scene25,R.drawable.scene26,R.drawable.scene27,R.drawable.scene28,R.drawable.scene29,R.drawable.scene30,R.drawable.scene31,R.drawable.scene32,R.drawable.scene33,R.drawable.scene34,R.drawable.scene35,R.drawable.scene36,R.drawable.scene37,R.drawable.scene38,R.drawable.scene39,R.drawable.scene40,R.drawable.scene41,R.drawable.scene42,R.drawable.scene43,R.drawable.scene44,R.drawable.scene45,R.drawable.scene46,R.drawable.scene47,R.drawable.scene48,R.drawable.scene49,R.drawable.scene50,R.drawable.scene51,R.drawable.scene52,R.drawable.scene53,R.drawable.scene54,R.drawable.scene55,R.drawable.scene56,R.drawable.scene57,R.drawable.scene58,R.drawable.scene59,R.drawable.scene60,R.drawable.scene61,R.drawable.scene62,R.drawable.scene63,R.drawable.scene64,R.drawable.scene65,R.drawable.scene66,R.drawable.scene67,R.drawable.scene68,R.drawable.scene69,R.drawable.scene70,R.drawable.scene71,R.drawable.scene72,R.drawable.scene73,R.drawable.scene74,R.drawable.scene75,R.drawable.scene76,R.drawable.scene77,R.drawable.scene78,R.drawable.scene79,R.drawable.scene80,R.drawable.scene81,R.drawable.scene82,R.drawable.scene83,R.drawable.scene84,R.drawable.scene85,R.drawable.scene86,R.drawable.scene87,R.drawable.scene88,R.drawable.scene89,R.drawable.scene90,R.drawable.scene91,R.drawable.scene92};
-    private static final int[] WALL_MINI={R.drawable.mini1,R.drawable.mini2,R.drawable.mini3,R.drawable.mini4,R.drawable.mini5,R.drawable.mini6,R.drawable.mini7,R.drawable.mini8,R.drawable.mini9,R.drawable.mini10,R.drawable.mini11,R.drawable.mini12,R.drawable.mini13,R.drawable.mini14,R.drawable.mini15,R.drawable.mini16,R.drawable.mini17,R.drawable.mini18,R.drawable.mini19,R.drawable.mini20,R.drawable.mini21,R.drawable.mini22,R.drawable.mini23,R.drawable.mini24,R.drawable.mini25,R.drawable.mini26,R.drawable.mini27,R.drawable.mini28,R.drawable.mini29,R.drawable.mini30,R.drawable.mini31,R.drawable.mini32,R.drawable.mini33,R.drawable.mini34,R.drawable.mini35,R.drawable.mini36,R.drawable.mini37,R.drawable.mini38,R.drawable.mini39,R.drawable.mini40,R.drawable.mini41,R.drawable.mini42,R.drawable.mini43,R.drawable.mini44,R.drawable.mini45,R.drawable.mini46,R.drawable.mini47,R.drawable.mini48,R.drawable.mini49,R.drawable.mini50,R.drawable.mini51,R.drawable.mini52,R.drawable.mini53,R.drawable.mini54,R.drawable.mini55,R.drawable.mini56,R.drawable.mini57,R.drawable.mini58,R.drawable.mini59,R.drawable.mini60,R.drawable.mini61,R.drawable.mini62,R.drawable.mini63,R.drawable.mini64,R.drawable.mini65,R.drawable.mini66,R.drawable.mini67,R.drawable.mini68,R.drawable.mini69,R.drawable.mini70,R.drawable.mini71,R.drawable.mini72,R.drawable.mini73,R.drawable.mini74,R.drawable.mini75,R.drawable.mini76,R.drawable.mini77,R.drawable.mini78,R.drawable.mini79,R.drawable.mini80,R.drawable.mini81,R.drawable.mini82,R.drawable.mini83,R.drawable.mini84,R.drawable.mini85,R.drawable.mini86,R.drawable.mini87,R.drawable.mini88,R.drawable.mini89,R.drawable.mini90,R.drawable.mini91,R.drawable.mini92};
+    private static final String[] WALL_NAMES={"Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion","Prismatic Sand","Afterglow","Inkfall","Chromatic Tide","Eventide","Ice Arches","Dawn Lake","Signal Rain","Rose Quartz","Halo Drift","Eclipse Bay","Ion Veil","Solar Loom","Black Pearl","Lunar Path","Mercury Arc","Pearl Lens","Blue Chrome","Penumbra","Quiet Orbit","Dark Meridian","Amber Fold","Rose Veil","Midnight Satin","Arctic Curtain","Jade Crown","Violet Drift","Ionic","Azure Fold","Celadon","Rosewater","Citrus","Iridescence","Umbra","Kepler","Saturn Blue","Pale Sun","Marsrise","Equinox","Mist Lake","Northern Fjord","Coral Dawn","Silent Peaks","Salt Flats","Last Light","Cobalt","Burnished Gold","Ice Petals","Malachite","Amethyst","Silk Road","Silver Wake","Moon Jelly","Indigo Current","Solar Wind","Sea Glass","After Midnight","Caustic","Petal Glass","Polar Arc","Obsidian Tide","Verdigris","Dune Line","Selene","Twin Suns","Ion Transit","Pearl Drift","Event Silk","Midnight Iris"};
+    private static final int[] WALL_ART={R.drawable.scene1,R.drawable.scene2,R.drawable.scene3,R.drawable.scene4,R.drawable.scene5,R.drawable.scene6,R.drawable.scene7,R.drawable.scene8,R.drawable.scene9,R.drawable.scene10,R.drawable.scene11,R.drawable.scene12,R.drawable.scene13,R.drawable.scene14,R.drawable.scene15,R.drawable.scene16,R.drawable.scene17,R.drawable.scene18,R.drawable.scene19,R.drawable.scene20,R.drawable.scene21,R.drawable.scene22,R.drawable.scene23,R.drawable.scene24,R.drawable.scene25,R.drawable.scene26,R.drawable.scene27,R.drawable.scene28,R.drawable.scene29,R.drawable.scene30,R.drawable.scene31,R.drawable.scene32,R.drawable.scene33,R.drawable.scene34,R.drawable.scene35,R.drawable.scene36,R.drawable.scene37,R.drawable.scene38,R.drawable.scene39,R.drawable.scene40,R.drawable.scene41,R.drawable.scene42,R.drawable.scene43,R.drawable.scene44,R.drawable.scene45,R.drawable.scene46,R.drawable.scene47,R.drawable.scene48,R.drawable.scene49,R.drawable.scene50,R.drawable.scene51,R.drawable.scene52,R.drawable.scene53,R.drawable.scene54,R.drawable.scene55,R.drawable.scene56,R.drawable.scene57,R.drawable.scene58,R.drawable.scene59,R.drawable.scene60,R.drawable.scene61,R.drawable.scene62,R.drawable.scene63,R.drawable.scene64,R.drawable.scene65,R.drawable.scene66,R.drawable.scene67,R.drawable.scene68,R.drawable.scene69,R.drawable.scene70,R.drawable.scene71,R.drawable.scene72,R.drawable.scene73,R.drawable.scene74,R.drawable.scene75,R.drawable.scene76,R.drawable.scene77,R.drawable.scene78,R.drawable.scene79,R.drawable.scene80,R.drawable.scene81,R.drawable.scene82,R.drawable.scene83,R.drawable.scene84,R.drawable.scene85,R.drawable.scene86,R.drawable.scene87,R.drawable.scene88,R.drawable.scene89,R.drawable.scene90,R.drawable.scene91,R.drawable.scene92,R.drawable.scene93,R.drawable.scene94,R.drawable.scene95,R.drawable.scene96,R.drawable.scene97,R.drawable.scene98,R.drawable.scene99,R.drawable.scene100,R.drawable.scene101,R.drawable.scene102,R.drawable.scene103,R.drawable.scene104};
+    private static final int[] WALL_MINI={R.drawable.mini1,R.drawable.mini2,R.drawable.mini3,R.drawable.mini4,R.drawable.mini5,R.drawable.mini6,R.drawable.mini7,R.drawable.mini8,R.drawable.mini9,R.drawable.mini10,R.drawable.mini11,R.drawable.mini12,R.drawable.mini13,R.drawable.mini14,R.drawable.mini15,R.drawable.mini16,R.drawable.mini17,R.drawable.mini18,R.drawable.mini19,R.drawable.mini20,R.drawable.mini21,R.drawable.mini22,R.drawable.mini23,R.drawable.mini24,R.drawable.mini25,R.drawable.mini26,R.drawable.mini27,R.drawable.mini28,R.drawable.mini29,R.drawable.mini30,R.drawable.mini31,R.drawable.mini32,R.drawable.mini33,R.drawable.mini34,R.drawable.mini35,R.drawable.mini36,R.drawable.mini37,R.drawable.mini38,R.drawable.mini39,R.drawable.mini40,R.drawable.mini41,R.drawable.mini42,R.drawable.mini43,R.drawable.mini44,R.drawable.mini45,R.drawable.mini46,R.drawable.mini47,R.drawable.mini48,R.drawable.mini49,R.drawable.mini50,R.drawable.mini51,R.drawable.mini52,R.drawable.mini53,R.drawable.mini54,R.drawable.mini55,R.drawable.mini56,R.drawable.mini57,R.drawable.mini58,R.drawable.mini59,R.drawable.mini60,R.drawable.mini61,R.drawable.mini62,R.drawable.mini63,R.drawable.mini64,R.drawable.mini65,R.drawable.mini66,R.drawable.mini67,R.drawable.mini68,R.drawable.mini69,R.drawable.mini70,R.drawable.mini71,R.drawable.mini72,R.drawable.mini73,R.drawable.mini74,R.drawable.mini75,R.drawable.mini76,R.drawable.mini77,R.drawable.mini78,R.drawable.mini79,R.drawable.mini80,R.drawable.mini81,R.drawable.mini82,R.drawable.mini83,R.drawable.mini84,R.drawable.mini85,R.drawable.mini86,R.drawable.mini87,R.drawable.mini88,R.drawable.mini89,R.drawable.mini90,R.drawable.mini91,R.drawable.mini92,R.drawable.mini93,R.drawable.mini94,R.drawable.mini95,R.drawable.mini96,R.drawable.mini97,R.drawable.mini98,R.drawable.mini99,R.drawable.mini100,R.drawable.mini101,R.drawable.mini102,R.drawable.mini103,R.drawable.mini104};
     private int wallIndex(){
-        int base=prefs.getInt("continuum.sky",62);
+        int base=prefs.getInt("continuum.sky",92);
         int hours=prefs.getInt("glide.hours",0);
         if(hours==0)return Relay.scene(base,0,0,0,WALL_NAMES.length);
         java.time.LocalDateTime now=java.time.LocalDateTime.now();
@@ -2338,6 +2341,16 @@ public final class BrowserActivity extends Activity {
             @Override public String getItem(int i){return WALL_NAMES[i];}
             @Override public long getItemId(int i){return i;}
             @Override public View getView(int i,View unused,ViewGroup parent){
+                if(unused instanceof LinearLayout){
+                    LinearLayout reuse=(LinearLayout)unused;
+                    reuse.setActivated(i==selected);
+                    reuse.setBackground(pill(i==selected?MINT:PANEL,14));
+                    ((ImageView)reuse.getChildAt(0)).setImageResource(WALL_MINI[i]);
+                    TextView caption=(TextView)reuse.getChildAt(1);
+                    caption.setText(getItem(i));caption.setSelected(i==selected);
+                    caption.setTextColor(i==selected?INK:WHITE);
+                    return reuse;
+                }
                 LinearLayout tile=new LinearLayout(BrowserActivity.this);
                 tile.setOrientation(LinearLayout.VERTICAL);
                 tile.setPadding(dp(3),dp(3),dp(3),0);
@@ -2363,7 +2376,7 @@ public final class BrowserActivity extends Activity {
             timer.removeCallbacks(wallClock);dialog.dismiss();display();feedback();
         });
         dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->grid.setSelection(62));
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->grid.setSelection(92));
         if(prefs.contains("continuum.sky")) grid.setSelection(Math.max(0,selected-(wide?4:2)));
     }
     private Bitmap wallBitmap;
@@ -2382,6 +2395,8 @@ public final class BrowserActivity extends Activity {
         boolean still;
         final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         final RectF rect=new RectF();
+        Bitmap previous;
+        long changedAt;
         final int sky=wallIndex();
         final boolean dim=prefs.getBoolean("glide.dim",true);
         final int speed=prefs.getInt("glide.speed",2);
@@ -2401,7 +2416,10 @@ public final class BrowserActivity extends Activity {
                     if(isDestroyed() || wallRequested!=sky)return;
                     wallRequested=-1;
                     if(art==null)return;
+                    previous=motionEnabled() && !still ? wallBitmap : null;
+                    changedAt=SystemClock.uptimeMillis();
                     wallLoaded=sky;wallBitmap=art;wallLight=light;
+                    if(active!=null && addressGlass!=null)updateGlass();
                     invalidate();content.invalidate();
                     for(Sky v:new java.util.ArrayList<>(skyViews))if(v!=null)v.invalidate();
                 });
@@ -2422,7 +2440,14 @@ public final class BrowserActivity extends Activity {
             float dw=scale*wallBitmap.getWidth(),dh=scale*wallBitmap.getHeight();
             float x=(w-dw)*.5f+w*.021f*(float)Math.sin(t*3), y=(h-dh)*.5f+h*.017f*(float)Math.sin(t*2);
             rect.set(x,y,x+dw,y+dh);
-            paint.setAlpha(255);c.drawBitmap(wallBitmap,null,rect,paint);
+            float mix=live && previous!=null ? Math.min(1f,(now-changedAt)/360f) : 1f;
+            paint.setAlpha(255);
+            if(mix<1f) {
+                c.drawBitmap(previous,null,rect,paint);
+                paint.setAlpha(Math.round(255*mix*mix*(3-2*mix)));
+            } else previous=null;
+            c.drawBitmap(wallBitmap,null,rect,paint);
+            paint.setAlpha(255);
             c.drawColor(Relay.shade(wallLight,dim)<<24);
             if(animated){
                 int radius=dp(1);
@@ -2432,7 +2457,7 @@ public final class BrowserActivity extends Activity {
                 }
                 if(live && !scheduled){
                     scheduled=true;
-                    postOnAnimationDelayed(redraw,speed==1?55:28);
+                    if(mix<1f)postOnAnimation(redraw);else postOnAnimationDelayed(redraw,speed==1?55:28);
                 }
             }
         }
@@ -2718,7 +2743,7 @@ public final class BrowserActivity extends Activity {
         void show(){
             if(isDestroyed() || isFinishing() || active.secret)return;
             if(dialog!=null){AlertDialog old=dialog;dialog=null;old.dismiss();}
-            AlertDialog.Builder b=new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Link 4.0");
+            AlertDialog.Builder b=new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Link 4.1");
             if(state.isEmpty()){
                 EditText key=new EditText(BrowserActivity.this);
                 key.setSingleLine();key.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);

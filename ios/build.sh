@@ -21,7 +21,7 @@ ditto "$output/products/Release-iphoneos/Vanta.app" "$app"
 plutil -lint "$app/Info.plist"
 for component in "$app" "$app/PlugIns/VantaSearch.appex"; do
   test "$(plutil -extract CFBundleShortVersionString raw "$component/Info.plist")" = "2.0.0"
-  test "$(plutil -extract CFBundleVersion raw "$component/Info.plist")" = "19"
+  test "$(plutil -extract CFBundleVersion raw "$component/Info.plist")" = "20"
 done
 test -n "$(plutil -extract NSPhotoLibraryAddUsageDescription raw "$app/Info.plist")"
 test "$(plutil -extract UIDeviceFamily.0 raw "$app/Info.plist")" = 1
@@ -30,4 +30,15 @@ test -f "$app/PlugIns/VantaSearch.appex/VantaSearch"
 lipo "$app/Vanta" -verify_arch arm64
 ditto -ck --keepParent "$work/Payload" "$output/Vanta-unsigned.ipa"
 unzip -tq "$output/Vanta-unsigned.ipa"
-shasum -a 256 "$output/Vanta-unsigned.ipa"
+# Derive an independent single-target device archive, keeping file modes.
+standalone="$work/standalone/Payload"
+mkdir -p "$standalone"
+ditto "$app" "$standalone/Vanta.app"
+mv "$standalone/Vanta.app/PlugIns" "$work/optional-extensions"
+test -x "$standalone/Vanta.app/Vanta"
+cmp "$app/Vanta" "$standalone/Vanta.app/Vanta"
+ditto -ck --keepParent "$standalone" "$output/Vanta-AppOnly-unsigned.ipa"
+unzip -tq "$output/Vanta-AppOnly-unsigned.ipa"
+if unzip -Z1 "$output/Vanta-AppOnly-unsigned.ipa" | grep -E 'PlugIns/|[.]appex/'; then exit 1; fi
+cd "$output"
+shasum -a 256 Vanta-unsigned.ipa Vanta-AppOnly-unsigned.ipa | tee SHA256SUMS-iOS.txt

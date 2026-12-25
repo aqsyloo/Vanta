@@ -90,7 +90,7 @@ struct LumenLook {
     init?(_ raw:String) {
         let p=raw.split(separator:":", omittingEmptySubsequences:false)
         guard p.count==4,p[0]=="VANTA",p[1]=="L4",let n=Int(p[2]),let m=Int(p[3]),
-              (1...92).contains(n), Self.names.indices.contains(m),
+              (1...104).contains(n), Self.names.indices.contains(m),
               raw=="VANTA:L4:\(n):\(m)" else {return nil}
         index=n-1
         finish=m

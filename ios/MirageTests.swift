@@ -4,7 +4,8 @@ import CoreGraphics
 @main
 struct MirageTests {
     static func main() throws {
-        precondition(LumenLook("VANTA:L4:92:3")?.index==91)
+        precondition(LumenLook("VANTA:L4:104:3")?.index==103)
+        precondition(LumenLook("VANTA:L4:105:3")==nil)
         precondition(LumenLook("VANTA:L4:0:1")==nil && LumenLook("VANTA:L4:28:4")==nil)
         func sample(_ tag: String, draft: Bool = false, beta: Bool = false, size: Int = 128,
                     owner: String = "aqsyloo", filename: String = "Vanta-unsigned.ipa") -> [String: Any] {

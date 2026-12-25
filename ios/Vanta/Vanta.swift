@@ -723,6 +723,8 @@ struct TabCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var offset:CGFloat = 0
     @State private var closing=false
+    @State private var crossed=false
+    @AppStorage("touch") private var touchEnabled=true
     @State private var travel:CGFloat=0
     @State private var source=CGRect.zero
     @AppStorage("tiles") private var tiles23=true
@@ -733,6 +735,7 @@ struct TabCard: View {
     }
     private func settle(_ distance:CGFloat,_ speed:CGFloat) {
         guard !closing else{return}
+        crossed=false
         guard MirageGesture.dismisses(distance,width:width,speed:speed) else {
             withAnimation(reduce ? nil:.spring(response:0.24,dampingFraction:0.84)) {offset=0}
             return
@@ -814,7 +817,12 @@ struct TabCard: View {
                     choose:{
                         let rect=proxy.frame(in:.named("tabStage"))
                         choose(CGRect(origin:rect.origin,size:CGSize(width:width,height:width*1.36)))
-                    },drag:{offset=$0},finish:settle,pull:{ distance in
+                    },drag:{ distance in
+                        let ready=MirageGesture.dismisses(distance,width:width,speed:0)
+                        if ready && !crossed && touchEnabled { UISelectionFeedbackGenerator().selectionChanged() }
+                        crossed=ready
+                        offset=distance
+                    },finish:settle,pull:{ distance in
                         guard !reduce,!page.secret else{return}
                         if travel==0 {
                             source=CGRect(origin:proxy.frame(in:.named("tabStage")).origin,
@@ -1134,7 +1142,7 @@ struct Browser: View {
                 await Task.yield()
                 guard !Task.isCancelled,session.grid,flight==from else{return}
                 let remaining = min(1, max(0, 1 - from.width / max(1, stageWidth)))
-                let duration = (0.18 + 0.16 * Double(remaining)) * LumenTiming.factor
+                let duration = (0.15 + 0.15 * Double(remaining)) * LumenTiming.factor
                 withAnimation(quiet ? nil:.timingCurve(0.20,0.78,0.22,1,duration:duration)){expanded=true}
                 if !quiet {try await Task.sleep(nanoseconds:UInt64(duration*1_000_000_000))}
                 guard flight==from else{return}
@@ -1253,7 +1261,7 @@ struct Browser: View {
             // The disposable simulator takes the start screenshot first.
             // Keep the same process alive so a slow relaunch cannot capture SpringBoard.
             guard ProcessInfo.processInfo.arguments.contains("-VantaTabsQA") else { return }
-            UserDefaults.standard.set(tablet ? 71:62,forKey:"continuum.sky")
+            UserDefaults.standard.set(tablet ? 98:92,forKey:"continuum.sky")
             let temp=URL(fileURLWithPath:NSTemporaryDirectory())
             let signal=temp.appendingPathComponent("show-tabs")
             try? Data("ready".utf8).write(to:temp.appendingPathComponent("home-visible"),options:.atomic)
@@ -1425,7 +1433,7 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
             #if compiler(>=6.2)
             if #available(iOS 26.0, *) {
                 if material==3 {
-                    content.background(Color.black.opacity(0.19),in:shape)
+                    content.background(Color.black.opacity(active ? 0.30:0.20),in:shape)
                         .glassEffect(.clear.tint(tint).interactive(),in:shape)
                 } else {
                     content.glassEffect(.regular.tint(tint), in: shape)
@@ -1447,10 +1455,10 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
             .overlay {
                 if material==3 && !solid && !eco && contrast != .increased {
                     shape.fill(LinearGradient(stops:[
-                        .init(color:.white.opacity(0.17),location:0),
+                        .init(color:.white.opacity(active ? 0.23:0.16),location:0),
                         .init(color:.white.opacity(0.018),location:0.36),
                         .init(color:.clear,location:0.7),
-                        .init(color:.cyan.opacity(0.085),location:1)
+                        .init(color:.cyan.opacity(0.11),location:1)
                     ],startPoint:.topLeading,endPoint:.bottomTrailing))
                     .allowsHitTesting(false)
                 }
@@ -1861,8 +1869,8 @@ struct PageView: View {
                 }
             } else {
                 WebSurface(page: page).padding(.bottom,-8)
-                    .offset(x:quietMotion ? 0 : 42 * tanh(swipe / 164))
-                    .animation(quietMotion || swipe != 0 ? nil:.spring(response:0.28,dampingFraction:0.89),value:swipe)
+                    .offset(x:quietMotion ? 0 : 55 * tanh(swipe / 148))
+                    .animation(quietMotion || swipe != 0 ? nil:.interactiveSpring(response:0.25,dampingFraction:0.92),value:swipe)
             }
             if !collapsed {
                 if !addressTop {
@@ -2027,7 +2035,7 @@ final class Downloads: NSObject, ObservableObject, WKDownloadDelegate {
     }
 }
 
-private let continuumNames = ["Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion","Prismatic Sand","Afterglow","Inkfall","Chromatic Tide","Eventide","Ice Arches","Dawn Lake","Signal Rain","Rose Quartz","Halo Drift","Eclipse Bay","Ion Veil","Solar Loom","Black Pearl","Lunar Path","Mercury Arc","Pearl Lens","Blue Chrome","Penumbra","Quiet Orbit","Dark Meridian","Amber Fold","Rose Veil","Midnight Satin","Arctic Curtain","Jade Crown","Violet Drift","Ionic","Azure Fold","Celadon","Rosewater","Citrus","Iridescence","Umbra","Kepler","Saturn Blue","Pale Sun","Marsrise","Equinox","Mist Lake","Northern Fjord","Coral Dawn","Silent Peaks","Salt Flats","Last Light","Cobalt","Burnished Gold","Ice Petals","Malachite","Amethyst","Silk Road","Silver Wake","Moon Jelly","Indigo Current","Solar Wind","Sea Glass","After Midnight"]
+private let continuumNames = ["Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion","Prismatic Sand","Afterglow","Inkfall","Chromatic Tide","Eventide","Ice Arches","Dawn Lake","Signal Rain","Rose Quartz","Halo Drift","Eclipse Bay","Ion Veil","Solar Loom","Black Pearl","Lunar Path","Mercury Arc","Pearl Lens","Blue Chrome","Penumbra","Quiet Orbit","Dark Meridian","Amber Fold","Rose Veil","Midnight Satin","Arctic Curtain","Jade Crown","Violet Drift","Ionic","Azure Fold","Celadon","Rosewater","Citrus","Iridescence","Umbra","Kepler","Saturn Blue","Pale Sun","Marsrise","Equinox","Mist Lake","Northern Fjord","Coral Dawn","Silent Peaks","Salt Flats","Last Light","Cobalt","Burnished Gold","Ice Petals","Malachite","Amethyst","Silk Road","Silver Wake","Moon Jelly","Indigo Current","Solar Wind","Sea Glass","After Midnight","Caustic","Petal Glass","Polar Arc","Obsidian Tide","Verdigris","Dune Line","Selene","Twin Suns","Ion Transit","Pearl Drift","Event Silk","Midnight Iris"]
 private struct WallpaperGallery: View {
     @Binding var selected:Int
     let title:String
@@ -2045,7 +2053,7 @@ private struct WallpaperGallery: View {
             let first=50+(range-1)*3
             return Array(first..<(first+3))
         }
-        return Array(62..<continuumNames.count)+Array(0..<62)
+        return Array(92..<continuumNames.count)+Array(0..<92)
     }
     var body: some View {
         ScrollView {
@@ -2076,7 +2084,7 @@ private struct WallpaperGallery: View {
                         dismiss()
                     } label: {
                         VStack(alignment:.leading,spacing:7) {
-                            Image("mini"+String(i+1)).resizable().aspectRatio(4.0/3,contentMode:.fit)
+                            Image("mini"+String(i+1)).resizable().aspectRatio(16.0/9,contentMode:.fit)
                                 .clipShape(RoundedRectangle(cornerRadius:16,style:.continuous))
                                 .overlay {
                                     RoundedRectangle(cornerRadius:16,style:.continuous)
@@ -2119,7 +2127,7 @@ private struct LumenLookPreview: View {
 
 struct PulseBackground: View {
     var still=false
-    @AppStorage("continuum.sky") private var index=62
+    @AppStorage("continuum.sky") private var index=92
     @AppStorage("glide.rotation") private var rotation=0
     @AppStorage("glide.anchor") private var anchor=0
     @AppStorage("glide.speed") private var speed=1.0
@@ -2132,7 +2140,7 @@ struct PulseBackground: View {
         let paused=still || eco || ProcessInfo.processInfo.isLowPowerModeEnabled || reduce || phase != .active
         let current=GlideScene.index(base:index,count:continuumNames.count,hour:(hour-anchor+24)%24,rotation:rotation)
         let image="scene"+String(current+1)
-        let shade:Double = dim && [0,1,7,9,10,19,23,26,28,30,35,39,40,43,47,50,51,52,56,57,59,60,61].contains(current) ? 0.21:0.05
+        let shade:Double = dim && [0,1,7,9,10,19,23,26,28,30,35,39,40,43,47,50,51,52,56,57,59,60,61,92,93,94,97,99,101].contains(current) ? 0.21:0.05
         let rate=max(0.25,min(1.5,speed))
         GeometryReader { proxy in
             let size=proxy.size
@@ -2141,6 +2149,7 @@ struct PulseBackground: View {
                 ZStack {
                     Image(image).resizable().scaledToFill()
                         .frame(width:size.width,height:size.height)
+                        .id(current).transition(.opacity)
                         .scaleEffect(paused ? 1 : 1.055)
                         .offset(x:sin(t*3)*size.width*0.021,y:sin(t*2)*size.height*0.017)
                     if !paused {
@@ -2155,6 +2164,7 @@ struct PulseBackground: View {
                     }
                     LinearGradient(colors:[.black.opacity(0.48),.black.opacity(shade),.black.opacity(0.62)],startPoint:.top,endPoint:.bottom)
                 }.frame(width:size.width,height:size.height).clipped()
+                    .animation(paused ? nil : .easeInOut(duration:0.36),value:current)
             }
         }.allowsHitTesting(false).accessibilityHidden(true)
         .task(id:rotation>0 && !still && phase == .active) {
@@ -2205,7 +2215,7 @@ struct Launchpad:View {
     var ru:Bool
     @AppStorage("tiles") private var tiles=true
     @AppStorage("silkRecent") private var recent=false
-    @AppStorage("continuum.sky") private var sky=62
+    @AppStorage("continuum.sky") private var sky=92
     @AppStorage("silkWord") private var brand=true
     @State private var customize=false
     let search:()->Void
@@ -2337,7 +2347,7 @@ struct PulseSettings:View {
     @ObservedObject var session:Session
     @ObservedObject var page:Page
     @Binding var ru:Bool
-    @AppStorage("continuum.sky") private var sky=62
+    @AppStorage("continuum.sky") private var sky=92
     @AppStorage("shield") private var shield=true
     @AppStorage("engine") private var engine=0
     @State private var group=""
@@ -2357,7 +2367,7 @@ struct PulseSettings:View {
             List {
                 if !page.secret {MirageUpdateSettings(ru:ru)}
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA  /  LUMEN  2.0.0  BETA") {
+                Section("VANTA  /  LUMEN  2.0.0  RC") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)
@@ -2366,7 +2376,7 @@ struct PulseSettings:View {
                     }
                     readingTools
                     if !page.secret {
-                        Button { dismiss(); DispatchQueue.main.asyncAfter(deadline:.now()+0.38) { session.showConnect=true } } label: { Label("VANTA Link 4.0",systemImage:"qrcode") }
+                        Button { dismiss(); DispatchQueue.main.asyncAfter(deadline:.now()+0.38) { session.showConnect=true } } label: { Label("VANTA Link 4.1",systemImage:"qrcode") }
                         Button { translation=true } label: { Label(tr("Translate page","Перевести страницу"),systemImage:"character.bubble") }.disabled(page.location.isEmpty)
                         history
                         NavigationLink {RelayDownloads(ru:ru)} label: {Label(tr("Downloads","Загрузки"),systemImage:"arrow.down.circle")}
@@ -3144,7 +3154,7 @@ struct ConnectSheet:View {
                         }
                         Button {
                             let d=UserDefaults.standard
-                            let scene=(d.object(forKey:"continuum.sky") as? Int ?? 62)+1
+                            let scene=(d.object(forKey:"continuum.sky") as? Int ?? 92)+1
                             let material=d.object(forKey:"glide.material") as? Int ?? 3
                             link.request("send",kind:"text",title:"Lumen",data:"VANTA:L4:\(scene):\(material)")
                         } label: {Label(tr("Share appearance","Передать оформление"),systemImage:"paintpalette")}
@@ -3157,7 +3167,7 @@ struct ConnectSheet:View {
                         Button(tr("File · 100 MiB or batch · 8 MiB","Файл до 100 МиБ или пакет до 8 МиБ")){file=true}
                     }
                 }
-            }.disabled(link.busy || session.active.secret).navigationTitle("VANTA Link 4.0").navigationBarTitleDisplayMode(.inline)
+            }.disabled(link.busy || session.active.secret).navigationTitle("VANTA Link 4.1").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button(tr("Done","Готово")){dismiss()}.accessibilityIdentifier("closeLink") }
                 .fileImporter(isPresented:$file,allowedContentTypes:[.data],allowsMultipleSelection:true) { value in
                     if case let .success(urls)=value {sendFiles(urls)}

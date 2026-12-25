@@ -13,8 +13,8 @@ public final class MirageTest {
         expect(Mirage.addressStep(160,6,-520,2)==0,"reversing cancels");
         expect(Mirage.addressStep(73,65,800,1)==0,"diagonal");
         expect(Mirage.addressStep(20,1,1000,1)==0,"short edit tap");
-        expect(Relay.appearance("VANTA:L4:92:3")[0]==91,"last scene");
-        expect(Relay.appearance("VANTA:L4:4:4")==null && Relay.appearance("VANTA:L4:93:0")==null,"reject unknown looks");
+        expect(Relay.appearance("VANTA:L4:104:3")[0]==103,"last scene");
+        expect(Relay.appearance("VANTA:L4:4:4")==null && Relay.appearance("VANTA:L4:105:0")==null,"reject unknown looks");
         String current="v1.16.0", next="v1.16.1";
         String file="Vanta-Glide-1.16.1-Android.apk";
         String link=Mirage.RELEASES+"download/"+next+"/"+file;
