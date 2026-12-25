@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 // Keep the card and the live surface on the same transform at lift-off.
 // The pull is local to one card and never publishes to Session.
