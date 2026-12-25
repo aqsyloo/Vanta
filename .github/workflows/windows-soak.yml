@@ -1,0 +1,47 @@
+name: Windows portable stability
+on:
+  push:
+    branches: [release/glide-1.16.0]
+    paths: [".github/workflows/windows-soak.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    if: github.repository == 'aqsyloo/Vanta'
+    runs-on: windows-2022
+    timeout-minutes: 265
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the portable package
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = 'v' + (Select-String '^export const build = "([0-9.]+)"' src/release.ts).Matches[0].Groups[1].Value
+          $file = 'Vanta-Windows-x64.zip'
+          $checksum = (Select-String '^([A-F0-9]{64})  Vanta-Windows-x64.zip$' SHA256SUMS.txt).Matches[0].Groups[1].Value
+          gh release download $tag --repo aqsyloo/Vanta --pattern $file --dir $env:RUNNER_TEMP
+          if ($LASTEXITCODE) { throw 'Package unavailable' }
+          $zip = Join-Path $env:RUNNER_TEMP $file
+          if ((Get-FileHash $zip).Hash -cne $checksum) { throw 'Incorrect ZIP digest' }
+          Expand-Archive $zip (Join-Path $env:RUNNER_TEMP 'portable/release')
+          Get-FileHash (Join-Path $env:RUNNER_TEMP 'portable/release/vanta.exe')
+      - name: Run a four-hour test with an isolated profile
+        shell: pwsh
+        run: |
+          $env:CARGO_TARGET_DIR = Join-Path $env:RUNNER_TEMP 'portable'
+          $env:VANTA_SOAK_MINUTES = '240'
+          node check-soak.cjs
+          if ($LASTEXITCODE) { throw 'Incomplete reload test' }
+          $log = Get-ChildItem qa-phantom-soak-*.log | Select-Object -First 1
+          node check-soak.cjs $log.FullName
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Vanta-Windows-stability
+          path: qa-phantom-soak-*.log
+          if-no-files-found: warn
