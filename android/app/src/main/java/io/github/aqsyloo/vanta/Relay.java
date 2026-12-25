@@ -10,6 +10,12 @@ import java.util.List;
 final class Relay {
     static final int MAX_TABS=50, MAX_BYTES=524288;
 
+    static int[] appearance(String value) {
+        if(value==null || !value.matches("VANTA:L4:(?:[1-9]|[1-8][0-9]|9[0-2]):[0-3]"))return null;
+        String[] parts=value.split(":");
+        return new int[]{Integer.parseInt(parts[2])-1,Integer.parseInt(parts[3])};
+    }
+
     static boolean fits(String data){
         return data!=null && data.length()<=MAX_BYTES && data.getBytes(StandardCharsets.UTF_8).length<=MAX_BYTES;
     }

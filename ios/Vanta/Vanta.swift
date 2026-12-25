@@ -1131,10 +1131,10 @@ struct Browser: View {
         .task(id:flight) {
             guard let from=flight else{return}
             do {
-                try await Task.sleep(nanoseconds:16_000_000)
-                guard session.grid,flight==from else{return}
+                await Task.yield()
+                guard !Task.isCancelled,session.grid,flight==from else{return}
                 let remaining = min(1, max(0, 1 - from.width / max(1, stageWidth)))
-                let duration = 0.17 + 0.16 * Double(remaining)
+                let duration = (0.18 + 0.16 * Double(remaining)) * LumenTiming.factor
                 withAnimation(quiet ? nil:.timingCurve(0.20,0.78,0.22,1,duration:duration)){expanded=true}
                 if !quiet {try await Task.sleep(nanoseconds:UInt64(duration*1_000_000_000))}
                 guard flight==from else{return}
@@ -1253,7 +1253,7 @@ struct Browser: View {
             // The disposable simulator takes the start screenshot first.
             // Keep the same process alive so a slow relaunch cannot capture SpringBoard.
             guard ProcessInfo.processInfo.arguments.contains("-VantaTabsQA") else { return }
-            UserDefaults.standard.set(tablet ? 59:50,forKey:"continuum.sky")
+            UserDefaults.standard.set(tablet ? 71:62,forKey:"continuum.sky")
             let temp=URL(fileURLWithPath:NSTemporaryDirectory())
             let signal=temp.appendingPathComponent("show-tabs")
             try? Data("ready".utf8).write(to:temp.appendingPathComponent("home-visible"),options:.atomic)
@@ -1397,10 +1397,20 @@ private struct PrismDownloadRow: View {
 
 // The glass and its rim never participate in hit testing. Keep a single
 // material behind each group, including on earlier iOS and iPadOS versions.
+private enum LumenTiming {
+    static var factor:Double {
+        switch UserDefaults.standard.object(forKey:"lumen.timing") as? Int {
+        case 0: return 0.75
+        case 2: return 1.24
+        default: return 1
+        }
+    }
+}
+
 private struct GlassSurface<S: InsettableShape>: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var solid
     @Environment(\.colorSchemeContrast) private var contrast
-    @AppStorage("glide.material") private var material=0
+    @AppStorage("glide.material") private var material=3
     @AppStorage("eco") private var eco=false
     let shape: S
     let tint: Color
@@ -1414,7 +1424,12 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
         } else {
             #if compiler(>=6.2)
             if #available(iOS 26.0, *) {
-                content.glassEffect(.regular.tint(tint), in: shape)
+                if material==3 {
+                    content.background(Color.black.opacity(0.19),in:shape)
+                        .glassEffect(.clear.tint(tint).interactive(),in:shape)
+                } else {
+                    content.glassEffect(.regular.tint(tint), in: shape)
+                }
             } else {
                 content.background(tint, in: shape).background(.ultraThinMaterial, in: shape)
             }
@@ -1430,6 +1445,15 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
             startPoint: .topLeading, endPoint: .bottomTrailing)
         return surface(content)
             .overlay {
+                if material==3 && !solid && !eco && contrast != .increased {
+                    shape.fill(LinearGradient(stops:[
+                        .init(color:.white.opacity(0.17),location:0),
+                        .init(color:.white.opacity(0.018),location:0.36),
+                        .init(color:.clear,location:0.7),
+                        .init(color:.cyan.opacity(0.085),location:1)
+                    ],startPoint:.topLeading,endPoint:.bottomTrailing))
+                    .allowsHitTesting(false)
+                }
                 shape.strokeBorder(light, lineWidth: contrast == .increased ? 2 : 1)
                     .allowsHitTesting(false)
                 if active {
@@ -1837,8 +1861,8 @@ struct PageView: View {
                 }
             } else {
                 WebSurface(page: page).padding(.bottom,-8)
-                    .offset(x:quietMotion ? 0 : min(36,max(-36,swipe*0.14)))
-                    .animation(quietMotion || swipe != 0 ? nil:.easeOut(duration:0.2),value:swipe)
+                    .offset(x:quietMotion ? 0 : 42 * tanh(swipe / 164))
+                    .animation(quietMotion || swipe != 0 ? nil:.spring(response:0.28,dampingFraction:0.89),value:swipe)
             }
             if !collapsed {
                 if !addressTop {
@@ -2021,7 +2045,7 @@ private struct WallpaperGallery: View {
             let first=50+(range-1)*3
             return Array(first..<(first+3))
         }
-        return Array(50..<continuumNames.count)+Array(0..<50)
+        return Array(62..<continuumNames.count)+Array(0..<62)
     }
     var body: some View {
         ScrollView {
@@ -2072,9 +2096,30 @@ private struct WallpaperGallery: View {
     }
 }
 
+private struct LumenLookPreview: View {
+    let look:LumenLook
+    let ru:Bool
+    let done:()->Void
+    var body: some View {
+        VStack(alignment:.leading,spacing:10) {
+            Image("scene"+String(look.index+1)).resizable().scaledToFill()
+                .frame(height:108).clipShape(RoundedRectangle(cornerRadius:18))
+            Text(continuumNames[look.index]+" · "+LumenLook.names[look.finish])
+            Button(ru ? "Применить и остановить смену обоев":"Apply and stop wallpaper rotation"){
+                let d=UserDefaults.standard
+                d.set(look.index,forKey:"continuum.sky")
+                d.set(look.finish,forKey:"glide.material")
+                d.set(0,forKey:"glide.rotation")
+                done()
+            }.buttonStyle(.borderedProminent)
+            Button(ru ? "Отклонить":"Dismiss",action:done).buttonStyle(.borderless)
+        }
+    }
+}
+
 struct PulseBackground: View {
     var still=false
-    @AppStorage("continuum.sky") private var index=2
+    @AppStorage("continuum.sky") private var index=62
     @AppStorage("glide.rotation") private var rotation=0
     @AppStorage("glide.anchor") private var anchor=0
     @AppStorage("glide.speed") private var speed=1.0
@@ -2160,7 +2205,7 @@ struct Launchpad:View {
     var ru:Bool
     @AppStorage("tiles") private var tiles=true
     @AppStorage("silkRecent") private var recent=false
-    @AppStorage("continuum.sky") private var sky=2
+    @AppStorage("continuum.sky") private var sky=62
     @AppStorage("silkWord") private var brand=true
     @State private var customize=false
     let search:()->Void
@@ -2292,7 +2337,7 @@ struct PulseSettings:View {
     @ObservedObject var session:Session
     @ObservedObject var page:Page
     @Binding var ru:Bool
-    @AppStorage("continuum.sky") private var sky=2
+    @AppStorage("continuum.sky") private var sky=62
     @AppStorage("shield") private var shield=true
     @AppStorage("engine") private var engine=0
     @State private var group=""
@@ -2312,7 +2357,7 @@ struct PulseSettings:View {
             List {
                 if !page.secret {MirageUpdateSettings(ru:ru)}
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA  /  GLIDE  1.16.0") {
+                Section("VANTA  /  LUMEN  2.0.0  BETA") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)
@@ -2321,7 +2366,7 @@ struct PulseSettings:View {
                     }
                     readingTools
                     if !page.secret {
-                        Button { dismiss(); DispatchQueue.main.asyncAfter(deadline:.now()+0.38) { session.showConnect=true } } label: { Label("VANTA Link 3.0",systemImage:"qrcode") }
+                        Button { dismiss(); DispatchQueue.main.asyncAfter(deadline:.now()+0.38) { session.showConnect=true } } label: { Label("VANTA Link 4.0",systemImage:"qrcode") }
                         Button { translation=true } label: { Label(tr("Translate page","Перевести страницу"),systemImage:"character.bubble") }.disabled(page.location.isEmpty)
                         history
                         NavigationLink {RelayDownloads(ru:ru)} label: {Label(tr("Downloads","Загрузки"),systemImage:"arrow.down.circle")}
@@ -3072,7 +3117,9 @@ struct ConnectSheet:View {
                         Button(tr("Decline","Отклонить"),role:.destructive){if link.offer["seq"] as? Int == seq {link.request("reject")}}
                     }
                 }
-                if !link.text.isEmpty {
+                if let look=LumenLook(link.text), !session.active.secret {
+                    LumenLookPreview(look:look,ru:ru){link.text=""}
+                } else if !link.text.isEmpty {
                     Text(link.text).textSelection(.enabled)
                     Button(tr("Copy","Копировать")){UIPasteboard.general.string=link.text}
                 }
@@ -3095,6 +3142,12 @@ struct ConnectSheet:View {
                                 }.disabled(pages.count>50)
                             }
                         }
+                        Button {
+                            let d=UserDefaults.standard
+                            let scene=(d.object(forKey:"continuum.sky") as? Int ?? 62)+1
+                            let material=d.object(forKey:"glide.material") as? Int ?? 3
+                            link.request("send",kind:"text",title:"Lumen",data:"VANTA:L4:\(scene):\(material)")
+                        } label: {Label(tr("Share appearance","Передать оформление"),systemImage:"paintpalette")}
                         TextField(tr("Text","Текст"),text:$note)
                         Button(tr("Paste from clipboard","Вставить из буфера")){note=UIPasteboard.general.string ?? ""}
                         Button(tr("Send text","Отправить текст")){link.request("send",kind:"text",title:"Text",data:note)}.disabled(note.isEmpty)
@@ -3104,7 +3157,7 @@ struct ConnectSheet:View {
                         Button(tr("File · 100 MiB or batch · 8 MiB","Файл до 100 МиБ или пакет до 8 МиБ")){file=true}
                     }
                 }
-            }.disabled(link.busy || session.active.secret).navigationTitle("VANTA Link 3.0").navigationBarTitleDisplayMode(.inline)
+            }.disabled(link.busy || session.active.secret).navigationTitle("VANTA Link 4.0").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button(tr("Done","Готово")){dismiss()}.accessibilityIdentifier("closeLink") }
                 .fileImporter(isPresented:$file,allowedContentTypes:[.data],allowsMultipleSelection:true) { value in
                     if case let .success(urls)=value {sendFiles(urls)}
@@ -3344,8 +3397,9 @@ private struct EclipsePreferences:View {
     @ObservedObject var page:Page
     @ObservedObject var session:Session
     let ru:Bool
+    @AppStorage("lumen.timing") private var timing=1
     @AppStorage("glass") var glass=0.56
-    @AppStorage("glide.material") private var material=0
+    @AppStorage("glide.material") private var material=3
     @AppStorage("oled") var oled=false
     @AppStorage("gameEnd") var end=0.0
     @AppStorage("addressTop") private var addressTop = UIDevice.current.userInterfaceIdiom == .pad
@@ -3355,11 +3409,17 @@ private struct EclipsePreferences:View {
     @AppStorage("cookies") var cookies=false
     @Environment(\.dismiss) var dismiss
     var body:some View {
-        Section("Glide"){
+        Section("Liquid Glass"){
             Picker(ru ? "Материал":"Material",selection:$material) {
                 Text("Crystal").tag(0)
                 Text("Frost").tag(1)
                 Text("Obsidian").tag(2)
+                Text("Diamond").tag(3)
+            }.pickerStyle(.segmented)
+            Picker(ru ? "Переходы":"Tab motion",selection:$timing){
+                Text(ru ? "Быстро":"Fast").tag(0)
+                Text(ru ? "Плавно":"Smooth").tag(1)
+                Text(ru ? "Мягко":"Gentle").tag(2)
             }.pickerStyle(.segmented)
             if UIDevice.current.userInterfaceIdiom == .phone && compactBar && !addressTop {
                 Picker(ru ? "Быстрая кнопка":"Quick button", selection:$shortcut) {

@@ -80,3 +80,19 @@ struct GlideMark: Identifiable, Equatable {
         Array(([self] + collection.filter { $0.address != address }).prefix(50))
     }
 }
+
+// Link 4 appearance messages are plain text on older peers.
+// Accept only canonical catalogue numbers, never remote image addresses.
+struct LumenLook {
+    let index: Int
+    let finish: Int
+    static let names = ["Crystal", "Frost", "Obsidian", "Diamond"]
+    init?(_ raw:String) {
+        let p=raw.split(separator:":", omittingEmptySubsequences:false)
+        guard p.count==4,p[0]=="VANTA",p[1]=="L4",let n=Int(p[2]),let m=Int(p[3]),
+              (1...92).contains(n), Self.names.indices.contains(m),
+              raw=="VANTA:L4:\(n):\(m)" else {return nil}
+        index=n-1
+        finish=m
+    }
+}

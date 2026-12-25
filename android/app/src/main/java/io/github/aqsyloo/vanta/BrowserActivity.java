@@ -74,8 +74,46 @@ public final class BrowserActivity extends Activity {
         surface.setStroke(dp(1),0x51ffffff);
         return surface;
     }
+    private static final String[] FINISHES={"Crystal","Frost","Obsidian","Diamond"};
+    private int finishIndex(){return Math.max(0, Math.min(3,prefs.getInt("lumen.finish",3)));}
+    private int duration(int ms){
+        if(!motionEnabled())return 0;
+        return Math.round(ms*new float[]{.75f,1f,1.24f}[prefs.getInt("lumen.speed",1)]);
+    }
+    private void materials(){
+        LinearLayout view=row(true);
+        view.setPadding(dp(18),0,dp(18),0);
+        RadioGroup group=new RadioGroup(this);
+        for(int i=0;i<FINISHES.length;i++){
+            RadioButton radio=new RadioButton(this);radio.setText(FINISHES[i]);radio.setId(i+1);
+            radio.setTextColor(WHITE);group.addView(radio,FILL,dp(46));
+        }
+        group.check(finishIndex()+1);view.addView(group,FILL,WRAP);
+        Spinner motion=new Spinner(this);
+        motion.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,
+            new String[]{tr("Fast motion","Быстро"),tr("Smooth motion","Плавно"),tr("Gentle motion","Мягко")}));
+        motion.setSelection(prefs.getInt("lumen.speed",1));view.addView(motion,FILL,dp(48));
+        showMenu(new AlertDialog.Builder(this).setTitle("Liquid Glass").setView(view)
+            .setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(tr("Apply","Применить"),(d,n)->{
+                prefs.edit().putInt("lumen.finish",group.getCheckedRadioButtonId()-1)
+                    .putInt("lumen.speed",Math.max(0,motion.getSelectedItemPosition())).apply();
+                layout();feedback();
+            }));
+    }
     private void tintLens(GradientDrawable surface,int tint,int alpha){
         int r=Color.red(tint)/12,g=Color.green(tint)/12,b=Color.blue(tint)/12;
+        int mode=prefs==null?0:finishIndex();
+        if(mode==2 || (prefs!=null && prefs.getBoolean("oled",false))){surface.setColor(0xff101116);return;}
+        if(mode==1){surface.setColors(new int[]{0xfa434956,0xfa252935,0xfa303748});return;}
+        if(mode==3){
+            int a=Math.max(138,alpha-20);
+            surface.setColors(new int[]{
+                Color.argb(alpha,76+r,82+g,96+b),Color.argb(a,35+r,38+g,51+b),
+                Color.argb(a,15+r,17+g,24+b),Color.argb(a,25+r,30+g,45+b),
+                Color.argb(alpha,53+r,64+g,83+b)});
+            return;
+        }
         surface.setColors(new int[]{
             Color.argb(alpha,48+r,52+g,61+b),Color.argb(alpha,19+r,21+g,29+b),
             Color.argb(alpha,28+r,31+g,43+b)});
@@ -307,7 +345,7 @@ public final class BrowserActivity extends Activity {
                     hideHint();
                     adjacent=tab;
                     LinearLayout chip=row(true);
-                    chip.setBackground(pill(0xf21b202a,18));
+                    chip.setBackground(lens(23,tab.accent,245));
                     chip.setPadding(dp(9),dp(8),dp(9),dp(8));
                     Bitmap b=tab.secret?null:previews.get(tab);
                     if(b!=null){
@@ -322,7 +360,9 @@ public final class BrowserActivity extends Activity {
                 }
                 if(motionEnabled()){
                     hint.setTranslationX(-Math.copySign(Math.max(0,dp(78)-Math.abs(dx)*.82f),dx));
-                    hint.setAlpha(Math.min(1,Math.abs(dx)/dp(52)));
+                    float phase=Math.min(1,Math.abs(dx)/dp(72));
+                    hint.setScaleX(.91f+.09f*phase);hint.setScaleY(.91f+.09f*phase);
+                    hint.setAlpha(Math.min(1,phase*1.35f));
                 }
             }
             public boolean onTouch(View view,MotionEvent event){
@@ -492,7 +532,7 @@ public final class BrowserActivity extends Activity {
         Display display=getDisplay();
         if(display!=null){
             for(float speed:display.getSupportedRefreshRates())
-                if(speed<=(eco()?60.1f:120.1f))fps=Math.max(fps,speed);
+                if(speed<=(eco()?60.1f:144.1f))fps=Math.max(fps,speed);
         }
         params.preferredRefreshRate=fps;
         getWindow().setAttributes(params);
@@ -507,7 +547,7 @@ public final class BrowserActivity extends Activity {
     private void compact(boolean hide){
         if(addressBar==null || (hide && address.hasFocus()) || chromeHidden==hide)return;
         chromeHidden=hide;
-        int ms=motionEnabled()?(hide?165:195):0;
+        int ms=duration(hide?160:205);
         // Keep the address visible and the editable field at full size.
         // The WebView is resized once per transition rather than once per frame.
         addressLens.animate().cancel();
@@ -626,7 +666,8 @@ public final class BrowserActivity extends Activity {
         View pane=dialog.getWindow().getDecorView();
         if(motionEnabled()){
             pane.setAlpha(.64f);pane.setTranslationY(dp(10));
-            pane.animate().alpha(1).translationY(0).setDuration(165).setInterpolator(GLIDE).start();
+            pane.setScaleX(.97f);pane.setScaleY(.97f);
+            pane.animate().scaleX(1).scaleY(1).alpha(1).translationY(0).setDuration(duration(178)).setInterpolator(GLIDE).start();
         }
         return dialog;
     }
@@ -713,7 +754,7 @@ public final class BrowserActivity extends Activity {
         int accent=active.accent;
         int opacity=prefs.getBoolean("oled",false)?255:255-prefs.getInt("glass",44);
         tintLens(addressGlass,accent,opacity);
-        addressGlass.setStroke(dp(1),address.hasFocus()?MINT:0x51ffffff);
+        addressGlass.setStroke(dp(1),address.hasFocus()?MINT:finishIndex()==3?0x80e0f2ff:0x51ffffff);
     }
     private void advanced(){
         String site=EclipseVault.site(active.url),key="except:"+site;
@@ -888,16 +929,17 @@ public final class BrowserActivity extends Activity {
 
     private void preferences(){
         String[] labels={tr("Energy saver","Энергосбережение"),tr("Haptics","Тактильная отдача"),
-            tr("Favorites on Home","Избранное на главной"),tr("Biometric lock for private tabs","Биометрия для приватных вкладок"),tr("Address bar at the top","Адресная строка сверху"),tr("Tabs on the left","Вкладки слева"),tr("Downloads instead of bookmarks","Загрузки вместо закладок"),tr("Recently visited on Home","Недавние сайты на главной")};
-        String[] keys={"eco","touch","tiles","bio","addressTop","leftTabs","quickDownload","recent23"};
-        boolean[] checked={eco(),prefs.getBoolean("touch",true),prefs.getBoolean("tiles",true),prefs.getBoolean("bio",false),prefs.getBoolean("addressTop",wide),prefs.getBoolean("leftTabs",false),prefs.getBoolean("quickDownload",false),prefs.getBoolean("recent23",false)};
-        new AlertDialog.Builder(this).setTitle(tr("Settings and tools","Настройки и инструменты"))
+            tr("Favorites on Home","Избранное на главной"),tr("Biometric lock for private tabs","Биометрия для приватных вкладок"),tr("Address bar at the top","Адресная строка сверху"),tr("Tabs on the left","Вкладки слева"),tr("Downloads instead of bookmarks","Загрузки вместо закладок"),tr("Recently visited on Home","Недавние сайты на главной"),"Liquid Glass  ·  "+FINISHES[finishIndex()]};
+        String[] keys={"eco","touch","tiles","bio","addressTop","leftTabs","quickDownload","recent23","lumen.finish"};
+        boolean[] checked={eco(),prefs.getBoolean("touch",true),prefs.getBoolean("tiles",true),prefs.getBoolean("bio",false),prefs.getBoolean("addressTop",wide),prefs.getBoolean("leftTabs",false),prefs.getBoolean("quickDownload",false),prefs.getBoolean("recent23",false),true};
+        showMenu(new AlertDialog.Builder(this).setTitle(tr("Settings and tools","Настройки и инструменты"))
             .setMultiChoiceItems(labels,checked,(d,i,on)->{
+                if(i==8){d.dismiss();materials();return;}
                 if(i==3){
                     d.dismiss();
                     authenticate(()->{prefs.edit().putBoolean("bio",on).apply();preferences();});
                 }else{prefs.edit().putBoolean(keys[i],on).apply();rate();feedback();if(i>=4)layout();else display();}
-            }).setNegativeButton(tr("Toolbar","Панель"),(d,n)->configureDock()).setPositiveButton(android.R.string.ok,null).setNeutralButton(tr("Blocked hosts","Список доменов"),(d,i)->domains()).show();
+            }).setNegativeButton(tr("Toolbar","Панель"),(d,n)->configureDock()).setPositiveButton(android.R.string.ok,null).setNeutralButton(tr("Blocked hosts","Список доменов"),(d,i)->domains()));
     }
     private void switchMode(){
         if(!active.secret && prefs.getBoolean("bio",false))authenticate(()->{if(!active.secret)switchModeNow();});
@@ -949,7 +991,7 @@ public final class BrowserActivity extends Activity {
             home.addView(mark,width/4,width/4);
             TextView word=text("VANTA",16,WHITE);word.setLetterSpacing(.18f);word.setTypeface(Typeface.DEFAULT_BOLD);
             home.addView(word,FILL,dp(27));
-            TextView pulse=text("GLIDE",9,MINT);pulse.setLetterSpacing(.26f);
+            TextView pulse=text("LUMEN",9,MINT);pulse.setLetterSpacing(.26f);
             home.addView(pulse,FILL,dp(22));
             TextView search=text(tr("Search the web","Начать поиск"),10,WHITE);
             search.setBackground(pill(0x20ffffff,24));
@@ -994,7 +1036,7 @@ public final class BrowserActivity extends Activity {
         if(active.secret)window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
         LinearLayout sheet=row(true);
-        sheet.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xf52c3342,0xf30c0e14,0xf31c1c2b}));
+        sheet.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xec354256,0xf3090b12,0xe7212438}));
         sheet.setFocusableInTouchMode(true);
         if(Build.VERSION.SDK_INT>=30){
             window.setDecorFitsSystemWindows(false);
@@ -1426,7 +1468,7 @@ public final class BrowserActivity extends Activity {
                 brand.addView(homeUpdate,WRAP,dp(44));
             }
             home.addView(brand,wide?dp(550):FILL,dp(56));
-            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"GLIDE"),12,MINT);
+            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"LUMEN"),12,MINT);
             if(!active.failed)subtitle.setLetterSpacing(.34f);
             if(active.failed || active.secret)home.addView(subtitle,WRAP,dp(28));
             if(!active.failed && !active.secret && prefs.getBoolean("tiles",true))shortcuts(home);
@@ -1916,7 +1958,7 @@ public final class BrowserActivity extends Activity {
         TextView info=text(tr("Checks public releases while using normal tabs. No browsing history is sent. Installation is always manual.",
                 "Проверка идёт в обычных вкладках. История не отправляется. Установка только вручную."),14,0xffc7cfda);
         info.setSingleLine(false);info.setGravity(Gravity.START);body.addView(info,FILL,WRAP);
-        showMenu(new AlertDialog.Builder(this).setTitle("Glide  ·  "+buildTag).setView(body)
+        showMenu(new AlertDialog.Builder(this).setTitle( "Lumen Beta  ·  "+buildTag).setView(body)
             .setPositiveButton(hasUpdate()?tr("Update","Обновить"):tr("Check now","Проверить"),(d,n)->{
                 if(hasUpdate())openUpdate();else if(checkingUpdate)flash(tr("Checking GitHub…","Проверяем GitHub…"));else checkUpdate(true);
             }).setNegativeButton(tr("Done","Готово"),null));
@@ -2242,7 +2284,7 @@ public final class BrowserActivity extends Activity {
     private static final int[] WALL_ART={R.drawable.scene1,R.drawable.scene2,R.drawable.scene3,R.drawable.scene4,R.drawable.scene5,R.drawable.scene6,R.drawable.scene7,R.drawable.scene8,R.drawable.scene9,R.drawable.scene10,R.drawable.scene11,R.drawable.scene12,R.drawable.scene13,R.drawable.scene14,R.drawable.scene15,R.drawable.scene16,R.drawable.scene17,R.drawable.scene18,R.drawable.scene19,R.drawable.scene20,R.drawable.scene21,R.drawable.scene22,R.drawable.scene23,R.drawable.scene24,R.drawable.scene25,R.drawable.scene26,R.drawable.scene27,R.drawable.scene28,R.drawable.scene29,R.drawable.scene30,R.drawable.scene31,R.drawable.scene32,R.drawable.scene33,R.drawable.scene34,R.drawable.scene35,R.drawable.scene36,R.drawable.scene37,R.drawable.scene38,R.drawable.scene39,R.drawable.scene40,R.drawable.scene41,R.drawable.scene42,R.drawable.scene43,R.drawable.scene44,R.drawable.scene45,R.drawable.scene46,R.drawable.scene47,R.drawable.scene48,R.drawable.scene49,R.drawable.scene50,R.drawable.scene51,R.drawable.scene52,R.drawable.scene53,R.drawable.scene54,R.drawable.scene55,R.drawable.scene56,R.drawable.scene57,R.drawable.scene58,R.drawable.scene59,R.drawable.scene60,R.drawable.scene61,R.drawable.scene62,R.drawable.scene63,R.drawable.scene64,R.drawable.scene65,R.drawable.scene66,R.drawable.scene67,R.drawable.scene68,R.drawable.scene69,R.drawable.scene70,R.drawable.scene71,R.drawable.scene72,R.drawable.scene73,R.drawable.scene74,R.drawable.scene75,R.drawable.scene76,R.drawable.scene77,R.drawable.scene78,R.drawable.scene79,R.drawable.scene80,R.drawable.scene81,R.drawable.scene82,R.drawable.scene83,R.drawable.scene84,R.drawable.scene85,R.drawable.scene86,R.drawable.scene87,R.drawable.scene88,R.drawable.scene89,R.drawable.scene90,R.drawable.scene91,R.drawable.scene92};
     private static final int[] WALL_MINI={R.drawable.mini1,R.drawable.mini2,R.drawable.mini3,R.drawable.mini4,R.drawable.mini5,R.drawable.mini6,R.drawable.mini7,R.drawable.mini8,R.drawable.mini9,R.drawable.mini10,R.drawable.mini11,R.drawable.mini12,R.drawable.mini13,R.drawable.mini14,R.drawable.mini15,R.drawable.mini16,R.drawable.mini17,R.drawable.mini18,R.drawable.mini19,R.drawable.mini20,R.drawable.mini21,R.drawable.mini22,R.drawable.mini23,R.drawable.mini24,R.drawable.mini25,R.drawable.mini26,R.drawable.mini27,R.drawable.mini28,R.drawable.mini29,R.drawable.mini30,R.drawable.mini31,R.drawable.mini32,R.drawable.mini33,R.drawable.mini34,R.drawable.mini35,R.drawable.mini36,R.drawable.mini37,R.drawable.mini38,R.drawable.mini39,R.drawable.mini40,R.drawable.mini41,R.drawable.mini42,R.drawable.mini43,R.drawable.mini44,R.drawable.mini45,R.drawable.mini46,R.drawable.mini47,R.drawable.mini48,R.drawable.mini49,R.drawable.mini50,R.drawable.mini51,R.drawable.mini52,R.drawable.mini53,R.drawable.mini54,R.drawable.mini55,R.drawable.mini56,R.drawable.mini57,R.drawable.mini58,R.drawable.mini59,R.drawable.mini60,R.drawable.mini61,R.drawable.mini62,R.drawable.mini63,R.drawable.mini64,R.drawable.mini65,R.drawable.mini66,R.drawable.mini67,R.drawable.mini68,R.drawable.mini69,R.drawable.mini70,R.drawable.mini71,R.drawable.mini72,R.drawable.mini73,R.drawable.mini74,R.drawable.mini75,R.drawable.mini76,R.drawable.mini77,R.drawable.mini78,R.drawable.mini79,R.drawable.mini80,R.drawable.mini81,R.drawable.mini82,R.drawable.mini83,R.drawable.mini84,R.drawable.mini85,R.drawable.mini86,R.drawable.mini87,R.drawable.mini88,R.drawable.mini89,R.drawable.mini90,R.drawable.mini91,R.drawable.mini92};
     private int wallIndex(){
-        int base=prefs.getInt("continuum.sky",50);
+        int base=prefs.getInt("continuum.sky",62);
         int hours=prefs.getInt("glide.hours",0);
         if(hours==0)return Relay.scene(base,0,0,0,WALL_NAMES.length);
         java.time.LocalDateTime now=java.time.LocalDateTime.now();
@@ -2314,14 +2356,14 @@ public final class BrowserActivity extends Activity {
         });
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setView(grid)
             .setNeutralButton(tr("Schedule","Расписание"),(d,n)->wallpaperControls())
-            .setPositiveButton("Glide",null)
+            .setPositiveButton("Lumen",null)
             .setNegativeButton(android.R.string.cancel,null).create();
         grid.setOnItemClickListener((parent,view,index,id)->{
             prefs.edit().putInt("continuum.sky",index).putInt("glide.hours",0).apply();
             timer.removeCallbacks(wallClock);dialog.dismiss();display();feedback();
         });
         dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->grid.setSelection(50));
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->grid.setSelection(62));
         if(prefs.contains("continuum.sky")) grid.setSelection(Math.max(0,selected-(wide?4:2)));
     }
     private Bitmap wallBitmap;
@@ -2545,7 +2587,7 @@ public final class BrowserActivity extends Activity {
             }
             AlertDialog.Builder menu=new AlertDialog.Builder(BrowserActivity.this).setTitle(tr("Recognized PCs","Знакомые ПК"))
                 .setNegativeButton(tr("Done","Готово"),null);
-            if(keys.isEmpty())menu.setMessage(tr("Pair with a Glide PC to remember it.","Подключитесь к ПК с Glide, чтобы запомнить его."));
+            if(keys.isEmpty())menu.setMessage(tr("Pair with a Lumen PC to remember it.","Подключитесь к ПК с Lumen, чтобы запомнить его."));
             else menu.setItems(names,(d,n)->{
                 String key=keys.get(n);boolean remove=known(key);
                 showMenu(new AlertDialog.Builder(BrowserActivity.this).setTitle(names[n])
@@ -2676,7 +2718,7 @@ public final class BrowserActivity extends Activity {
         void show(){
             if(isDestroyed() || isFinishing() || active.secret)return;
             if(dialog!=null){AlertDialog old=dialog;dialog=null;old.dismiss();}
-            AlertDialog.Builder b=new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Link 3.0");
+            AlertDialog.Builder b=new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Link 4.0");
             if(state.isEmpty()){
                 EditText key=new EditText(BrowserActivity.this);
                 key.setSingleLine();key.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -2790,6 +2832,8 @@ public final class BrowserActivity extends Activity {
                                 .setPositiveButton(tr("Send","Отправить"),(d,n)->send("group",title,new JSONArray(groupLinks).toString())).show();
                         });
                     }
+                    items.add(tr("Share appearance","Передать оформление"));
+                    tasks.add(()->send("text","Lumen","VANTA:L4:"+(wallIndex()+1)+":"+finishIndex()));
                     items.add(tr("Send text","Отправить текст"));tasks.add(()->{
                         EditText t=new EditText(BrowserActivity.this);
                         new AlertDialog.Builder(BrowserActivity.this).setView(t).setPositiveButton(tr("Send","Отправить"),(d,i)->send("text","Text",t.getText().toString())).show();
@@ -2946,6 +2990,19 @@ public final class BrowserActivity extends Activity {
             String data=p.getString("data");
             switch(p.getString("kind")){
                 case "text":
+                    int[] look=Relay.appearance(data);
+                    if(look!=null){
+                        showMenu(new AlertDialog.Builder(BrowserActivity.this).setTitle("Liquid Glass")
+                            .setMessage(WALL_NAMES[look[0]]+"  ·  "+FINISHES[look[1]]+"\n\n"+tr("Applying this look stops wallpaper rotation.","При применении смена обоев остановится."))
+                            .setNegativeButton(android.R.string.cancel,null)
+                            .setPositiveButton(tr("Apply","Применить"),(d,n)->{
+                                if(active.secret)return;
+                                prefs.edit().putInt("continuum.sky",look[0]).putInt("glide.hours",0)
+                                    .putInt("lumen.finish",look[1]).apply();
+                                timer.removeCallbacks(wallClock);layout();feedback();
+                            }));
+                        break;
+                    }
                     TextView text=new TextView(BrowserActivity.this);text.setTextIsSelectable(true);text.setText(data);
                     ScrollView scroll=new ScrollView(BrowserActivity.this);scroll.addView(text);
                     new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Link").setView(scroll).setNeutralButton(tr("Copy","Копировать"),(d,i)->getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("VANTA",data))).setPositiveButton(android.R.string.ok,null).show();break;

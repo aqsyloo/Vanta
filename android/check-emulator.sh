@@ -27,7 +27,7 @@ for i in {1..120}; do
 done
 sleep 12
 adb shell input keyevent 82
-adb install -t Vanta-Glide-1.16.0-Android.apk
+adb install -t Vanta-LumenBeta-2.0.0-Android.apk
 pkg=io.github.aqsyloo.vanta.preview
 start() {
   adb shell am start -W -n "$pkg/io.github.aqsyloo.vanta.BrowserActivity"
@@ -177,7 +177,7 @@ screen glideCleared
 grep -q 'Save shared links here' capture/glideCleared.xml
 tap glideCleared Devices
 screen glideDevices
-grep -q 'Pair with a Glide PC' capture/glideDevices.xml
+grep -q 'Pair with a Lumen PC' capture/glideDevices.xml
 tap glideDevices Done
 share 'http://example.org/insecure'
 screen ignoredShare
@@ -186,9 +186,9 @@ tap ignoredShare Menu
 screen glideMenu
 tap glideMenu Wallpaper
 screen glideGallery
-tap glideGallery Glide
+tap glideGallery Lumen
 screen glideCollection
-tap glideCollection 'Mercury Arc'
+tap glideCollection 'Celadon'
 screen glideWallpaper
 tap glideWallpaper Menu
 tap glideMenu Wallpaper
@@ -210,7 +210,7 @@ screen menu
 tap menu Updates
 screen updatePanel
 grep -q 'Check GitHub daily' capture/updatePanel.xml
-grep -q 'v1.16.0' capture/updatePanel.xml
+grep -q 'v2.0.0' capture/updatePanel.xml
 tap updatePanel Done
 tap phone Menu
 tap menu 'VANTA Link'
