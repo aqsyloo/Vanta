@@ -18,7 +18,23 @@ async function listen(server) {
 
 async function measure(size, guards = false) {
   assert(Number.isInteger(size) && size >= 10 && size <= 1000);
+  const trackWake = process.env.VANTA_IDLE==="1";
+  let visibleFrame = 0;
+  const report = trackWake ? `<script>
+    function visible(){
+      if(document.hidden)return;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(!document.hidden)fetch('/frame?at='+Date.now(),{cache:"no-store"});
+      }));
+    }
+    document.addEventListener("visibilitychange", visible);
+    visible();
+  </script>` : "";
   const server = http.createServer((req, res) => {
+    if(trackWake && req.url.startsWith('/frame?at=')){
+      visibleFrame=Number(req.url.split('=')[1]);
+      res.writeHead(204);res.end();return;
+    }
     res.setHeader("Content-Type", "text/html");
     if (guards && req.url === "/1") {
       res.end(`<title>Page 1</title><form><input id="draft"></form>
@@ -38,7 +54,7 @@ async function measure(size, guards = false) {
     res.end(
       "<title>Page " +
         Number(req.url.slice(1)) +
-        "</title><div style=height:3600px>Local test<video width=500 height=160></video></div>",
+        "</title><div style=height:3600px>Local test<video width=500 height=160></video></div>"+ (req.url==="/1"?report:""),
     );
   });
   const dir = mkdtempSync(path.join(os.tmpdir(), "vanta-switch-"));
@@ -304,9 +320,14 @@ async function measure(size, guards = false) {
         await delay(202000);
         console.log("Idle 202s");
         sampleMemory();
-        await p.locator(".tabs .row").first().click();
+        visibleFrame=0;
+        const click=await p.locator(".tabs .row").first().evaluate(el=>{
+          const t=Date.now();el.click();return t;
+        });
         await p.waitForFunction(base=>document.querySelector("header input").value===base+"1",url);
-        console.log("Wake OK");
+        for(let i=0;i<200 && visibleFrame<click;i++)await delay(25);
+        assert(visibleFrame>=click,"No content frame after wake");
+        console.log("Wake OK, click to second visible content rAF (ms)", visibleFrame-click);
       }
     }
     if (size<16) return;

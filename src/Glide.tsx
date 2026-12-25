@@ -1,0 +1,102 @@
+import React,{useEffect,useRef,useState} from "react";
+import {Star,Languages,Gamepad2,Music2,Download,Layers,Smartphone,Globe,Check,X,Plus,Lock,LayoutGrid,Settings2,Send,SquarePlay,MessageCircle} from "lucide-react";
+import {glide26,dockTools,finishes26,pinURL,switchOrder} from "./glide26";
+import type {Tab} from "./ui";
+
+type Tr=(ru:string,en:string)=>string;
+type Settings=typeof glide26;
+const icons=[Star,Download,Music2,Languages,Layers,Gamepad2,Smartphone];
+function tools(tr:Tr){
+  return [tr("Избранное","Favorites"),tr("Загрузки","Downloads"),tr("Медиа","Media"),tr("Переводчик","Translator"),tr("Пространства","Spaces"),tr("Игры","Gaming"),"VANTA Link"];
+}
+export function GlassSettings({db,save,tr,url}:{db:Settings;save:(v:Partial<Settings>)=>void;tr:Tr;url:string}) {
+  const [address,setAddress]=useState(""), [error,warn]=useState(false);
+  function pin(){
+    const link=pinURL(address||url);
+    if(!link||db.pins26.includes(link)){warn(true);return}
+    save({pins26:[...db.pins26,link]});setAddress("");warn(false);
+  }
+  return <div className="design26">
+    <div className="heading26">Liquid Glass <small>3.0</small></div>
+    <div className="materials26">{finishes26.map((name,i)=>
+      <button key={name} aria-pressed={name===db.material26} onClick={()=>save({material26:name})}>
+        <span className={"swatch26 m"+i}><i><b/><b/><b/></i></span>
+        <span>{name}{name===db.material26&&<Check size={15}/>}</span>
+      </button>)}</div>
+    <label>{tr("Облегчённое стекло","Lightweight glass")}<input type="checkbox" checked={db.lite26} onChange={()=>save({lite26:!db.lite26})}/></label>
+    <label>{tr("Показывать Dock у нижнего края","Reveal Dock at the bottom edge")}<input type="checkbox" checked={db.dock26} onChange={()=>save({dock26:!db.dock26})}/></label>
+    {db.dock26&&<>
+      <div className="pins26">{db.pins26.map(p=><button key={p} title={tr("Открепить","Unpin")+" · "+p} onClick={()=>save({pins26:db.pins26.filter(x=>x!==p)})}>{new URL(p).hostname}<X size={14}/></button>)}</div>
+      {db.pins26.length<6&&<div className="add26"><input aria-label={tr("Адрес для Dock","Dock URL")} value={address} onChange={e=>{setAddress(e.target.value);warn(false)}} placeholder={pinURL(url)||"https://"} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();pin()}}}/><button onClick={pin}><Plus size={16}/>{tr("Закрепить","Pin")}</button></div>}
+      {error&&<p role="status">{tr("Введите новый HTTPS-адрес","Enter a new HTTPS address")}</p>}
+      <div className="pins26">{dockTools.map((t,i)=><button key={t} aria-pressed={db.tools26.includes(t)} onClick={()=>save({tools26:db.tools26.includes(t)?db.tools26.filter(x=>x!==t):[...db.tools26,t]})}>{tools(tr)[i]}</button>)}</div>
+    </>}
+    <label>{tr("Недавние вкладки по Ctrl + Tab","Recent tabs with Ctrl + Tab")}<input type="checkbox" checked={db.mru26} onChange={()=>save({mru26:!db.mru26})}/></label>
+  </div>;
+}
+export function Dock({db,open,go,tr,send}:{db:Settings;open:(x:string)=>void;go:(x:string)=>void;tr:Tr;send:(op:string,data:object)=>void}){
+  const [show,reveal]=useState(false), timer=useRef(0);
+  useEffect(()=>{send("dockSize26",{height:show?108:5})},[show]);
+  useEffect(()=>()=>{clearTimeout(timer.current);send("dockSize26",{height:0})},[]);
+  const enter=()=>{clearTimeout(timer.current);reveal(true)};
+  const leave=()=>{clearTimeout(timer.current);timer.current=window.setTimeout(()=>reveal(false),320)};
+  return <div className={"edge26"+(show?" open26":"")} onMouseEnter={enter} onMouseLeave={leave} onFocus={enter} onBlur={leave}
+    onKeyDown={e=>{if(e.key==="Escape"){e.currentTarget.querySelector<HTMLElement>(":focus")?.blur();reveal(false)}}}>
+    <nav aria-label="VANTA Dock" className="dock26">
+      {db.pins26.map(url=>{
+        const host=new URL(url).hostname.replace(/^www\./,"");
+        const Logo=host==="youtube.com"?SquarePlay:host==="web.telegram.org"?Send:host==="discord.com"?MessageCircle:Globe;
+        return <button key={url} aria-label={host} title={url} onClick={()=>go(url)}><Logo/><span>{host}</span></button>
+      })}
+      {!!db.pins26.length&&<i/>}
+      {dockTools.map((t,i)=>{const Icon=icons[i];return db.tools26.includes(t)&&<button key={t} aria-label={tools(tr)[i]} onClick={()=>open(t)}><Icon/><span>{tools(tr)[i]}</span></button>})}
+      <button aria-label={tr("Настроить","Customize")} onClick={()=>open("ultimate")}><Settings2/><span>{tr("Настроить","Customize")}</span></button>
+    </nav>
+  </div>
+}
+
+type Cycle={ids:number[];pos:number};
+export function useGlideSwitch(active:number,space:number,rows:Tab[],recent:number[],select:(id:number)=>void) {
+  const cycle=useRef<Cycle|null>(null), timer=useRef(0);
+  const [preview,setPreview]=useState<Cycle|null>(null);
+  function finish(cancel=false,choice?:number){
+    if(!cycle.current)return;
+    clearTimeout(timer.current);
+    const c=cycle.current;cycle.current=null;
+    setPreview(null);
+    const id=choice??(c&&c.ids[c.pos]);
+    if(!cancel&&id&&rows.some(t=>t.id===id&&!t.detached&&t.space===space))select(id);
+  }
+  function advance(reverse:boolean){
+    let c=cycle.current;
+    if(!c){
+      const ids=switchOrder(rows,recent,active,space);
+      if(ids.length<2)return;
+      c={ids,pos:0};
+      timer.current=window.setTimeout(()=>setPreview(cycle.current),170);
+    }
+    const next={ids:c.ids,pos:(c.pos+(reverse?-1:1)+c.ids.length)%c.ids.length};
+    cycle.current=next;
+    if(preview)setPreview(next);
+  }
+  useEffect(()=>{finish(true);return ()=>clearTimeout(timer.current)},[space,active]);
+  return {advance,finish,preview,cycle};
+}
+export function Switcher({cycle,rows,tr,previews,hide,finish}:{cycle:Cycle;rows:Tab[];tr:Tr;previews:Record<number,string>;hide:boolean;finish:(cancel:boolean,choice?:number)=>void}){
+  const page=Math.floor(cycle.pos/5)*5;
+  return <div className="switch26" role="dialog" aria-modal="true" aria-label="VANTA Switch" onClick={()=>finish(true)}>
+    <div onClick={e=>e.stopPropagation()}>
+      <div className="head26"><LayoutGrid size={18}/>VANTA Switch <small>{cycle.pos+1} / {cycle.ids.length}</small></div>
+      <div className="cards26">{cycle.ids.slice(page,page+5).map((id,i)=>{
+        const t=rows.find(x=>x.id===id);
+        const quiet=hide||!t||t.space===3;
+        const image=!quiet&&t?.url&&previews[id];
+        return <button key={id} disabled={!t} aria-pressed={page+i===cycle.pos} onClick={()=>finish(false,id)}>
+          <div>{quiet?<Lock/>:!t?.url?<LayoutGrid/>:image?<img alt="" src={image}/>:t?.icon?<img alt="" className="icon26" src={t.icon}/>:<Globe/>}</div>
+          <span>{quiet?tr("Скрыто","Hidden")+" "+(page+i+1):t?.title||tr("Новая вкладка","New tab")}</span>
+        </button>
+      })}</div>
+      <div className="foot26" role="status">{tr("Отпустите Ctrl для перехода","Release Ctrl to switch")} <span>Esc · {tr("Отмена","Cancel")}</span></div>
+    </div>
+  </div>
+}

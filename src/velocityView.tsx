@@ -133,7 +133,7 @@ export function PerformanceLab({
     >
       <div className="mast13">
         <span>
-          <Activity size={15} /> RELAY　/　1.15.0
+          <Activity size={15} /> GLIDE　/　1.16.0
         </span>
         <button onClick={reset}>
           {tr("Сбросить замеры", "Clear samples")}
@@ -233,7 +233,7 @@ export function PerformanceLab({
       <div className="engine13">
         <div>
           <ShieldCheck />
-          <b>Memory Engine 2.0</b>
+          <b>Memory Engine 4.0</b>
           <em>
             {!db.adaptiveMemory
               ? tr("Выкл.", "Off")

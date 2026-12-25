@@ -38,6 +38,7 @@ type State = {
   devices: Device[];
   ttl: number;
   payload?: Item & { offset?: number };
+  queued26?: boolean;
   uploaded?: number;
   device?: number;
   error?: string;
@@ -53,6 +54,7 @@ const safe = (s: string) => {
 };
 const PairQR = React.memo(QR);
 export function Connect15({
+  inbox, queueLink, removeLink,
   tabId,
   resume,
   tr,
@@ -66,6 +68,7 @@ export function Connect15({
   add,
   open,
 }: {
+  inbox:{url:string;at:number}[];queueLink:(url:string)=>void;removeLink:(url:string)=>void;
   tabId: number;
   resume: (url: string, ratio: number, seconds: number) => void;
   tr: Tr;
@@ -186,7 +189,10 @@ export function Connect15({
       const p = s.payload;
       if (!p) return;
       try {
-        if (p.kind === "link" && safe(p.data)) latest.current.open(p.data);
+        if (p.kind === "link" && safe(p.data)) {
+          if(s.queued26)queueLink(p.data);
+          else latest.current.open(p.data);
+        }
         if (p.kind === "resume") {
           const v = JSON.parse(p.data);
           if (
@@ -409,6 +415,12 @@ export function Connect15({
     .slice(0, 500);
   return (
     <div className="pair15">
+      {inbox.length>0&&<div className="inbox26">
+        <h3>{tr("Входящие","Inbox")} · {inbox.length}</h3>
+        <p>{tr("До выхода из VANTA, максимум 7 дней","Until VANTA quits, up to 7 days")}</p>
+        {inbox.map(item=><div key={item.url}><button title={item.url} onClick={()=>{removeLink(item.url);open(item.url)}}>{new URL(item.url).hostname}</button>
+          <button onClick={()=>removeLink(item.url)}>{tr("Удалить","Remove")}</button></div>)}
+      </div>}
       {!active ? (
         <div className="linkHero15">
           <div className="pairArt15">
@@ -416,7 +428,7 @@ export function Connect15({
             <ArrowLeftRight />
             <Smartphone />
           </div>
-          <small>VANTA LINK 2.0</small>
+          <small>VANTA LINK 3.0</small>
           <h2>{tr("С компьютера на телефон", "From desktop to mobile")}</h2>
           <p>
             {tr(
@@ -522,6 +534,7 @@ export function Connect15({
               <div className="line15">
                 <Smartphone />
                 {d.name} · {d.finger.toUpperCase()}
+                {d.approved&&<small className={d.online?"online26":""}>{d.online?tr("В сети","Online"):tr("Нет связи","Offline")}</small>}
                 {d.recognition && remembered.includes(d.recognition) && (
                   <span>
                     {tr("Знакомый ID · сверьте код", "Known ID · check code")}
@@ -602,6 +615,9 @@ export function Connect15({
                         >
                           {tr("Отклонить", "Decline")}
                         </button>
+                        {d.incoming.kind==="link"&&<button onClick={()=>{
+                          post("accept",d.id,{seq:d.incoming!.seq,queued26:true});
+                        }}>{tr("Во входящие","Save to Inbox")}</button>}
                         {d.incoming.kind === "marks" &&
                           !d.outgoing &&
                           links.length > 0 && (

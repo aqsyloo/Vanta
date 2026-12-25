@@ -1,6 +1,14 @@
-# Privacy in VANTA 1.15.0 Relay
+# Privacy in VANTA 1.16.0 Glide
 
-## VANTA Link 2.0
+## Glide controls
+
+Windows stores the selected material, motion options, Dock pins and game preset with the profile. Pinned URLs can include private paths or query strings. The switcher hides previews in private browsing and streamer mode. Wallpaper schedules use the local clock.
+
+## VANTA Link 3.0
+
+A Windows installation stores a random value in the local profile to derive a separate recognition label for each paired mobile installation. Windows provides that label to an approved peer. Remembering a device is optional. Forgetting a device removes its local recognition entry. Each future session still needs pairing and confirmation.
+
+Save for later keeps an accepted address, including any query string. On Windows the inbox holds up to 30 unique links in memory until exit, with a seven-day visibility limit. On iPhone and iPad it holds up to 50 in memory for the current window. Android stores up to 30 links in local app preferences and drops entries older than seven days on access. Mobile entries may include reading or video progress. Android can also receive HTTPS links via the system share menu. You choose whether to save or open the link. On iOS the Send to PC action is available from VANTA's own share sheet. Sharing an address with another app discloses it to that app.
 
 A paired phone or tablet and a Windows PC exchange selected trails of up to 50 HTTPS addresses and their parent indices. The receiving device must accept a transfer. Closing Link on Windows ends the session. A remembered device ID helps recognition on a future pairing. Pairing still requires a new QR code and approval.
 

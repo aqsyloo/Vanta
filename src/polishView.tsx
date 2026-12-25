@@ -125,10 +125,12 @@ export function SelectRecovery({
   );
 }
 export function SettingsSearch({
+  prepare,
   tr,
   choose,
 }: {
   tr: Tr;
+  prepare: () => void;
   choose: (i: number) => void;
 }) {
   const [q, query] = useState(""),
@@ -137,19 +139,20 @@ export function SettingsSearch({
   const menu = root.current?.closest("article");
   const [cursor,move]=useState(0);
   // Read labels once per editing session. Do not copy nested SVGs, selects or menus.
-  const entries = React.useMemo(()=>{
-    if (!focus || !menu) return [];
+  const [entries, indexLabels]=useState<{el:HTMLElement;name:string;search:string}[]>([]);
+  React.useLayoutEffect(()=>{
+    if (!focus || !menu) return;
     function label(node:Node):string {
       if (node.nodeType===Node.TEXT_NODE) return node.nodeValue??"";
       if (node instanceof Element && node.matches("select,small,svg,style,script")) return "";
       return Array.from(node.childNodes,label).join("");
     }
-    return Array.from(menu.querySelectorAll<HTMLElement>(
+    indexLabels(Array.from(menu.querySelectorAll<HTMLElement>(
       "[data-category] label,[data-category] button,.settingsNav button"
     ),el=>{
       const name=label(el).trim() || el.getAttribute("aria-label") || "";
       return {el,name,search:name.toLowerCase()};
-    });
+    }));
   },[menu,focus]);
   const term=q.trim().toLowerCase();
   const matches=React.useMemo(()=>term ? entries.filter(x=>x.search.includes(term)).slice(0,12) : [],[term,entries]);
@@ -197,7 +200,7 @@ export function SettingsSearch({
           query(e.target.value);move(0);
           set(true);
         }}
-        onFocus={() => set(true)}
+        onFocus={() => {prepare();set(true)}}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return;
           if (["ArrowDown","ArrowUp"].includes(e.key) && matches.length) {

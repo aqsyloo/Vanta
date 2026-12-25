@@ -1,0 +1,84 @@
+/* Glide. Keep blur off native WebView surfaces. The glints are painted once. */
+.app.glide26 {
+  --glass26:color-mix(in srgb,var(--accent) 10%,#10131c);
+  --rim26:inset 0 1px 0 #ffffff36,inset 0 -1px 0 #ffffff07,0 6px 21px #0002;
+  --line26:linear-gradient(112deg,#ffffff17,transparent 23% 73%,#ffffff0c);
+  --sheet26:color-mix(in srgb,var(--glass26) 84%,transparent);
+  --ease26:cubic-bezier(.2,.8,.25,1);
+  --fade26:min(var(--speed),165ms);
+}
+.app.glide26.material-Frost { --glass26:color-mix(in srgb,var(--accent) 16%,#303540); --sheet26:color-mix(in srgb,var(--glass26) 92%,transparent); --line26:linear-gradient(145deg,#fff2,#ffffff08) }
+.app.glide26.material-Obsidian {--glass26:#0c0d10;--sheet26:#0b0c0ef5;--rim26:inset 0 1px 0 #ffffff1a,0 4px 12px #0003;--line26:linear-gradient(130deg,#ffffff09,transparent)}
+.app.glide26.light {--glass26:#edf2fa;--sheet26:#f4f6fbf5;--rim26:inset 0 1px white,0 3px 14px #0001}
+.app.glide26.lite26 { --sheet26:var(--glass26);--line26:linear-gradient(transparent,transparent);--rim26:inset 0 1px #ffffff18 }
+.app.glide26:not(.pure17,.oled16,.light).relay25.mirage24.silk23.eclipse.obsidian22 {
+  --layer25:color-mix(in srgb,var(--accent) var(--glaze25),var(--glass26));
+  --mist25:var(--line26); --bevel25:var(--rim26);
+}
+.app.glide26:not(.pure17,.oled16,.light).relay25.mirage24.silk23.eclipse.obsidian22 > aside {
+  background:linear-gradient(180deg,var(--glass26),color-mix(in srgb,var(--glass26) 84%,#000));
+}
+.app.glide26:not(.pure17,.oled16,.light).relay25.mirage24.silk23.eclipse.obsidian22 > header {
+  background:linear-gradient(180deg,color-mix(in srgb,var(--glass26) 84%,#000),color-mix(in srgb,var(--glass26) 72%,#000));
+}
+.app.glide26.relay25.mirage24.silk23.eclipse.obsidian22:not(.pure17,.oled16,.light) .indicator13 {
+  background:var(--line26),color-mix(in srgb,var(--accent) 16%,var(--glass26));
+  border-color:color-mix(in srgb,var(--accent) 28%,#fff2);
+}
+.app.glide26.relay25.mirage24.silk23.eclipse.obsidian22:not(.pure17,.oled16,.light) :is(.context,.siteMenu) {
+  background:var(--line26),var(--sheet26);
+  box-shadow:var(--rim26),0 20px 60px #0006;backdrop-filter:blur(19px);
+}
+.app.glide26.relay25:not(.light,.pure17,.oled16) .searchA {
+  background:var(--line26),color-mix(in srgb,var(--sheet26) 81%,transparent);
+  box-shadow:var(--rim26), 0 12px 36px #0003;
+}
+.app.glide26.lite26 :is(.searchA,.context,.siteMenu,.address,.dock26,.switch26>div,.aLinks button) {backdrop-filter:none!important}
+.app.glide26 .shade26{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#04071369,transparent 67%)}
+.app.glide26 :is(.design26,.rest26,.game26,.inbox26) {
+  display:block;margin:10px 0 20px;padding:14px 16px;border:1px solid #9399b231;border-radius:20px;background:#a0abd009;
+}
+.app.glide26 .heading26 {display:flex;align-items:center;gap:7px;font-size:17px;font-weight:600;margin-bottom:12px}
+.app.glide26 .heading26 small {font-size:12px;color:inherit;opacity:.65}
+.app.glide26 .materials26 {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.app.glide26 .materials26 button {display:block;text-align:left;min-width:0;height:auto;padding:5px;border:1px solid #929cb83b;border-radius:15px;background:#80859909}
+.app.glide26 .materials26 button[aria-pressed=true],.app.glide26 .pins26 button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.app.glide26 .materials26 button>span:last-child {display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:500;margin:7px 6px 3px}
+.app.glide26 .swatch26 {height:clamp(64px,9vw,125px);display:grid;place-items:center;overflow:hidden;border-radius:11px;background:center/cover url('/continuum/scene53.webp')}
+.app.glide26 .swatch26 i {display:flex;align-items:center;gap:5%;padding:0 10%;height:37%;width:73%;border-radius:40px;border:1px solid #fff4;box-shadow:inset 0 1px #fff5,0 4px 16px #0003;background:linear-gradient(161deg,#fff4,#ffffff09);backdrop-filter:blur(4px)}
+.app.glide26 .swatch26 b {width:17%;aspect-ratio:1;border-radius:50%;background:#fffd}
+.app.glide26 .swatch26 b:nth-child(2) {width:48%;aspect-ratio:4;opacity:.45;border-radius:16px}
+.app.glide26 .swatch26.m1 i {background:#8c9fb990;backdrop-filter:blur(12px)}
+.app.glide26 .swatch26.m2 i {background:#090b11f5}
+.app.glide26 .pins26,.app.glide26 .add26{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:9px 0 14px}
+.app.glide26 .pins26 button,.app.glide26 .add26 button{display:inline-flex;align-items:center;gap:5px;width:auto;max-width:100%;height:auto;min-height:32px;padding:6px 11px;background:#8090b017;border:1px solid #9095b332;border-radius:20px;font-size:13px;overflow-wrap:anywhere}
+.app.glide26 .add26 input{flex:1;min-width:120px}
+.app.glide26 :is(.inbox26,.rest26)>div {display:flex;gap:14px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #929fbd22}
+.rest26 summary {cursor:pointer}.rest26 span,.inbox26 button {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rest26 b {font-weight:500;font-size:12px;white-space:nowrap}
+.online26 {color:#81dabb}
+.app.glide26 .edge26 {position:absolute;inset:auto 0 0;height:9px;display:grid;place-items:center;z-index:44}
+.app.glide26 .edge26.open26{height:108px}
+.app.glide26 .dock26 {position:absolute;bottom:10px;display:flex;align-items:center;gap:5px;max-width:98vw;padding:8px 10px;border-radius:26px;
+  color:#fff;background:var(--line26),#121521c9;backdrop-filter:blur(23px) saturate(1.34);border:1px solid #ffffff36;box-shadow:var(--rim26),0 12px 40px #0004;
+  transition:opacity var(--fade26),transform var(--fade26) var(--ease26)}
+.edge26:not(.open26) .dock26 {transform:translateY(22px) scale(.97);opacity:0;pointer-events:none}
+.app.glide26 .dock26 button {display:grid;place-items:center;position:relative;width:min(46px,5.6vw);height:min(46px,5.6vw);background:#ffffff0b;border-radius:17px;color:white;transition:background-color var(--fade26),transform var(--fade26) var(--ease26)}
+.app.glide26 .dock26 i {height:28px;width:1px;background:#fff3;margin:0 3px}
+.app.glide26 .dock26 svg {width:21px;height:21px;stroke-width:1.55}
+.app.glide26 .dock26 button span {display:none;position:absolute;bottom:calc(100% + 10px);padding:5px 10px;border-radius:10px;background:#16181f;font-size:12px;white-space:nowrap}
+.app.glide26 .dock26 button:is(:hover,:focus-visible) span {display:block}
+.app.glide26 .dock26 button:is(:hover,:focus-visible){background:#ffffff26;transform:translateY(-3px)}
+.app.glide26 .switch26 {position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 42% 42%,#222938c7,#080a12f7);color:white;z-index:80}
+.app.glide26 .switch26>div{max-width:92vw;min-width:min(420px,92vw);border-radius:28px;border:1px solid #ffffff32;background:var(--line26),#161924cf;backdrop-filter:blur(18px);padding:23px;box-shadow:var(--rim26),0 30px 90px #0006;animation:open26 var(--fade26) var(--ease26)}
+@keyframes open26{from{transform:translateY(6px) scale(.986);opacity:.28}}
+.app.glide26 .head26,.app.glide26 .foot26{display:flex;gap:10px;align-items:center;font-size:16px;font-weight:500}
+.app.glide26 .head26 small,.app.glide26 .foot26 span{margin-left:auto}
+.app.glide26 .foot26,.app.glide26 .head26 small {color:#c1c6d4;font-size:12px;font-weight:400}
+.app.glide26 .cards26 {display:flex;gap:10px;margin:18px 0;justify-content:center}
+.app.glide26 .cards26 button{height:auto;min-width:0;width:min(204px,15vw);border-radius:18px;border:1px solid #fff2;padding:6px;display:block;background:#ffffff06;color:white}
+.app.glide26 .cards26 button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 24%,transparent);border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+.app.glide26 .cards26 button div{display:grid;place-items:center;aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 20% 20%,#2d3343,#131621)}
+.app.glide26 .cards26 img{width:100%;height:100%;object-fit:cover}.app.glide26 .cards26 img.icon26 {width:29px;height:29px;object-fit:contain}
+.app.glide26 .cards26 span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;margin:9px 4px 5px}
+@media (prefers-reduced-motion:reduce){.app.glide26 :is(.dock26,.dock26 button,.switch26>div){transition:none;animation:none;transform:none}}
+.app.glide26.idle13 * {animation-play-state:paused!important}

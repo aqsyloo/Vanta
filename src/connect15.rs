@@ -286,7 +286,20 @@ impl Parts {
         Some(result)
     }
 }
+// A recognition hint is scoped to the local profile and remote installation.
+// Never expose it before approval, and never authenticate using this value.
+fn installation_hint(root: &std::path::Path) -> Option<String> {
+    use std::io::Write;
+    let path = root.join("link-device");
+    if let Ok(value)=std::fs::read_to_string(&path) {
+        return (value.len()==64 && value.bytes().all(|c|c.is_ascii_hexdigit())).then_some(value);
+    }
+    let id=random_key()?;
+    std::fs::File::create_new(path).ok()?.write_all(id.as_bytes()).ok()?;
+    Some(id)
+}
 struct Hub {
+    installation: Option<String>,
     parts: Option<Parts>,
     key: String,
     prefix: String,
@@ -363,6 +376,11 @@ impl Hub {
         dev.last = Instant::now();
         let mut res = json!({"state":"paired"});
         if v["op"] == "poll" {
+            if let Some(seed)=&self.installation {
+                if !dev.recognition.is_empty() {
+                    res["peer"]=json!(Sha256::digest(format!("glide-link/{seed}/{}",dev.recognition)).iter().map(|b|format!("{b:02x}")).collect::<String>());
+                }
+            }
             dev.remote.set(&v["tabs"]);
             res["tabs"] = dev.local.read();
         }
@@ -477,6 +495,7 @@ impl Hub {
                         let packet = d.inbox.take();
                         d.inbox = d.receiving.pop_front().unwrap_or_default();
                         if v["action"] == "accept" {
+                            result["queued26"]=json!(v["queued26"]==true && packet["kind"]=="link");
                             result["payload"] = packet
                         }
                     }
@@ -640,6 +659,7 @@ impl Bridge {
                 .ok()?,
         );
         let state = Arc::new(Mutex::new(Hub {
+            installation: None,
             key: random_key()?,
             prefix: format!("vanta://pair?ip={ip}&port={port}&pin={pin}&key="),
             parts: None,
@@ -678,13 +698,16 @@ impl Bridge {
         Some(result)
     }
 }
-pub fn handle(current: &mut Option<Bridge>, v: &Value) -> Value {
+pub fn handle(current: &mut Option<Bridge>, v: &Value, root:&std::path::Path) -> Value {
     if v["action"] == "stop" {
         *current = None;
         return Value::Null;
     }
     if v["action"] == "start" {
-        *current = Bridge::start()
+        *current = Bridge::start();
+        if let Some(bridge)=current.as_ref() {
+            if let Ok(mut hub)=bridge.state.lock(){ hub.installation=installation_hint(root); }
+        }
     }
     if let Some(bridge) = current.as_ref() {
         if let Ok(mut hub) = bridge.state.lock() {
@@ -823,6 +846,7 @@ mod tests {
     #[test]
     fn pulse_approval_replay_and_limits() {
         let mut hub = Hub {
+            installation: None,
             key: "secret".into(),
             prefix: "".into(),
             parts: None,
@@ -894,6 +918,7 @@ mod tests {
     #[test]
     fn aurora_parts_both_ways() {
         let mut hub = Hub {
+            installation: None,
             key: "session".into(),
             prefix: "".into(),
             parts: None,
@@ -1008,15 +1033,19 @@ mod tests {
             tls.read_to_string(&mut response).unwrap();
             serde_json::from_str::<Value>(response.split_once("\r\n\r\n").unwrap().1).unwrap()
         };
-        let mut phone = json!({"client":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","key":param("key"),"op":"poll","tabs":["https://phone.example/path"]});
+        bridge.state.lock().unwrap().installation=Some("test-profile".into());
+        let mut phone = json!({"recognition":"11111111-2222-3333-4444-555555555555","client":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","key":param("key"),"op":"poll","tabs":["https://phone.example/path"]});
         let desktop = |v: Value| bridge.state.lock().unwrap().desktop(&v);
-        assert_eq!(post(phone.clone())["state"], "pending");
+        let pending=post(phone.clone());
+        assert_eq!(pending["state"],"pending");
+        assert!(pending.get("peer").is_none());
         assert_eq!(
             desktop(json!({"action":"poll"}))["devices"][0]["tabs"],
             json!([])
         );
         desktop(json!({"action":"approve","device":1}));
         desktop(json!({"action":"list","device":1,"tabs":["https://desktop.example/"]}));
+        assert_eq!(post(phone.clone())["peer"].as_str().unwrap().len(),64);
         assert_eq!(post(phone.clone())["tabs"][0], "https://desktop.example/");
         assert_eq!(
             desktop(json!({"action":"poll"}))["devices"][0]["tabs"],

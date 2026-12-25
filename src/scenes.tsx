@@ -1,3 +1,4 @@
+import {dailyGlide} from "./glide26";
 import { mountPulse } from "./pulseWall";
 import {
   Star,
@@ -195,6 +196,7 @@ export function SceneLab({
   msg: (v: string) => void;
   tab: { space: number };
 }) {
+  const [group26,group]=useState(-1);
   const [favorites, filter] = useState(false);
   const [full, expand] = useState(0);
   const theater = useRef<HTMLDialogElement>(null);
@@ -203,7 +205,7 @@ export function SceneLab({
   const now = new Date();
   const active =
     sceneId(base.spaceWall[tab.space]) ||
-    (base.dayOrbit
+    (base.schedule26?dailyGlide(now.getHours(),now.getDate()):base.dayOrbit
       ? scheduled(now.getHours(), base.pulseDay)
       : base.daily
         ? sceneId(now.getDate())
@@ -213,7 +215,7 @@ export function SceneLab({
   const starred = base.starredScenes.includes(scene);
   const ids = scenes
     .map((_, i) => i + 1)
-    .filter((id) => !favorites || db.starredScenes.includes(id));
+    .filter((id) => (group26<0 || (id>=51&&Math.floor((id-51)/3)===group26)) && (!favorites || db.starredScenes.includes(id)));
   function step(dir: number) {
     const choices = ids.length ? ids : scenes.map((_, i) => i + 1);
     const at = choices.indexOf(scene);
@@ -329,10 +331,10 @@ export function SceneLab({
         )}
       </dialog>
       <div className="line17">
-        <button aria-pressed={!favorites} onClick={() => filter(false)}>
+        <button aria-pressed={!favorites&&group26<0} onClick={() => {group(-1);filter(false);show(0)}}>
           {tr("Все обои", "All wallpapers")} · {scenes.length}
         </button>
-        <button aria-pressed={favorites} onClick={() => filter(true)}>
+        <button aria-pressed={favorites} onClick={() => {group(-1);filter(true);show(0)}}>
           <Star size={15} />
           {tr("Избранное", "Favorites")} · {db.starredScenes.length}
         </button>
@@ -341,10 +343,13 @@ export function SceneLab({
           {tr("На весь экран", "Full screen")}
         </button>
       </div>
+      <div className="pins26">{["Liquid","Void","Silk","Aurora"].map((name,i)=><button key={i} aria-pressed={group26===i} onClick={()=>{group(i);filter(false);show(51+i*3)}}>{name}</button>)}</div>
+      <label>{tr("Менять коллекции в течение дня","Rotate collections throughout the day")}<input type="checkbox" checked={base.schedule26} onChange={()=>commit({schedule26:!base.schedule26,spaceWall,dayOrbit:false,daily:false})}/></label>
+      <label>{tr("Затемнять фон под поиском","Shade wallpaper behind search")}<input type="checkbox" checked={base.dim26} onChange={()=>commit({dim26:!base.dim26})}/></label>
       <div className="rcStage">
         <Scenery db={sceneView(base, scene)} paused={reduced || !!full} />
         <div>
-          <small>VANTA　/　MIRAGE · {scenes.length}</small>
+          <small>GLIDE　/　STUDIO 2.0 · {scenes.length}</small>
           <strong>{scenes[scene - 1]}</strong>
         </div>
         <button

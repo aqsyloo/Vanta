@@ -59,6 +59,7 @@ pub struct Grid {
     pub x: f64,
     pub y: f64,
     pub top: f64,
+    pub dock: f64,
     pub side: bool,
     pub tool: bool,
 }
@@ -90,7 +91,7 @@ impl Grid {
     pub fn layout(&self, win: &Window, tabs: &HashMap<u64, WebView>) {
         let sz = win.inner_size().to_logical::<f64>(win.scale_factor());
         let w = sz.width - 8. - if self.side || self.tool { 364. } else { 0. };
-        let h = sz.height - self.top - 4.;
+        let h = (sz.height - self.top - 4. - self.dock).max(1.);
         let n = self.ids.len() - usize::from(self.side);
         for (i, k) in self.ids.iter().enumerate() {
             if let Some(v) = tabs.get(k) {

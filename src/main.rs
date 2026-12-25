@@ -308,7 +308,7 @@ fn main() {
     let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Relay"})
+        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Glide"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
@@ -425,6 +425,7 @@ fn main() {
             }
         }
     };
+    let mut switching = false;
     ev.run(move |e, target, flow| {
         reduced_monitor.store(minimized && !live_monitor && hud.is_none() && mini.is_none(),std::sync::atomic::Ordering::Relaxed);
         *flow = ControlFlow::Wait;
@@ -434,6 +435,19 @@ fn main() {
                 send(&p,json!({"op":"peekStart","id":active}));
             }else{
                 *flow=ControlFlow::WaitUntil(deadline);
+            }
+        }
+        // Poll only during a switch. Focus may move to another WebView between
+        // keydown and release, so a DOM keyup alone can leave a stuck chooser.
+        if switching {
+            use tao::platform::windows::WindowExtWindows;
+            let cancel = unsafe { GetForegroundWindow()!=win.hwnd() || GetAsyncKeyState(27)<0 };
+            if cancel || minimized || lock || unsafe { GetAsyncKeyState(17)>=0 } {
+                switching=false;
+                notify(&ui,json!({"op":"switchFinish26","cancel":cancel || minimized || lock}));
+            } else {
+                let soon=std::time::Instant::now()+std::time::Duration::from_millis(12);
+                if !matches!(*flow, ControlFlow::WaitUntil(t) if t<soon) { *flow=ControlFlow::WaitUntil(soon); }
             }
         }
         match e {
@@ -472,6 +486,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
             } => {
                 if minimized != win.is_minimized(){
                     minimized = win.is_minimized();
+                    notify(&ui,json!({"op":"minimized26","value":minimized}));
                     let _ = ui.set_visible(!minimized);
                     ultimate::priority(&ui,minimized);
                     // Only hide docked content. Detached windows, calls and audio keep running.
@@ -869,7 +884,7 @@ notify(&ui, msg)
                         });
                     }
                     "lensResult" if !lock=>notify(&ui,msg),
-                    "connect15" if !lock && !closing => {let status=connect15::handle(&mut connect15,&msg);if !status.is_null(){notify(&ui,status)}}
+                    "connect15" if !lock && !closing => {let status=connect15::handle(&mut connect15,&msg,&root);if !status.is_null(){notify(&ui,status)}}
                     "find14" => if let Some(view)=tabs.get(&id){phantom14::find(view,p.clone(),id,&msg)},
                     "found14" | "mediaError14" | "rules" | "answer" | "cookiesDone" => notify(&ui, msg),
                     "sound" => {
@@ -1281,7 +1296,12 @@ notify(&ui, msg)
                             notify(&ui, msg);
                         }
                     }
+                    "dockSize26" => {
+                        let amount=match msg["height"].as_u64(){Some(108)=>108.,Some(5)=>5.,_=>0.};
+                        if grid.dock!=amount {grid.dock=amount;grid.layout(&win,&tabs);}
+                    }
                     "key" => {
+                        if msg["key"]==9 && !lock && !detached.contains_key(&id) { switching=true; }
                         // Ctrl+L / Ctrl+K from a site have no pointer press to focus the
                         // shell. Transfer focus before the DOM handler selects the URL.
                         if grid.ids.contains(&id) && matches!(msg["key"].as_u64(), Some(75 | 76)) {

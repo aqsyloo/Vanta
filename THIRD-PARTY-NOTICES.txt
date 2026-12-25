@@ -1,4 +1,4 @@
-VANTA 1.15.0 | Third-party software
+VANTA 1.16.0 | Third-party software
 Inventory includes build dependencies. Numbers refer to license texts below.
 Microsoft Edge WebView2 Runtime is a separate Microsoft component.
 
@@ -16,7 +16,7 @@ bit-vec 0.9.1 / Apache-2.0 OR MIT / 5, 6
 bitflags 2.13.2 / MIT OR Apache-2.0 / 1, 7
 block-buffer 0.12.3 / MIT OR Apache-2.0 / 8, 9
 bytes 1.12.2 / MIT / 10
-cc 1.15.0 / MIT OR Apache-2.0 / 1, 11
+cc 1.16.0 / MIT OR Apache-2.0 / 1, 11
 cfg-if 1.0.5 / MIT OR Apache-2.0 / 1, 11
 const-oid 0.10.3 / Apache-2.0 OR MIT / 8, 12
 cookie 0.18.4 / MIT OR Apache-2.0 / 13, 14
@@ -101,7 +101,7 @@ time-macros 0.2.32 / MIT OR Apache-2.0 / 42, 66
 tinystr 0.8.5 / Unicode-3.0 / 32
 typenum 1.20.1 / MIT OR Apache-2.0 / 67, 68, 69
 unicode-ident 1.0.27 / (MIT OR Apache-2.0) AND Unicode-3.0 / 35, 22, 70
-unicode-segmentation 1.15.0 / MIT OR Apache-2.0 / 71, 1, 72
+unicode-segmentation 1.16.0 / MIT OR Apache-2.0 / 71, 1, 72
 untrusted 0.9.0 / ISC / 73
 url 2.5.9 / MIT OR Apache-2.0 / 1, 33
 utf8_iter 1.1.0 / Apache-2.0 OR MIT / 74, 75, 76

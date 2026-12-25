@@ -36,7 +36,24 @@ reduce.onchange = () => {
   frozen = reduce.matches;
   sync();
 };
-chips.forEach((b) => (b.onclick = () => pick(b)));
+const chipList = Array.from(chips);
+chipList.forEach((button, index) => {
+  button.onclick = () => pick(button);
+  button.onkeydown = (event) => {
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    const last = chipList.length - 1;
+    const next = {
+      ArrowRight: index === last ? 0 : index + 1,
+      ArrowLeft: index === 0 ? last : index - 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    chipList[next].focus();
+    pick(chipList[next]);
+  };
+});
 new IntersectionObserver(
   ([entry], watcher) => {
     if (entry.isIntersecting) {

@@ -4,7 +4,7 @@ const fs = require("node:fs"),
   http = require("node:http"),
   assert = require("node:assert/strict");
 const root = path.resolve("docs"),
-  out = path.resolve(process.argv[2] || "../VANTA-Relay/Site/QA");
+  out = path.resolve(process.argv.slice(2).find(arg=>arg!=="--gallery") || "../VANTA-Glide/Site/QA");
 const server = http.createServer((req, res) => {
   const file = path.resolve(
     root,
@@ -64,7 +64,7 @@ server.listen(0, "127.0.0.1", async () => {
           ? route.continue()
           : route.abort(),
       );
-      for (const file of [
+      for (const file of process.argv.includes("--gallery") ? ["demo","explore",mobile ? "download-ru":"download"] : [
         "mirage",
         "demo",
         "explore",
@@ -118,7 +118,7 @@ server.listen(0, "127.0.0.1", async () => {
         }
         if(file==="history"){
           const newest=await p.locator("#versions a").first().getAttribute("href");
-          assert(newest.endsWith("/tag/v1.15.0"));
+          assert(newest.endsWith("/tag/v1.16.0"));
         }
         if (file === "demo") {
           // A loaded still can mask a shader error. Require two actual worker
@@ -132,14 +132,14 @@ server.listen(0, "127.0.0.1", async () => {
                 return draw.apply(this, args);
               };
             });
-            for (let id=1; id<=50; id++) {
+            for (let id=1; id<=62; id++) {
               await p.selectOption("#scene16",String(id));
               await p.evaluate(()=>{window.frameCount=0});
               await p.waitForFunction(()=>window.frameCount>=2,undefined,{timeout:25000});
             }
-            console.log("50 live scenes delivered worker frames");
+            console.log("62 live scenes delivered worker frames");
           }
-          assert.equal(await p.locator("#scene16 option").count(), 50);
+          assert.equal(await p.locator("#scene16 option").count(), 62);
           const fingerprints = new Set();
           const canvas = p.locator("#eclipse");
           if (!mobile) await p.click("#pause16");
@@ -151,7 +151,7 @@ server.listen(0, "127.0.0.1", async () => {
               return draw.apply(this,args);
             };
           });
-          for (let index = 1; index <= 50; index++) {
+          for (let index = 1; index <= 62; index++) {
             await p.selectOption("#scene16", String(index));
             await p.waitForFunction(id=>window.paintedURL?.endsWith("/scene"+id+".webp"), index);
             const sample = await canvas.evaluate((c) => {
@@ -163,20 +163,20 @@ server.listen(0, "127.0.0.1", async () => {
             });
             fingerprints.add(sample);
           }
-          assert.equal(fingerprints.size, 50);
+          assert.equal(fingerprints.size, 62);
           await p.selectOption("#scene16", "19");
           await p.click("#pause16");
           await p.click("#pause16");
         }
         if (file === "explore") {
-          for (const id of [40,46,50]) {
+          for (const id of [40,46,50,53,60,62]) {
             await p.click('[data-id="'+id+'"]');
             assert.equal(await p.locator("#space canvas").getAttribute("aria-label"), await p.locator('[data-id="'+id+'"]').textContent());
             assert.equal(await p.locator("#space").evaluate(el=>el.classList.contains("interactive")),false);
           }
           await p.locator("#picker button").first().click();
           assert(await p.locator("#space").evaluate(el=>el.classList.contains("interactive")));
-          assert.equal(await p.locator("#scenes button").count(), 50);
+          assert.equal(await p.locator("#scenes button").count(), 62);
           await p
             .locator("#scenes")
             .screenshot({
@@ -189,10 +189,10 @@ server.listen(0, "127.0.0.1", async () => {
           assert.equal(await p.locator('[aria-label="Alloy"]').count(), 1);
         }
         if (file.startsWith("download")) {
-          await p.locator('[data-scene="23"]').click();
-          await p.waitForSelector('[data-scene="23"][aria-pressed=true]');
-          await p.locator('[data-scene="13"]').click();
-          await p.waitForSelector('[data-scene="13"][aria-pressed=true]');
+          await p.locator('[data-scene="58"]').click();
+          await p.waitForSelector('[data-scene="58"][aria-pressed=true]');
+          await p.locator('[data-scene="61"]').click();
+          await p.waitForSelector('[data-scene="61"][aria-pressed=true]');
           assert.equal(await p.locator("main").evaluate((el) => el.scrollLeft), 0);
           for (const target of ["#eclipse", "#install", "#pulse15"]) {
             const box = await p.locator(target).boundingBox();

@@ -57,7 +57,7 @@ try {
     fs.writeFileSync(path, data);
   };
   const output = "ios/Vanta/Assets.xcassets/";
-  for (let id = 1; id <= 50; id++) {
+  for (let id = 1; id <= 62; id++) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(String(id)))
       continue;
     const name = "scene" + id;

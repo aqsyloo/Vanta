@@ -454,9 +454,76 @@ vec3 continuum(vec2 p,float t,int n){
  }
  return c;
 }
+// Glide • twelve procedural prints. All widths are in viewport heights.
+vec3 glide(vec2 p,float t,int n) {
+ float v=float((n-51)%3), slow=t*.085;
+ vec2 q=rot(.36*v-.31)*p+cursor*.02;
+ vec3 ice=vec3(.46,.79,1.),gold=vec3(1.,.59,.31),pink=vec3(.94,.40,.65);
+ vec3 a=v<.5?ice:v<1.5?vec3(1.,.84,.71):vec3(.23,.48,1.);
+ vec3 c=vec3(.008,.015,.04);
+ if(n<54){
+   // Contours of a hollow, lightly rippled lens reflecting a strip light.
+   q=rot(v*.43-.31)*q;
+   vec2 h=q+vec2(.11-.14*v,.04);
+   float angle=atan(h.y,h.x);
+   float r=length(h*vec2(.79,1.12))-.394+.095*sin(angle*2.+slow)+.044*cos(angle*3.-slow);
+   float f=clamp(r/.124,-1.,1.);
+   float bent=asin(f);
+   float phi=bent*1.25+angle+.52*sin(3.*angle-slow);
+   float spec=pow(abs(cos(phi)),14.);
+   vec3 tint=mix(a,v<.5?vec3(.57,.48,.96):ice,.5+.5*cos(angle+slow));
+   c+=.16*a*exp(-length(q+vec2(.33,.31))*3.)+.09*tint*glow(r,.21);
+   vec3 lens=tint*(.045+.31*pow(.5+.5*sin(phi*2.),3.)+.52*spec);
+   lens+=vec3(.82,.93,1.)*pow(abs(cos(phi+.23)),60.)*.8;
+   lens+=tint*.34*pow(.5+.5*sin(bent*12.+angle*4.-slow),6.);
+   c=mix(c,lens,1.-smoothstep(.119,.124,abs(r)));
+   c+=tint*(glow(abs(r)-.122,.002)+.21*glow(abs(r)-.122,.011));
+   c+=.52*glow(abs(r)-.117,.00085);
+ }else if(n<57){
+   c=sky17(p,t*.15)*1.6;
+   float R=v<.5?.443:v<1.5?.212:.74;
+   vec2 h=q-(v<.5?vec2(.25,-.25):v<1.5?vec2(-.21,.06):vec2(.13,-.77));
+   float r=length(h)-R;
+   vec2 s=vec2(cos(1.95+.13*sin(slow)),sin(1.95+.13*sin(slow)))*R;
+   float d=length(h-s);
+   a=v<.5?gold:v<1.5?ice:vec3(.89,.88,1.);
+   c+=a*.098*pow(fbm(q*3.1+slow*.15),2.)+.42*a*glow(r,.042)*glow(d,.3);
+   c=mix(c,vec3(.004,.006,.014)+a*.055*noise(49.*h)*glow(r,.037),1.-smoothstep(-.002,0.,r));
+   c+=a*(.21+glow(d,.23)*2.)*glow(r,.0025)+a*(glow(d,.045)+glow(d,.009));
+   c+=.68*glow(h.y-s.y,.0015)*glow(d,.14);
+   if(n==55){
+      float ring=length(h*vec2(.67,2.52));
+      if(h.y<0. || r>0.) c+=ice*(.5*glow(ring-.287,.002)+.21*glow(ring-.299,.012))*(.5+.5*sin(ring*640.));
+   }
+ }else if(n<60){
+   a=v<.5?gold:v<1.5?pink:ice;
+   q=rot(-.62)*q;
+   for(int i=0;i<6;i++){
+     float j=float(i);
+     float k=q.y+.40-.157*j+.16*sin(q.x*4.+j*.61+slow)+.10*sin(q.x*2.-slow+j*.55);
+     float f=.5+.5*sin(q.x*4.+j*1.39+slow);
+     vec3 face=mix(.28*a,a,j*.11+.27*f)*(.14+.8*glow(k,.065)+.13*glow(k+.01,.013));
+     face+=vec3(.9,.94,1.)*(.25+.62*f)*glow(k,.004+.009*f);
+     c=mix(c,face*(.12+.88*f),smoothstep(-.002,.002,-k));
+   }
+ }else{
+   a=v<.5?vec3(.16,.88,.84):v<1.5?vec3(.33,1.,.57):vec3(.63,.37,1.);
+   c=sky17(p,t*.2)*1.5;
+   for(int i=0;i<3;i++){
+     float j=float(i),x=q.x+.115*j;
+     float f=x+.16*sin(4.*x+slow+.8*j)+slow*.19;
+     float h=q.y+.23-.09*j-.115*sin(f*6.+slow+j)-.033*noise(vec2(x*19.,slow));
+     float rays=.4+.6*noise(vec2(f*124.+h*3.,slow));
+     vec3 hue=mix(a,vec3(.28,.28,.96),smoothstep(0.,.26,h));
+     c+=hue*glow(h-.024,.124)*smoothstep(-.018,.06,h)*rays*(.72+.26*cos(f*21.+slow));
+     c+=a*.22*glow(h,.018)*rays;
+   }
+ }
+ return c;
+}
 void main(){
  vec2 uv=(gl_FragCoord.xy-size*.5)/size.y;
- vec3 c=continuum(uv,time,scene);
+ vec3 c=scene>=51?glide(uv,time,scene):continuum(uv,time,scene);
  c*=1.-.42*smoothstep(.22,1.08,length(uv));
  c+=.013*(hash(gl_FragCoord.xy)-.5);
  color=vec4(c,1.);
@@ -484,7 +551,7 @@ function workerMain() {
       data.map.close();return;
     }
     const {w,h,id,t,x,y}=data;
-    if(!frag || !Number.isInteger(id) || id<1 || id>50 || gl.isContextLost()){self.postMessage(null);return}
+    if(!frag || !Number.isInteger(id) || id<1 || id>62 || gl.isContextLost()){self.postMessage(null);return}
     if(active!==id){
       let program=cache.get(id);
       if(!program){

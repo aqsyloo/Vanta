@@ -4,7 +4,7 @@ const { chromium } = require("playwright-core"),
   http = require("http"),
   assert = require("node:assert/strict");
 const root = path.resolve("docs"),
-  out = path.resolve("../VANTA-Relay/Site/Preview");
+  out = path.resolve("../VANTA-Glide/Site/Relay");
 fs.mkdirSync(out, { recursive: true });
 const server = http.createServer((req, res) => {
   let f = path.join(root, new URL(req.url, "http://127.0.0.1/").pathname);
@@ -180,7 +180,7 @@ const server = http.createServer((req, res) => {
           .evaluateAll((nodes) => nodes.map((el) => el.href));
         assert.equal(downloads.length, 4);
         for (const link of downloads)
-          assert(link.includes("/releases/download/v1.15.0/"));
+          assert(link.includes("/releases/download/v1.16.0/"));
         await click("#try a[href^='relay.html']");
         await p.waitForURL(
           base + "relay.html" + (lang === "ru" ? "?lang=ru" : ""),

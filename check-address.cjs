@@ -163,10 +163,16 @@ async function measure() {
   const server = http.createServer((req, res) => {
     requests.push(req.url);
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    const name=process.argv.includes("--mirage") ? ({'/1':'Design notes','/2':'Studio','/3':'Music','/guide':'Typography guide'}[req.url]||'Journal') : 'Local page';
+    const name=process.argv.includes("--mirage")||process.argv.includes("--glide") ? ({'/1':'Design notes','/2':'Studio','/3':'Music','/guide':'Typography guide'}[req.url]||'Journal') : 'Local page';
     if (burst && req.url === "/1") {
       const n = requests.filter(r=>r==="/1").length;
       res.end("<title>Reload " + n + "</title>" + (n<501 ? "<script>setTimeout(()=>location.reload(),260)</script>" : ""));
+      return;
+    }
+    if(process.argv.includes("--glide") && ["/1","/2","/3"].includes(req.url)){
+      const n=["/1","/2","/3"].indexOf(req.url);
+      const data=require("fs").readFileSync("docs/continuum/scene"+[53,54,58][n]+".webp","base64");
+      res.end('<title>'+name+'</title><style>body{background:#111 url(data:image/webp;base64,'+data+') center/cover;color:white;font:3vw Segoe UI;padding:7vw}</style>'+name);
       return;
     }
     res.end('<title>'+name+'</title><a style="display:block;width:380px;height:340px" href="/arrived">Open page</a>');
@@ -186,7 +192,7 @@ async function measure() {
       seenBuild: require("node:fs")
         .readFileSync("src/release.ts", "utf8")
         .match(/build = "([^"]+)"/)[1],
-      scene: (process.argv.includes("--relay")||process.argv.includes("--mirage")) ? 46 : 28,
+      scene: process.argv.includes("--glide") ? 53 : (process.argv.includes("--relay")||process.argv.includes("--mirage")) ? 46 : 28,
       lang: process.argv.includes("--native") ? "ru" : process.argv[2] || "ru",
       auto: false,
       updates: false,
@@ -265,6 +271,7 @@ async function measure() {
       console.log("500 rapid reloads followed by an address edit and navigation OK");
       return;
     }
+    if(process.argv.includes("--glide")){await require("./check-glide.cjs")(p);return;}
     if(process.argv.includes("--relay")){await require("./check-relay.cjs")(p);return;}
     if (process.argv.includes("--mirage")) {
       await require("./check-mirage.cjs")(p, url);
