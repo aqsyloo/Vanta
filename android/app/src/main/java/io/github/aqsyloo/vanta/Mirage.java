@@ -1,0 +1,67 @@
+package io.github.aqsyloo.vanta;
+
+import java.util.regex.Pattern;
+
+/** Pure decision rules shared by input handlers, the update client and the local JVM smoke test. */
+final class Mirage {
+    private Mirage() {}
+    static final String RELEASES = "https://github.com/aqsyloo/Vanta/releases/";
+    private static final Pattern TAG = Pattern.compile("v(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})");
+    private static final Pattern APK = Pattern.compile("Vanta-[A-Za-z0-9_-]+-[0-9.]+-Android\\.apk");
+
+    static String shortcut(String key) {
+        switch(key.toLowerCase(java.util.Locale.ROOT)){
+            case "@youtube":return "https://www.youtube.com/results?search_query=";
+            case "@steam":return "https://store.steampowered.com/search/?term=";
+            case "@github":return "https://github.com/search?q=";
+            default:return null;
+        }
+    }
+
+    static String cleanLink(String url) {
+        int start=url.indexOf('?'), hash=url.indexOf('#');
+        if(start<0 || (hash>=0 && hash<start))return url;
+        String query=url.substring(start+1,hash<0?url.length():hash);
+        StringBuilder out=new StringBuilder(url.substring(0,start));
+        boolean first=true;
+        for(String pair:query.split("&",-1)){
+            String key=pair.split("=",2)[0].toLowerCase(java.util.Locale.ROOT);
+            if(key.startsWith("utm_")||key.equals("gclid")||key.equals("fbclid")||key.equals("yclid"))continue;
+            out.append(first?'?':'&').append(pair);
+            first=false;
+        }
+        if(hash>=0)out.append(url.substring(hash));
+        return out.toString();
+    }
+
+    static boolean newer(String tag, String current) {
+        if (tag == null || !TAG.matcher(tag).matches() || !TAG.matcher(current).matches()) return false;
+        String[] next = tag.substring(1).split("\\."), before = current.substring(1).split("\\.");
+        for (int i = 0; i < 3; i++) {
+            int diff = Integer.parseInt(next[i]) - Integer.parseInt(before[i]);
+            if (diff != 0) return diff > 0;
+        }
+        return false;
+    }
+
+    static boolean eligible(String current, String tag, boolean draft, boolean preview,
+                            String name, String url, String state, long size) {
+        return !draft && !preview && newer(tag,current) && "uploaded".equals(state) && size > 0
+            && name != null && APK.matcher(name).matches() && name.endsWith("-"+tag.substring(1)+"-Android.apk")
+            && (RELEASES+"download/"+tag+"/"+name).equals(url);
+    }
+
+    static boolean due(long now, long checked, boolean enabled, boolean privateMode) {
+        return enabled && !privateMode && (now < checked || now - checked >= 86400000L);
+    }
+
+    // Distance and release velocity use the same signed direction. A reversal cancels the gesture.
+    static boolean commit(float distance, float travel, float velocity, float density) {
+        return velocity > -500*density && (distance >= travel*.38f ||
+            (distance >= 26*density && velocity > 700*density));
+    }
+
+    static float progress(float offset, float travel) {
+        return Math.max(0, Math.min(1, offset/Math.max(1,travel)));
+    }
+}

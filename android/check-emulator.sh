@@ -4,7 +4,9 @@ cd "$(dirname "$0")"
 export ANDROID_USER_HOME="$HOME/.android"
 export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
 export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
-mkdir -p capture "$ANDROID_AVD_HOME"
+mkdir -p capture "$ANDROID_AVD_HOME" build/mirage-tests
+javac -encoding UTF-8 -d build/mirage-tests app/src/main/java/io/github/aqsyloo/vanta/Mirage.java checks/MirageTest.java
+java -cp build/mirage-tests io.github.aqsyloo.vanta.MirageTest
 image="system-images;android-35;google_apis;x86_64"
 sdkmanager "platform-tools" "emulator" "$image"
 echo no | avdmanager create avd --name phantom --package "$image" --device pixel_6 --path "$ANDROID_AVD_HOME/phantom.avd"
@@ -25,7 +27,7 @@ for i in {1..120}; do
 done
 sleep 12
 adb shell input keyevent 82
-adb install -t Vanta-Silk-1.13.0-Android.apk
+adb install -t Vanta-Mirage-1.14.0-Android.apk
 pkg=io.github.aqsyloo.vanta.preview
 start() {
   adb shell am start -W -n "$pkg/io.github.aqsyloo.vanta.BrowserActivity"
@@ -98,6 +100,12 @@ grep -q 'Search the web' capture/phone.xml
 tap phone Menu
 screen menu
 grep -q 'VANTA Connect' capture/menu.xml
+tap menu Updates
+screen updatePanel
+grep -q 'Check GitHub daily' capture/updatePanel.xml
+grep -q 'v1.14.0' capture/updatePanel.xml
+tap updatePanel Done
+tap phone Menu
 tap menu 'VANTA Connect'
 screen connect
 grep -q 'vanta://pair' capture/connect.xml
@@ -156,7 +164,22 @@ tap filtered Done
 screen returned
 tap returned 'All tabs, 2'
 screen overview2
-tap overview2 'Switch to New tab'
+pull_card() {
+  python3 - "$1" "$2" <<'PY'
+import re,sys,subprocess,xml.etree.ElementTree as ET
+nodes=ET.parse("capture/"+sys.argv[1]+".xml").iter("node")
+card=next(el for el in nodes if el.get("content-desc")=="Switch to New tab")
+l,t,r,b=map(int,re.findall(r'\d+',card.get("bounds")))
+x,y=(l+r)//2,t+(b-t)//3
+target=y+int((b-t)*float(sys.argv[2]))
+subprocess.run(["adb","shell","input","swipe",str(x),str(y),str(x),str(target),"310"],check=True)
+PY
+  sleep 1
+}
+pull_card overview2 0.10
+screen cancelledPull
+grep -q 'Switch to New tab' capture/cancelledPull.xml
+pull_card cancelledPull 0.5
 screen blank
 grep -q 'Search the web' capture/blank.xml
 tap blank 'All tabs, 2'
