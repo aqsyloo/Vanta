@@ -1,3 +1,4 @@
+import {useDockLens} from "./LumenRC";
 import React,{useEffect,useRef,useState} from "react";
 import {Star,Languages,Gamepad2,Music2,Download,Layers,Smartphone,Globe,Check,X,Plus,Lock,LayoutGrid,Settings2,Send,SquarePlay,MessageCircle} from "lucide-react";
 import {glide26,dockTools,finishes26,pinURL,switchOrder} from "./glide26";
@@ -60,6 +61,7 @@ export function GlassSettings({db,save,tr,url,unavailable}:{db:Data;save:(v:Part
   </div>;
 }
 export function Dock({animate,db,open,go,tr,send}:{animate:boolean;db:Settings;open:(x:string)=>void;go:(x:string)=>void;tr:Tr;send:(op:string,data:object)=>void}){
+  const lens=useDockLens(animate);
   const [show,reveal]=useState(false), timer=useRef(0);
   // Keep the native page clear of the fading dock. Re-entry cancels the shrink.
   const reserved = useRef(false);
@@ -79,7 +81,7 @@ export function Dock({animate,db,open,go,tr,send}:{animate:boolean;db:Settings;o
   const leave=()=>{clearTimeout(timer.current);timer.current=window.setTimeout(()=>reveal(false),320)};
   return <div className={"edge26"+(show?" open26":"")} onMouseEnter={enter} onMouseLeave={leave} onFocus={enter} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))leave()}}
     onKeyDown={e=>{if(e.key==="Escape"){e.currentTarget.querySelector<HTMLElement>(":focus")?.blur();reveal(false)}}}>
-    <nav aria-label="VANTA Dock" className="dock26">
+    <nav ref={lens} aria-label="VANTA Dock" className="dock26">
       {db.pins26.map(url=>{
         const host=new URL(url).hostname.replace(/^www\./,"");
         const Logo=host==="youtube.com"?SquarePlay:host==="web.telegram.org"?Send:host==="discord.com"?MessageCircle:Globe;

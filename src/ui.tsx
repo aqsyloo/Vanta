@@ -1,3 +1,4 @@
+import {ReleaseCard,SceneFade} from "./LumenRC";
 import {defaults28,clean28,encodeLook,effectiveCap} from "./beta";
 import {MotionControls,Activity28,Engines} from "./BetaView";
 import { topic, byTopic, topicLabels, profileLabels, avatars } from "./silk23";
@@ -628,6 +629,7 @@ function App() {
     document.addEventListener("visibilitychange", visibility);
     return () => document.removeEventListener("visibilitychange", visibility);
   }, []);
+  const [release29,showRelease29]=useState(false);
   const [editingBoard, editBoard] = useState(false),
     [nexus, setNexus] = useState<{
       down: number;
@@ -2266,6 +2268,7 @@ function App() {
         <b>{meter25.percent}%</b> · {(meter25.speed/1048576).toFixed(2)} MiB/s · {meter25.left} {tr("с","s")}
       </div>}
       {notes25&&<details><summary>{tr("Что нового","What's new")} · {version}</summary><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{notes25}</p></details>}
+      <button onClick={()=>{pane("");if(tab.url)create();showRelease29(true)}}>{tr("Новое в Lumen RC","New in Lumen RC")}</button>
       {newer(version)&&<div className="actions25">
         {install24==="staged"&&<button onClick={()=>send("exit",{restart:true})}>{tr("Обновить и перезапустить","Update and restart")}</button>}
         <button onClick={()=>{
@@ -2481,10 +2484,13 @@ function App() {
     // Coalesce a burst of keyboard selections. The active pill itself is
     // committed immediately. Only the last target needs an offscreen check.
     let pending = 0;
-    if (rapid) pending=window.setTimeout(observe,62);
-    else observe();
+    if (rapid) {
+      strip.classList.add("burst29");
+      pending = window.setTimeout(() => { strip.classList.remove("burst29"); observe(); }, 96);
+    } else observe();
     return () => {
       clearTimeout(pending);
+      strip.classList.remove("burst29");
       visibility?.disconnect();
       if (motion) { motion.onfinish = null; motion.cancel(); }
       strip.classList.remove("moving13");
@@ -2811,7 +2817,7 @@ function App() {
   const wall = db.spaceWall[space];
   const {accent:tint14,bright:bright22} = useWallTint(
     !!startup &&
-      db.wallpaperTint &&
+      (db.wallpaperTint || db.material26==="Diamond") &&
       !nativeGlass &&
       !safe &&
       !privateTab &&
@@ -3224,7 +3230,7 @@ function App() {
         ...normalizeLumen(m.data),
         ...clean28(m.data),
         ...(!m.data?.material26 ? {material26:"Diamond",glassAlpha:37}:{}),
-        ...(!m.data ? {scene:63,dock26:true,...(m.lumenPreview?{lang:"ru" as const}:{})} : {}),
+        ...(!m.data ? {scene:93,dock26:true,...(m.lumenPreview?{lang:"ru" as const}:{})} : {}),
         updates: !m.lumenPreview && (!m.data || m.data.updates===true),
         beta25:!m.lumenPreview&&m.data?.beta25===true,
         later25:Number.isFinite(m.data?.later25)?m.data.later25:0,
@@ -3336,6 +3342,8 @@ function App() {
         !restored.length
       )
         pane("welcome");
+      if (!m.safe&&!m.locked&&!m.arg&&!m.data?.clear&&!m.data?.streamer&&m.data?.seenBuild&&m.data.seenBuild!==build)
+        showRelease29(true);
       if (!m.locked && !m.safe && m.data?.seenBuild !== build)
         save({ seenBuild: build });
       init(true);
@@ -4523,6 +4531,7 @@ function App() {
           level={level7}
         />
       )}
+      <SceneFade scene={activeScene} enabled={!background&&!reduced&&!economy27&&!privateTab&&!db.streamer&&!!db.tempo}/>
       {db.dim26 && (bright22 || activeScene>=51) && <div className="shade26" aria-hidden="true"/>}
       {db.spark14 && !safe && (
         <Stardust paused={reduced || !!panel || background} />
@@ -4548,7 +4557,7 @@ function App() {
           : panel === "gaming"
             ? "panelGame13 "
             : "") +
-        "lumen27 " + (economy27?"lean24 eco27 ":"") + (db.lumenClean&&!privateTab&&!editingBoard&&!studio?"clean27 ":"") +
+        "lumen27 rc29 " + (db.zen29&&!editingBoard&&!studio&&!tab.url&&!privateTab&&!db.streamer?"zen29 ":"") + (economy27 ?"lean24 eco27 ":"") + (db.lumenClean&&!privateTab&&!editingBoard&&!studio?"clean27 ":"") +
         (showing26 ? "showSwitch " : "") +
         (glass.enabled ? "liquidWindow " + (nativeGlass ? "nativeGlass " : tab.url ? "pageGlass " : "sceneGlass ") : "") +
         (solidUI || !db.liquidGlass ? "solidWindow " : "") +
@@ -4625,12 +4634,13 @@ function App() {
         }
       }}
     >
+      {release29&&!privateTab&&!db.streamer&&!tab.url&&!panel&&<ReleaseCard tr={tr} done={()=>showRelease29(false)}/>}
       <Light enabled={db.traceLight&&glass.enabled&&!db.lite26&&!reduced&&!economy27&&!!db.tempo&&!panel&&!hidden&&!db.streamer}/>
       {glass.enabled && backdrop && <div className="windowScene" aria-hidden="true">{backdrop}</div>}
       {glass.enabled && !hidden && <div className="chromeSheet" aria-hidden="true"/>}
       {switch26.preview&&!locked&&!panel&&<Switcher cycle={switch26.preview} rows={rows} tr={tr} previews={previews} hide={db.streamer||privateTab||db.clear} finish={switch26.finish}/>}
-      {db.dock26&&!showing26&&!locked&&!privateTab&&!db.streamer&&!hidden&&!immersed&&!background&&!context&&!web&&!panel&&!island&&!studio&&!tab.theater&&!fast&&
-        <Dock animate={!reduced && !!db.tempo} db={db} send={send} tr={tr} open={openPanel} go={url=>{const t=rows.find(t=>t.url===url);if(t)select(t.id);else create(url)}}/>}
+      {db.dock26&&(!db.zen29||!!tab.url)&&!showing26&&!locked&&!privateTab&&!db.streamer&&!hidden&&!immersed&&!background&&!context&&!web&&!panel&&!island&&!studio&&!tab.theater&&!fast&&
+        <Dock animate={!reduced && !economy27 && !!db.tempo} db={db} send={send} tr={tr} open={openPanel} go={url=>{const t=rows.find(t=>t.url===url);if(t)select(t.id);else create(url)}}/>}
       {!tab.url && !solidUI && !economy27 && !db.lite26 && db.depthPrism && db.liquidGlass && !reduced && !(db.adaptive24&&strained24) && !pressure && (
         <svg width="0" height="0" aria-hidden="true" style={{position:"absolute",pointerEvents:"none"}}>
           <defs><filter id="lens21" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
@@ -5880,6 +5890,10 @@ function App() {
               {preview && <img className="thumb" src={preview} />}
               <b>{db.streamer ? "VANTA" : ctx.title || start}</b>
               <small>{!db.streamer && domain(ctx.url)}</small>
+              {!privateTab&&!db.streamer&&!db.clear&&ctx.space===space&&allowed25(ctx.url)&&
+                <button className="send29" onClick={()=>{select(ctx.id);openPanel("connect")}}>
+                  <PairIcon15 />{tr("Отправить на устройство","Send to device")}
+                </button>}
               <button
                 onClick={() => {
                   save({ autoDomains: !db.autoDomains,smart23:false });

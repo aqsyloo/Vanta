@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VANTA Browser · Lumen Beta</title><link rel="icon" href="mark.svg"><meta name="theme-color" content="#07080b">
-<meta name="description" content="Explore Liquid Glass, Spaces and Link in VANTA 2.0.0 Lumen Beta for Windows, iPhone, iPad and Android.">
+<title>VANTA Browser · Lumen RC</title><link rel="icon" href="mark.svg"><meta name="theme-color" content="#07080b">
+<meta name="description" content="Explore Liquid Glass, Spaces and Link in VANTA 2.0.0 Lumen RC for Windows, iPhone, iPad and Android.">
 <link rel="stylesheet" href="spectra-fonts.css"><link rel="stylesheet" href="lumen.css">
 <script src="orbit.js" defer></script><script src="lumen.js" defer></script></head>
 <body>
@@ -10,10 +10,10 @@
 <div class="right"><a id="lang" href="?lang=ru">RU</a><a class="primary" href="#download" data-ru="Скачать ↓">Download ↓</a></div></header>
 <main id="route">
 <div class="stage">
-  <canvas id="stars"></canvas><canvas id="space"></canvas><canvas id="fallback" hidden></canvas>
+  <canvas id="stars"></canvas><canvas id="parallax29" aria-hidden="true"></canvas><canvas id="space"></canvas><canvas id="fallback" hidden></canvas>
   <div id="halo"></div>
   <div id="homeTitle">
-    <small>VANTA BROWSER　 /　 2.0.0 BETA</small>
+    <small>VANTA BROWSER　 /　 2.0.0 RC</small>
     <h1>Lumen</h1>
     <p data-ru="Стекло, которое меняется вместе с вами.">A browser shaped by light.</p>
     <button id="watch" data-ru="▶　Смотреть фильм　 0:30">▶　Watch the film　 0:30</button>
@@ -22,15 +22,20 @@
   <footer><span id="counter">01 / 08</span><div id="progress"></div>
   <button id="play" aria-label="Pause">Ⅱ</button><button id="back" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button></footer>
 </div></main>
-<section id="download"><small>VANTA　 /　 2.0.0 BETA</small><h2 data-ru="Попробуйте Lumen">Try Lumen</h2>
+<section id="download"><small>VANTA　 /　 2.0.0 RC</small><h2 data-ru="Попробуйте Lumen">Try Lumen</h2>
 <p id="location" data-ru="Тестовые сборки в GitHub Actions. Для скачивания войдите в GitHub.">Preview builds in GitHub Actions. Sign in to download artifacts.</p>
-<div class="files"><a data-file="VANTA-Lumen-Beta-Setup-x64.exe" href="https://github.com/aqsyloo/Vanta/tree/feature/lumen-beta">Windows <b>EXE ↗</b></a>
-<a data-file="VANTA-Lumen-Beta-Windows-x64.zip" href="https://github.com/aqsyloo/Vanta/tree/feature/lumen-beta">Portable <b>ZIP ↗</b></a>
-<a data-file="Droid/Vanta-LumenBeta-2.0.0-Android.apk" href="https://github.com/aqsyloo/Vanta/actions/runs/51832860045">Android <b>APK ↗</b></a>
-<a data-file="VANTA-2.0.0-Lumen-Beta-AppOnly-unsigned.ipa" href="https://github.com/aqsyloo/Vanta/actions/runs/51832860033">iPhone &amp; iPad <b>IPA ↗</b></a></div>
+<div class="files"><a data-file="VANTA-Lumen-RC-Setup-x64.exe" href="https://github.com/aqsyloo/Vanta/tree/release/lumen-2.0.0-rc">Windows <b>EXE ↗</b></a>
+<a data-file="VANTA-Lumen-RC-Windows-x64.zip" href="https://github.com/aqsyloo/Vanta/tree/release/lumen-2.0.0-rc">Portable <b>ZIP ↗</b></a>
+<a data-file="Droid/Vanta-LumenRC-2.0.0-Android.apk" href="https://github.com/aqsyloo/Vanta/actions/runs/51841369033">Android <b>APK ↗</b></a>
+<a data-file="Apple/Vanta-AppOnly-unsigned.ipa" href="https://github.com/aqsyloo/Vanta/actions/runs/51841369003">iPhone &amp; iPad <b>AppOnly IPA ↗</b></a>
+<a data-file="Apple/Vanta-unsigned.ipa" href="https://github.com/aqsyloo/Vanta/actions/runs/51841369003">iOS + Widget <b>IPA ↗</b></a></div>
 <p data-ru="IPA требует подписи. Версия для Windows не подписана.">The IPA requires signing. Windows builds are unsigned.</p>
 <a href="download.html" data-ru="Стабильная версия 1.16.0 ↗">Stable release 1.16.0 ↗</a></section>
 <dialog id="viewer"><button class="close" aria-label="Close">×</button><video controls playsinline preload="none" src="lumen-film.mp4"></video><img id="shot" alt="VANTA">
+<div id="devices29" hidden>
+  <div class="pair29"><div><img alt="VANTA on iPhone" id="ios29"></div><div><img alt="VANTA on Android" id="android29"></div></div>
+  <div class="select29"><button data-ru="Главная">Home</button><button data-ru="Вкладки">Tabs</button></div>
+</div>
 <div id="glassDemo"><span>VANTA</span><div id="lens" data-ru="Поиск или адрес сайта">Search or enter an address</div>
 <div class="finishes"><button>Crystal</button><button>Frost</button><button>Obsidian</button><button>Diamond</button></div>
 <label><span data-ru="Прозрачность">Transparency</span> <input type="range" min="0" max="80" value="60"></label></div></dialog>

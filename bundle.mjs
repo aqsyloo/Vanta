@@ -58,6 +58,7 @@ fs.writeFileSync(
     fs.readFileSync("src/liquid.css","utf8") +
     fs.readFileSync("src/lumen.css","utf8") +
     fs.readFileSync("src/beta.css","utf8") +
+    fs.readFileSync("src/lumenRC.css","utf8") +
     '</style><div id="root"></div><script>' +
     js.replaceAll("</script", "<\\/script") +
     "</script>",

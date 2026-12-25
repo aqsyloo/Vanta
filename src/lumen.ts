@@ -32,7 +32,7 @@ export const lumen = {
   rememberMove: true,
 };
 export const palettes = ["#91c9ff", "#c0aaff", "#73eac3", "#ffaf91", "#ff96be"];
-export const series = ["Lumen", "Cosmos", "Horizon", "Mineral", "Wave"];
+export const series = ["Lumen", "Cosmos", "Horizon", "Mineral", "Wave", "Lenticular", "Celestial"];
 export function galleryScene(hour: number, day: number) {
   const block = hour < 6 || hour >= 22 ? 1 : hour < 10 ? 2 : hour < 15 ? 0 : hour < 19 ? 3 : 4;
   return 63 + block * 6 + ((day - 1) % 6);
@@ -93,7 +93,7 @@ export function recordMoment(
     panes: [...new Set(Array.isArray(panes) ? panes : [])].filter((n) => ids.has(n)).slice(0, 4),
     x: ratio(x),
     y: ratio(y),
-    wall: Number.isInteger(wall) && wall >= 1 && wall <= 92 ? wall : -1,
+    wall: Number.isInteger(wall) && wall >= 1 && wall <= 104 ? wall : -1,
     label:
       typeof label === "string" && label.trim() ? label.trim().slice(0, 44) : pages[0].title.slice(0, 44),
   };

@@ -1,0 +1,76 @@
+/* Lumen RC. All optical edges live outside text fields, without scaling the input/caret. */
+#root .rc29 {
+  --lumenEase:cubic-bezier(.18,.84,.21,1);
+  --lip29:inset 0 1px 0 #ffffff66,inset 0 -1px 1px #e4efff38,inset 1px 0 2px #ffffff18;
+  & .veil29 {position:absolute;inset:0;background:center/cover no-repeat;pointer-events:none;animation:fadeScene29 .43s var(--lumenEase) both}
+  & .proof29 {height:133px;margin:12px 0 8px;display:flex;flex-direction:column;justify-content:space-between;padding:10px;border-radius:20px;box-shadow:var(--lip29);background-size:cover;background-position:center}
+  & .proof29 div,& .proof29 span {align-self:flex-start;display:flex;align-items:center;gap:6px}
+  & .proof29 div {font-size:12px;border-radius:22px;background:#060813a6;padding:6px 12px}
+  & .proof29 span {align-self:flex-end}
+  & .proof29 button {font-size:12px;background:#060813ac;border:1px solid #fff3;border-radius:22px;min-height:32px}
+  & .editor27 .proof29 button.commit29:not(:disabled) {color:#080d18!important;background:#f1f7ff!important;padding:0 16px}
+  & .editor27 .proof29 button.commit29:hover:not(:disabled){background:#b4dffe!important}
+  & .editor27 .art27 button.proofing29 {outline:2px solid #ebfaff;outline-offset:1px}
+  & .clockSwitch29 {display:flex;align-items:center;background:none;border:0;color:inherit;padding:0;min-width:0}
+  & .dial29 {width:34px;height:34px;flex-shrink:0;vertical-align:middle}
+  & .clock28-3 {display:flex;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+  &.zen29 :is(.bottom,.planet12,.aLinks,.folders21,.timeA,.actionsA,.favorites23,.tileA,.widgetsA) {display:none!important}
+  &.zen29 .rail27:not(:hover,:focus-within) {opacity:.44}
+  &.zen29 .homeCore .wordA {letter-spacing:.18em}
+  & .recentFiles29 {flex-wrap:wrap}
+  & .recentFiles29 small {font-size:12px;opacity:.76;flex-basis:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+  & .peer25 details label {display:flex;gap:9px;justify-content:flex-start;align-items:center;min-height:32px}
+  & .peer25 details label input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent)}
+  & .tabs .row:not(.on):hover {background-color:#b3bde81a}
+  & .boardEdit select {background:#121928;color:white;border:1px solid #fff3;border-radius:15px;padding:4px 10px}
+}
+#root .rc29.liquidWindow.material-Diamond:not(.solidWindow,.lite26,.lean24,.fastDrag13,.light,.oled16) {
+  --facet29:radial-gradient(ellipse at 18% -45%,#e0f0ff52,transparent 58%),linear-gradient(120deg,#e1f3ff12,transparent 46%,#a2bbff0f);
+  --density29:color-mix(in srgb,#080c18 calc(21% + var(--density)*.72),transparent);
+  &.bright22 {--density29:#080c18ae}
+  & .chromeSheet {border-bottom:1px solid #b1c6fc24}
+  &.sceneGlass .chromeSheet {background:linear-gradient(105deg,#819bcc10,transparent 46%,#bdb8ff13),var(--density29)}
+  & .tabs .row.on {background:var(--facet29),color-mix(in srgb,var(--accent) 23%,#141727);box-shadow:var(--lip29),0 3px 12px #070d2230;border-color:#e3efff32}
+  & :is(.minimalA .homeCore .searchA,.rail27,.timeA,.dock26,.planet12) {
+    background:var(--facet29),var(--density29);
+    border-color:#eff7ff35;box-shadow:var(--lip29),inset 0 -4px 10px #8ec7fc13,inset 0 4px 9px #f4fcff0e,0 12px 33px #0406173a
+  }
+  & .minimalA .homeCore .searchA {height:61px;max-width:100%;border-radius:34px}
+  & .minimalA .homeCore .searchA button {box-shadow:inset 0 1px 1px white,0 2px 8px #0003}
+  & .timeA {padding:8px 18px;border-radius:34px}
+  & .minimalA .homeCore .searchA:focus-within,& header .address:focus-within {
+    background:linear-gradient(132deg,#dae2ff17,transparent 39%),#0e1221e8;
+    box-shadow:var(--lip29),0 0 0 2px color-mix(in srgb,var(--accent) 50%,transparent),0 8px 18px #0002
+  }
+  & .dock26 {gap:5px;padding:7px 10px;border-radius:36px}
+  & .dock26 button {border-radius:20px;background:linear-gradient(154deg,#eaf5ff1c,transparent 62%),#c6e2ff0b;border-color:#fff1}
+  & :is(.context,.siteMenu,.islandBody,.cmd13,.switch26>div,.glassSuggestions) {border:1px solid #d5e6ff33;border-radius:24px;box-shadow:var(--lip29),0 16px 54px #0006}
+  & :is(.context,.siteMenu,.islandBody) button:hover {background-color:#e3eeff19}
+  & .editor27 .inset27 {background:linear-gradient(142deg,#f8faff16,transparent 42%),#070d1d8f;border-radius:27px}
+  & .island button {box-shadow:var(--lip29),0 3px 14px #0002}
+}
+@keyframes fadeScene29 {from{opacity:1}to{opacity:0}}
+@keyframes sheet29 {from{opacity:0;transform:translateY(-5px) scale(.986)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference) {
+ #root .rc29:not(.instant,.lite26,.lean24,.fastDrag13,.idle13) {
+   & .dock26 button {transform-origin:center 85%;transform:translateY(calc(-8px * var(--lift29,0))) scale(calc(1 + .21 * var(--lift29,0)));transition:transform 128ms var(--lumenEase),background-color .17s}
+   & .dock26 button:active {transform:translateY(-2px) scale(.97)}
+   & .editor27[open], & .islandBody {animation:sheet29 .22s var(--lumenEase) both;transform-origin:top center}
+   & .editor27[open] {transform-origin:top right}
+   & .proof29 {animation:sheet29 .18s var(--lumenEase)}
+   & header .address {transition:background-color .17s,border-color .17s,box-shadow .19s var(--lumenEase)}
+   & .tabs.burst29 .row, & .tabs.burst29 .row::after {transition:none!important;animation:none!important}
+   & .rail27 {transition:opacity .2s}
+   & .minimalA .homeCore .searchA > button {transition:transform .19s var(--lumenEase)}
+   & .minimalA .homeCore .searchA > button:hover {transform:scale(1.05)}
+ }
+}
+@media (prefers-reduced-motion:reduce) {#root .rc29 .veil29{display:none}}
+
+#root .rc29 .release29 {position:fixed;inset:0;margin:auto;padding:0;width:min(460px,89vw);max-height:88vh;overflow:auto;background:#0d1424f5;color:#f7faff;border:1px solid #ffffff47;border-radius:28px;box-shadow:0 32px 98px #0008,var(--lip29)}
+#root .rc29 .release29::backdrop {background:#0409198f}
+#root .rc29 .release29 section {padding:39px 28px 20px;background:linear-gradient(0deg,#0d1424,transparent),url(/continuum/scene100.webp) center 36%/cover}
+#root .rc29 .release29 h2 {margin-top:42px;font-size:34px;font-weight:450;letter-spacing:-.04em}
+#root .rc29 .release29 article {padding:0 28px 26px}
+#root .rc29 .release29 p {color:#c6cfe1;margin:7px 0 19px;font-size:14px;line-height:1.55}
+#root .rc29 .release29 button {background:#dbeaff;color:#0b1528;width:100%;height:44px;border-radius:22px}

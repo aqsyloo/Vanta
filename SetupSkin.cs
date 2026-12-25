@@ -188,16 +188,18 @@ partial class Setup {
     using(var b=new SolidBrush(Color.FromArgb(rand.Next(35,170),224,238,255)))g.FillEllipse(b,x,y,s,s);
    }
    var tint=chosen==3?Color.FromArgb(95,102,127):chosen==2?Color.FromArgb(203,228,251):chosen==1?Color.FromArgb(125,231,249):Color.FromArgb(160,170,255);
-   for(int i=0;i<=128;i++){
-    float q=i/128f;
-    float edge=(float)(Math.Pow(q,25)+Math.Pow(1-q,19));
-    int a=(int)(14+edge*161+35*q*q);
-    using(var pen=new Pen(Color.FromArgb(a,Mix(Ice,tint,q)),1.6f)){
-     g.DrawBezier(pen,-25,137+q*65,160,262-240*q,146,28+72*q,367,154-38*q);
-     pen.Color=Color.FromArgb(a,Mix(tint,chosen==0?Color.FromArgb(237,161,255):Ice,q));
-     g.DrawBezier(pen,262,116+24*q,405,259-180*q,523,0+94*q,665,132-69*q);
+   // Static optical layers. Animate only the logo and button feedback.
+   for(int layer=0;layer<5;layer++){
+    int x=-178+layer*31, y=54+layer*6;
+    using(var path=new GraphicsPath()){
+     path.AddEllipse(x,y,990,595);
+     using(var wash=new LinearGradientBrush(new Rectangle(0,y,640,173),Color.FromArgb(86,tint),Color.FromArgb(10,Ice),90f))g.FillPath(wash,path);
+     using(var rim=new Pen(Color.FromArgb(142-layer*13,Mix(Ice,tint,layer*.2f)),1.6f))g.DrawPath(rim,path);
     }
    }
+   Glow(g,104,121,160,119,Color.FromArgb(186,tint));
+   Glow(g,540,121,160,119,Color.FromArgb(196,Ice));
+   using(var shadow=new SolidBrush(Color.FromArgb(239,8,12,22)))g.FillEllipse(shadow,-60,85,760,310);
    Glow(g,318,123,246,211,Color.FromArgb(255,10,13,22));
    Glow(g,318,131,232,174,Color.FromArgb(240,10,13,22));
    using(var fade=new LinearGradientBrush(new Rectangle(0,142,640,111),Color.FromArgb(0,Ink),Ink,90f))
@@ -227,11 +229,11 @@ partial class Setup {
  protected override void OnPaint(PaintEventArgs e){
   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
   if(e.ClipRectangle.Top<254)g.DrawImageUnscaled(backdrop,0,0);
-  Caption(g,"L U M E N    /    2.0.0   BETA",new Rectangle(28,16,270,36),12,Color.FromArgb(209,222,247),true,false);
+  Caption(g,"L U M E N    /    2.0.0   RC",new Rectangle(28,16,270,36),12,Color.FromArgb(209,222,247),true,false);
   int size=99-(int)(9*Math.Pow(1-phase,3));
   Logo(g,size);
   Wordmark(g);
-  Caption(g,done?T("Установка завершена","Installation complete"):T("Windows x64   ·   Отдельный профиль бета-версии","Windows x64   ·   Separate beta profile"),new Rectangle(0,176,640,30),15,done?Ice:Mist,false,true);
+  Caption(g,done?T("Установка завершена","Installation complete"):T("Windows x64   ·   Отдельный профиль версии RC","Windows x64   ·   Separate RC profile"),new Rectangle(0,176,640,30),15,done?Ice:Mist,false,true);
   Caption(g,done?T("Установлено в","Installed in"):T("Папка установки","Install location"),new Rectangle(38,229,500,24),15,Color.White,true,false);
   Panel(g,new Rectangle(38,263,563,58),14,Color.FromArgb(22,25,32),Color.FromArgb(17,19,25),Color.FromArgb(51,55,67));
   using(var pen=new Pen(Ice,1.6f)){
@@ -239,12 +241,12 @@ partial class Setup {
    g.DrawPolygon(pen,new[]{new Point(57,284),new Point(64,284),new Point(67,287),new Point(76,287),new Point(76,300),new Point(57,300)});
    g.DrawLine(pen,57,290,76,290);
   }
-  if(!done)Caption(g,T("Создать ярлыки","Create shortcuts"),new Rectangle(38,338,500,24),15,Color.White,true,false);
+  if(!done)Caption(g,T("Ярлыки и данные","Shortcuts and data"),new Rectangle(38,338,500,24),15,Color.White,true,false);
   if(busy||done){
-   Panel(g,new Rectangle(40,442,558,4),2,Color.FromArgb(45,50,62),Color.FromArgb(45,50,62),Color.FromArgb(45,50,62));
-   if(shown>1)using(var path=Round(new Rectangle(40,442,(int)(558*shown/100),4),2))
-    using(var b=new LinearGradientBrush(new Rectangle(40,442,558,4),Ice,Color.FromArgb(186,159,255),0f))g.FillPath(b,path);
+   Panel(g,new Rectangle(40,501,558,4),2,Color.FromArgb(45,50,62),Color.FromArgb(45,50,62),Color.FromArgb(45,50,62));
+   if(shown>1)using(var path=Round(new Rectangle(40,501,(int)(558*shown/100),4),2))
+    using(var b=new LinearGradientBrush(new Rectangle(40,501,558,4),Ice,Color.FromArgb(186,159,255),0f))g.FillPath(b,path);
   }
-  using(var border=new Pen(Color.FromArgb(54,58,70)))g.DrawRectangle(border,0,0,639,549);
+  using(var border=new Pen(Color.FromArgb(54,58,70)))g.DrawRectangle(border,0,0,639,608);
  }
 }

@@ -1,5 +1,5 @@
 const {chromium}=require("playwright-core"),fs=require("fs"),path=require("path"),http=require("http"),assert=require("node:assert/strict");
-const dir=path.resolve("docs"),out=path.resolve(process.env.MIRAGE_OUT||"../Lumen-Beta");
+const dir=path.resolve("docs"),out=path.resolve(process.env.MIRAGE_OUT||"../Lumen-RC");
 const server=http.createServer((req,res)=>{
  const file=path.resolve(dir,decodeURIComponent(req.url.split("?")[0].slice(1)));
  if(!file.startsWith(dir+path.sep)||!fs.existsSync(file)){res.writeHead(404);res.end();return}
@@ -28,6 +28,11 @@ try{
     return [document.documentElement.scrollWidth>innerWidth,r.left<0||r.right>innerWidth+1,r.bottom>box("footer").top+2,r.top<box("header").bottom];
   },n);assert.deepEqual(rect,[false,false,false,false],[w,h,n,rect].join(" "));
   if(n===3&&(w===1440||w===390))await shot("Saturn"+w);
+  if(n===7&&(w===1440||w===390)){
+    await page.click("#demo",{timeout:3000});await page.click(".select29 button:last-child");
+    await page.waitForFunction(()=>[...document.querySelectorAll(".pair29 img")].every(i=>i.complete&&i.naturalWidth>0));
+    await shot("Devices"+w);await page.keyboard.press("Escape")
+  }
   if(n===5&&w===1440){await page.click("#demo",{timeout:3000});await page.click(".finishes button:last-child");await shot("Glass");await page.keyboard.press("Escape")}
  }
  console.log(w,h,"8 chapters");

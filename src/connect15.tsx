@@ -461,7 +461,7 @@ export function Connect15({
             <ArrowLeftRight />
             <Smartphone />
           </div>
-          <small>VANTA LINK 4.0</small>
+          <small>VANTA LINK 4.1</small>
           <h2>{tr("С компьютера на телефон", "From desktop to mobile")}</h2>
           <p>
             {tr(
@@ -527,6 +527,7 @@ export function Connect15({
               <summary>
                 {tr("За сеанс", "Session activity")} · {activity.length}
               </summary>
+              <button onClick={() => log([])}>{tr("Очистить список", "Clear activity")}</button>
               {activity.map((a, i) => (
                 <div className="activity17" key={i}>
                   <time>{a.time}</time>
@@ -615,6 +616,14 @@ export function Connect15({
                     {paused?.device===d.id && <div className="line15">
                       <small>{paused.file.name.slice(0,32)} · {Math.floor(100*paused.offset/paused.file.size)}%</small>
                       <button disabled={!d.online||!!d.outgoing} onClick={()=>files(d,[paused.file],paused)}>{tr("Продолжить","Resume")}</button>
+                      {paused.offset > 0 && <button disabled={!d.online || !!d.outgoing || reading !== undefined}
+                        onClick={() => {
+                          if (upload.current !== paused || tx19.current) return;
+                          // Offset zero resets a partial upload for this peer only.
+                          const fresh = {...paused, offset: 0};
+                          upload.current = fresh;
+                          void files(d, [fresh.file], fresh);
+                        }}>{tr("Начать заново","Restart")}</button>}
                       <button onClick={()=>{upload.current=null; pauseAt(null); post("discard",d.id);tell("")}}>{tr("Отменить","Cancel")}</button>
                     </div>}
                     <div className="line15">

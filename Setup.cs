@@ -9,19 +9,40 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 [assembly:AssemblyVersion("2.0.0.0")]
 [assembly:AssemblyProduct("VANTA")]
-[assembly:AssemblyInformationalVersion("2.0.0")]
+[assembly:AssemblyInformationalVersion("2.0.0-rc.1")]
 partial class Setup:Form {
  static string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
- static string dir=Path.Combine(local,"Programs","VANTA Lumen Beta");
+ static string dir=Path.Combine(local,"Programs","VANTA Lumen RC");
  static string exe=Path.Combine(dir,"vanta.exe");
- static string menu=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"VANTA Lumen Beta.lnk");
- static string key=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\VantaLumenBeta";
+ static string menu=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"VANTA Lumen RC.lnk");
+ static string key=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\VantaLumenRC";
  static bool ru=System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="ru";
  static string T(string a,string b){return ru?a:b;}
- static string desktop=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"VANTA Lumen Beta.lnk");
- static string caps=@"Software\VantaLumenBeta\Capabilities",cls=@"Software\Classes\VANTA.LumenBeta.URL",reg=@"Software\RegisteredApplications";
- const string product="VANTA Lumen Beta";
- static bool makeDesktop=false,makeMenu=true;
+ static string desktop=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"VANTA Lumen RC.lnk");
+ static string caps=@"Software\VantaLumenRC\Capabilities",cls=@"Software\Classes\VANTA.LumenRC.URL",reg=@"Software\RegisteredApplications";
+ const string product="VANTA Lumen RC";
+ static bool makeDesktop=false,makeMenu=true,bringLibrary=false;
+ static string GlideFolder(){return Path.Combine(local,"VantaBrowser");}
+ static bool FirstImport(){
+ return File.Exists(Path.Combine(GlideFolder(),"library.json")) && !File.Exists(Path.Combine(Profile(),"library.json"));
+ }
+ // A deliberate, one-time copy. No browser cache, cookies or password vault.
+ internal static void CopyGlideLibrary(string source,string destination,string backupRoot){
+ string oldFile=Path.Combine(source,"library.json"),newFile=Path.Combine(destination,"library.json");
+ if(File.Exists(newFile))throw new IOException(T("В RC уже есть данные. Перенос отменён.","RC already has a library. Import cancelled."));
+ Directory.CreateDirectory(backupRoot);
+ foreach(var path in new[]{source,oldFile,destination,backupRoot})
+ if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new IOException(T("Ссылка на папку не поддерживается.","Redirected folders are not supported."));
+ var backup=Directory.CreateDirectory(Path.Combine(backupRoot,"Glide-"+Guid.NewGuid().ToString("N")));
+ var copy=Path.Combine(backup.FullName,"library.json");
+ var temp=newFile+"."+Guid.NewGuid().ToString("N")+".tmp";
+ using(var input=new FileStream(oldFile,FileMode.Open,FileAccess.Read,FileShare.Read)){
+  if(input.Length<2)throw new IOException(T("Пустая библиотека.","Empty library."));
+  using(var output=new FileStream(copy,FileMode.CreateNew,FileAccess.Write,FileShare.None)){input.CopyTo(output);output.Flush(true);}
+ }
+ try{File.Copy(copy,temp,false);File.Move(temp,newFile);}
+ finally{if(File.Exists(temp))File.Delete(temp);}
+ }
  bool busy,done;
  int percent;
  double shown,phase;
@@ -32,8 +53,8 @@ partial class Setup:Form {
  static readonly string[] styles={"Diamond","Crystal","Frost","Obsidian"};
  static int chosen;
  Button install,language,browse,quit,style;
- CheckBox start,desk;
- static string Profile(){return Path.Combine(local,"VantaBrowser-LumenBeta");}
+ CheckBox start,desk,migration;
+ static string Profile(){return Path.Combine(local,"VantaBrowser-LumenRC");}
  static void CopyData(string source,string target){
  foreach(var name in new[]{"library.json","recovery.json","vault.bin","language.txt"}){
  var from=Path.Combine(source,name);
@@ -48,13 +69,15 @@ partial class Setup:Form {
  var path=k.GetValue("InstallLocation") as string;
  if(!String.IsNullOrEmpty(path))return path;
  // The legacy setup only registered DisplayIcon and used a fixed path.
- string legacy=Path.Combine(local,"Programs","VANTA Lumen Beta");
+ string legacy=Path.Combine(local,"Programs","VANTA Lumen RC");
  return (string)k.GetValue("DisplayName")==product &&
  String.Equals(k.GetValue("DisplayIcon") as string,Path.Combine(legacy,"vanta.exe"),StringComparison.OrdinalIgnoreCase)?legacy:null;
  }
  }
  static void SetDirectory(string value){dir=Path.GetFullPath(value);exe=Path.Combine(dir,"vanta.exe");}
  void RefreshLabels(){
+ migration.Visible=!done;migration.Enabled=!busy&&!done&&FirstImport();
+ migration.Text=FirstImport()?T("Перенести библиотеку Glide с резервной копией","Copy Glide library with backup"):T("Отдельная библиотека Lumen RC","Separate Lumen RC library");
  defaults.Visible=done;defaults.Text=T("Приложения по умолчанию Windows","Default apps in Windows");start.Visible=desk.Visible=!done;
  quit.AccessibleName=T("Закрыть","Close");language.AccessibleName=T("Switch to English","Переключить на русский");
  language.Text=ru?"EN":"RU";browse.Text=T("Изменить","Change");
@@ -63,7 +86,7 @@ partial class Setup:Form {
  install.Text=done?T("Запустить VANTA","Launch VANTA"):busy?T("Установка","Installing")+"   "+percent+"%":File.Exists(exe)?T("Обновить VANTA","Update VANTA"):T("Установить VANTA","Install VANTA");
  bool canBrowse=!done&&Registered()==null;
  browse.Visible=canBrowse;browse.Enabled=!busy;destination.Width=canBrowse?372:491;
- style.Enabled=!busy&&!done;
+ style.Enabled=!busy&&!done&&!migration.Checked;
  style.Text=styles[chosen]+"   ›";style.AccessibleName=T("Материал при первом запуске","First launch material")+" · "+styles[chosen];
  language.Enabled=quit.Enabled=!busy;
  start.Enabled=desk.Enabled=!busy&&!done;install.Enabled=!busy;
@@ -74,7 +97,7 @@ partial class Setup:Form {
  pulse.Tick+=delegate{phase=Math.Min(1,phase+.038);shown+=(percent-shown)*(SystemInformation.IsMenuAnimationEnabled?.16:1);if(Math.Abs(shown-percent)<.15)shown=percent;Invalidate();if(phase==1&&shown==percent)pulse.Stop();};
  Shown+=delegate{if(!SystemInformation.IsMenuAnimationEnabled)phase=1;pulse.Start();};
  FormClosed+=delegate{pulse.Dispose();hint.Dispose();backdrop.Dispose();};
- backdrop=Header();AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(640,550);BackColor=Ink;ForeColor=Color.White;StartPosition=FormStartPosition.CenterScreen;
+ backdrop=Header();AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(640,609);BackColor=Ink;ForeColor=Color.White;StartPosition=FormStartPosition.CenterScreen;
  FormBorderStyle=FormBorderStyle.None;DoubleBuffered=true;Font=new Font("Segoe UI",10);
  MouseDown+=delegate(object o,MouseEventArgs e){drag=e.Location;};
  MouseMove+=delegate(object o,MouseEventArgs e){if(e.Button==MouseButtons.Left)Location=new Point(Left+e.X-drag.X,Top+e.Y-drag.Y);};
@@ -90,12 +113,18 @@ partial class Setup:Form {
  start=new ShortcutSwitch{TabIndex=1,Bounds=new Rectangle(36,367,279,60),Checked=Registered()==null||File.Exists(menu)};
  desk=new ShortcutSwitch{TabIndex=2,Bounds=new Rectangle(325,367,279,60),Checked=File.Exists(desktop)};
  Controls.Add(start);Controls.Add(desk);
+ migration=new ShortcutSwitch{TabIndex=3,Bounds=new Rectangle(36,430,568,56)};
+ Controls.Add(migration);
+ migration.CheckedChanged+=delegate{RefreshLabels();};
+ hint.SetToolTip(migration,T("Копия настроек, истории, сессии и закладок. Без паролей и cookies.","Copy settings, history, session and bookmarks. Password vault and cookies excluded."));
  defaults=ActionButton(new Rectangle(36,361,568,60),"defaults",4);defaults.Visible=false;
  defaults.Click+=delegate{try{Process.Start(new ProcessStartInfo("ms-settings:defaultapps"){UseShellExecute=true});}catch(Exception e){MessageBox.Show(e.Message,product);}};
- install=ActionButton(new Rectangle(36,458,568,60),"main",3);
+ install=ActionButton(new Rectangle(36,519,568,60),"main",4);
  install.Click+=delegate{
  if(busy)return;
  if(done){try{Process.Start(exe);Close();}catch(Exception e){MessageBox.Show(e.Message,product);}return;}
+ bringLibrary=migration.Enabled&&migration.Checked;
+ if(bringLibrary&&MessageBox.Show(T("Закройте Glide. Скопировать в RC настройки, закладки, историю и сохранённую сессию? Хранилище паролей и cookies останутся в Glide.","Close Glide. Copy settings, bookmarks, history and the saved session to RC? The password vault and cookies stay in Glide."),product,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
  makeDesktop=desk.Checked;makeMenu=start.Checked;busy=true;percent=0;RefreshLabels();
  var worker=new System.ComponentModel.BackgroundWorker{WorkerReportsProgress=true};
  worker.DoWork+=delegate{Apply(delegate(int pct){worker.ReportProgress(pct);});};
@@ -109,7 +138,7 @@ partial class Setup:Form {
  }
  static void Register(){
  using(var k=Registry.CurrentUser.CreateSubKey(cls)){k.SetValue("","VANTA Web Link");k.SetValue("URL Protocol","");using(var c=k.CreateSubKey(@"shell\open\command"))c.SetValue("","\""+exe+"\" \"%1\"");using(var icon=k.CreateSubKey("DefaultIcon"))icon.SetValue("",exe+",0");}
- using(var k=Registry.CurrentUser.CreateSubKey(caps)){k.SetValue("ApplicationName",product);k.SetValue("ApplicationDescription","VANTA browser");k.SetValue("ApplicationIcon",exe+",0");using(var u=k.CreateSubKey("URLAssociations")){u.SetValue("https","VANTA.LumenBeta.URL");u.SetValue("http","VANTA.LumenBeta.URL");}}
+ using(var k=Registry.CurrentUser.CreateSubKey(caps)){k.SetValue("ApplicationName",product);k.SetValue("ApplicationDescription","VANTA browser");k.SetValue("ApplicationIcon",exe+",0");using(var u=k.CreateSubKey("URLAssociations")){u.SetValue("https","VANTA.LumenRC.URL");u.SetValue("http","VANTA.LumenRC.URL");}}
  using(var k=Registry.CurrentUser.CreateSubKey(reg))k.SetValue(product,caps);
  }
  static void Shortcut(string path,bool create){
@@ -120,7 +149,7 @@ partial class Setup:Form {
  link.TargetPath=exe;link.WorkingDirectory=dir;link.Save();
  }
  static void Apply(Action<int> progress=null){
- foreach(var reserved in new[]{Profile(),Path.Combine(local,"VantaBrowser-LumenBeta-Safe"),Path.Combine(local,"VantaBrowser-LumenBeta-Profile-1"),Path.Combine(local,"VantaBrowser-LumenBeta-Profile-2"),Path.Combine(local,"VantaBrowser-LumenBeta-Profile-3"),Path.Combine(local,"VantaBrowser"),Path.Combine(local,"VantaBackups"),Path.Combine(local,"Programs","VANTA"),Path.Combine(local,"VantaBrowser-Profile-1"),Path.Combine(local,"VantaBackups-Profile-1"),Path.Combine(local,"VantaBrowser-Profile-2"),Path.Combine(local,"VantaBackups-Profile-2"),Path.Combine(local,"VantaBrowser-Profile-3"),Path.Combine(local,"VantaBackups-Profile-3"),Path.Combine(local,"VantaVelocityBeta"),Path.Combine(local,"VantaVelocityRC"),Path.Combine(local,"VantaBrowser-Safe"),Path.Combine(local,"VantaBackups-LumenBeta")}){
+ foreach(var reserved in new[]{Profile(),Path.Combine(local,"VantaBrowser-LumenBeta"),Path.Combine(local,"Programs","VANTA Lumen Beta"),Path.Combine(local,"VantaBrowser-LumenRC-Safe"),Path.Combine(local,"VantaBrowser-LumenRC-Profile-1"),Path.Combine(local,"VantaBrowser-LumenRC-Profile-2"),Path.Combine(local,"VantaBrowser-LumenRC-Profile-3"),Path.Combine(local,"VantaBrowser"),Path.Combine(local,"VantaBackups"),Path.Combine(local,"Programs","VANTA"),Path.Combine(local,"VantaBrowser-Profile-1"),Path.Combine(local,"VantaBackups-Profile-1"),Path.Combine(local,"VantaBrowser-Profile-2"),Path.Combine(local,"VantaBackups-Profile-2"),Path.Combine(local,"VantaBrowser-Profile-3"),Path.Combine(local,"VantaBackups-Profile-3"),Path.Combine(local,"VantaVelocityBeta"),Path.Combine(local,"VantaVelocityRC"),Path.Combine(local,"VantaBrowser-Safe"),Path.Combine(local,"VantaBackups-LumenRC")}){
  if((dir+"\\").StartsWith(reserved+"\\",StringComparison.OrdinalIgnoreCase))throw new IOException(T("Выберите другую папку.","Select another location."));
  }
  Directory.CreateDirectory(dir);
@@ -147,7 +176,7 @@ partial class Setup:Form {
  if(progress!=null)progress(10*(i+1));
  }
  if(upgrade||File.Exists(Path.Combine(Profile(),"library.json"))){
- var backup=Directory.CreateDirectory(Path.Combine(local,"VantaBackups-LumenBeta",DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,8)));
+ var backup=Directory.CreateDirectory(Path.Combine(local,"VantaBackups-LumenRC",DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,8)));
  CopyData(Profile(),backup.FullName);
  if(upgrade)foreach(string path in files)if(File.Exists(path))File.Copy(path,Path.Combine(backup.FullName,Path.GetFileName(path)));
  }
@@ -157,15 +186,16 @@ partial class Setup:Form {
  written++;
  if(progress!=null)progress(55+i*8);
  }
- var profile=Directory.CreateDirectory(Path.Combine(local,"VantaBrowser-LumenBeta"));
+ var profile=Directory.CreateDirectory(Path.Combine(local,"VantaBrowser-LumenRC"));
  var lang=Path.Combine(profile.FullName,"language.txt");
  if(!File.Exists(lang))File.WriteAllText(lang,ru?"ru":"en");
  if(!File.Exists(Path.Combine(profile.FullName,"library.json")))
  File.WriteAllText(Path.Combine(profile.FullName,"finish.txt"),styles[chosen]);
  Shortcut(menu,makeMenu);Shortcut(desktop,makeDesktop);Register();
  using(var k=Registry.CurrentUser.CreateSubKey(key)){
- k.SetValue("DisplayName",product);k.SetValue("DisplayVersion","2.0.0-beta.1");k.SetValue("DisplayIcon",exe);
+ k.SetValue("DisplayName",product);k.SetValue("DisplayVersion","2.0.0-rc.1");k.SetValue("DisplayIcon",exe);
  k.SetValue("InstallLocation",dir);k.SetValue("UninstallString","\""+helper+"\" /remove");}
+ if(bringLibrary)CopyGlideLibrary(GlideFolder(),profile.FullName,Path.Combine(local,"VantaBackups-LumenRC"));
  success=true;
  if(progress!=null)progress(100);
  }finally{
@@ -224,7 +254,7 @@ partial class Setup:Form {
  if(erase==DialogResult.Cancel)return;
  try{RemoveRegistrationAndFiles();
  if(erase==DialogResult.Yes){
- var profile=Path.Combine(local,"VantaBrowser-LumenBeta");
+ var profile=Path.Combine(local,"VantaBrowser-LumenRC");
  if(Directory.Exists(profile)&&(File.GetAttributes(profile)&FileAttributes.ReparsePoint)==0){
  try{Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(profile,Microsoft.VisualBasic.FileIO.UIOption.AllDialogs,Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);}catch(Exception e){MessageBox.Show(e.Message,product);}
  }}

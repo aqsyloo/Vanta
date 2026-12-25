@@ -22,6 +22,7 @@ export const scenes = [
   "Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion",
   "Prismatic Sand","Afterglow","Inkfall","Chromatic Tide","Eventide","Ice Arches","Dawn Lake","Signal Rain","Rose Quartz","Halo Drift","Eclipse Bay","Ion Veil","Solar Loom","Black Pearl","Lunar Path",
   "Mercury Arc","Pearl Lens","Blue Chrome","Penumbra","Quiet Orbit","Dark Meridian","Amber Fold","Rose Veil","Midnight Satin","Arctic Curtain","Jade Crown","Violet Drift","Ionic","Azure Fold","Celadon","Rosewater","Citrus","Iridescence","Umbra","Kepler","Saturn Blue","Pale Sun","Marsrise","Equinox","Mist Lake","Northern Fjord","Coral Dawn","Silent Peaks","Salt Flats","Last Light","Cobalt","Burnished Gold","Ice Petals","Malachite","Amethyst","Silk Road","Silver Wake","Moon Jelly","Indigo Current","Solar Wind","Sea Glass","After Midnight",
+  "Caustic","Petal Glass","Polar Arc","Obsidian Tide","Verdigris","Dune Line","Selene","Twin Suns","Ion Transit","Pearl Drift","Event Silk","Midnight Iris",
 ];
 export const colors = [
   "#ae9aff",
@@ -48,6 +49,7 @@ export const colors = [
   "#f4a478","#f27873","#8aa7ff","#8cffdb","#9f8afe","#87cdff","#f4ae6e","#74c3ff","#f294cc","#9cdcff","#67deda","#81adff","#ffca6c","#bacbdf","#98b5ff",
   "#9cdffc","#f9d8c5","#81adff","#ffc489","#b3cede","#fff3d4","#f6a778","#efa6c4","#88baff","#8bece0","#9ee8af","#c5adfc",
   "#8fd6ff","#699fff","#78ffe1","#ff94ce","#ffb653","#b995ff","#b6cbff","#f9be70","#7eaaff","#eae4ff","#ff8668","#8bf4d6","#83c6ff","#72e3de","#ff9486","#afa4ff","#ffc886","#eb7eb0","#86abff","#ffd09d","#96ebff","#8bdfb5","#cda0ff","#f79f83","#cadcff","#68f9db","#9498ff","#ffaf71","#69cbff","#ed8cc6",
+  "#86d8ff","#ff9bb5","#82fae7","#a3b6ff","#65e8c1","#ffae78","#c8c0ff","#ffb065","#90cfff","#c9d6ff","#da8afd","#7c99ff",
 ];
 
 export function sceneId(n: unknown) {

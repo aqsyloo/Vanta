@@ -456,7 +456,87 @@ vec3 continuum(vec2 p,float t,int n){
 }
 // Lumen optics
 // Lumen. Five families with six individually composed light studies.
+// Lumen RC. All distances in viewport heights, layers ordered back to front.
+vec3 prismRC(vec2 p,float timeSec,int n) {
+ float v=float((n-93)%3), t=timeSec*.095;
+ vec2 q=p+cursor*.014;
+ vec3 ice=vec3(.39,.73,1.),mag=vec3(1.,.34,.54),a=ice,b=vec3(.39,.18,.89);
+ if(n<96){
+   if(n==94){a=mag;b=vec3(.96,.54,.35);}
+   if(n==95){a=vec3(.23,1.,.84);b=vec3(.24,.57,1.);}
+   q=rot(.27-.31*v)*q;
+   vec3 c=.018*a+.019*b;
+   for(int i=0;i<6;i++){
+     float j=float(i),angle=.68+v*.78+.11*j+sin(t+j*.3)*.035;
+     vec2 u=rot(angle)*(q-vec2(.13*(j-2.5),-.11+.02*j));
+     float d=length(u*vec2(.62,1.22))-.35-.026*j;
+     float f=.5+.5*cos(atan(u.y,u.x)*3.+t-j*.5);
+     vec3 k=mix(a,b,f);
+     vec3 foil=k*(.045+.36*f*glow(d,.125))+.32*b*glow(d+.003,.014);
+     c+=.11*k*glow(d,.046);
+     c=mix(c,c*.38+foil,smoothstep(-.001,.001,-d));
+     c+=k*(.35+.77*f)*glow(d,.00165)+vec3(.9,.95,1.)*pow(f,7.)*glow(d,.005);
+     c+=.12*a*glow(d-.012,.001);
+   }
+   return c;
+ }
+ if(n<99){
+   a=v<.5?vec3(.44,.55,.91):v<1.5?vec3(.15,.83,.68):vec3(1.,.52,.23);
+   b=v<.5?vec3(.62,.47,.86):v<1.5?vec3(.19,.42,.66):vec3(.64,.22,.35);
+   vec2 sun=vec2(.34-.33*v,.13+v*.06);
+   float r=length(sun-q);
+   vec3 c=.006+.12*b+.27*a*glow(q.y-.01,.25)+a*.45*glow(r,.154);
+   c+=.53*vec3(1.,.86,.8)*(1.-smoothstep(.056,.057,r))+.33*stars(q,47.);
+   for(int i=0;i<8;i++){
+     float j=float(i),x=q.x+.3*j+v*1.6;
+     float h=.123-.077*j+.111*sin(3.*x-.37*j+t*.4)+.065*sin(6.7*x-.75*j-t*.21);
+     h+=.026*(noise(vec2(x*19.,j+v))-.45)*(1.-j/8.);
+     float d=q.y-h;
+     vec3 k=mix(a,b,j*.125);
+     vec3 face=k*(.035+.22*glow(d,.085)+.22*glow(d,.011))*(.23+.82*glow(q.x-sun.x,.37));
+     face+=k*.075*glow(d,.087)*pow(.5+.5*cos(565.*d),6.);
+     c=mix(c,face+(7.-j)*k*.019,smoothstep(-.001,.001,-d));
+     c+=.32*k*glow(d,.002)*glow(q.x-sun.x,.41);
+   }
+   return c;
+ }
+ if(n<102){
+   a=v<.5?vec3(.66,.59,1.):v<1.5?vec3(1.,.48,.21):vec3(.37,.74,1.);
+   q=rot(-.22+v*.25)*q;
+   vec3 c=.012*a+a*.092*fbm(4.*q+t*.11)+stars(q,34.)+.52*stars(q,91.);
+   vec2 u=q-vec2(.26*(1.-v),-.60);
+   float d=length(u)-.671, x=q.x-.45*(v-1.);
+   c+=a*(.11*glow(d,.24)+.34*glow(d,.034));
+   vec2 moon=q-vec2(.42*(1.-v),.21);
+   float m=length(moon)-.084;
+   c=mix(c,.067*a+.38*a*glow(m,.015),1.-smoothstep(-.001,.001,m));
+   if(n==100)c+=a*.9*glow(length(q-vec2(-.21,.17)),.052);
+   if(n==101)c+=.55*a*glow(length(moon*vec2(.52,2.4))-.081,.001)*step(0.,max(m,-moon.y));
+   float spark=glow(x,.085);
+   c=mix(c,.017*a+.18*a*glow(d,.038)*fbm(u*25.),1.-smoothstep(-.001,.001,d));
+   c+=a*(.59+spark)*glow(d,.006)+vec3(1.)*glow(d,.0018)+spark*glow(d,.057)*1.6;
+   return c;
+ }
+ a=v<.5?vec3(.71,.81,1.):v<1.5?vec3(.71,.28,1.):vec3(.26,.46,1.);
+ b=v<.5?vec3(.38,.47,.68):v<1.5?mag:vec3(.45,.22,.93);
+ vec3 c=.017*a;
+ for(int i=0;i<5;i++){
+   float j=float(i);
+   vec2 u=rot(.25*v+j*.24-.64)*q;
+   float x=u.x*4.+t+j*.72;
+   float h=u.y+.16*cos(x)+.14*sin(u.x*2.-t)-.071*(j-2.);
+   float f=.5+.5*sin(x-1.42);
+   vec3 shade=mix(a,b,f);
+   float w=.017+.091*f;
+   c+=shade*(.31*glow(h,w)+.065*glow(h,.31));
+   c+=shade*.26*glow(h,w)*pow(.5+.5*cos(h*652.),4.);
+   c=mix(c,.12*b+.34*c,smoothstep(-.002,.002,-h));
+   c+=a*(.26+.54*f)*glow(h,.003);
+ }
+ return c;
+}
 vec3 lumen(vec2 p,float t,int n) {
+ if(n>=93)return prismRC(p,t,n);
  int i=n-63, group=i/6;
  float v=float(i%6), a=v*2.39, h=t*.082;
  vec3 pigments[30]=vec3[30](vec3(0.561,0.839,1.000),
@@ -688,7 +768,7 @@ function workerMain() {
       data.map.close();return;
     }
     const {w,h,id,t,x,y}=data;
-    if(!frag || !Number.isInteger(id) || id<1 || id>92 || gl.isContextLost()){self.postMessage(null);return}
+    if(!frag || !Number.isInteger(id) || id<1 || id>104 || gl.isContextLost()){self.postMessage(null);return}
     if(active!==id){
       let program=cache.get(id);
       if(!program){

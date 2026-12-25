@@ -1,16 +1,17 @@
 export const profiles = ["Ultra","Balanced","Gaming","Eco"] as const;
 export type Profile = typeof profiles[number];
 export const materials = ["Crystal","Frost","Obsidian","Diamond"] as const;
-export const defaults28 = {profile28:"Balanced" as Profile,clock28:0,guard28:0};
+export const defaults28 = {profile28:"Balanced" as Profile,clock28:0,zen29:false,guard28:0};
 export function clean28(raw:Partial<typeof defaults28>|null) {
   return {
     profile28:profiles.find(x=>x===raw?.profile28)??"Balanced" as Profile,
     guard28:Number.isInteger(raw?.guard28) && raw!.guard28>=0 && raw!.guard28<=15 ? raw!.guard28 : 0,
-    clock28:[0,1,2].includes(raw?.clock28)?raw.clock28:0,
+    zen29:raw?.zen29===true,
+    clock28:[0,1,2,3].includes(raw?.clock28)?raw.clock28:0,
   }
 }
 export function parseLook(raw:string){
-  const found=/^VANTA:L4:([1-9]|[1-8][0-9]|9[0-2]):([0-3])$/.exec(raw)
+  const found=/^VANTA:L4:([1-9]|[1-9][0-9]|10[0-4]):([0-3])$/.exec(raw)
   if(!found || found[0]!==raw)return null
   return {scene:Number(found[1]),material26:materials[Number(found[2])]}
 }

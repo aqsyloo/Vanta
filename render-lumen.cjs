@@ -36,8 +36,8 @@ const ios = "ios/Vanta/Assets.xcassets/",
         gl.uniform2f(gl.getUniformLocation(program, "size"), 1920, 1080);
         gl.uniform1f(gl.getUniformLocation(program, "time"), 3.2);
         const preview = document.createElement("canvas");
-        preview.width = 1250;
-        preview.height = 900;
+        preview.width = 1000;
+        preview.height = 450;
         const ctx = preview.getContext("2d");
         window.render = (id) => {
           gl.uniform1i(gl.getUniformLocation(program, "scene"), id);
@@ -52,8 +52,8 @@ const ios = "ios/Vanta/Assets.xcassets/",
             c.drawImage(cv, 0, 0, w, h);
             return a.toDataURL("image/jpeg", 0.91);
           };
-          const x = ((id - 63) % 5) * 250,
-            y = Math.floor((id - 63) / 5) * 150;
+          const x = ((id - 93) % 4) * 250,
+            y = Math.floor((id - 93) / 4) * 150;
           ctx.fillStyle = "#030609";
           ctx.fillRect(x, y, 250, 150);
           ctx.drawImage(cv, x, y, 249, 148);
@@ -67,7 +67,7 @@ const ios = "ios/Vanta/Assets.xcassets/",
       { vertex: shader("vertex"), source: shader("source") },
     );
     const write = (f, data) => fs.writeFileSync(f, Buffer.from(data.split(",")[1], "base64"));
-    for (let id = 63; id <= 92; id++) {
+    for (let id = 93; id <= 104; id++) {
       const [webp, art, mini] = await page.evaluate((i) => window.render(i), id);
       write("docs/continuum/scene" + id + ".webp", webp);
       for (const [name, data] of [

@@ -1,4 +1,5 @@
 import {Inbound} from "./BetaView";
+import {Dial} from "./LumenRC";
 import {displayTime} from "./beta";
 import React, { useState, useRef } from "react";
 import {
@@ -156,7 +157,7 @@ export function AlphaHome({
   editing: boolean;
   edit: (x: boolean) => void;
 }) {
-  const board = (db.lumenClean&&!editing?undefined:db.boards[space]) || preset("Minimal"),
+  const board = ((db.lumenClean||db.zen29)&&!editing?undefined:db.boards[space]) || preset("Minimal"),
     locale = db.lang === "ru" ? "ru" : "en-GB";
   const [picked,pick]=useState("");
   const [template, chooseTemplate]=useState(0);
@@ -190,7 +191,7 @@ export function AlphaHome({
       case "clock":
         return (
           <>
-            <strong className={"clock28-"+db.clock28}>{clock}</strong>
+            <strong className={"clock28-"+db.clock28}>{db.clock28===3&&<Dial date={time}/>}{clock}</strong>
             <small>{date}</small>
           </>
         );
@@ -317,13 +318,14 @@ export function AlphaHome({
         );
       case "files":
         return (
-          <button onClick={() => open("downloads")}>
+          <button className="recentFiles29" onClick={() => open("downloads")}>
             <span>
               {progress?.name ||
                 db.files[0] ||
                 tr("Все загрузки", "All downloads")}
             </span>
             <ArrowUpRight />
+            {board.wide.includes(k)&&db.files.slice(1,3).map((file,i)=><small key={i}>{file.split(/[\\/]/).pop()}</small>)}
           </button>
         );
       case "recent":
@@ -472,7 +474,8 @@ export function AlphaHome({
                 ))}
               </div>
               <div className={"timeA clock28-"+db.clock28}>
-                <b>{clock}</b>
+                {db.clock28===3&&<Dial date={time}/>}
+                <button className="clockSwitch29" title={tr("Стиль часов","Clock style")} onClick={()=>save({clock28:(db.clock28+1)%4})}><b>{clock}</b></button>
                 <button className="date27" onClick={()=>open("journal")}>{date}</button>
                 {weather && <button onClick={()=>open("settings")}>{weather}</button>}
               </div>
@@ -482,7 +485,7 @@ export function AlphaHome({
             <div className="boardEdit">
               <div>
                 <PanelsTopLeft />
-                <b>VANTA Home</b><button onClick={()=>save({clock28:(db.clock28+1)%3})} title={tr("Стиль часов","Clock style")}>{[tr("Часы","Clock"),tr("Цифры","Digital"),"AM / PM"][db.clock28]}</button>
+                <b>VANTA Home</b><button onClick={()=>save({clock28:(db.clock28+1)%4})} title={tr("Стиль часов","Clock style")}>{[tr("Часы","Clock"),tr("Цифры","Digital"),"AM / PM",tr("Циферблат","Dial")][db.clock28]}</button>
                 {Object.keys(presets).map((n) => (
                   <button
                     key={n}

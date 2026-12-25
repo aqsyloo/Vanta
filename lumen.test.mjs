@@ -51,7 +51,7 @@ test("Lumen saves a bounded, single-space layout without page activity or media"
 });
 test("Malformed or oversized history and out-of-range values are sanitized", () => {
   const pages = Array.from({ length: 100 }, (_, i) => item(i + 1));
-  const m = recordMoment(pages, 2, [2, 3, 4, 5, 6], 12, NaN, 99, "");
+  const m = recordMoment(pages, 2, [2, 3, 4, 5, 6], 12, NaN, 105, "");
   const cfg = normalizeLumen({
     moments: Array(50).fill(m),
     spaceAccent: ["garbage", "#91c9ff"],

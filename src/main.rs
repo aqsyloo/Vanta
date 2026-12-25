@@ -268,8 +268,8 @@ fn main() {
     // Local preview builds must never migrate the installed browser's profile.
     let preview = option_env!("VANTA_PREVIEW");
     let profile = match (preview, safe) {
-        (Some("lumen"), false) => "VantaBrowser-LumenBeta",
-        (Some("lumen"), true) => "VantaBrowser-LumenBeta-Safe",
+        (Some("lumen"), false) => "VantaBrowser-LumenRC",
+        (Some("lumen"), true) => "VantaBrowser-LumenRC-Safe",
         (Some("1"), false) => "VantaBrowser-ContinuumPreview",
         (Some("1"), true) => "VantaBrowser-ContinuumPreview-Safe",
         (_, true) => "VantaBrowser-Safe",
@@ -301,7 +301,7 @@ fn main() {
         if !safe && loaded.0.as_ref().is_some_and(|db| {
             db["clear"] != true && db["seenBuild"].as_str().is_some_and(|v| v != version)
         }) {
-            let prefix = if preview == Some("lumen") {"VantaBackups-LumenBeta"} else {"VantaBackups"};
+            let prefix = if preview == Some("lumen") {"VantaBackups-LumenRC"} else {"VantaBackups"};
             let folder = if slot == 0 {String::from(prefix)} else {format!("{prefix}-Profile-{slot}")};
             let profile = initial_settings.parent().unwrap();
             let backups = profile.with_file_name(folder);
@@ -312,7 +312,7 @@ fn main() {
     let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA · Safe Mode"}else if preview==Some("lumen") {"VANTA · Lumen 2.0.0 Beta"}else{"VANTA · Lumen"})
+        .with_title(if safe {"VANTA · Safe Mode"}else if preview==Some("lumen") {"VANTA · Lumen 2.0.0 RC"}else{"VANTA · Lumen"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
@@ -366,6 +366,9 @@ fn main() {
     let mut visible = std::collections::HashSet::<u64>::new();
 
     let mut sleep = false;
+    // Do not touch the renderer on every warm switch. Remember individual
+    // sleepers too, even if a preference changes before the tab is shown.
+    let mut pending_wake = std::collections::HashSet::<u64>::new();
     let first = std::cell::Cell::new(true);
     let ui = WebViewBuilder::new_with_web_context(&mut local)
         .with_bounds(area(&win, 0., 0.))
@@ -732,7 +735,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                          if visible.contains(k)||detached.contains_key(k){continue}
                          if next.contains(k)&&!protected.contains(k){let _=command(v,"wake",&msg,p.clone());}
                          else if low!=low_memory||next.contains(k)!=protected.contains(k){
-                           if sleep&&!next.contains(k)&&!rules.keep(v){let _=command(v,"sleep",&msg,p.clone());}
+                           if sleep&&!next.contains(k)&&!rules.keep(v){pending_wake.insert(*k);let _=command(v,"sleep",&msg,p.clone());}
                            else{ultimate::priority(v,low&&!next.contains(k)&&!rules.keep(v));}
                          }
                         }
@@ -860,7 +863,14 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     "status"|"renderer"|"failed"|"webMenu"|"pdfResult"|"permissionDone"|"focusBlock"=>notify(&ui,msg),
                     "renderPdf"=>eclipse::render(msg,p.clone()),
                     "permission"=>if let Some(v)=tabs.get(&id){if eclipse::permission(v,&msg,p.clone()).is_err(){notify(&ui,json!({"op":"error"}))}},
-                    "suspend"|"resume"=>if let Some(v)=tabs.get(&id){if op=="resume"||(!grid.ids.contains(&id)&&!protected.contains(&id)&&!rules.keep(v)){let _=command(v,if op=="resume"{"wake"}else{"sleep"},&msg,p.clone());}},
+                    "suspend" | "resume" => if let Some(v) = tabs.get(&id) {
+                        if op == "resume" {
+                            if command(v, "wake", &msg, p.clone()).is_ok() { pending_wake.remove(&id); }
+                        } else if !grid.ids.contains(&id) && !protected.contains(&id) && !rules.keep(v) {
+                            pending_wake.insert(id);
+                            let _ = command(v, "sleep", &msg, p.clone());
+                        }
+                    },
                     "stats" => {if let Some(request)=link_state{msg["nexus"]=json!(link::exchange(request));}
                         msg["battery"]=json!(eclipse::battery());
                         use tao::platform::windows::WindowExtWindows;
@@ -1167,7 +1177,8 @@ notify(&ui, msg)
                                 visible.remove(&k);
                                 if let Some(v) = tabs.get(&k) {
                                     let _ = v.set_visible(false);
-                                    if !protected.contains(&k)&&!rules.keep(v){
+                                    if (sleep || low_memory) && !protected.contains(&k) && !rules.keep(v) {
+                                        pending_wake.insert(k);
                                         if sleep {let _ = command(v, "sleep", &msg, p.clone());}
                                         else if low_memory{ultimate::priority(v,true);}
                                     }
@@ -1178,7 +1189,10 @@ notify(&ui, msg)
                         for k in &grid.ids {
                             if visible.contains(k) {continue;}
                             if let Some(v) = tabs.get(k) {
-                                let _ = command(v, "wake", &msg, p.clone());
+                                if (pending_wake.contains(k) || low_memory || sleep)
+                                    && command(v, "wake", &msg, p.clone()).is_ok() {
+                                    pending_wake.remove(k);
+                                }
                                 if v.set_visible(!minimized).is_ok(){ visible.insert(*k); }
                             }
                         }
@@ -1198,8 +1212,9 @@ notify(&ui, msg)
                         sleep = msg["sleep"] == true;
                         for (k, v) in &tabs {
                             if !grid.ids.contains(k)&&!detached.contains_key(k) {
-                                let _ =
-                                    command(v, if sleep&&!protected.contains(k)&&!rules.keep(v) { "sleep" } else { "wake" }, &msg, p.clone());
+                                let suspend = sleep && !protected.contains(k) && !rules.keep(v);
+                                if suspend { pending_wake.insert(*k); }
+                                let _ = command(v, if suspend { "sleep" } else { "wake" }, &msg, p.clone());
                                     if low_memory&&!sleep&&!protected.contains(k)&&!rules.keep(v){ultimate::priority(v,true);}
                             }
                         }
@@ -1275,6 +1290,7 @@ notify(&ui, msg)
                         visible.remove(&id);
                         protected.remove(&id);
                         grid.forget(id);
+                        pending_wake.remove(&id);
                         if let Some(v)=tabs.remove(&id){if detached.contains_key(&id){ultimate::dock(&win,&v);detached.remove(&id);}retire(v,&rules,&p,&mut retiring);}
                     }
                     "back" | "forward" | "reload" | "stop" => {

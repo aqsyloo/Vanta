@@ -41,3 +41,14 @@ dialog::backdrop{background:#000d}dialog video,dialog img{width:min(1150px,90vw)
 #download{padding-inline:4vw}.files{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.files a{padding:14px;min-width:126px}
 }
 @media(max-height:520px){header{top:10px}nav{display:none}footer{bottom:6px}#story{top:48%}h2{font-size:9vh}h1{font-size:23vh}#homeTitle{top:22%}#story p,#homeTitle p{font-size:14px}#demo,#watch{font-size:13px;padding:7px 14px;margin-top:10px}.close,footer button{width:36px;height:36px}#homeTitle p{margin:0}#glassDemo{gap:10px}}
+
+#parallax29 {pointer-events:none;position:absolute;inset:0;width:100%;height:100%;transform-origin:53% 46%}
+.files .preferred29 {border-color:#b4d7ff99;background:linear-gradient(145deg,#8fb8ff30,#a296ff16)}
+.files .preferred29 small{display:block;color:#a6cfff;letter-spacing:0;font:500 12px Outfit;margin:0 0 6px}
+#devices29{padding:clamp(16px,4.6vh,52px) clamp(18px,5vw,71px) 20px;background:radial-gradient(ellipse at 42% 45%,#353058,#0b0e19 78%)}
+.pair29,.select29{display:flex;align-items:center;justify-content:center;gap:clamp(16px,4vw,48px)}
+.pair29>div{border:3px solid #6b7182;border-radius:clamp(20px,4vh,42px);background:#07080c;box-shadow:0 20px 34px #0007,inset 0 0 2px #fff8;padding:5px}
+.pair29 img{width:min(31vw,30vh);height:auto;max-height:62svh;border-radius:clamp(16px,3.55vh,37px);object-fit:cover;object-position:top}
+.select29 {margin-top:20px;gap:10px}
+.select29 button[aria-pressed=true]{background:white;color:#10121d}
+@media(min-width:1000px){.files{gap:9px}.files a{min-width:150px;padding:17px 19px}}

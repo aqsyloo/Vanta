@@ -18,7 +18,7 @@ async function listen(server) {
 
 async function measure(size, guards = false) {
   assert(Number.isInteger(size) && size >= 10 && size <= 1000);
-  const trackWake = process.env.VANTA_IDLE==="1";
+  const trackWake = guards || process.env.VANTA_IDLE==="1";
   let visibleFrame = 0;
   const report = trackWake ? `<script>
     function visible(){
@@ -54,11 +54,11 @@ async function measure(size, guards = false) {
     res.end(
       "<title>Page " +
         Number(req.url.slice(1)) +
-        "</title><div style=height:3600px>Local test<video width=500 height=160></video></div>"+ (req.url==="/1"?report:""),
+        "</title><div style=height:3600px>Local test<video width=500 height=160></video></div>"+ (req.url === (guards ? "/2" : "/1") ? report : ""),
     );
   });
   const dir = mkdtempSync(path.join(os.tmpdir(), "vanta-switch-"));
-  const profile = path.join(dir, process.env.LUMEN_EXE?"VantaBrowser-LumenBeta":"VantaBrowser");
+  const profile = path.join(dir, process.env.LUMEN_EXE?(/-Beta\.exe$/i.test(process.env.LUMEN_EXE)?"VantaBrowser-LumenBeta":"VantaBrowser-LumenRC"):"VantaBrowser");
   mkdirSync(profile);
   const url = "http://127.0.0.1:" + (await listen(server)) + "/";
   server.unref();
@@ -170,6 +170,12 @@ async function measure(size, guards = false) {
       assert(!/Zz/.test(await job("Edited page").innerText()));
       assert(!/Zz/.test(await job("Page 3").innerText()));
       await close();
+      visibleFrame = 0;
+      const startWake = Date.now();
+      await select(2);
+      for (let i = 0; i < 200 && visibleFrame < startWake; i++) await wait(25);
+      assert(visibleFrame >= startWake, "Sleeping tab did not resume painting");
+      console.log("Background page reported its second visible frame after wake");
       await p.locator(".tabs .row").first().click();
       const bar = p.locator("header input");
       await bar.fill(url + "9");

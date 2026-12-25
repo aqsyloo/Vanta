@@ -5,7 +5,7 @@ const chapters=[
  ["home","Lumen","Lumen"],
  ["spaces","Neptune","Нептун","Spaces","Пространства","Save the tabs and splits behind a project. Reopen that layout without closing today’s work.","Сохраните вкладки и деление окна. Вернитесь к проекту, сохранив сегодняшнюю работу.","Layouts"],
  ["gaming","Mars","Марс","Performance","Скорость","Choose a profile for smooth motion, gaming or a longer day on battery.","Выберите профиль для плавных переходов, игры или работы от аккумулятора.","Gaming"],
- ["studio","Saturn","Сатурн","Lumen Studio","Lumen Studio","Explore 92 wallpapers. Follow the daylight with five new collections on Windows.","Выберите одни из 92 обоев. Пять новых коллекций на Windows меняются в течение дня.","Studio"],
+ ["studio","Saturn","Сатурн","Lumen Studio","Lumen Studio","Preview 104 wallpapers. Choose Zen to keep just the logo and search.","Посмотрите 104 варианта обоев. Включите Zen, чтобы оставить только логотип и поиск.","Preview"],
  ["link","Earth","Земля","VANTA Link","VANTA Link","Share a look, a tab or a page position across your local network. You choose what to accept.","Передавайте оформление, вкладки и позицию чтения по локальной сети. Вы решаете, что принять."],
  ["glass","Mercury","Меркурий","Liquid Glass","Liquid Glass","Try four finishes. Move the slider to see the light change behind the address bar.","Попробуйте четыре материала. Перемещайте ползунок и смотрите, как меняется прозрачность."],
  ["privacy","Venus","Венера","Privacy","Приватность","Review a week of blocked requests and choose how long new camera and microphone decisions should last.","Посмотрите статистику блокировок за неделю и задайте срок новых разрешений на камеру и микрофон.","Privacy"],
@@ -22,12 +22,24 @@ if(ru){
  $('a[href="lumen-link.html"]').href="lumen-link.html?lang=ru";
 }
 if(local){
- $("#location").textContent=tr("Local beta packages. Keep your stable installation.","Локальные сборки Beta. Сохраните установленную стабильную версию.");
- all("[data-file]").forEach(el=>{el.href="../../Lumen-Beta/"+el.dataset.file;el.setAttribute("download","")})
+ $("#location").textContent=tr("Local RC builds. Keep your stable installation.","Локальные сборки RC. Сохраните установленную стабильную версию.");
+ all("[data-file]").forEach(el=>{el.href="../../Lumen-RC/"+el.dataset.file;el.setAttribute("download","")})
 }else{
  $("#location").textContent=tr("Windows builds from the preview branch. Sign in to GitHub for mobile artifacts.","Исходники Windows в ветке Beta. Для загрузки мобильных сборок войдите в GitHub.");
  for(const a of all("[data-file]").slice(0,2)){a.hidden=true}
 }
+// Present a suggestion only. Never download or open an installer automatically.
+const os29=/Android/i.test(navigator.userAgent)?2:
+  /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)?3:
+  /Win/.test(navigator.platform)?0:-1;
+const suggested=all("[data-file]")[os29];
+if(suggested&&!suggested.hidden){
+ suggested.classList.add("preferred29");
+ const hint=document.createElement("small");
+ hint.textContent=tr("This device","Это устройство");
+ suggested.prepend(hint);
+}
+const near29=$("#parallax29");
 const setState=(el,on)=>on?el.setAttribute("aria-current","true"):el.removeAttribute("aria-current");
 const stops=chapters.map((ch,n)=>{
  const b=document.createElement("button");b.setAttribute("aria-label",n?tr(ch[3],ch[4]):ch[1]);b.onclick=()=>go(n);$("#progress").append(b);return b
@@ -74,6 +86,15 @@ function resize(){
    ctx.beginPath();ctx.arc(x,y,.23+a*.87,0,Math.PI*2);ctx.fill();
    if(a>.94){const g=ctx.createRadialGradient(x,y,0,x,y,6);g.addColorStop(0,"#ffffff35");g.addColorStop(1,"#ffffff00");ctx.fillStyle=g;ctx.fillRect(x-6,y-6,12,12)}
  }
+ // Draw the two star depths once. Only composite the layers on scroll.
+ near29.width=sky.width;near29.height=sky.height;
+ const near=near29.getContext("2d");near.scale(D,D);
+ for(let i=0;i<Math.min(290,W*H/4100);i++){
+   const x=rand()*W,y=rand()*H,r=.3+rand()**3*1.35;
+   const glow=near.createRadialGradient(x,y,0,x,y,6*r);
+   glow.addColorStop(0,"#ffffffbd");glow.addColorStop(.14,"#d1e4ff55");glow.addColorStop(1,"#dae3ff00");
+   near.fillStyle=glow;near.fillRect(x-6*r,y-6*r,r*12,r*12);
+ }
  fallback.getContext("2d").scale(D,D);dirty=true;wake();
 }
 function wake(){if(!raf&&!document.hidden&&!viewer.open)raf=requestAnimationFrame(draw)}
@@ -96,15 +117,20 @@ function draw(now){
  $("#halo").style.opacity=intro;$("#halo").style.transform="scale("+(1+p*.27)+")";
  sky.style.transform="scale("+(1+.055*Math.sin(p*Math.PI)**2)+")";
  if(gl)gl.clear(gl.COLOR_BUFFER_BIT);else fallback.getContext("2d").clearRect(0,0,W,H);
+ const drift=reduced.matches?0:Math.sin(p*Math.PI)**2;
+ near29.style.transform="translate3d("+(-1.6*drift)+"%,"+(1.45*drift)+"%,0) scale("+(1+.34*drift)+")";
+ near29.style.opacity=String(.56+.36*drift);
  const delta=p-n;story.inert=!n;story.style.opacity=n?1-smooth((Math.abs(delta)-.11)/.34):0;
  story.style.transform="translateY(calc("+(tall?"0%":"-50%")+" + "+(-delta*68)+"px))";
  if(renderPlanet)for(const i of [Math.ceil(p),Math.floor(p)]){
    if(i<1||i>7)continue;
    const d=p-i,away=smooth((d-.08)/.88),enter=smooth((-d-.06)/.92),ring=i===3||i===7;
    const r=tall?Math.min(W*(ring?.24:.325),H*(ring?.105:.157)):Math.min(W*(ring?.153:.204),H*(ring?.215:.348));
-   const x=W*((tall?.5:.723)+away*.78-enter*.1),y=H*((tall?.378:.5)-away*.22+enter*.1);
-   yaw=.08*Math.sin(time*.12)+d*.7;
-   renderPlanet(i,x,y,r*(1+away*1.9-enter*.9),1-smooth((Math.abs(d)-.24)/.76));
+   const arc=Math.sin(d*Math.PI);
+   const x=W*((tall?.5:.723)+away*.72-enter*.16+arc*.038),y=H*((tall?.378:.5)-away*.16+enter*.116+arc*.052);
+
+   yaw=.08*Math.sin(time*.12)+d*.49;
+   renderPlanet(i,x,y,r*(1+away*1.55-enter*.84),1-smooth((Math.abs(d)-.24)/.76));
    if(Number.isInteger(p))break
  }
  if(!reduced.matches&&(target!==p||(!paused&&n&&gl)))wake()
@@ -112,11 +138,19 @@ function draw(now){
 const video=$("video"),shot=$("#shot"),glass=$("#glassDemo");
 function show(k){
  video.hidden=k!==0;shot.hidden=k!==1;glass.hidden=k!==2;
+ $("#devices29").hidden=k!==3;
+ if(k===3)drawDevices29(0);
  if(!shot.hidden)shot.src="lumen/"+chapters[cur][7]+".png";
  viewer.showModal();if(!video.hidden)video.play().catch(()=>{});
 }
+function drawDevices29(index){
+ $("#ios29").src=index?"lumen/iphone-tabs.png":"lumen/iphone.png";
+ $("#android29").src=index?"lumen/android-tabs.png":"lumen/phone.png";
+ all(".select29 button").forEach((el,i)=>el.setAttribute("aria-pressed",String(i===index)));
+}
+all(".select29 button").forEach((el,i)=>el.onclick=()=>drawDevices29(i));
 $("#watch").onclick=()=>show(0);
-$("#demo").onclick=()=>cur===4?location.assign("lumen-link.html"+(ru?"?lang=ru":"")):show(cur===5?2:1);
+$("#demo").onclick=()=>cur===4?location.assign("lumen-link.html"+(ru?"?lang=ru":"")):show(cur===5?2:cur===7?3:1);
 viewer.querySelector("button").onclick=()=>viewer.close();
 viewer.onclose=()=>{video.pause();dirty=true;wake()};
 let active=3;

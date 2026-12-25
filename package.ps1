@@ -25,8 +25,8 @@ if (!(Get-Content Setup.cs -Raw).Contains('AssemblyInformationalVersion("' + $ve
 if (!(Get-Content THIRD-PARTY-NOTICES.txt -First 1).StartsWith("VANTA " + $version.Split('-')[0] + " |")) {
     throw 'Review the dependency inventory and update its header before packaging'
 }
-$folder = if ($Preview) { Join-Path $PSScriptRoot 'qa-lumen-beta' } else { Join-Path $PSScriptRoot '../Lumen-Beta' }
-$prefix = 'VANTA-Lumen-Beta'
+$folder = if ($Preview) { Join-Path $PSScriptRoot 'qa-lumen-rc' } else { Join-Path $PSScriptRoot '../Lumen-RC' }
+$prefix = 'VANTA-Lumen-RC'
 $null = New-Item -ItemType Directory -Force -Path $folder
 $installer = Join-Path $folder "$prefix-Setup-x64.exe"
 $archive = Join-Path $folder "$prefix-Windows-x64.zip"

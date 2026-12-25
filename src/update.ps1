@@ -39,7 +39,18 @@ if($env:VANTA_CHECK_ONLY -eq 'yes'){
  Write-Output $line
  exit
 }
-if([version](($tag.Substring(1) -split '-')[0]) -le [version]'2.0.0'){Write-Output 'current';exit}
+$installed='2.0.0-rc.1'
+function Get-VantaChannelRank([string]$version) {
+ if($version -cmatch '-(rc|beta)\.(\d+)$') {
+  if($Matches[1] -ceq 'rc'){return (10000+[int]$Matches[2])}
+  return [int]$Matches[2]
+ }
+ return 20000
+}
+$offered=$tag.Substring(1)
+$next=[version](($offered -split '-')[0])
+$current=[version](($installed -split '-')[0])
+if($next -lt $current -or ($next -eq $current -and (Get-VantaChannelRank $offered) -le (Get-VantaChannelRank $installed))){Write-Output 'current';exit}
 if($env:VANTA_TAG -cne $tag){throw 'Release changed. Check again.'}
 $asset=$asset[0]
 if($asset.state -ne 'uploaded' -or $asset.digest -cnotmatch '^sha256:[a-f0-9]{64}$' -or

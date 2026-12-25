@@ -109,20 +109,23 @@ export function Studio({
   const dialog = useRef<HTMLDialogElement>(null);
   const [group, pick] = useState(scene >= 63 ? Math.floor((scene - 63) / 6) : 0);
   const [page, show] = useState(0);
+  const [draft, sample] = useState(0);
+  function resetSample(){sample(0)}
+
   const shortcutLimit = Math.max(
     1,
     Math.min(8, db.desks[space]?.links?.length || db.stars.length || db.order.length),
   );
   function present(n: number) {
     if (scene >= 63) pick(Math.floor((scene - 63) / 6));
-    show(n);
+    resetSample();show(n);
     dialog.current?.showModal();
   }
   function hide() {
-    dialog.current?.close();
+    resetSample();dialog.current?.close();
   }
   function apply(n: number) {
-    save({ scene: n, ink: "", galleryClock: false });
+    save({ scene: n, ink: "", galleryClock: false });resetSample();
   }
   return (
     <>
@@ -143,7 +146,7 @@ export function Studio({
       </div>
       <dialog
         className="editor27"
-        ref={dialog}
+        ref={dialog} onClose={resetSample}
         onClick={(e) => {
           if (e.target === dialog.current) hide();
         }}
@@ -152,27 +155,32 @@ export function Studio({
       >
         <div className="inset27" onClick={(e) => e.stopPropagation()}>
           <div className="eyebrow27">
-            <Sparkles /> LUMEN　/　2.0{" "}
+            <Sparkles /> LUMEN　/　2.0 RC{" "}
             <button onClick={hide} aria-label={tr("Закрыть", "Close")}>
               <X />
             </button>
           </div>
           <div className="segment27">
             {[tr("Оформление", "Design"), tr("Пространства", "Spaces")].map((s, i) => (
-              <button key={i} aria-pressed={i === page} onClick={() => show(i)}>
+              <button key={i} aria-pressed={i === page} onClick={() => {resetSample();show(i)}}>
                 {s}
               </button>
             ))}
           </div>
           {page === 0 ? (
             <>
+              {draft>0&&<div className="proof29" style={{backgroundImage:"url("+picture(draft)+")"}}>
+                <div><Aperture size={15}/><b>{scenes[draft-1]}</b></div>
+                <span><button aria-label={tr("Отмена","Cancel")} onClick={resetSample}><X size={15}/></button>
+                  <button className="commit29" onClick={()=>apply(draft)}>{tr("Применить","Apply")}</button></span>
+              </div>}
               <div className="pick27">
-                <button aria-label={tr("Назад", "Previous")} onClick={() => pick((group + 4) % 5)}>
+                <button aria-label={tr("Назад", "Previous")} onClick={() => pick((group + series.length - 1) % series.length)}>
                   <ChevronLeft />
                 </button>
                 <b>{series[group]}</b>
-                <span>0{group + 1} / 05</span>
-                <button aria-label={tr("Далее", "Next")} onClick={() => pick((group + 1) % 5)}>
+                <span>0{group + 1} / 0{series.length}</span>
+                <button aria-label={tr("Далее", "Next")} onClick={() => pick((group + 1) % series.length)}>
                   <ChevronRight />
                 </button>
               </div>
@@ -184,7 +192,7 @@ export function Studio({
                       key={n}
                       type="button"
                       aria-pressed={scene === n && !db.desktopGlass}
-                      onClick={() => apply(n)}
+                      title={scenes[n-1]} className={draft===n?"proofing29":""} onClick={() => draft===n?apply(n):sample(n)}
                     >
                       <img src={picture(n)} alt="" />
                       <span>{scenes[n - 1]}</span>
@@ -208,7 +216,10 @@ export function Studio({
               >
                 {tr("Коллекция по времени суток", "Match the time of day")}
               </Toggle>
-              <Toggle value={db.lumenClean} change={() => save({ lumenClean: !db.lumenClean })}>
+              <Toggle value={db.zen29} change={()=>save({zen29:!db.zen29,lumenClean:false})}>
+                {tr("Zen · логотип и поиск","Zen · logo and search")}
+              </Toggle>
+              <Toggle value={db.lumenClean} change={() => save({ lumenClean: !db.lumenClean,zen29:false })}>
                 {tr("Только поиск", "Search only")}
               </Toggle>
               <label className="r27">

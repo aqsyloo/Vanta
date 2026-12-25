@@ -28,8 +28,12 @@ test("Release checks distinguish latest and stable versions", () => {
   assert.equal(newer("v1.0.0"), false);
   assert.equal(newer("v1.16.1", build), true);
   assert.equal(newer("v1.2.1", preview), false);
-  assert.equal(newer("v1.16.0", preview), preview.includes("-"));
+  assert.equal(newer("v1.16.0", preview), false);
   assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
+  assert.equal(newer("v2.0.0-rc.1","2.0.0-beta.1"),true);
+  assert.equal(newer("v2.0.0","2.0.0-rc.1"),true);
+  assert.equal(newer("v2.0.0-beta.2","2.0.0-rc.1"),false);
+  assert.equal(newer("v2.0.0-rc.1","2.0.0"),false);
   assert.equal(newer("v0.10.0", "0.9.9"), true);
   assert.equal(newer("v0.9.5", "1.0.0"), false);
   assert.equal(newer("v1.0.0-beta"), false);
@@ -46,7 +50,7 @@ test("Windows installer follows the build while download links and updater remai
       "VANTA " + preview.split("-")[0] + " |",
     ),
   );
-  assert.ok(text("src/update.ps1").includes("[version]'" + preview + "'"));
+  assert.ok(text("src/update.ps1").includes("$installed='" + preview + "'"));
   assert.ok(text("docs/index.html").includes('href="' + site + '"'));
   for (const file of [
     "Vanta-Setup-x64.exe",

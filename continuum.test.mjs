@@ -6,8 +6,8 @@ import { shelfRange } from "./src/shelf.ts";
 const text = (path) => file(path, "utf8");
 const ios = "ios/Vanta/Assets.xcassets/";
 const android = "android/app/src/main/res/drawable-nodpi/";
-test("Continuum ships the same 92 unique scenes in each picker and static fallback", async () => {
-  assert.equal(new Set(scenes).size, 92);
+test("Continuum ships the same 104 unique scenes in each picker and static fallback", async () => {
+  assert.equal(new Set(scenes).size, 104);
   assert.equal(colors.length, scenes.length);
   const site = await import(
     "data:text/javascript;base64," +
@@ -26,7 +26,7 @@ test("Continuum ships the same 92 unique scenes in each picker and static fallba
     assert.deepEqual(JSON.parse("[" + labels + "]"), scenes);
   }
   for (const path of [ios, android, "docs/continuum"])
-    assert.equal(ls(path).filter((x) => /^scene\d+\./.test(x)).length, 92);
+    assert.equal(ls(path).filter((x) => /^scene\d+\./.test(x)).length, 104);
   for (const [i, name] of scenes.entries()) {
     const mini = "mini" + (i + 1);
     const thumbs = ios + mini + ".imageset/";

@@ -179,7 +179,7 @@ async function measure() {
   });
   const dir = mkdtempSync(path.join(os.tmpdir(), "vanta-switch-"));
   const lumen = process.argv.includes("--lumen");
-  const profile = path.join(dir, process.env.LUMEN_EXE?"VantaBrowser-LumenBeta":"VantaBrowser");
+  const profile = path.join(dir, process.env.LUMEN_EXE?"VantaBrowser-LumenRC":"VantaBrowser");
   mkdirSync(profile);
   const url = "http://127.0.0.1:" + (await listen(server)) + "/";
   server.unref();
@@ -193,8 +193,8 @@ async function measure() {
       seenBuild: require("node:fs")
         .readFileSync("src/release.ts", "utf8")
         .match(/build = "([^"]+)"/)[1],
-      ...(lumen ? {dock26:true,spaceWall:[-1,75,71,-1],traceLight:true} : {}),
-      scene: lumen ? 63 : process.argv.includes("--glide") ? 53 : (process.argv.includes("--relay")||process.argv.includes("--mirage")) ? 46 : 28,
+      ...(lumen ? {clock28:3,dock26:true,spaceWall:[-1,75,71,-1],traceLight:true} : {}),
+      scene: lumen ? 93 : process.argv.includes("--glide") ? 53 : (process.argv.includes("--relay")||process.argv.includes("--mirage")) ? 46 : 28,
       lang: process.argv.includes("--native") ? "ru" : process.argv[2] || "ru",
       auto: false,
       updates: false,

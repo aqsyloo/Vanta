@@ -1,10 +1,10 @@
 <p align="center"><img width="112" src="mark.svg" alt="VANTA"></p>
 
-# VANTA 2.0.0 · Lumen Beta
+# VANTA 2.0.0 · Lumen RC
 
-[Preview guide](LUMEN-BETA.md) · [Watch the film](docs/lumen-film.mp4) · [Android build](https://github.com/aqsyloo/Vanta/actions/runs/51832860045) · [Apple build](https://github.com/aqsyloo/Vanta/actions/runs/51832860033)
+[Preview guide](LUMEN-RC.md) · [Watch the film](docs/lumen-film.mp4) · [Android build](https://github.com/aqsyloo/Vanta/actions/runs/51841369033) · [Apple build](https://github.com/aqsyloo/Vanta/actions/runs/51841369003)
 
-This branch combines Diamond glass, Home templates, adaptive performance and Link 4. The Windows preview uses a separate profile. On iOS, the device archive requires signing. See the [app-only instructions](LUMEN-BETA.md#preparing-an-app-only-ipa) for a single signing target.
+The release candidate brings 12 new scenes, a quieter Zen view, interactive glass controls and VANTA Link 4.1. The Windows preview has a separate profile with optional Glide library import. Both iOS archives require signing. Start with [AppOnly](LUMEN-RC.md#iphone-and-ipad) for one signing target.
 
 ![VANTA Lumen Studio on Windows](docs/lumen/Studio.png)
 
