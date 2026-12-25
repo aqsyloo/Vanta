@@ -24,6 +24,7 @@ enum Address {
     static func resolve(_ text: String) -> URL? {
         let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !term.isEmpty else { return nil }
+        if let shortcut = MirageSearch.shortcut(term) { return shortcut }
         if !term.contains(where: { $0.isWhitespace }), term.contains(".") || term.contains("://") {
             let raw = term.contains("://") ? term : "https://" + term
             guard let u = URL(string: raw), Address.valid(u) else { return nil }
@@ -100,6 +101,8 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         }
     }
     var resumePosition:(url:String,ratio:Double,seconds:Double)?
+    // Per-page draft lives only in memory. It never enters session exports.
+    var addressDraft: String?
     @Published var location = "" { didSet { if location != oldValue {clearPreview()} } }
     @Published var title = ""
     @Published var loading = false
@@ -269,6 +272,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
 
     func visit(_ address: URL) {
         guard Address.valid(address) else {return}
+        if !pending {addressDraft=nil}
         pending=false
         compact=false
         failed=false
@@ -392,11 +396,29 @@ final class Session: ObservableObject {
         feedback();save()
     }
     func move(_ raw:String,to page:Page)->Bool {
+        guard page.secret==active.secret else{return false}
         guard let src=tabs.firstIndex(where:{$0.id.uuidString==raw && $0.secret==page.secret && $0.pinned==page.pinned}),
               let dst=tabs.firstIndex(where:{$0===page}),src != dst else{return false}
         let p=tabs.remove(at:src)
         tabs.insert(p,at:dst)
         feedback();save()
+        return true
+    }
+    // Open a dropped link next to its target without replacing that page.
+    func dropLink(_ url:URL, beside page:Page) -> Bool {
+        guard Address.valid(url), page.secret == active.secret,
+              tabs.contains(where: { $0 === page }) else { return false }
+        let item = Page(secret:page.secret)
+        item.group = page.group
+        append(item)
+        if let i = tabs.firstIndex(where: { $0 === page }) {
+            let position = max(i + 1, tabs.prefix(while: { $0.pinned }).count)
+            tabs.removeLast()
+            tabs.insert(item, at:position)
+        }
+        item.visit(url)
+        grid = false
+        save()
         return true
     }
     func adjacent(_ delta:Int)->Page? {
@@ -470,14 +492,16 @@ final class Session: ObservableObject {
     }
     var visibleTabs:[Page] { tabs.filter{$0.secret==active.secret} }
     func switchTo(_ page:Page) {
-        if page.secret {peek=nil}
         guard tabs.contains(where:{$0 === page}) else{return}
+        if page.secret {peek=nil}
+        if active === page {page.activate();return}
         if active !== page && tabs.contains(where:{$0 === active}) {active.capture();active.idleSince=Date();feedback()}
         active = page
         page.activate()
         save()
     }
     func open(_ url: URL? = nil, secret: Bool = false, group:String = "") {
+        if secret {peek=nil}
         let page = Page(secret: secret)
         page.group = group
         append(page)
@@ -492,6 +516,7 @@ final class Session: ObservableObject {
         }
         feedback()
         page.clearPreview()
+        page.addressDraft=nil
         page.newTab=nil
         page.releaseSurface()
         tabs.remove(at:index)
@@ -534,6 +559,10 @@ struct TabPill: View {
                 Text(page.title.isEmpty ? (URL(string: page.location)?.host ?? (ru ? "Новая вкладка" : "New tab")) : page.title)
                     .font(.subheadline).lineLimit(1).frame(width: 116, height: 44, alignment: .leading)
             }
+            .dropDestination(for:URL.self) {urls,_ in
+                guard urls.count == 1, let url=urls.first else{return false}
+                return session.dropLink(url,beside:page)
+            }
             Button { session.close(page) } label: {
                 Image(systemName: "xmark").font(.caption).frame(width: 44, height: 44)
             }.accessibilityLabel(ru ? "Закрыть" : "Close")
@@ -554,9 +583,12 @@ private struct CardTouchSurface:UIViewRepresentable {
     let choose:()->Void
     let drag:(CGFloat)->Void
     let finish:(CGFloat,CGFloat)->Void
+    let pull:(CGFloat)->Void
+    let releasePull:(CGFloat,CGFloat)->Void
 
     final class Surface:UIView,UIGestureRecognizerDelegate {
         var actions:CardTouchSurface?
+        private var pulling = false
         override init(frame:CGRect) {
             super.init(frame:frame)
             backgroundColor = .clear
@@ -577,13 +609,26 @@ private struct CardTouchSurface:UIViewRepresentable {
         override func gestureRecognizerShouldBegin(_ gesture:UIGestureRecognizer)->Bool {
             guard let pan=gesture as? UIPanGestureRecognizer else{return true}
             let velocity=pan.velocity(in:window)
-            return abs(velocity.x)>abs(velocity.y)*1.3
+            let startY=pan.location(in:self).y-pan.translation(in:self).y
+            pulling=startY<52 && velocity.y>abs(velocity.x)*1.3
+            return pulling || abs(velocity.x)>abs(velocity.y)*1.3
         }
-        func gestureRecognizer(_ gesture:UIGestureRecognizer,shouldRecognizeSimultaneouslyWith other:UIGestureRecognizer)->Bool {
-            other.view is UIScrollView
+        func gestureRecognizer(_ gesture:UIGestureRecognizer,shouldBeRequiredToFailBy other:UIGestureRecognizer)->Bool {
+            // Only own the top grabber and horizontal swipes. All other
+            // vertical movement falls through to the grid scroll view.
+            gesture is UIPanGestureRecognizer && other.view is UIScrollView
         }
         @objc private func moved(_ pan:UIPanGestureRecognizer) {
             let d=pan.translation(in:window)
+            if pulling {
+                switch pan.state {
+                case .began,.changed:actions?.pull(max(0,d.y))
+                case .ended:actions?.releasePull(max(0,d.y),pan.velocity(in:window).y)
+                case .cancelled,.failed:actions?.releasePull(0,0)
+                default:break
+                }
+                return
+            }
             switch pan.state {
             case .began,.changed:actions?.drag(d.x)
             case .ended where abs(d.x)>abs(d.y)*1.3:
@@ -614,6 +659,7 @@ struct TabCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var offset:CGFloat = 0
     @State private var closing=false
+    @State private var travel:CGFloat=0
     @AppStorage("tiles") private var tiles23=true
 
     private var host:String { URL(string:page.location)?.host ?? "" }
@@ -622,8 +668,7 @@ struct TabCard: View {
     }
     private func settle(_ distance:CGFloat,_ speed:CGFloat) {
         guard !closing else{return}
-        let flick=abs(distance)>max(36,width*0.22) && abs(speed)>720 && speed*distance>0
-        guard abs(distance)>width*0.33 || flick else {
+        guard MirageGesture.dismisses(distance,width:width,speed:speed) else {
             withAnimation(reduce ? nil:.spring(response:0.24,dampingFraction:0.84)) {offset=0}
             return
         }
@@ -687,6 +732,9 @@ struct TabCard: View {
                     Text(verbatim:title).lineLimit(1)
                 }.font(.subheadline.weight(.medium)).frame(width:width)
             }.accessibilityHidden(true)
+        }.overlay(alignment:.top) {
+            Capsule().fill(.white.opacity(0.8)).frame(width:34,height:4)
+                .shadow(color:.black.opacity(0.65),radius:2).padding(.top,10).allowsHitTesting(false)
         }.overlay {
             GeometryReader { proxy in
                 Color.clear.preference(key:ActiveBounds.self,value:current ? CGRect(origin:proxy.frame(in:.named("tabStage")).origin,size:CGSize(width:width,height:width*1.36)) : nil)
@@ -694,7 +742,14 @@ struct TabCard: View {
                     choose:{
                         let rect=proxy.frame(in:.named("tabStage"))
                         choose(CGRect(origin:rect.origin,size:CGSize(width:width,height:width*1.36)))
-                    },drag:{offset=$0},finish:settle)
+                    },drag:{offset=$0},finish:settle,pull:{travel=$0},releasePull:{distance,speed in
+                        if MirageGesture.opens(distance,velocity:speed) {
+                            let rect=proxy.frame(in:.named("tabStage"))
+                            choose(CGRect(origin:rect.origin,size:CGSize(width:rect.width,height:rect.width*1.36)))
+                        } else {
+                            withAnimation(reduce ? nil:.interactiveSpring(response:0.23,dampingFraction:0.9)){travel=0}
+                        }
+                    })
             }
         }
         .overlay(alignment:.topTrailing) {
@@ -704,8 +759,9 @@ struct TabCard: View {
                     .frame(width:44,height:44).contentShape(Rectangle())
             }.accessibilityLabel((ru ? "Закрыть вкладку, ":"Close tab, ")+title)
         }
-        .scaleEffect(reduce ? 1 : 1-min(0.055,abs(offset)/width*0.095))
-        .offset(x:offset)
+        .scaleEffect(reduce ? 1 : 1-min(0.055,abs(offset)/width*0.095)+min(0.24,travel/490),anchor:.top)
+        .offset(x:offset,y:reduce ? 0 : min(146,travel)+max(0,travel-146)*0.18)
+        .zIndex(travel>0 ? 2:0)
         .opacity(1-min(1,pow(Double(abs(offset)/width),1.35)))
         .allowsHitTesting(!closing)
     }
@@ -732,7 +788,9 @@ struct TabIndex:View {
     }
     private func changeMode(_ secret:Bool) {
         guard secret != isPrivate else{return}
+        focus=false
         query=""
+        searching=false
         session.mode(secret)
     }
     private func add() {
@@ -786,6 +844,21 @@ struct TabIndex:View {
             Button { dismiss() } label:{circle("checkmark",accent:true)}.accessibilityLabel(ru ? "Готово":"Done")
         }.prismGroup().frame(maxWidth:430)
     }
+    private func tabMenu(_ page: Page) -> some View {
+        Group {
+            Button {session.pin(page)} label: {
+                Label(page.pinned ? (ru ? "Открепить":"Unpin tab"):(ru ? "Закрепить":"Pin tab"),systemImage:page.pinned ? "pin.slash":"pin")
+            }
+            if let url=URL(string:page.location),Address.valid(url) {
+                Button {
+                    session.open(url,secret:page.secret,group:page.group)
+                    dismiss()
+                } label:{ Label(ru ? "Дублировать":"Duplicate",systemImage:"plus.square.on.square") }
+                if !page.secret { Button {session.preview(url);dismiss()} label:{Label(ru ? "Открыть в Flow":"Open in Flow",systemImage:"rectangle.inset.filled")} }
+            }
+            Button(role:.destructive){session.close(page)} label:{Label(ru ? "Закрыть вкладку":"Close tab",systemImage:"xmark")}
+        }
+    }
     var matches:[Page] {
         let needle=query.trimmingCharacters(in:.whitespacesAndNewlines)
         return session.visibleTabs.filter { page in
@@ -804,10 +877,11 @@ struct TabIndex:View {
                         LazyVGrid(columns:Array(repeating:GridItem(.fixed(width),spacing:14),count:columns),spacing:18) {
                             ForEach(matches) { page in
                                 TabCard(page:page,current:session.active===page,ru:ru,width:width,choose:{
-                                    rect in select(page,rect)
+                                    rect in focus=false;select(page,rect)
                                 },close:{
                                     withAnimation(reduce ? nil:.easeInOut(duration:0.22)) {session.close(page)}
                                 })
+                                .contextMenu {tabMenu(page)}
                                 .draggable(page.id.uuidString)
                                 .dropDestination(for:String.self){ids,_ in
                                     withAnimation(reduce ? nil:.easeInOut(duration:0.22)){
@@ -896,6 +970,9 @@ struct Browser: View {
     @Environment(\.scenePhase) private var phase
     @AppStorage("oled") private var oled=false
     @StateObject private var session = Session()
+    @StateObject private var updates = MirageUpdates()
+    @AppStorage("mirage.checkIPA") private var automatic = false
+    @State private var pull = MiragePull()
     @AppStorage("ru") private var ru = Locale.preferredLanguages.first?.hasPrefix("ru") ?? false
     @Environment(\.accessibilityReduceMotion) private var quiet
     @State private var folding=false
@@ -920,7 +997,7 @@ struct Browser: View {
     private var content:some View {
         VStack(spacing:0) {
             if tablet { strip }
-            PageView(page:session.active,session:session,ru:$ru).id(session.active.id)
+            PageView(page:session.active,session:session,ru:$ru,pull:pull).id(session.active.id)
         }
         .background((oled ? Color.black:Color(red:0.038,green:0.045,blue:0.067)).ignoresSafeArea())
         .overlay {
@@ -934,6 +1011,7 @@ struct Browser: View {
         GeometryReader { geo in
             ZStack(alignment:.topLeading) {
                 content.frame(width:geo.size.width,height:geo.size.height)
+                    .modifier(MiragePullSurface(pull:pull,quiet:quiet))
                     .modifier(TabReveal(source:folding ? cardBounds:flight,size:geo.size,expanded:folding ? !folded:expanded))
                     .opacity(folding ? (folded ? 0:1):(flight != nil && !expanded ? 0.1:1))
                     .zIndex(flight==nil && !folding ? 0:2)
@@ -967,18 +1045,19 @@ struct Browser: View {
         }
         .onChange(of:session.grid){shown in
             if !shown {
+                pull.reset(quiet:true)
                 flight=nil;expanded=false;folding=false;folded=false;cardBounds=nil
             } else if !quiet && !session.active.secret {
                 folding=true
-            }
+            } else {pull.reset(quiet:true)}
         }
         .task(id:folding){
             guard folding else{return}
             do {
                 // ScrollViewReader may first need to reveal a card outside the viewport.
                 try await Task.sleep(nanoseconds:45_000_000)
-                guard cardBounds != nil && !session.active.secret else {folding=false;return}
-                withAnimation(.timingCurve(0.23,0.82,0.28,1,duration:0.30)){folded=true}
+                guard cardBounds != nil && !session.active.secret else {pull.reset(quiet:true);folding=false;return}
+                withAnimation(.timingCurve(0.23,0.82,0.28,1,duration:0.30)){pull.distance=0;folded=true}
                 try await Task.sleep(nanoseconds:305_000_000)
                 folding=false;folded=false
             }catch{return}
@@ -993,22 +1072,38 @@ struct Browser: View {
                             ForEach(session.visibleTabs) { tab in
                                 TabPill(page: tab, session: session, ru: ru)
                                     .draggable(tab.id.uuidString)
-                                    .dropDestination(for:String.self){ ids,_ in session.move(ids.first ?? "",to:tab) }.id(tab.id)
+                                    .dropDestination(for:String.self){ ids,_ in
+                                        guard ids.count == 1,let value=ids.first else{return false}
+                                        if let url=URL(string:value),Address.valid(url) {return session.dropLink(url,beside:tab)}
+                                        return session.move(value,to:tab)
+                                    }.id(tab.id)
                             }
                         }
                     }
+                    .onAppear {reader.scrollTo(session.active.id,anchor:.center)}
                     .onChange(of: session.active.id) { id in
-                        withAnimation(.easeOut(duration: 0.18)) { reader.scrollTo(id, anchor: .center) }
+                        withAnimation(quiet ? nil:.easeOut(duration: 0.18)) { reader.scrollTo(id, anchor: .center) }
                     }
                 }
                 OverviewButton(session:session,ru:ru)
                 Button { session.open(secret:session.active.secret,group:session.active.group) } label: {
                     Image(systemName: "plus").frame(width: 44, height: 44)
                 }.accessibilityLabel(ru ? "Новая вкладка" : "New tab").accessibilityIdentifier("newTab").keyboardShortcut("t")
+                .dropDestination(for:URL.self){urls,_ in
+                    guard urls.count == 1,let url=urls.first else{return false}
+                    return session.dropLink(url,beside:session.active)
+                }
             }.padding(.top, 4)
     }
+    private var updatesAllowed:Bool {automatic && phase == .active && !session.active.secret}
     var body:some View {
         stage
+        .environmentObject(updates)
+        .task(id:updatesAllowed) {
+            guard updatesAllowed else{return}
+            await updates.check(automatic:true)
+        }
+        .onChange(of:session.active.id) {_ in pull.reset(quiet:true)}
         .task {
             while !Task.isCancelled {
                 do {try await Task.sleep(nanoseconds:30_000_000_000)} catch {return}
@@ -1049,8 +1144,16 @@ struct Browser: View {
                 if FileManager.default.fileExists(atPath:signal.path) {
                     try? FileManager.default.removeItem(at:signal)
                     let original=session.active
+                    original.addressDraft="pending search"
                     session.open()
                     let second=session.active
+                    precondition(second.addressDraft == nil)
+                    precondition(!session.dropLink(URL(string:"file:///not-a-link")!,beside:second))
+                    precondition(!session.dropLink(URL(string:"https://name:pass@example.org")!,beside:second))
+                    session.switchTo(original)
+                    precondition(original.addressDraft=="pending search")
+                    original.addressDraft=nil
+                    session.switchTo(second)
                     session.pin(second)
                     precondition(session.visibleTabs.first===second && second.pinned)
                     session.pin(second)
@@ -1183,7 +1286,10 @@ struct PageView: View {
     @ObservedObject var page: Page
     @ObservedObject var session: Session
     @Binding var ru: Bool
+    let pull: MiragePull
+    @EnvironmentObject private var updates:MirageUpdates
     @State private var address = ""
+    @GestureState private var tracking=false
     @State private var invalid = false
     @GestureState private var swipe:CGFloat=0
     @AppStorage("obsidianShortcut") private var shortcut=0
@@ -1247,8 +1353,22 @@ struct PageView: View {
         let script="(()=>{const v=[...document.querySelectorAll('video')].find(x=>!x.paused)||document.querySelector('video');if(v&&Number.isFinite(v.duration))v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+(\(delta))))})()"
         page.web.evaluateJavaScript(script,in:nil,in:.defaultClient,completionHandler:nil)
     }
+    @ViewBuilder private var mirageMenu:some View {
+        if !page.secret,let release=updates.available {
+            Link(destination:release.notes) {
+                Label(tr("Обновить на GitHub","Update on GitHub")+" · "+release.tag_name,systemImage:"arrow.down.circle.fill")
+            }
+        }
+        Button {page.compact=false;session.searchTarget=page.id} label:{
+            Label(tr("Изменить адрес","Edit address"),systemImage:"pencil")
+        }.keyboardShortcut("l")
+        Button {session.mode(!page.secret)} label:{
+            Label(page.secret ? tr("Обычные вкладки","Regular tabs"):tr("Приватные вкладки","Private tabs"),systemImage:page.secret ? "square.on.square":"lock.fill")
+        }
+    }
     private var pageMenu:some View {
         Menu {
+            mirageMenu
             if shortcut != 0 && inline {backButton}
             if !page.location.isEmpty {
                 Button {
@@ -1276,7 +1396,12 @@ struct PageView: View {
         } label:{
             Image(systemName:inline ? "ellipsis":"doc.text").frame(width:44,height:44)
                 .contentShape(Rectangle())
-        }.accessibilityLabel(tr("Меню страницы","Page menu"))
+                .overlay(alignment:.topTrailing){
+                    if !page.secret && updates.available != nil {
+                        Circle().fill(.mint).frame(width:7,height:7).padding(7).allowsHitTesting(false)
+                    }
+                }
+        }.accessibilityLabel(tr("Меню страницы","Page menu")).accessibilityIdentifier("pageMenu")
     }
     private var tools:some View {
         HStack(spacing:0){
@@ -1307,7 +1432,11 @@ struct PageView: View {
                     Image(systemName:page.secret ? "lock.fill":"magnifyingglass").font(.footnote)
                         .foregroundStyle(.secondary).padding(.leading,12).padding(.trailing,6)
                 }
-                TextField(inline ? tr("Поиск","Search"):tr("Поиск или адрес","Search or enter an address"),text:$address)
+                TextField(inline ? tr("Поиск","Search"):tr("Поиск или адрес","Search or enter an address"),text:Binding(
+                    get:{address},set:{ value in
+                        address=value
+                        if focus {page.addressDraft = value == page.location ? nil : value}
+                    }))
                     .keyboardType(.webSearch).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($focus).submitLabel(.go).font(.subheadline)
                     .multilineTextAlignment(focus ? .leading:.center)
@@ -1328,7 +1457,7 @@ struct PageView: View {
                         else {invalid=true}
                     }
                 if focus {
-                    control("xmark.circle.fill",tr("Очистить","Clear")){address=""}
+                    control("xmark.circle.fill",tr("Очистить","Clear")){address="";page.addressDraft=""}
                 } else {
                     control(page.loading ? "xmark":"arrow.clockwise",tr("Обновить или остановить","Reload or stop")){
                         if page.loading {page.web.stopLoading()}
@@ -1339,18 +1468,34 @@ struct PageView: View {
             }
             .glassSurface(Capsule(), tint:page.accent.opacity((1-glass)*0.20), active:focus)
             .shadow(color:.black.opacity(0.18),radius:9,y:4)
-            .simultaneousGesture(DragGesture(minimumDistance:15).updating($swipe){g,value,_ in
-                let t=g.translation
-                if !focus && abs(t.width)>abs(t.height)*1.5 {value=t.width}
-            }.onEnded{g in
-                let t=g.translation
-                guard !focus else{return}
-                if -t.height>max(46,abs(t.width)*1.3){session.peek=nil;page.capture();session.grid=true}
-                else if abs(t.width)>max(32,abs(t.height)*1.5) && (abs(t.width)>62 || abs(g.predictedEndTranslation.width)>108) {session.step(t.width<0 ? 1:-1)}
-            })
+            .simultaneousGesture(DragGesture(minimumDistance:15,coordinateSpace:.global)
+                .updating($tracking){_,held,_ in held=true}
+                .updating($swipe){g,value,_ in
+                    let t=g.translation
+                    if !focus && abs(t.width)>abs(t.height)*1.5 {value=t.width}
+                }.onChanged { g in
+                    guard !focus,!quietMotion,!page.secret,!session.grid else{return}
+                    let d=g.translation
+                    let distance = -d.height>abs(d.width)*1.3 ? max(0,-d.height) : 0
+                    let next=min(152,distance)+max(0,distance-152)*0.16
+                    if next != pull.distance {pull.distance=next}
+                }.onEnded{g in
+                    let t=g.translation
+                    guard !focus else {pull.reset(quiet:quietMotion);return}
+                    let projected = -g.predictedEndTranslation.height
+                    if -t.height>max(36,abs(t.width)*1.3) && projected>0 && (-t.height>72 || projected>110) {
+                        session.peek=nil;page.capture();session.feedback();session.grid=true
+                    } else {
+                        pull.reset(quiet:quietMotion)
+                        if abs(t.width)>max(32,abs(t.height)*1.5) && t.width*g.predictedEndTranslation.width>0 && (abs(t.width)>62 || abs(g.predictedEndTranslation.width)>108) {session.step(t.width<0 ? 1:-1)}
+                    }
+                })
             if focus {
-                control("checkmark",tr("Готово","Done")){focus=false}
-                    .glassSurface(Circle())
+                HStack(spacing:0){
+                    if phone {overview}
+                    control("checkmark",tr("Готово","Done")){page.addressDraft=nil;focus=false}
+                        .accessibilityIdentifier("cancelAddress")
+                }.glassSurface(Capsule())
             }else if inline {
                 HStack(spacing:0){
                     if leftOverview {
@@ -1432,7 +1577,12 @@ struct PageView: View {
             if session.searchTarget==page.id {focus=true;session.searchTarget=nil}
         }
         .onChange(of: page.location) { value in if !focus { address = value } }
-        .onChange(of: focus) { value in if !value { address = page.location } }
+        .onChange(of:focus) { editing in
+            address = editing ? (page.addressDraft ?? page.location) : page.location
+        }
+        .onChange(of:session.grid){shown in if shown {focus=false}}
+        .onChange(of:page.compact){small in if small && focus {page.compact=false}}
+        .onChange(of:tracking){held in if !held && !session.grid {pull.reset(quiet:quietMotion)}}
         .alert(tr("Укажите адрес HTTPS", "Enter an HTTPS address"), isPresented: $invalid) {
             Button("OK") {}
         }
@@ -1511,7 +1661,7 @@ final class Downloads: NSObject, ObservableObject, WKDownloadDelegate {
     }
 }
 
-private let continuumNames = ["Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion"]
+private let continuumNames = ["Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion","Prismatic Sand","Afterglow","Inkfall","Chromatic Tide","Eventide","Ice Arches","Dawn Lake","Signal Rain","Rose Quartz","Halo Drift","Eclipse Bay","Ion Veil","Solar Loom","Black Pearl","Lunar Path"]
 private struct WallpaperGallery: View {
     @Binding var selected:Int
     let title:String
@@ -1766,8 +1916,9 @@ struct PulseSettings:View {
     var body:some View {
         NavigationStack {
             List {
+                if !page.secret {MirageUpdateSettings(ru:ru)}
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA  /  SILK  1.13.0") {
+                Section("VANTA  /  MIRAGE  1.14.0") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)
@@ -2465,7 +2616,7 @@ private struct EclipsePreferences:View {
     @AppStorage("cookies") var cookies=false
     @Environment(\.dismiss) var dismiss
     var body:some View {
-        Section("Silk"){
+        Section("Mirage"){
             if UIDevice.current.userInterfaceIdiom == .phone && compactBar && !addressTop {
                 Picker(ru ? "Быстрая кнопка":"Quick button", selection:$shortcut) {
                     Text(ru ? "Новая или назад":"New or back").tag(0)

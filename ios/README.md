@@ -1,10 +1,24 @@
-# VANTA Silk for iPhone and iPad
+# VANTA Mirage for iPhone and iPad
 
 Sign both the Vanta app and the embedded VantaSearch widget with matching provisioning profiles. Use Connect 4 on both devices for a single file up to 100 MiB. Batches share an 8 MiB limit.
 
 The search bar, tab picker and shortcut dock use grouped glass with a solid alternative for Reduce Transparency or Increase Contrast. The address stays left-aligned while editing.
 
-Silk 1.13.0 uses SwiftUI and WKWebView on iOS and iPadOS 16 or later. The numbered button opens a searchable tab grid. On iPhone, the page menu opens Settings and tools, where you can choose Compact, Bottom or Top. iPad keeps a horizontal tab strip. Selecting a card expands the page from the card position. Reduce Motion skips the zoom. Tap a card to switch. Swipe it left or right, or use ×, to close it. Normal page snapshots are cached in memory only. Private tabs show a lock. Open the menu for private tabs, groups, history, downloads, search engines, wallpapers and the optional third-party host filter. Normal sessions restore saved URLs on demand. Inactive pages load on selection. Private tabs use nonpersistent data stores. Translation is opt-in and shares the current URL with Google.
+Mirage 1.14.0 uses SwiftUI and WKWebView on iOS and iPadOS 16 or later. The numbered button opens a searchable tab grid. On iPhone, the page menu opens Settings and tools, where you can choose Compact, Bottom or Top. iPad keeps a horizontal tab strip. Selecting a card expands the page from the card position. Reduce Motion skips the zoom. Tap a card to switch. Swipe it left or right, or use ×, to close it. Normal page snapshots are cached in memory only. Private tabs show a lock. Open the menu for private tabs, groups, history, downloads, search engines, wallpapers and the optional third-party host filter. Normal sessions restore saved URLs on demand. Inactive pages load on selection. Private tabs use nonpersistent data stores. Translation is opt-in and shares the current URL with Google.
+
+## Mirage controls
+
+- Drag the address bar upward to shrink the page into the tab overview. Reverse the motion before release to stay on the page. Pull down from the small handle at the top of a card to open it. Short pulls spring back. Horizontal swipes close a tab. Hold a card to pin, duplicate, preview or close it. Private cards omit Flow. Use the tab counter while editing to keep a draft in that tab only. Done discards the draft. Drafts never enter session storage.
+- Switch between regular and private tabs using the page menu or the overview. On iPad, drop an HTTPS link on a tab or on + to open a separate tab in the same mode and group. The original page remains in place.
+- Try @youtube, @github or @steam followed by a search term. Requests are made only when you submit. Choose any of the 50 scenes from Settings. Reduce Motion and Energy Saver freeze the background.
+
+## GitHub updates
+
+In a regular tab, choose Page menu → Settings and tools → Check for updates. Enable automatic checks to query the GitHub releases API on foreground entry, at most once per day per running session after a successful check. This is off by default. Requests use an ephemeral URL session without browser cookies or tab data. Only newer stable versions with a matching Vanta-unsigned.ipa download show an update link in the page menu and settings. Open the release to download and sign it manually. VANTA never installs an IPA automatically.
+
+## Setup and testing
+
+The macOS build runs Foundation checks for release eligibility, gesture thresholds and search encoding. Simulator checks also cover invalid drops, per-tab drafts, return gestures and saving an image.
 
 For Connect, scan the one-time Windows QR with Camera or paste the private link. Check that the device code matches before approving on the desktop. Tap Refresh for pending transfers. See [Privacy](../PRIVACY.md).
 

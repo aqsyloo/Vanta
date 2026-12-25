@@ -37,6 +37,33 @@ final class TabGridUITests: XCTestCase {
         XCTAssertTrue(browser.buttons["tabOverview"].waitForExistence(timeout:10))
     }
 
+    func testMirageDraftAndCardPull() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-ru", "NO"]
+        app.launch()
+        let field = app.textFields["addressField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        field.typeText("mirage")
+        app.buttons["tabOverview"].tap()
+        let card = app.buttons.matching(identifier: "tabCard").firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 12))
+        app.buttons["newTab"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertNotEqual(field.value as? String, "mirage")
+        app.buttons["tabOverview"].tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.48, dy: 0.075))
+        start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 142)))
+        XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription)
+        field.tap()
+        let restored = XCTNSPredicateExpectation(predicate: NSPredicate(format:"value == %@", "mirage"), object:field)
+        XCTAssertEqual(XCTWaiter.wait(for:[restored],timeout:6),.completed)
+        app.buttons["cancelAddress"].tap()
+        XCTAssertNotEqual(field.value as? String, "mirage")
+    }
+
     func testCardGestures() {
         continueAfterFailure = false
         let browser = XCUIApplication()
