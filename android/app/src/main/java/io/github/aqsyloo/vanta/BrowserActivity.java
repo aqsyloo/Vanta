@@ -1720,7 +1720,7 @@ public final class BrowserActivity extends Activity {
                     paint.setColor(Color.argb((int)(66+56*Math.sin(t*4+j)),255,255,255));
                     c.drawCircle(w*(float)(.5+.5*Math.cos(j*53+t)),h*(float)(.5+.5*Math.sin(j*19+t)),dp(1),paint);
                 }
-                postInvalidateOnAnimation(37);
+                postInvalidateDelayed(37);
             }
         }
         @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);invalidate();}
