@@ -1,6 +1,23 @@
 import XCTest
 
 final class TabGridUITests: XCTestCase {
+    func testGlideInboxDismissesWithoutNavigation() {
+        continueAfterFailure=false
+        let browser=XCUIApplication()
+        browser.launchArguments=["-AppleLanguages","(en)","-ru","NO","-VantaInboxQA","YES"]
+        browser.launch()
+        let item=browser.buttons.matching(identifier:"glideInboxItem")
+        XCTAssertTrue(item.firstMatch.waitForExistence(timeout:30),browser.debugDescription)
+        XCTAssertEqual(item.count,2)
+        browser.buttons["closeLink"].tap()
+        let overview=browser.buttons["tabOverview"]
+        XCTAssertTrue(overview.waitForExistence(timeout:10))
+        let check=XCTNSPredicateExpectation(predicate:NSPredicate {_,_ in
+            !item.firstMatch.exists && overview.isHittable
+        },object:nil)
+        XCTAssertEqual(XCTWaiter.wait(for:[check],timeout:12),.completed,browser.debugDescription)
+        XCTAssertEqual(overview.value as? String,"1")
+    }
     func testSavePhotoFromLongPress() {
         continueAfterFailure=false
         let browser=XCUIApplication()

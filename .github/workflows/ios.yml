@@ -28,13 +28,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.family == 'iPhone'
         with:
-          name: Vanta-Relay-iOS-unsigned
+          name: Vanta-Glide-iOS-unsigned
           path: ios/build/Vanta-unsigned.ipa
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: matrix.family == 'iPhone'
         with:
-          name: Vanta-Relay-Simulator
+          name: Vanta-Glide-Simulator
           path: ios/build/Vanta-Simulator.zip
           if-no-files-found: error
       - name: Check ${{ matrix.family }} layout and take screenshots
@@ -43,16 +43,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Vanta-Relay-Screens-${{ matrix.family }}
+          name: Vanta-Glide-Screens-${{ matrix.family }}
           path: ios/build/screens/${{ matrix.family }}*.png
           if-no-files-found: error
-      - name: Check card gestures, Trails, transitions and saving images
+      - name: Check card gestures, Trails, Glide inbox and saving images
         if: matrix.family == 'iPhone'
         run: bash ios/check-simulators.sh iPhone tests
         timeout-minutes: 30
       - uses: actions/upload-artifact@v4
         if: always() && matrix.family == 'iPhone'
         with:
-          name: Vanta-Relay-iPhone-Tests
+          name: Vanta-Glide-iPhone-Tests
           path: ios/build/screens/iPhone-photo.png
           if-no-files-found: error

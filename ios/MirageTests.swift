@@ -60,6 +60,40 @@ struct MirageTests {
         }
         precondition(RelayNode.displayTabs([root.url]) == [root.url])
         precondition(RelayNode.displayTabs(Array(repeating:root.url,count:51)).isEmpty)
-        print("Relay branch order, transfer limits, live tabs, releases, gestures and search shortcuts OK")
+        let article=GlideMark(kind:"resume",value:"{\"url\":\"https://example.org/\",\"ratio\":0.45,\"seconds\":35}")
+        precondition(article?.position?.ratio==0.45 && article?.position?.seconds==35)
+        for invalid in ["{\"url\":\"http://example.org/\",\"ratio\":0.4,\"seconds\":5}",
+                        "{\"url\":\"https://example.org/\",\"ratio\":-1,\"seconds\":5}",
+                        "{\"url\":\"https://example.org/\",\"ratio\":0.5,\"seconds\":604801}",
+                        "{\"url\":\"https://example.org/\",\"ratio\":true,\"seconds\":0}"] {
+            precondition(GlideMark(kind:"resume",value:invalid)==nil)
+        }
+        precondition(GlideMark(kind:"link",value:"https://abc:123@example.org/")==nil)
+        precondition(GlideMark(kind:"text",value:"https://example.org/")==nil)
+        var inbox=[GlideMark]()
+        for i in 0..<60 {
+            guard let mark=GlideMark(kind:"link",value:"https://example.org/\(i)") else{preconditionFailure("Invalid URL")}
+            inbox=mark.prepending(to:inbox)
+        }
+        precondition(inbox.count==50 && inbox.last?.address=="https://example.org/10")
+        let first=inbox[0]
+        inbox=first.prepending(to:inbox)
+        precondition(inbox.count==50 && inbox[0]==first && inbox[1].address=="https://example.org/58")
+        let known=String(repeating:"d0",count:32)
+        precondition(GlidePeer.adding(known,to:[known])==[known])
+        precondition(GlidePeer.validated(known.uppercased())==nil)
+        precondition(GlidePeer.validated(known+"f")==nil && GlidePeer.validated(nil)==nil)
+        precondition(GlidePeer.validated(String(repeating:"z",count:64))==nil)
+        precondition(GlideScene.index(base:61,count:62,hour:6,rotation:1)==0)
+        precondition(GlideScene.index(base:60,count:62,hour:3,rotation:2)==1)
+        precondition(GlideScene.index(base:2,count:62,hour:23,rotation:0)==2)
+        let card=CGRect(x:18,y:95,width:170,height:230)
+        let stage=CGSize(width:390,height:850)
+        precondition(GlideCard.rect(from:card,in:stage,travel:0)==card)
+        let drag=GlideCard.rect(from:card,in:stage,travel:125)
+        let far=GlideCard.rect(from:card,in:stage,travel:450)
+        precondition(drag.width>card.width && far.width>drag.width && far.width<stage.width)
+        precondition(abs(far.midX-stage.width/2)<0.001 && abs(far.midY-stage.height/2)<0.001)
+        print("Glide inbox, peer hints, gallery, card geometry, Relay transfers, updates, gestures and shortcuts OK")
     }
 }

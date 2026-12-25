@@ -81,6 +81,17 @@ for family in "${families[@]}"; do
   kill -0 "$pid"
   xcrun simctl io "$device" screenshot "build/screens/$family-trails.png"
   test -s "build/screens/$family-trails.png"
+  touch "$data/tmp/show-inbox"
+  for attempt in {1..120}; do
+    kill -0 "$pid"
+    if [[ -s "$data/tmp/inbox-visible" ]]; then break; fi
+    sleep 1
+  done
+  test -s "$data/tmp/inbox-visible"
+  sleep 3
+  kill -0 "$pid"
+  xcrun simctl io "$device" screenshot "build/screens/$family-inbox.png"
+  test -s "build/screens/$family-inbox.png"
   if [ "$family" = iPhone ]; then
     xcrun simctl terminate "$device" "$bundle"
     if [[ "$stage" = screens ]]; then

@@ -18,18 +18,19 @@ final class MirageCards {
     private final FrameLayout stage;
     private final View destination;
     private final GridView grid;
-    private final boolean motion;
+    private final boolean motion,haptics;
     private final float density;
     private final int slop;
     private Zoom overlay;
     private ValueAnimator settle;
     private final PathInterpolator smooth = new PathInterpolator(.22f,.80f,.24f,1f);
 
-    MirageCards(FrameLayout stage, View content, GridView grid, boolean motion) {
+    MirageCards(FrameLayout stage, View content, GridView grid, boolean motion,boolean haptics) {
         this.stage=stage;
         this.destination=content;
         this.grid=grid;
         this.motion=motion;
+        this.haptics=haptics;
         density=stage.getResources().getDisplayMetrics().density;
         slop=ViewConfiguration.get(stage.getContext()).getScaledTouchSlop();
         stage.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
@@ -118,7 +119,7 @@ final class MirageCards {
         if(!motion||remaining<.002f){reset();if(open)choose.run();return;}
         float startX=zoom.shiftX,startY=zoom.shiftY;
         settle=ValueAnimator.ofFloat(zoom.progress,open?1:0);
-        settle.setDuration(Math.max(100,Math.round((open?320:196)*Math.sqrt(remaining)/(1+Math.min(.8f,Math.abs(speed)/2600)))));
+        settle.setDuration(Math.max(72,Math.round((open?252:168)*Math.sqrt(remaining)/(1+Math.min(.8f,Math.abs(speed)/2400)))));
         settle.setInterpolator(smooth);
         settle.addUpdateListener(a->{
             if(overlay!=zoom)return;
@@ -144,7 +145,7 @@ final class MirageCards {
         item.setOnLongClickListener(v->{menu.run();return true;});
         item.setOnTouchListener(new View.OnTouchListener(){
             float startX,startY,initial,offset,travel,anchorX,anchorY;
-            boolean horizontal,vertical,closing,held,canPull,scrolling;
+            boolean horizontal,vertical,closing,held,canPull,scrolling,crossed;
             Mirage.ScreenMotion velocity;
             private void stop(){
                 item.removeCallbacks(rearrange);
@@ -156,7 +157,7 @@ final class MirageCards {
                     if(offset>=preview.getHeight())held=item.performLongClick();
                     else held=item.startDragAndDrop(ClipData.newPlainText("VANTA","tab"),
                         new View.DragShadowBuilder(item),item.getTag(),0);
-                    if(held)item.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    if(held&&haptics)item.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 }
             };
             public boolean onTouch(View v,MotionEvent event){
@@ -170,7 +171,7 @@ final class MirageCards {
                     item.animate().cancel();item.setTranslationX(0);
                     if(overlay==null)item.setAlpha(1);
                     startX=event.getRawX();startY=event.getRawY();offset=event.getY();
-                    held=horizontal=scrolling=false;vertical=initial>0;
+                    held=horizontal=scrolling=false;vertical=initial>0;crossed=initial>=.38f;
                     anchorX=Mirage.progress(event.getX(),Math.max(1,preview.getWidth()));
                     anchorY=Mirage.progress(offset,Math.max(1,preview.getHeight()));
                     travel=Math.max(80*density,Math.min(preview.getHeight()*.57f,stage.getHeight()*.23f));
@@ -194,6 +195,9 @@ final class MirageCards {
                             scrolling=true;item.getParent().requestDisallowInterceptTouchEvent(false);
                         }
                     }
+                    boolean ready=horizontal?Math.abs(dx)>=item.getWidth()*.38f:vertical && initial*travel+dy>=travel*.38f;
+                    if(haptics&&ready&&!crossed)item.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    crossed=ready;
                     if(horizontal){
                         item.setTranslationX(dx);
                         float p=Mirage.progress(Math.abs(dx),item.getWidth());
@@ -214,6 +218,11 @@ final class MirageCards {
                         // A busy device can coalesce a fast gesture into DOWN + UP.
                         boolean dismiss=up&&Mirage.dismiss(dx,dy,item.getWidth(),vx,density);
                         closing=dismiss;
+                        if(!motion){
+                            item.setTranslationX(0);item.setAlpha(1);
+                            if(dismiss)remove.run();
+                            return true;
+                        }
                         item.animate().translationX(dismiss?Math.copySign(item.getWidth()*1.25f,dx):0)
                             .alpha(dismiss?0:1).setInterpolator(smooth).setDuration(motion?165:0)
                             .withEndAction(dismiss?remove:null).start();

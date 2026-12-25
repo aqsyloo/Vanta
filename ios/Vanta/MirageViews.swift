@@ -88,7 +88,7 @@ struct MirageUpdateSettings: View {
             default: EmptyView()
             }
         } header: {
-            Text("GitHub · VANTA 1.15.0")
+            Text("GitHub · VANTA 1.16.0")
         } footer: {
             Text(ru
                  ? "Проверяется список релизов GitHub при открытии браузера. Адреса вкладок не передаются. Для установки подпишите IPA и виджет."

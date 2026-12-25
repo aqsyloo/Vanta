@@ -1,12 +1,18 @@
-# VANTA Relay for iPhone and iPad
+# VANTA Glide for iPhone and iPad
 
-Sign both the Vanta app and the embedded VantaSearch widget with matching provisioning profiles. Use VANTA Link 2.0 on both devices for a single file up to 100 MiB. Batches share an 8 MiB limit.
+Sign both the Vanta app and the embedded VantaSearch widget with matching provisioning profiles. VANTA Link 3.0 accepts one file up to 100 MiB or up to six files totaling 8 MiB.
 
 The search bar, tab picker and shortcut dock use grouped glass with a solid alternative for Reduce Transparency or Increase Contrast. The address stays left-aligned while editing.
 
-Relay 1.15.0 (build 16) uses SwiftUI and WKWebView on iOS and iPadOS 16 or later. The numbered button opens a searchable tab grid. On iPhone, the page menu opens Settings and tools, where you can choose Compact, Bottom or Top. iPad keeps a horizontal tab strip. Selecting a card expands the page from the card position. Reduce Motion skips the zoom. Tap a card to switch. Swipe it left or right, or use ×, to close it. Normal page snapshots are cached in memory only. Private tabs show a lock. Open the menu for private tabs, groups, history, downloads, search engines, wallpapers and the optional third-party host filter. Normal sessions restore saved URLs on demand. Inactive pages load on selection. Private tabs use nonpersistent data stores. Translation is opt-in and shares the current URL with Google.
+Glide 1.16.0 (build 17) uses SwiftUI and WKWebView on iOS and iPadOS 16 or later. The numbered button opens a searchable tab grid. On iPhone, the page menu opens Settings and tools, where you can choose Compact, Bottom or Top. iPad keeps a horizontal tab strip. Selecting a card expands the page from the card position. Reduce Motion skips the zoom. Tap a card to switch. Swipe it left or right, or use ×, to close it. Normal page snapshots are cached in memory only. Private tabs show a lock. Open the menu for private tabs, groups, history, downloads, search engines, wallpapers and the optional third-party host filter. Normal sessions restore saved URLs on demand. Inactive pages load on selection. Private tabs use nonpersistent data stores. Translation is opt-in and shares the current URL with Google.
 
-## Relay controls
+## Glide controls
+
+- Choose Crystal, Frost or Obsidian in Settings. Obsidian and Energy Saver use solid surfaces. When scrolling a long page, the collapsed address stays on the same edge and keeps the iPhone tab counter within reach. Tap the address to bring the controls back.
+- Hold a regular HTTPS link for its destination card. Open the page in Flow or send it to Windows. Share in VANTA opens the iOS share sheet with a Send to PC via VANTA Link action. Confirm the destination and tap Send this link in VANTA. The custom action is available inside this browser.
+- Link → Save for later puts an accepted HTTPS page and its optional reading or video position in this window's inbox. Up to 50 distinct links stay in memory across disconnects. Tap a link to open and remove it, or swipe to discard. Quitting the app clears the inbox.
+- Remember this PC stores a recognition hint on this device for up to 12 PCs. You still need a new QR code and Windows approval for each session. Forget removes the hint and disconnects the current session if it matches. The status shows an active connection while Link is open.
+- Downloads supports search, image filtering and multi-selection. Use Select to share several saved files together.
 
 - Open a link in a new tab to start a branch. Tap Trails from the page menu or tab grid to navigate the tree. Each branch has commands to close or send it, including its descendants. Restore the last closed branch in this window. Only regular HTTPS pages are restored after a relaunch.
 - In the Compact bar settings, pick a shortcut for Downloads, Trails or VANTA Link and place the tab counter on either side. The Video submenu supports fullscreen and 10-second jumps. The media row also offers fullscreen for a playing video. Embedded players can restrict these actions. Tap a download in the activity row to see progress, cancel a transfer or share a completed file.
@@ -18,7 +24,7 @@ Relay 1.15.0 (build 16) uses SwiftUI and WKWebView on iOS and iPadOS 16 or later
 
 - Drag the address bar upward to shrink the page into the tab overview. Reverse the motion before release to stay on the page. Pull up or down from the small handle at the top of a card to open it. Short pulls spring back. Horizontal swipes close a tab. Hold a card to pin, duplicate, preview or close it. Private cards omit Flow. Use the tab counter while editing to keep a draft in that tab only. Done discards the draft. Drafts never enter session storage.
 - Switch between regular and private tabs using the page menu or the overview. On iPad, drop an HTTPS link on a tab or on + to open a separate tab in the same mode and group. The original page remains in place.
-- Try @youtube, @github or @steam followed by a search term. Requests are made only when you submit. Choose any of the 50 scenes from Settings. Reduce Motion and Energy Saver freeze the background.
+- Try @youtube, @github or @steam followed by a search term. Requests are made only when you submit. Choose any of the 62 scenes from Settings. Liquid, Void, Silk and Aurora each add three designs. Adjust motion speed, dim bright scenes or rotate wallpaper on an hourly or six-hour local schedule that repeats daily. Reduce Motion and Energy Saver freeze the animation.
 
 ## GitHub updates
 

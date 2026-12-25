@@ -55,4 +55,27 @@ final class Relay {
     static float follow(float delta,float limit,float progress){
         return Math.max(-limit,Math.min(limit,delta))*(1-progress*progress);
     }
+    // Recognition is a local label. Only a fresh paired session can set it.
+    static String peer(String state,String hint){
+        return "paired".equals(state) && hint!=null && hint.matches("[0-9a-f]{64}") ? hint : "";
+    }
+
+    static String sharedLink(String text){
+        if(text==null || text.length()>8192)return "";
+        String candidate=text.trim();
+        return entry(candidate,-1,0) ? candidate : "";
+    }
+    static boolean position(double ratio,double seconds){
+        return Double.isFinite(ratio) && ratio>=0 && ratio<=1 &&
+            Double.isFinite(seconds) && seconds>=0 && seconds<=604800;
+    }
+    static int scene(int chosen,int hours,int day,int hour,int count){
+        if(count<=1)return 0;
+        int base=Math.max(0,Math.min(chosen,count-1));
+        if(hours!=1 && hours!=6 && hours!=24)return base;
+        return Math.floorMod(base+(day*24+hour)/hours,count);
+    }
+    static int shade(int luminance,boolean adaptive){
+        return adaptive ? Math.max(66,Math.min(160,48+luminance*45/100)) : 82;
+    }
 }

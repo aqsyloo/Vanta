@@ -123,13 +123,21 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     func webView(_ view:WKWebView,contextMenuConfigurationForElement element:WKContextMenuElementInfo,completionHandler:@escaping(UIContextMenuConfiguration?)->Void){
         guard let u=element.linkURL,Address.valid(u),!secret,preview != nil else {completionHandler(nil);return}
         let ru=UserDefaults.standard.bool(forKey:"ru")
-        completionHandler(UIContextMenuConfiguration(identifier:nil,previewProvider:nil){ [weak self] defaults in
+        let label=URLComponents(url:u,resolvingAgainstBaseURL:false)?.percentEncodedHost ?? u.host ?? ""
+        completionHandler(UIContextMenuConfiguration(identifier:nil,previewProvider:{
+            // Nothing loads until the user explicitly chooses Flow or Open.
+            let summary=UIHostingController(rootView:GlideLinkPreview(host:label,url:u,ru:ru))
+            summary.preferredContentSize=CGSize(width:320,height:170)
+            return summary
+        }){ [weak self] defaults in
             UIMenu(children:[UIAction(title:ru ? "Открыть в новой вкладке":"Open in new tab",image:UIImage(systemName:"plus.square.on.square")){_ in self?.newTab?(u)},
-                UIAction(title:ru ? "Мини-окно Flow":"Preview in Flow",image:UIImage(systemName:"rectangle.inset.filled")){_ in self?.preview?(u)}]+defaults)
+                UIAction(title:ru ? "Мини-окно Flow":"Preview in Flow",image:UIImage(systemName:"rectangle.inset.filled")){_ in self?.preview?(u)},
+                UIAction(title:ru ? "Отправить через VANTA Link":"Send via VANTA Link",image:UIImage(systemName:"paperplane")){_ in self?.shareViaLink?(u)}]+defaults)
         })
     }
 
     let secret:Bool
+    var shareViaLink: ((URL)->Void)?
     @Published var group=""
     var pending=false
     var finished:((String)->Void)?
@@ -144,6 +152,10 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     private var menuOpen=false
     func webView(_ webView:WKWebView,contextMenuWillPresentForElement elementInfo:WKContextMenuElementInfo) {
         menuOpen=true
+    }
+    func webView(_ webView:WKWebView,contextMenuForElement elementInfo:WKContextMenuElementInfo,willCommitWithAnimator animator:UIContextMenuInteractionCommitAnimating) {
+        guard !secret,let url=elementInfo.linkURL,Address.valid(url) else{return}
+        animator.addCompletion { [weak self] in self?.preview?(url) }
     }
     func webView(_ webView:WKWebView,contextMenuDidEndForElement elementInfo:WKContextMenuElementInfo) {
         menuOpen=false
@@ -230,7 +242,8 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
             if y<24 || self.chromeTravel < -14 {
                 if self.compact { self.compact=false }
                 self.chromeTravel=0
-            } else if y>80 && self.chromeTravel>24 && !self.compact {
+            } else if y>80 && self.chromeTravel>24 && !self.compact &&
+                        scroll.contentSize.height > scroll.bounds.height+168 {
                 self.compact=true
                 self.chromeTravel=0
             }
@@ -358,6 +371,7 @@ final class Session: ObservableObject {
     }
     @Published var searchTarget:UUID?
     @Published var showConnect = false
+    var sharingURL:URL?
     @Published var showTrails = false
     @Published var closedBranch = [RelaySnapshot]()
     var sendRoot: UUID?
@@ -494,7 +508,15 @@ final class Session: ObservableObject {
         }
     }
     func append(_ page: Page, activate:Bool = true) {
-        page.preview = { [weak self] in self?.preview($0) }
+        page.preview = { [weak self,weak page] url in
+            guard let page,self?.active===page else{return}
+            self?.preview(url)
+        }
+        page.shareViaLink = { [weak self,weak page] url in
+            guard let self,let page,self.active===page,!page.secret,RelayNode.safe(url.absoluteString) else{return}
+            self.sharingURL=url
+            self.showConnect=true
+        }
         page.newTab = { [weak self,weak page] url in
             guard let page,self?.active===page else { return }
             self?.open(url, secret:page.secret, group:page.group, parent:page)
@@ -573,6 +595,7 @@ struct TabPill: View {
     @ObservedObject var page: Page
     @ObservedObject var session: Session
     let ru: Bool
+    @Environment(\.accessibilityReduceMotion) private var quiet
     var body: some View {
         HStack(spacing: 0) {
             Button {
@@ -597,8 +620,10 @@ struct TabPill: View {
         .background {
             if session.active === page {
                 Color.clear.glassSurface(Capsule(),tint:page.accent.opacity(0.17)).allowsHitTesting(false)
+                    .transition(.opacity)
             }
         }
+        .animation(quiet ? nil:.easeOut(duration:0.14),value:session.active===page)
     }
 }
 
@@ -691,6 +716,7 @@ struct TabCard: View {
     let current:Bool
     let ru:Bool
     let width:CGFloat
+    let stageSize:CGSize
     let choose:(CGRect)->Void
     let menu:()->UIMenu
     let close:()->Void
@@ -698,6 +724,7 @@ struct TabCard: View {
     @State private var offset:CGFloat = 0
     @State private var closing=false
     @State private var travel:CGFloat=0
+    @State private var source=CGRect.zero
     @AppStorage("tiles") private var tiles23=true
 
     private var host:String { URL(string:page.location)?.host ?? "" }
@@ -755,8 +782,9 @@ struct TabCard: View {
         }
     }
     var body:some View {
-        let extent=min(1,abs(travel)/220)
-        let dy=min(156,abs(travel))+max(0,abs(travel)-156)*0.18
+        let frame=GlideCard.rect(from:source,in:stageSize,travel:reduce || page.secret ? 0 : travel)
+        let zoom=source.width>0 ? frame.width/source.width : 1
+        let raised=zoom>1
         let shape=RoundedRectangle(cornerRadius:21,style:.continuous)
         ZStack {
             VStack(spacing:8) {
@@ -771,21 +799,33 @@ struct TabCard: View {
                         .foregroundStyle(current ? Color.mint:Color.secondary)
                     Text(verbatim:title).lineLimit(1)
                 }.font(.subheadline.weight(.medium)).frame(width:width)
+                    .opacity(raised ? 0:1)
             }.accessibilityHidden(true)
         }.overlay(alignment:.top) {
             Capsule().fill(.white.opacity(0.8)).frame(width:34,height:4)
                 .shadow(color:.black.opacity(0.65),radius:2).padding(.top,10).allowsHitTesting(false)
-        }.overlay {
+        }
+        .scaleEffect(zoom,anchor:.topLeading)
+        .offset(x:frame.minX-source.minX,y:frame.minY-source.minY)
+        .overlay {
             GeometryReader { proxy in
                 Color.clear.preference(key:ActiveBounds.self,value:current ? CGRect(origin:proxy.frame(in:.named("tabStage")).origin,size:CGSize(width:width,height:width*1.36)) : nil)
                 CardTouchSurface(title:(ru ? "Перейти на вкладку, ":"Switch to ")+title,
                     choose:{
                         let rect=proxy.frame(in:.named("tabStage"))
                         choose(CGRect(origin:rect.origin,size:CGSize(width:width,height:width*1.36)))
-                    },drag:{offset=$0},finish:settle,pull:{travel=$0},releasePull:{distance,speed in
+                    },drag:{offset=$0},finish:settle,pull:{ distance in
+                        guard !reduce,!page.secret else{return}
+                        if travel==0 {
+                            source=CGRect(origin:proxy.frame(in:.named("tabStage")).origin,
+                                          size:CGSize(width:width,height:width*1.36))
+                        }
+                        travel=distance
+                    },releasePull:{distance,speed in
                         if MirageGesture.opens(distance,velocity:speed) {
-                            let rect=proxy.frame(in:.named("tabStage"))
-                            choose(CGRect(origin:rect.origin,size:CGSize(width:rect.width,height:rect.width*1.36)))
+                            let rect=CGRect(origin:proxy.frame(in:.named("tabStage")).origin,
+                                            size:CGSize(width:width,height:width*1.36))
+                            choose(GlideCard.rect(from:rect,in:stageSize,travel:reduce || page.secret ? 0:travel))
                         } else {
                             withAnimation(reduce ? nil:.interactiveSpring(response:0.23,dampingFraction:0.9)){travel=0}
                         }
@@ -798,9 +838,10 @@ struct TabCard: View {
                     .frame(width:25,height:25).background(.black.opacity(0.67),in:Circle()).overlay(Circle().strokeBorder(.white.opacity(0.23)))
                     .frame(width:44,height:44).contentShape(Rectangle())
             }.accessibilityLabel((ru ? "Закрыть вкладку, ":"Close tab, ")+title)
+                .opacity(raised ? 0:1).allowsHitTesting(!raised)
         }
-        .scaleEffect(reduce ? 1 : 1-min(0.055,abs(offset)/width*0.095)+extent*0.48,anchor:.top)
-        .offset(x:offset,y:reduce ? 0 : (travel<0 ? -dy:dy))
+        .scaleEffect(reduce ? 1 : 1-min(0.055,abs(offset)/width*0.095),anchor:.top)
+        .offset(x:offset)
         .zIndex(travel != 0 ? 2:0)
         .opacity(1-min(1,pow(Double(abs(offset)/width),1.35)))
         .allowsHitTesting(!closing)
@@ -810,6 +851,7 @@ struct TabCard: View {
 struct TabIndex:View {
     @ObservedObject var session:Session
     let ru:Bool
+    let stageSize:CGSize
     @State private var query=""
     @State private var searching=false
     @FocusState private var focus:Bool
@@ -924,7 +966,7 @@ struct TabIndex:View {
                     ScrollView {
                         LazyVGrid(columns:Array(repeating:GridItem(.fixed(width),spacing:14),count:columns),spacing:18) {
                             ForEach(matches) { page in
-                                TabCard(page:page,current:session.active===page,ru:ru,width:width,choose:{
+                                TabCard(page:page,current:session.active===page,ru:ru,width:width,stageSize:stageSize,choose:{
                                     rect in focus=false;select(page,rect)
                                 },menu:{tabMenu(page)},close:{
                                     withAnimation(reduce ? nil:.easeInOut(duration:0.22)) {session.close(page)}
@@ -1034,7 +1076,8 @@ struct Browser: View {
     private var tablet:Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func select(_ page:Page,_ rect:CGRect) {
-        guard flight==nil, session.grid else{return}
+        guard flight==nil,session.grid,session.active.secret==page.secret,
+              session.tabs.contains(where:{$0===page}) else{return}
         if session.active===page {session.feedback()}
         session.switchTo(page)
         if quiet || rect.width<1 || page.secret {
@@ -1070,7 +1113,7 @@ struct Browser: View {
                     .accessibilityElement(children:.contain)
                     .accessibilityHidden(session.grid)
                 if session.grid {
-                    TabIndex(session:session,ru:ru,select:select)
+                    TabIndex(session:session,ru:ru,stageSize:geo.size,select:select)
                         .frame(width:geo.size.width,height:geo.size.height)
                         .opacity(expanded ? 0:1)
                         .onPreferenceChange(ActiveBounds.self){rect in if !folded {cardBounds=rect}}
@@ -1087,8 +1130,9 @@ struct Browser: View {
             do {
                 try await Task.sleep(nanoseconds:16_000_000)
                 guard session.grid,flight==from else{return}
-                withAnimation(.timingCurve(0.22,0.76,0.2,1,duration:0.39)){expanded=true}
-                try await Task.sleep(nanoseconds:405_000_000)
+                let duration = from.width > 280 ? 0.21 : 0.28
+                withAnimation(quiet ? nil:.timingCurve(0.20,0.78,0.22,1,duration:duration)){expanded=true}
+                if !quiet {try await Task.sleep(nanoseconds:UInt64(duration*1_000_000_000))}
                 guard flight==from else{return}
                 var t=Transaction()
                 t.disablesAnimations=true
@@ -1120,7 +1164,7 @@ struct Browser: View {
                 Image("Mark").resizable().scaledToFit().frame(width: 25).padding(.leading, 12)
                 ScrollViewReader { reader in
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 3) {
+                        LazyHStack(spacing: 3) {
                             ForEach(session.visibleTabs) { tab in
                                 TabPill(page: tab, session: session, ru: ru)
                                     .draggable(tab.id.uuidString)
@@ -1131,7 +1175,7 @@ struct Browser: View {
                                     }.id(tab.id)
                             }
                         }
-                    }
+                    }.frame(height:46)
                     .onAppear {reader.scrollTo(session.active.id,anchor:.center)}
                     .onChange(of: session.active.id) { id in
                         withAnimation(quiet ? nil:.easeOut(duration: 0.18)) { reader.scrollTo(id, anchor: .center) }
@@ -1148,6 +1192,15 @@ struct Browser: View {
             }.padding(.top, 4)
     }
     private var updatesAllowed:Bool {automatic && phase == .active && !session.active.secret}
+    #if targetEnvironment(simulator)
+    private func showInboxFixture() {
+        guard let read=GlideMark(kind:"resume",value:"{\"url\":\"https://www.nasa.gov/international-space-station/\",\"ratio\":0.68,\"seconds\":0}"),
+              let watch=GlideMark(kind:"resume",value:"{\"url\":\"https://science.nasa.gov/mission/webb/\",\"ratio\":0.21,\"seconds\":184}")
+        else {preconditionFailure("Invalid test marks")}
+        session.link.inbox=[read,watch]
+        session.showConnect=true
+    }
+    #endif
     var body:some View {
         stage
         .environmentObject(updates)
@@ -1176,6 +1229,10 @@ struct Browser: View {
         .overlay {if session.active.secret && phase != .active {Color.black.ignoresSafeArea()}}
         #if targetEnvironment(simulator)
         .task {
+            if ProcessInfo.processInfo.arguments.contains("-VantaInboxQA") {
+                showInboxFixture()
+                return
+            }
             if ProcessInfo.processInfo.arguments.contains("-VantaImageQA") {
                 let image=UIGraphicsImageRenderer(size:CGSize(width:240,height:240)).pngData { ctx in
                     UIColor.systemIndigo.setFill()
@@ -1192,6 +1249,7 @@ struct Browser: View {
             // The disposable simulator takes the start screenshot first.
             // Keep the same process alive so a slow relaunch cannot capture SpringBoard.
             guard ProcessInfo.processInfo.arguments.contains("-VantaTabsQA") else { return }
+            UserDefaults.standard.set(tablet ? 59:50,forKey:"continuum.sky")
             let temp=URL(fileURLWithPath:NSTemporaryDirectory())
             let signal=temp.appendingPathComponent("show-tabs")
             try? Data("ready".utf8).write(to:temp.appendingPathComponent("home-visible"),options:.atomic)
@@ -1248,6 +1306,16 @@ struct Browser: View {
                             pages[1].parentID=pages[0].id
                             pages[2].parentID=pages[1].id
                             session.showTrails=true
+                            for _ in 0..<240 {
+                                if FileManager.default.fileExists(atPath:temp.appendingPathComponent("show-inbox").path) {
+                                    session.showTrails=false
+                                    session.grid=false
+                                    do {try await Task.sleep(nanoseconds:1_000_000_000)} catch {return}
+                                    showInboxFixture()
+                                    break
+                                }
+                                do {try await Task.sleep(nanoseconds:500_000_000)} catch {return}
+                            }
                             return
                         }
                         do {try await Task.sleep(nanoseconds:500_000_000)} catch {return}
@@ -1274,7 +1342,9 @@ struct Browser: View {
             if session.sendRoot != nil && !session.active.secret {session.showConnect=true}
             else {session.sendRoot=nil}
         }) { RelayTrails(session:session, ru:ru) }
-        .sheet(isPresented:$session.showConnect,onDismiss:{session.sendRoot=nil}){ConnectSheet(session:session,link:session.link,ru:ru)}
+        .sheet(isPresented:$session.showConnect,onDismiss:{session.sendRoot=nil;session.sharingURL=nil}) {
+            ConnectSheet(session:session,link:session.link,ru:ru)
+        }
     }
 }
 
@@ -1296,21 +1366,19 @@ private struct NeighborPreview:View {
     }
 }
 private struct PrismDownloadRow: View {
-    let url:URL
+    let file:GlideDownload
     var body: some View {
-        let info=try? url.resourceValues(forKeys:[.fileSizeKey,.contentModificationDateKey])
         HStack(spacing:12) {
-            Image(systemName:["png","jpg","jpeg","webp","heic"].contains(url.pathExtension.lowercased()) ? "photo":"doc")
+            Image(systemName:file.image ? "photo":"doc")
                 .frame(width:40,height:40).background(.secondary.opacity(0.12),in:RoundedRectangle(cornerRadius:12))
             VStack(alignment:.leading,spacing:4) {
-                Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                Text(verbatim:file.name).lineLimit(1).truncationMode(.middle)
                 HStack {
-                    if let size=info?.fileSize { Text(ByteCountFormatter.string(fromByteCount:Int64(size),countStyle:.file)) }
-                    if let date=info?.contentModificationDate { Text(date,style:.date) }
+                    Text(ByteCountFormatter.string(fromByteCount:Int64(file.bytes),countStyle:.file))
+                    if let date=file.date { Text(date,style:.date) }
                 }.font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Image(systemName:"square.and.arrow.up")
         }.padding(.vertical,4)
     }
 }
@@ -1320,13 +1388,17 @@ private struct PrismDownloadRow: View {
 private struct GlassSurface<S: InsettableShape>: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var solid
     @Environment(\.colorSchemeContrast) private var contrast
+    @AppStorage("glide.material") private var material=0
+    @AppStorage("eco") private var eco=false
     let shape: S
     let tint: Color
     let active: Bool
 
     @ViewBuilder private func surface(_ content: Content) -> some View {
-        if solid || contrast == .increased {
-            content.background(Color(white: 0.12), in: shape)
+        if solid || eco || contrast == .increased || material==2 {
+            content.background(Color(white: material==2 ? 0.07:0.12), in: shape)
+        } else if material==1 {
+            content.background(tint, in: shape).background(.thickMaterial,in: shape)
         } else {
             #if compiler(>=6.2)
             if #available(iOS 26.0, *) {
@@ -1342,7 +1414,7 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
 
     func body(content: Content) -> some View {
         let light = LinearGradient(
-            colors: [.white.opacity(0.52), .white.opacity(0.09), .white.opacity(0.29)],
+            colors: [.white.opacity(material==2 ? 0.24:0.52), .white.opacity(0.09), .white.opacity(0.29)],
             startPoint: .topLeading, endPoint: .bottomTrailing)
         return surface(content)
             .overlay {
@@ -1375,6 +1447,51 @@ private extension View {
     }
 }
 
+private struct GlideLinkPreview:View {
+    let host:String
+    let url:URL
+    let ru:Bool
+    var body:some View {
+        VStack(alignment:.leading,spacing:12) {
+            Label(ru ? "Адрес ссылки":"Link destination",systemImage:"link")
+                .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            Text(verbatim:host).font(.title3.weight(.semibold))
+                .lineLimit(2).truncationMode(.middle)
+            Text(verbatim:url.absoluteString).font(.footnote).foregroundStyle(.secondary)
+                .lineLimit(2).truncationMode(.middle)
+        }.padding(18).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.leading)
+            .background(.regularMaterial).preferredColorScheme(.dark)
+    }
+}
+
+private final class GlideSendActivity: UIActivity {
+    static let identifier=UIActivity.ActivityType(rawValue:"io.github.aqsyloo.vanta.send")
+    let ru:Bool
+    init(ru:Bool) {self.ru=ru;super.init()}
+    override var activityType:UIActivity.ActivityType? {Self.identifier}
+    override var activityTitle:String? {ru ? "На ПК через VANTA Link":"Send to PC via VANTA Link"}
+    override var activityImage:UIImage? {UIImage(systemName:"paperplane")}
+    override func canPerform(withActivityItems items:[Any])->Bool {
+        guard let url=items.first as? URL else{return false}
+        return RelayNode.safe(url.absoluteString)
+    }
+    override func perform(){activityDidFinish(true)}
+}
+
+private struct GlideShareSheet:UIViewControllerRepresentable {
+    let url:URL
+    let ru:Bool
+    let finish:(Bool)->Void
+    func makeUIViewController(context:Context)->UIActivityViewController {
+        let vc=UIActivityViewController(activityItems:[url],applicationActivities:[GlideSendActivity(ru:ru)])
+        vc.completionWithItemsHandler={type,success,_,_ in
+            finish(success && type==GlideSendActivity.identifier)
+        }
+        return vc
+    }
+    func updateUIViewController(_ controller:UIActivityViewController,context:Context){}
+}
+
 struct PageView: View {
     @ObservedObject var page: Page
     @ObservedObject var session: Session
@@ -1391,6 +1508,9 @@ struct PageView: View {
     @Environment(\.supportsMultipleWindows) private var supportsWindows
     @Environment(\.openWindow) private var openWindow
     @State private var showDownloads=false
+    @State private var sharing=false
+    @State private var shareURL:URL?
+    @State private var viaLink=false
     @State private var noVideo=false
     @State private var showPulse = false
     @State private var showLibrary = false
@@ -1419,12 +1539,20 @@ struct PageView: View {
         control("book",tr("Закладки","Bookmarks")){showLibrary=true}.disabled(page.secret)
     }
     @ViewBuilder private var shareButton:some View {
-        if let url=URL(string:page.location),["http","https"].contains(url.scheme ?? "") {
+        if !page.secret,RelayNode.safe(page.location) {
+            control("square.and.arrow.up",tr("Поделиться","Share")){beginShare()}
+        }else if let url=URL(string:page.location),["http","https"].contains(url.scheme ?? "") {
             ShareLink(item:url) {Image(systemName:"square.and.arrow.up").frame(width:44,height:44)}
                 .accessibilityLabel(tr("Поделиться","Share"))
         }else{
             control("square.and.arrow.up",tr("Поделиться","Share")){}.disabled(true)
         }
+    }
+    private func beginShare() {
+        guard !page.secret,RelayNode.safe(page.location),let url=URL(string:page.location) else{return}
+        viaLink=false
+        shareURL=url
+        sharing=true
     }
     private var overview:some View {
         OverviewButton(session:session,ru:ru).contextMenu {
@@ -1516,7 +1644,9 @@ struct PageView: View {
                 let marked=session.bookmarks.contains(page.location)
                 Label(marked ? tr("Убрать из избранного","Remove favorite"):tr("В избранное","Add favorite"),systemImage:marked ? "star.slash":"star")
             }.disabled(page.location.isEmpty || page.secret)
-            if let url=URL(string:page.location),["https","http"].contains(url.scheme ?? ""){
+            if !page.secret,RelayNode.safe(page.location) {
+                Button(action:beginShare){Label(tr("Поделиться","Share"),systemImage:"square.and.arrow.up")}
+            } else if let url=URL(string:page.location),["https","http"].contains(url.scheme ?? ""){
                 ShareLink(item:url) {Label(tr("Поделиться","Share"),systemImage:"square.and.arrow.up")}
             }
             Button {page.web.goForward()} label:{Label(tr("Вперёд","Forward"),systemImage:"chevron.right")}.disabled(!page.forward)
@@ -1641,11 +1771,40 @@ struct PageView: View {
         .padding(.horizontal,phone ? 10 : 18).padding(.vertical,7)
         .frame(maxWidth:1240)
         .font(.system(size:18,weight:.medium))
-        .animation(quietMotion ? nil:.easeOut(duration:0.22),value:focus)
+        .animation(quietMotion ? nil:.easeOut(duration:0.16),value:focus)
     }
+    private var compactAddress:some View {
+        HStack(spacing:4) {
+            Button {
+                session.feedback()
+                page.compact=false
+            } label:{
+                Label(URL(string:page.location)?.host ?? "VANTA",
+                      systemImage:page.secret ? "lock.fill":(addressTop ? "chevron.down":"chevron.up"))
+                    .font(.subheadline.weight(.medium)).lineLimit(1).truncationMode(.middle)
+                    .padding(.leading,16).frame(maxWidth:.infinity,minHeight:44)
+                    .contentShape(Rectangle())
+            }.accessibilityHint(tr("Развернуть панель","Expand toolbar"))
+            if phone {overview}
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth:phone ? 320:400)
+        .glassSurface(Capsule(), tint:page.accent.opacity(0.10))
+        .padding(.vertical,4)
+        .simultaneousGesture(DragGesture(minimumDistance:24).onEnded { g in
+            let d=g.translation
+            if abs(d.width)>max(54,abs(d.height)*1.5) {session.step(d.width<0 ? 1:-1)}
+            else if abs(d.height)>max(42,abs(d.width)*1.5) {page.compact=false}
+        })
+        .transition(.opacity)
+    }
+    private var collapsed:Bool {page.compact && !focus && !page.location.isEmpty && !page.failed}
     var body: some View {
         VStack(spacing: 0) {
-            if addressTop && (!page.compact || focus || page.location.isEmpty || page.failed) { addressBar.transition(.move(edge:.top).combined(with:.opacity)) }
+            if addressTop {
+                if collapsed {compactAddress}
+                else {addressBar.transition(.move(edge:.top).combined(with:.opacity))}
+            }
             FlowIsland(page:page,ru:ru,fullScreen:fullScreen,openDownloads:{showDownloads=true})
             ProgressView(value: page.progress).opacity(page.loading ? 1 : 0).frame(height: 2)
             if page.location.isEmpty {
@@ -1662,7 +1821,7 @@ struct PageView: View {
                     .offset(x:quietMotion ? 0 : min(42,max(-42,swipe*0.16)))
                     .animation(quietMotion || swipe != 0 ? nil:.easeOut(duration:0.2),value:swipe)
             }
-            if !page.compact || focus || page.location.isEmpty || page.failed {
+            if !collapsed {
                 if !addressTop {
                     addressBar.transition(.move(edge:.bottom).combined(with:.opacity))
                 }
@@ -1673,22 +1832,7 @@ struct PageView: View {
                         .padding(.horizontal,10).padding(.bottom,3)
                         .transition(.move(edge:.bottom).combined(with:.opacity))
                 }
-            } else {
-                Button {page.compact=false} label:{
-                    Label(URL(string:page.location)?.host ?? "VANTA",systemImage:"chevron.up")
-                        .font(.caption.weight(.medium)).lineLimit(1).truncationMode(.middle)
-                        .padding(.horizontal,18).frame(maxWidth:320,minHeight:34)
-                }
-                .buttonStyle(.plain)
-                .glassSurface(Capsule(), tint:page.accent.opacity(0.10))
-                .padding(.vertical,5)
-                .contentShape(Rectangle())
-                .simultaneousGesture(DragGesture(minimumDistance:24).onEnded { g in
-                    let d=g.translation
-                    if abs(d.width)>max(54,abs(d.height)*1.5) {session.step(d.width<0 ? 1:-1)}
-                })
-                .transition(.opacity.combined(with:.move(edge:.bottom)))
-            }
+            } else if !addressTop {compactAddress}
         }
         .background {
             if page.location.isEmpty {PulseBackground(still:session.grid || showPulse || showLibrary || showDownloads || session.showTrails || session.showConnect).ignoresSafeArea()}
@@ -1702,7 +1846,7 @@ struct PageView: View {
                     .allowsHitTesting(false)
             }
         }
-        .animation(quietMotion ? nil : .timingCurve(0.22,0.82,0.3,1,duration:0.26),value:page.compact)
+        .animation(quietMotion ? nil : .timingCurve(0.22,0.82,0.3,1,duration:0.19),value:collapsed)
         .onAppear { if !focus { address = page.location } }
         .task(id:session.searchTarget){
             if session.searchTarget==page.id {focus=true;session.searchTarget=nil}
@@ -1725,6 +1869,19 @@ struct PageView: View {
             Button("OK"){}
         }
         .sheet(isPresented:$showPulse) {PulseSettings(session:session,page:page,ru:$ru)}
+        .sheet(isPresented:$sharing,onDismiss:{
+            defer {shareURL=nil}
+            guard viaLink,let url=shareURL,!page.secret,session.active===page else{return}
+            session.sharingURL=url
+            session.showConnect=true
+        }) {
+            if let url=shareURL {
+                GlideShareSheet(url:url,ru:ru) {send in
+                    viaLink=send
+                    sharing=false
+                }
+            }
+        }
         .sheet(isPresented:$showDownloads) {
             NavigationStack {
                 RelayDownloads(ru:ru).toolbar { Button(tr("Готово","Done")){showDownloads=false} }
@@ -1751,10 +1908,30 @@ struct PageView: View {
 }
 
 
+struct GlideDownload:Identifiable,Equatable {
+    let id:URL
+    let bytes:Int
+    let date:Date?
+    let image:Bool
+    var name:String {id.lastPathComponent}
+
+    static func scan(_ folder:URL) -> [Self] {
+        let keys:Set<URLResourceKey>=[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey,.contentModificationDateKey]
+        let files=(try? FileManager.default.contentsOfDirectory(at:folder,includingPropertiesForKeys:Array(keys),options:.skipsHiddenFiles)) ?? []
+        return files.compactMap { url -> Self? in
+            guard let details=try? url.resourceValues(forKeys:keys),details.isRegularFile==true,details.isSymbolicLink != true else{return nil}
+            let image=UTType(filenameExtension:url.pathExtension)?.conforms(to:.image) ?? false
+            return Self(id:url,bytes:details.fileSize ?? 0,date:details.contentModificationDate,image:image)
+        }.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+    }
+}
+
 final class Downloads: NSObject, ObservableObject, WKDownloadDelegate {
     static let shared = Downloads()
     @Published var transfers = [ObjectIdentifier:String]()
-    @Published var files = [URL]()
+    @Published var files = [GlideDownload]()
+    private var scanID=UUID()
+    private var scanTask:DispatchWorkItem?
     @Published var failed = false
     private var jobs = [ObjectIdentifier:WKDownload]()
     private var paths = [ObjectIdentifier:URL]()
@@ -1765,11 +1942,20 @@ final class Downloads: NSObject, ObservableObject, WKDownloadDelegate {
         refresh()
     }
     func refresh() {
-        files=((try? FileManager.default.contentsOfDirectory(at:dir,includingPropertiesForKeys:[.fileSizeKey,.contentModificationDateKey])) ?? [])
-            .filter{!paths.values.contains($0)}.sorted{modified($0)>modified($1)}
-    }
-    private func modified(_ url: URL) -> Date {
-        (try? url.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+        let token=UUID(),folder=dir
+        scanID=token
+        scanTask?.cancel()
+        let job=DispatchWorkItem { [weak self] in
+            let rows=GlideDownload.scan(folder)
+            DispatchQueue.main.async { [weak self] in
+                guard let self,self.scanID==token else{return}
+                let active=Set(self.paths.values)
+                let next=rows.filter{!active.contains($0.id)}
+                if self.files != next {self.files=next}
+            }
+        }
+        scanTask=job
+        DispatchQueue.global(qos:.utility).asyncAfter(deadline:.now()+0.06,execute:job)
     }
     func destination(_ proposed:String)->URL {
         let safe=String((proposed as NSString).lastPathComponent.filter { $0.isLetter || $0.isNumber || "-_. ".contains($0) }.prefix(48))
@@ -1798,17 +1984,52 @@ final class Downloads: NSObject, ObservableObject, WKDownloadDelegate {
     }
 }
 
-private let continuumNames = ["Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion","Prismatic Sand","Afterglow","Inkfall","Chromatic Tide","Eventide","Ice Arches","Dawn Lake","Signal Rain","Rose Quartz","Halo Drift","Eclipse Bay","Ion Veil","Solar Loom","Black Pearl","Lunar Path"]
+private let continuumNames = ["Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion","Prismatic Sand","Afterglow","Inkfall","Chromatic Tide","Eventide","Ice Arches","Dawn Lake","Signal Rain","Rose Quartz","Halo Drift","Eclipse Bay","Ion Veil","Solar Loom","Black Pearl","Lunar Path","Mercury Arc","Pearl Lens","Blue Chrome","Penumbra","Quiet Orbit","Dark Meridian","Amber Fold","Rose Veil","Midnight Satin","Arctic Curtain","Jade Crown","Violet Drift"]
 private struct WallpaperGallery: View {
     @Binding var selected:Int
     let title:String
+    let ru:Bool
+    @AppStorage("glide.rotation") private var rotation=0
+    @AppStorage("glide.speed") private var speed=1.0
+    @AppStorage("glide.dim") private var dim=true
+    @AppStorage("glide.anchor") private var anchor=0
+    @Environment(\.accessibilityReduceMotion) var quiet
     @Environment(\.dismiss) private var dismiss
+    private let collections=["Liquid","Void","Silk","Aurora"]
+    @State private var range=0
+    private var choices:[Int] {
+        if range>0 {
+            let first=50+(range-1)*3
+            return Array(first..<(first+3))
+        }
+        return Array(50..<continuumNames.count)+Array(0..<50)
+    }
     var body: some View {
         ScrollView {
+            VStack(alignment:.leading,spacing:12) {
+                Picker(ru ? "Смена обоев":"Rotation",selection:$rotation) {
+                    Text(ru ? "Выкл.":"Off").tag(0)
+                    Text(ru ? "6 часов":"6 hours").tag(1)
+                    Text(ru ? "Каждый час":"Hourly").tag(2)
+                }.pickerStyle(.segmented)
+                 .onChange(of:rotation){_ in anchor=Calendar.current.component(.hour,from:Date())}
+                HStack {
+                    Label(ru ? "Движение":"Motion",systemImage:"waveform.path")
+                    Slider(value:$speed,in:0.25...1.5,step:0.25)
+                        .accessibilityLabel(ru ? "Скорость движения":"Motion speed")
+                    Text(speed,format:.number.precision(.fractionLength(2))).monospacedDigit()
+                }.disabled(quiet)
+                Toggle(ru ? "Затемнять яркие обои":"Dim bright scenes",isOn:$dim)
+                Picker(ru ? "Коллекция":"Collection",selection:$range) {
+                    Text(ru ? "Все":"All").tag(0)
+                    ForEach(collections.indices,id:\.self) { i in Text(collections[i]).tag(i+1) }
+                }.pickerStyle(.segmented)
+            }.padding(.horizontal)
             LazyVGrid(columns:[GridItem(.adaptive(minimum:138),spacing:12)],spacing:18) {
-                ForEach(continuumNames.indices,id:\.self) { i in
+                ForEach(choices,id:\.self) { i in
                     Button {
                         selected=i
+                        anchor=Calendar.current.component(.hour,from:Date())
                         dismiss()
                     } label: {
                         VStack(alignment:.leading,spacing:7) {
@@ -1835,16 +2056,24 @@ private struct WallpaperGallery: View {
 struct PulseBackground: View {
     var still=false
     @AppStorage("continuum.sky") private var index=2
+    @AppStorage("glide.rotation") private var rotation=0
+    @AppStorage("glide.anchor") private var anchor=0
+    @AppStorage("glide.speed") private var speed=1.0
+    @AppStorage("glide.dim") private var dim=true
+    @State private var hour=Calendar.current.component(.hour,from:Date())
     @AppStorage("eco") private var eco=false
     @Environment(\.accessibilityReduceMotion) var reduce
     @Environment(\.scenePhase) var phase
     var body: some View {
         let paused=still || eco || ProcessInfo.processInfo.isLowPowerModeEnabled || reduce || phase != .active
-        let image="scene"+String(min(continuumNames.count-1,max(0,index))+1)
+        let current=GlideScene.index(base:index,count:continuumNames.count,hour:(hour-anchor+24)%24,rotation:rotation)
+        let image="scene"+String(current+1)
+        let shade:Double = dim && [0,1,7,9,10,19,23,26,28,30,35,39,40,43,47,50,51,52,56,57,59,60,61].contains(current) ? 0.21:0.05
+        let rate=max(0.25,min(1.5,speed))
         GeometryReader { proxy in
             let size=proxy.size
             TimelineView(.animation(minimumInterval:1.0/24,paused:paused)) { clock in
-                let t=paused ? 0 : clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy:120)*Double.pi/60
+                let t=paused ? 0 : (clock.date.timeIntervalSinceReferenceDate*rate).truncatingRemainder(dividingBy:120)*Double.pi/60
                 ZStack {
                     Image(image).resizable().scaledToFill()
                         .frame(width:size.width,height:size.height)
@@ -1860,10 +2089,20 @@ struct PulseBackground: View {
                             }
                         }
                     }
-                    LinearGradient(colors:[.black.opacity(0.48),.black.opacity(0.05),.black.opacity(0.62)],startPoint:.top,endPoint:.bottom)
+                    LinearGradient(colors:[.black.opacity(0.48),.black.opacity(shade),.black.opacity(0.62)],startPoint:.top,endPoint:.bottom)
                 }.frame(width:size.width,height:size.height).clipped()
             }
         }.allowsHitTesting(false).accessibilityHidden(true)
+        .task(id:rotation>0 && !still && phase == .active) {
+            guard rotation>0,!still,phase == .active else{return}
+            while !Task.isCancelled {
+                let now=Date()
+                hour=Calendar.current.component(.hour,from:now)
+                let end=Calendar.current.dateInterval(of:.hour,for:now)?.end ?? now.addingTimeInterval(3600)
+                do {try await Task.sleep(nanoseconds:UInt64(max(1,end.timeIntervalSince(now))*1_000_000_000))}
+                catch {return}
+            }
+        }
     }
 }
 
@@ -2054,7 +2293,7 @@ struct PulseSettings:View {
             List {
                 if !page.secret {MirageUpdateSettings(ru:ru)}
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA  /  RELAY  1.15.0") {
+                Section("VANTA  /  GLIDE  1.16.0") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)
@@ -2063,7 +2302,7 @@ struct PulseSettings:View {
                     }
                     readingTools
                     if !page.secret {
-                        Button { dismiss(); DispatchQueue.main.asyncAfter(deadline:.now()+0.38) { session.showConnect=true } } label: { Label("VANTA Link 2.0",systemImage:"qrcode") }
+                        Button { dismiss(); DispatchQueue.main.asyncAfter(deadline:.now()+0.38) { session.showConnect=true } } label: { Label("VANTA Link 3.0",systemImage:"qrcode") }
                         Button { translation=true } label: { Label(tr("Translate page","Перевести страницу"),systemImage:"character.bubble") }.disabled(page.location.isEmpty)
                         history
                         NavigationLink {RelayDownloads(ru:ru)} label: {Label(tr("Downloads","Загрузки"),systemImage:"arrow.down.circle")}
@@ -2094,7 +2333,7 @@ struct PulseSettings:View {
                         ForEach(0..<3,id:\.self){ i in Text(["DuckDuckGo","Google","Bing"][i]).tag(i) }
                     }
                     NavigationLink {
-                        WallpaperGallery(selected:$sky,title:tr("Wallpaper","Обои"))
+                        WallpaperGallery(selected:$sky,title:tr("Wallpaper","Обои"),ru:ru)
                     } label: {
                         LabeledContent(tr("Wallpaper","Обои"), value:continuumNames[min(continuumNames.count-1,max(0,sky))])
                     }
@@ -2178,7 +2417,72 @@ private struct RelayDownloads:View {
     let ru:Bool
     @ObservedObject var downloads=Downloads.shared
     @State private var downloadFilter=""
+    @State private var filter=0
+    @State private var selecting=false
+    @State private var selected=Set<URL>()
+    @State private var deleteError=false
     private func tr(_ en:String,_ rs:String) -> String {ru ? rs:en}
+    private var shown:[GlideDownload] {
+        downloads.files.filter { file in
+            (filter==0 || (filter==1)==file.image) &&
+            (downloadFilter.isEmpty || file.name.localizedCaseInsensitiveContains(downloadFilter))
+        }
+    }
+    @ViewBuilder private func row(_ file:GlideDownload)->some View {
+        if selecting {
+            Button {
+                if !selected.insert(file.id).inserted {selected.remove(file.id)}
+            } label:{
+                HStack(spacing:12) {
+                    Image(systemName:selected.contains(file.id) ? "checkmark.circle.fill":"circle")
+                    PrismDownloadRow(file:file)
+                }
+            }.accessibilityAddTraits(selected.contains(file.id) ? .isSelected:[])
+        } else {
+            ShareLink(item:file.id){
+                HStack {
+                    PrismDownloadRow(file:file)
+                    Image(systemName:"square.and.arrow.up")
+                }
+            }.swipeActions(allowsFullSwipe:false) {
+                Button(role:.destructive){
+                    do {try FileManager.default.removeItem(at:file.id)}
+                    catch {deleteError=true}
+                    downloads.refresh()
+                } label:{Image(systemName:"trash")}
+            }
+        }
+    }
+    @ViewBuilder private var completed:some View {
+        let matches=shown
+        if !downloads.files.isEmpty {
+            Section {
+                Picker(tr("Type","Тип"),selection:$filter) {
+                    Text(tr("All","Все")).tag(0)
+                    Text(tr("Images","Фото")).tag(1)
+                    Text(tr("Other","Другие")).tag(2)
+                }.pickerStyle(.segmented)
+                if matches.isEmpty {Text(tr("No matches","Ничего не найдено")).foregroundStyle(.secondary)}
+                ForEach(matches) { file in row(file) }
+            } header:{
+                HStack {
+                    Text(tr("Saved","Сохранено")+" · "+String(matches.count))
+                    Spacer()
+                    Button(selecting ? tr("Cancel","Отмена"):tr("Select","Выбрать")) {
+                        selecting.toggle()
+                        selected.removeAll()
+                    }.buttonStyle(.borderless)
+                }
+            }
+        } else if downloads.transfers.isEmpty {
+            VStack(spacing:14) {
+                Image(systemName:"arrow.down.circle").font(.largeTitle).foregroundStyle(Color.accentColor)
+                Text(tr("No downloads yet","Нет загрузок")).font(.headline)
+                Text(tr("Saved pages and files from VANTA Link appear here.","Здесь появятся загрузки и файлы из VANTA Link."))
+                    .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            }.frame(maxWidth:.infinity).padding(.vertical,36).listRowBackground(Color.clear)
+        }
+    }
     var body:some View {
             List {
                 if downloads.failed {Text(tr("A download failed","Не удалось загрузить файл"))}
@@ -2195,13 +2499,18 @@ private struct RelayDownloads:View {
                         }
                     }
                 }
-                ForEach(downloads.files.filter { downloadFilter.isEmpty || $0.lastPathComponent.localizedCaseInsensitiveContains(downloadFilter) },id:\.self) { url in
-                    ShareLink(item:url){PrismDownloadRow(url:url)}.swipeActions(allowsFullSwipe:false) {
-                        Button(role:.destructive){try? FileManager.default.removeItem(at:url);downloads.refresh()} label:{Image(systemName:"trash")}
-                    }
-                }
-                if downloads.files.isEmpty && downloads.transfers.isEmpty {Text(tr("No downloads yet","Нет загрузок"))}
+                completed
             }.navigationTitle(tr("Downloads","Загрузки")).searchable(text:$downloadFilter,prompt:tr("Find a file","Найти файл")).onAppear{downloads.refresh()}
+            .safeAreaInset(edge:.bottom) {
+                if selecting && !selected.isEmpty {
+                    ShareLink(items:downloads.files.map(\.id).filter{selected.contains($0)}) {
+                        Label(tr("Share","Поделиться")+" · "+String(selected.count),systemImage:"square.and.arrow.up")
+                            .font(.body.weight(.medium)).frame(minHeight:46).padding(.horizontal,18)
+                    }.glassSurface(Capsule()).padding(8)
+                }
+            }
+            .onChange(of:downloads.files){items in selected.formIntersection(items.map(\.id))}
+            .alert(tr("Could not remove the file","Не удалось удалить файл"),isPresented:$deleteError){Button("OK"){}}
     }
 }
 
@@ -2262,6 +2571,9 @@ final class PulseLink:ObservableObject {
     @Published var text=""
     @Published var remoteTabs=[String]()
     @Published var receivedTabs=[String]()
+    @Published var inbox=[GlideMark]()
+    @Published private(set) var peer:String?
+    @Published private(set) var paired=false
     private var pollTask:URLSessionDataTask?
     private var generation=UUID()
     private var device=UUID().uuidString
@@ -2283,9 +2595,10 @@ final class PulseLink:ObservableObject {
     }
     func disconnect() {
         stopPoll();remoteTabs=[];receivedTabs=[]
+        peer=nil;paired=false
         events=[];transfer=nil;device=UUID().uuidString;host="";code="";state="";offer=[:];text="";busy=false
     }
-    func request(_ op:String,kind:String="",title:String="",data:String="",passive:Bool=false,tabs:[String]=[],clearOnly:Bool=false,advance:@escaping()->Void={},received:@escaping([String:Any])->Void={_ in}) {
+    func request(_ op:String,kind:String="",title:String="",data:String="",passive:Bool=false,tabs:[String]=[],clearOnly:Bool=false,advance:@escaping()->Void={},sent:@escaping()->Void={},received:@escaping([String:Any])->Void={_ in}) {
         if (busy && !clearOnly) || (passive && pollTask != nil) {return}
         stopPoll()
         let parsed=URLComponents(string:code.trimmingCharacters(in:.whitespacesAndNewlines))
@@ -2319,17 +2632,20 @@ final class PulseLink:ObservableObject {
                 self.pollTask=nil
                 if !passive {self.busy=false;self.transfer=nil}
                 guard let http=response as? HTTPURLResponse,http.statusCode==200,http.url==url,
-                      let bytes,bytes.count<11500000,let packet=(try? JSONSerialization.jsonObject(with:bytes)) as? [String:Any] else { self.state="error";self.remoteTabs=[];self.offer=[:];return }
+                      let bytes,bytes.count<11500000,let packet=(try? JSONSerialization.jsonObject(with:bytes)) as? [String:Any] else { self.state="error";self.remoteTabs=[];self.offer=[:];self.paired=false;self.peer=nil;return }
                 let state=packet["state"] as? String ?? "error"
                 if self.state != state {self.state=state}
                 if op=="poll" {
+                    if self.paired != (state=="paired") {self.paired=(state=="paired")}
+                    let hint=state=="paired" ? GlidePeer.validated(packet["peer"] as? String) : nil
+                    if self.peer != hint {self.peer=hint}
                     let urls=state=="paired" ? RelayNode.displayTabs(packet["tabs"] as? [String] ?? []) : []
                     if urls != self.remoteTabs {self.remoteTabs=urls}
                 }
                 let next=packet["offer"] as? [String:Any] ?? [:]
                 if (self.offer["seq"] as? Int) != (next["seq"] as? Int) { self.offer=next }
                 if op=="send", kind=="part", self.state=="continue" {advance();return}
-                if op=="send", self.state=="sent" { self.record("↑",kind) }
+                if op=="send", self.state=="sent" { self.record("↑",kind);sent() }
                 if op=="take",state=="paired",let p=packet["payload"] as? [String:Any] {
                     if kind != "part" || self.offer.isEmpty {self.record("↓",p["kind"] as? String ?? "")}
                     received(p)
@@ -2357,6 +2673,11 @@ struct ConnectSheet:View {
     @Environment(\.scenePhase) private var phase
     @State private var parents=[Int]()
     @State private var sharing=false
+    @AppStorage("glide.desktopHints") private var hints=""
+    @State private var sharedSent=false
+    private var remembered:[String] {
+        hints.split(separator:",").compactMap{GlidePeer.validated(String($0))}
+    }
     private var foreground:Bool {phase == .active && !link.host.isEmpty && !session.active.secret && !file}
     private var listing:[String] {
         guard sharing, foreground else{return []}
@@ -2371,6 +2692,102 @@ struct ConnectSheet:View {
         if sharing {link.hideListing()}
         sharing=false
         link.remoteTabs=[]
+    }
+    private func disconnect() {
+        stopListing()
+        groupLinks=[]
+        parents=[]
+        link.disconnect()
+        sharedSent=false
+    }
+    private func forget(_ peer:String) {
+        hints=remembered.filter{$0 != peer}.joined(separator:",")
+        if link.peer==peer {disconnect()}
+        session.feedback()
+    }
+    private func openMark(_ mark:GlideMark) {
+        guard !session.active.secret,let url=URL(string:mark.address),RelayNode.safe(mark.address) else{return}
+        dismiss()
+        session.grid=false
+        session.open(url)
+        if let position=mark.position {session.active.resumePosition=(url.absoluteString,position.ratio,position.seconds)}
+        link.inbox.removeAll{$0.id==mark.id}
+    }
+    @ViewBuilder private var inboxSection:some View {
+        if !session.active.secret,!link.inbox.isEmpty {
+            Section {
+                ForEach(link.inbox) { mark in
+                    Button {openMark(mark)} label:{
+                        HStack(spacing:12) {
+                            Image(systemName:mark.position==nil ? "link":"bookmark.fill")
+                                .frame(width:36,height:36).background(Color.accentColor.opacity(0.13),in:Circle())
+                            VStack(alignment:.leading,spacing:4) {
+                                Text(verbatim:URL(string:mark.address)?.host ?? mark.address)
+                                    .font(.body.weight(.medium)).lineLimit(1).truncationMode(.middle)
+                                Text(verbatim:mark.address).lineLimit(1).font(.caption).foregroundStyle(.secondary)
+                                if let position=mark.position {
+                                    ProgressView(value:position.ratio)
+                                    if position.seconds>0 {
+                                        Text(verbatim:String(format:"%d:%02d",Int(position.seconds)/60,Int(position.seconds)%60))
+                                            .font(.caption.monospacedDigit())
+                                    }
+                                }
+                            }
+                            Spacer(minLength:0)
+                            Text(mark.date,style:.time).font(.caption).foregroundStyle(.secondary)
+                        }.padding(.vertical,4)
+                    }.accessibilityIdentifier("glideInboxItem")
+                    .swipeActions {
+                        Button(role:.destructive){link.inbox.removeAll{$0.id==mark.id}} label:{Image(systemName:"trash")}
+                    }
+                }
+            } header:{Text(tr("Inbox","Входящие")+" · "+String(link.inbox.count))} footer:{
+                Text(tr("Up to 50 links in this window. Open one to remove it, or swipe to discard.","До 50 ссылок в этом окне. Откройте ссылку или смахните для удаления."))
+            }
+        }
+    }
+    @ViewBuilder private var peerSection:some View {
+        if !session.active.secret {
+            if let peer=link.peer,link.paired,!remembered.contains(peer) {
+                Button {
+                    hints=GlidePeer.adding(peer,to:remembered).joined(separator:",")
+                    session.feedback()
+                } label:{Label(tr("Remember this PC","Запомнить этот ПК"),systemImage:"desktopcomputer")}
+            }
+            if !remembered.isEmpty {
+                Section {
+                    ForEach(remembered,id:\.self){ peer in
+                        let online=foreground && link.paired && peer==link.peer
+                        HStack(spacing:12) {
+                            Image(systemName:online ? "checkmark.circle.fill":"desktopcomputer")
+                                .foregroundStyle(online ? Color.mint:Color.secondary)
+                            VStack(alignment:.leading,spacing:3) {
+                                Text(verbatim:"PC · "+String(peer.prefix(8)).uppercased())
+                                Text(online ? tr("Connected","Подключено"):tr("Not connected","Нет подключения"))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button(tr("Forget","Забыть"),role:.destructive){forget(peer)}.buttonStyle(.borderless)
+                        }
+                    }
+                } header:{Text(tr("Known computers","Знакомые компьютеры"))} footer:{
+                    Text(tr("A fresh QR code and approval are required every time. Forgetting a connected PC closes this session.","Для каждого подключения нужны новый QR-код и подтверждение. «Забыть» также отключит этот ПК."))
+                }
+            }
+        }
+    }
+    @ViewBuilder private var shareSection:some View {
+        if let url=session.sharingURL,!session.active.secret,RelayNode.safe(url.absoluteString) {
+            Section(tr("From Share","Из меню «Поделиться»")) {
+                Text(verbatim:url.absoluteString).font(.callout).lineLimit(3).truncationMode(.middle)
+                Button {
+                    guard link.paired,!link.busy else{return}
+                    link.request("send",kind:"link",title:url.host ?? "VANTA",data:url.absoluteString,sent:{sharedSent=true})
+                } label:{Label(tr("Send this link","Отправить ссылку"),systemImage:"paperplane.fill")}
+                    .disabled(!link.paired || sharedSent)
+                if sharedSent {Label(tr("Sent","Отправлено"),systemImage:"checkmark.circle")}
+            }
+        }
     }
     private func tabList(_ title:String,_ tabs:[String]) -> some View {
         DisclosureGroup(title+" · "+String(tabs.count)) {
@@ -2467,12 +2884,12 @@ struct ConnectSheet:View {
             }catch{link.state="error"}
         })
     }
-    private func acceptOffer(_ expected:Int){
+    private func acceptOffer(_ expected:Int,later:Bool=false){
         guard !session.active.secret,link.offer["seq"] as? Int == expected,let kind=link.offer["kind"] as? String else{return}
         if kind != "large" {
             link.request("take",received:{ item in
                 guard item["seq"] as? Int == expected,item["kind"] as? String == kind,!session.active.secret else{link.state="error";return}
-                accept(item)
+                accept(item,later:later)
             })
             return
         }
@@ -2550,17 +2967,19 @@ struct ConnectSheet:View {
         default:return tr("Check the pairing link and Wi-Fi.","Проверьте ссылку и Wi-Fi.")
         }
     }
-    func accept(_ item:[String:Any]) {
+    func accept(_ item:[String:Any],later:Bool=false) {
         guard !session.active.secret,let kind=item["kind"] as? String,let raw=item["data"] as? String else{return}
         switch kind {
         case "text":link.text=raw
-        case "resume":
-            guard !session.active.secret,let json=try? JSONSerialization.jsonObject(with:Data(raw.utf8)) as? [String:Any],
-                let address=json["url"] as? String,let url=URL(string:address),Address.valid(url),
-                let ratio=json["ratio"] as? Double,let seconds=json["seconds"] as? Double,
-                (0...1).contains(ratio),(0...604800).contains(seconds) else {return}
-            remember([address]);dismiss();session.grid=false;session.open(url);session.active.resumePosition=(url.absoluteString,ratio,seconds)
-        case "link":if let url=URL(string:raw),RelayNode.safe(raw){remember([raw]);dismiss();session.grid=false;session.open(url)}
+        case "resume","link":
+            guard let mark=GlideMark(kind:kind,value:raw) else {link.state="error";return}
+            if later || phase != .active || !session.showConnect {
+                link.inbox=mark.prepending(to:link.inbox)
+                session.feedback()
+            } else {
+                remember([mark.address])
+                openMark(mark)
+            }
         case "trail":
             guard let nodes=RelayNode.decode(raw) else{link.state="limit";return}
             groupName=String((item["title"] as? String ?? "").prefix(36))
@@ -2588,6 +3007,8 @@ struct ConnectSheet:View {
     var body:some View {
         NavigationStack {
             List {
+                inboxSection
+                shareSection
                 Section("Wi-Fi  /  \(link.host)") {
                     if !link.host.isEmpty { Text("ID  ·  \(link.identifier)").font(.headline.monospaced()) }
                     if link.host.isEmpty {
@@ -2604,10 +3025,11 @@ struct ConnectSheet:View {
                     }
                     Button(link.host.isEmpty ? tr("Connect","Подключиться"):tr("Refresh","Обновить")){if !session.active.secret{link.request("poll",tabs:listing)}}
                     if !link.host.isEmpty {
-                        Button(tr("Disconnect","Отключиться"),role:.destructive){stopListing();groupLinks=[];parents=[];link.disconnect()}
+                        Button(tr("Disconnect","Отключиться"),role:.destructive){disconnect()}
                     }
                 }
                 relaySection
+                peerSection
                 if !groupLinks.isEmpty && !session.active.secret {
                     Section(groupName) {
                         ForEach(Array(groupLinks.enumerated()),id:\.offset) { index,url in
@@ -2623,6 +3045,11 @@ struct ConnectSheet:View {
                         Text((link.offer["kind"] as? String ?? "")+" · "+String(link.offer["size"] as? Int ?? 0)+" B")
                         let resume=["link","resume"].contains(link.offer["kind"] as? String ?? "")
                         Button(resume ? tr("Accept and open","Принять и открыть"):tr("Accept","Принять")){acceptOffer(seq)}
+                        if resume {
+                            Button {acceptOffer(seq,later:true)} label:{
+                                Label(tr("Save for later","Отложить"),systemImage:"tray.and.arrow.down")
+                            }
+                        }
                         Button(tr("Decline","Отклонить"),role:.destructive){if link.offer["seq"] as? Int == seq {link.request("reject")}}
                     }
                 }
@@ -2658,8 +3085,8 @@ struct ConnectSheet:View {
                         Button(tr("File · 100 MiB or batch · 8 MiB","Файл до 100 МиБ или пакет до 8 МиБ")){file=true}
                     }
                 }
-            }.disabled(link.busy || session.active.secret).navigationTitle("VANTA Link 2.0").navigationBarTitleDisplayMode(.inline)
-                .toolbar { Button(tr("Done","Готово")){dismiss()} }
+            }.disabled(link.busy || session.active.secret).navigationTitle("VANTA Link 3.0").navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button(tr("Done","Готово")){dismiss()}.accessibilityIdentifier("closeLink") }
                 .fileImporter(isPresented:$file,allowedContentTypes:[.data],allowsMultipleSelection:true) { value in
                     if case let .success(urls)=value {sendFiles(urls)}
                 }
@@ -2675,6 +3102,13 @@ struct ConnectSheet:View {
             }
         }
         .onDisappear {stopListing()}
+        #if targetEnvironment(simulator)
+        .onAppear {
+            if ProcessInfo.processInfo.arguments.contains("-VantaTabsQA"),link.inbox.count==2 {
+                try? Data("ready".utf8).write(to:URL(fileURLWithPath:NSTemporaryDirectory()).appendingPathComponent("inbox-visible"))
+            }
+        }
+        #endif
         .privacySensitive()
         .overlay {if phase != .active {Color.black.ignoresSafeArea()}}
     }
@@ -2811,7 +3245,7 @@ private struct FlowIsland:View {
                             HStack {
                                 Image(systemName:playing ? "pause.fill":"play.fill")
                                 Text(media).lineLimit(1)
-                                TimelineView(.animation(minimumInterval:1/30,paused:reduce || !playing)){clock in
+                                TimelineView(.animation(minimumInterval:1/30,paused:reduce || !playing || phase != .active)){clock in
                                     HStack(spacing:2){
                                         ForEach(0..<6,id:\.self){i in
                                             Capsule().frame(width:2,height:playing ? 10+6*sin(clock.date.timeIntervalSinceReferenceDate*9+Double(i)*2):4)
@@ -2830,7 +3264,7 @@ private struct FlowIsland:View {
                     .glassSurface(Capsule()).padding(6)
                     .transition(.scale(scale:0.93).combined(with:.opacity))
             }
-        }.animation(.easeOut(duration:0.22),value:media.isEmpty)
+        }.animation(reduce ? nil:.easeOut(duration:0.18),value:media.isEmpty)
         .task(id:phase == .active && (end>0 || downloading || !page.location.isEmpty)){
             guard phase == .active && (end>0 || downloading || !page.location.isEmpty) else{media="";isVideo=false;return}
             while !Task.isCancelled {
@@ -2892,6 +3326,7 @@ private struct EclipsePreferences:View {
     @ObservedObject var session:Session
     let ru:Bool
     @AppStorage("glass") var glass=0.56
+    @AppStorage("glide.material") private var material=0
     @AppStorage("oled") var oled=false
     @AppStorage("gameEnd") var end=0.0
     @AppStorage("addressTop") private var addressTop = UIDevice.current.userInterfaceIdiom == .pad
@@ -2901,7 +3336,12 @@ private struct EclipsePreferences:View {
     @AppStorage("cookies") var cookies=false
     @Environment(\.dismiss) var dismiss
     var body:some View {
-        Section("Relay"){
+        Section("Glide"){
+            Picker(ru ? "Материал":"Material",selection:$material) {
+                Text("Crystal").tag(0)
+                Text("Frost").tag(1)
+                Text("Obsidian").tag(2)
+            }.pickerStyle(.segmented)
             if UIDevice.current.userInterfaceIdiom == .phone && compactBar && !addressTop {
                 Picker(ru ? "Быстрая кнопка":"Quick button", selection:$shortcut) {
                     Text(ru ? "Новая или назад":"New or back").tag(0)

@@ -8,8 +8,8 @@ public final class MirageTest {
         checked++;
     }
     public static void main(String[] args) {
-        String current="v1.15.0", next="v1.15.1";
-        String file="Vanta-Relay-1.15.1-Android.apk";
+        String current="v1.16.0", next="v1.16.1";
+        String file="Vanta-Glide-1.16.1-Android.apk";
         String link=Mirage.RELEASES+"download/"+next+"/"+file;
         expect(Mirage.eligible(current,next,false,false,file,link,"uploaded",1000),"valid APK");
         expect(!Mirage.eligible(current,next,true,false,file,link,"uploaded",1000),"draft");
@@ -81,6 +81,20 @@ public final class MirageTest {
         for(String order:new String[]{null,"","0123456","012344","123456"})
             expect(Relay.dock(order).equals("012345"),"keep every button accessible");
         expect(Relay.follow(60,40,1)==0 && Relay.follow(-60,40,0)==-40 && Relay.follow(20,40,.5f)==15,"finger tracking converges");
-        System.out.println("Relay checks passed: "+checked);
+        String token="af".repeat(32);
+        expect(Relay.peer("paired",token).equals(token),"confirmed device label");
+        expect(Relay.peer("pending",token).isEmpty() && Relay.peer("error",token).isEmpty(),"unconfirmed peers");
+        for(String bad:new String[]{"",null,"fa",token+"a","zz".repeat(32)})
+            expect(Relay.peer("paired",bad).isEmpty(),"invalid peer");
+        expect(Relay.sharedLink(" "+url+" ").equals(url),"explicit shared address");
+        for(String bad:new String[]{"http://example.org","https://guest@example.org",url+" "+url,"vanta://pair",null})
+            expect(Relay.sharedLink(bad).isEmpty(),"reject untrusted share");
+        expect(Relay.position(.6,100) && Relay.position(1,604800),"valid reading position");
+        expect(!Relay.position(-1,0) && !Relay.position(1,Double.NaN) && !Relay.position(0,604801),"invalid reading position");
+        expect(Relay.scene(61,1,0,1,62)==0 && Relay.scene(61,24,1,2,62)==0,"wrap artwork schedule");
+        expect(Relay.scene(0,6,0,5,62)==0 && Relay.scene(0,6,0,6,62)==1,"six-hour schedule");
+        expect(Relay.scene(22,0,33,23,62)==22 && Relay.scene(99,0,33,23,62)==61,"manual wallpaper");
+        expect(Relay.shade(255,true)>Relay.shade(0,true) && Relay.shade(255,false)==82,"adaptive readability");
+        System.out.println("Glide checks passed: "+checked);
     }
 }

@@ -27,7 +27,7 @@ for i in {1..120}; do
 done
 sleep 12
 adb shell input keyevent 82
-adb install -t Vanta-Relay-1.15.0-Android.apk
+adb install -t Vanta-Glide-1.16.0-Android.apk
 pkg=io.github.aqsyloo.vanta.preview
 start() {
   adb shell am start -W -n "$pkg/io.github.aqsyloo.vanta.BrowserActivity"
@@ -124,6 +124,12 @@ tap restoredBranch Menu
 tap menu Downloads
 screen downloads
 grep -q 'All files\|ALL FILES' capture/downloads.xml
+tap downloads Active
+screen glideActive
+grep -q 'No active downloads' capture/glideActive.xml
+tap glideActive Finished
+screen glideFinished
+grep -q 'No finished downloads' capture/glideFinished.xml
 adb shell input keyevent 4
 sleep 1
 python3 - <<'PY'
@@ -147,6 +153,56 @@ tap originalOrder Done
 echo 'Android Trails, restore, downloads and toolbar reorder passed'
 adb shell am force-stop "$pkg"
 adb shell pm clear "$pkg"
+share() {
+  adb shell am start -W -n "$pkg/io.github.aqsyloo.vanta.BrowserActivity" \
+      -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$1"
+  sleep 2
+}
+# Exercise both cold start and singleTask onNewIntent. No shared URL is loaded
+# before consent. Saving never opens it or imports it into browsing history.
+share 'https://example.org/glide'
+screen sharedLink
+tap sharedLink 'Save for later'
+screen glideHome
+grep -q 'content-desc="All tabs, 1"' capture/glideHome.xml
+adb shell am force-stop "$pkg"
+start
+screen inboxRestored
+tap inboxRestored Inbox
+screen glideInbox
+tap glideInbox 'https://example.org/glide'
+screen glideSaved
+tap glideSaved Remove
+screen glideCleared
+grep -q 'Save shared links here' capture/glideCleared.xml
+tap glideCleared Devices
+screen glideDevices
+grep -q 'Pair with a Glide PC' capture/glideDevices.xml
+tap glideDevices Done
+share 'http://example.org/insecure'
+screen ignoredShare
+if grep -q 'Save for later' capture/ignoredShare.xml; then exit 1; fi
+tap ignoredShare Menu
+screen glideMenu
+tap glideMenu Wallpaper
+screen glideGallery
+tap glideGallery Glide
+screen glideCollection
+tap glideCollection 'Mercury Arc'
+screen glideWallpaper
+tap glideWallpaper Menu
+tap glideMenu Wallpaper
+screen glideWallpaperSettings
+tap glideWallpaperSettings Schedule
+screen glideSchedule
+tap glideSchedule 'Dim bright scenes'
+screen glareOff
+tap glareOff Apply
+screen glareApplied
+grep -q 'All tabs, 1' capture/glareApplied.xml
+echo 'Glide Share, Inbox relaunch, deletion, device manager, strict HTTPS and wallpaper controls passed'
+adb shell am force-stop "$pkg"
+adb shell pm clear "$pkg"
 start
 screen phone
 tap phone Menu
@@ -154,7 +210,7 @@ screen menu
 tap menu Updates
 screen updatePanel
 grep -q 'Check GitHub daily' capture/updatePanel.xml
-grep -q 'v1.15.0' capture/updatePanel.xml
+grep -q 'v1.16.0' capture/updatePanel.xml
 tap updatePanel Done
 tap phone Menu
 tap menu 'VANTA Link'

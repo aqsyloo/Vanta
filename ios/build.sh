@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 output="$PWD/build"
 mkdir -p "$output"
-xcrun swiftc Vanta/Mirage.swift MirageTests.swift -o "$output/MirageTests"
+xcrun swiftc Vanta/Mirage.swift Vanta/Glide.swift MirageTests.swift -o "$output/MirageTests"
 "$output/MirageTests"
 build() {
   xcodebuild -project Vanta.xcodeproj -target Vanta -configuration Release -sdk "$1" \
@@ -17,8 +17,10 @@ mkdir "$work/Payload"
 app="$work/Payload/Vanta.app"
 ditto "$output/products/Release-iphoneos/Vanta.app" "$app"
 plutil -lint "$app/Info.plist"
-test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "1.15.0"
-test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "16"
+for component in "$app" "$app/PlugIns/VantaSearch.appex"; do
+  test "$(plutil -extract CFBundleShortVersionString raw "$component/Info.plist")" = "1.16.0"
+  test "$(plutil -extract CFBundleVersion raw "$component/Info.plist")" = "17"
+done
 test -n "$(plutil -extract NSPhotoLibraryAddUsageDescription raw "$app/Info.plist")"
 test "$(plutil -extract UIDeviceFamily.0 raw "$app/Info.plist")" = 1
 test "$(plutil -extract UIDeviceFamily.1 raw "$app/Info.plist")" = 2

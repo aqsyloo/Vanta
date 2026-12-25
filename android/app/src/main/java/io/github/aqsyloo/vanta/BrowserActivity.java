@@ -198,7 +198,7 @@ public final class BrowserActivity extends Activity {
         else { top.removeView(counter);top.removeView(plus); }
 
         LinearLayout bar=row(false), nav=row(false), field=row(false);
-        addressBar=bar;tools=nav;chromeHidden=false;scrollTravel=0;
+        addressBar=bar;addressLens=field;tools=nav;chromeHidden=false;scrollTravel=0;
         if(!wide){
             GradientDrawable dock=lens(28,0xff7481a6,235);
             nav.setBackground(dock);nav.setElevation(dp(4));
@@ -469,7 +469,7 @@ public final class BrowserActivity extends Activity {
     }
     private final ArrayList<Tab> closed=new ArrayList<>();
     private final Handler timer=new Handler(Looper.getMainLooper());
-    private LinearLayout addressBar,tools;
+    private LinearLayout addressBar,tools,addressLens;
     private Dialog overviewWindow;
     private volatile String[] extraHosts=new String[0];
     private boolean eco(){
@@ -492,19 +492,37 @@ public final class BrowserActivity extends Activity {
     }
     private boolean chromeHidden;
     private int scrollTravel;
+    private boolean motionEnabled(){
+        return !eco() && android.animation.ValueAnimator.areAnimatorsEnabled();
+    }
+    private static final android.view.animation.PathInterpolator GLIDE=
+        new android.view.animation.PathInterpolator(.22f,.80f,.24f,1f);
     private void compact(boolean hide){
         if(addressBar==null || (hide && address.hasFocus()) || chromeHidden==hide)return;
         chromeHidden=hide;
-        for(View part:wide?new View[]{addressBar}:new View[]{tools}){
-            part.animate().cancel();
-            part.setVisibility(View.VISIBLE);
-            boolean upper=part==addressBar && prefs.getBoolean("addressTop",wide);
-            part.animate().alpha(hide?0f:1f).translationY(hide?dp(upper?-10:14):0)
-                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.82f,.3f,1f))
-                .setDuration(eco()?0:(hide?165:225)).withEndAction(()->{
-                    if(hide&&chromeHidden)part.setVisibility(View.GONE);
-                }).start();
+        int ms=motionEnabled()?(hide?165:195):0;
+        // Keep the address visible and the editable field at full size.
+        // The WebView is resized once per transition rather than once per frame.
+        addressLens.animate().cancel();
+        float scale=hide && !address.hasFocus() ? (wide?.97f:.93f) : 1f;
+        addressLens.animate().scaleX(scale).scaleY(scale).setDuration(ms).setInterpolator(GLIDE).start();
+        if(wide)return;
+        View dock=tools,bar=addressBar;
+        float travel=dp(60);
+        boolean bottom=!prefs.getBoolean("addressTop",false);
+        dock.animate().cancel();bar.animate().cancel();
+        if(dock.getVisibility()==View.GONE){
+            dock.setVisibility(View.VISIBLE);
+            if(bottom)bar.setTranslationY(travel);
         }
+        bar.setElevation(dp(6));
+        if(bottom)bar.animate().translationY(hide?travel:0).setDuration(ms).setInterpolator(GLIDE).start();
+        dock.animate().alpha(hide?0:1).translationY(hide?travel:0)
+            .setInterpolator(GLIDE).setDuration(ms).withEndAction(()->{
+                if(dock!=tools || !hide || !chromeHidden)return;
+                bar.animate().cancel();bar.setTranslationY(0);
+                dock.setVisibility(View.GONE);
+            }).start();
     }
     private void switchBy(int delta){
         ArrayList<Tab> list=visibleTabs();
@@ -599,10 +617,9 @@ public final class BrowserActivity extends Activity {
             lens(24,0xff64708c,249),dp(10)));
         dialog.show();
         View pane=dialog.getWindow().getDecorView();
-        if(!eco()&&android.animation.ValueAnimator.areAnimatorsEnabled()){
-            pane.setAlpha(.45f);pane.setTranslationY(dp(12));
-            pane.animate().alpha(1).translationY(0).setDuration(190)
-                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.8f,.28f,1)).start();
+        if(motionEnabled()){
+            pane.setAlpha(.64f);pane.setTranslationY(dp(10));
+            pane.animate().alpha(1).translationY(0).setDuration(165).setInterpolator(GLIDE).start();
         }
         return dialog;
     }
@@ -724,7 +741,7 @@ public final class BrowserActivity extends Activity {
     private void preview(String url){
         if(!allowed(url)||active.secret)return;
         clearMini();
-        LinearLayout box=row(true);box.setBackground(pill(PANEL,24));box.setClipToOutline(true);box.setElevation(dp(14));
+        LinearLayout box=row(true);box.setBackground(lens(24,active.accent,248));box.setClipToOutline(true);box.setElevation(dp(14));
         LinearLayout header=row(false);
         TextView handle=text("≡   "+Uri.parse(url).getHost(),14,MINT);
         handle.setOnTouchListener(new View.OnTouchListener(){
@@ -740,10 +757,20 @@ public final class BrowserActivity extends Activity {
         });
         header.addView(handle,flex());
         TextView expand=text("↗",20,WHITE),close=text("×",24,WHITE);
-        expand.setOnClickListener(v->{String target=mini.getUrl();clearMini();open();visit(target);});
+        expand.setContentDescription(tr("Open in new tab","Открыть в новой вкладке"));
+        close.setContentDescription(tr("Close preview","Закрыть просмотр"));
+        TextView share=text("↑",20,WHITE);
+        share.setContentDescription(tr("Share link","Поделиться ссылкой"));
+        share.setOnClickListener(v->{if(mini!=null)shareLink(allowed(mini.getUrl())?mini.getUrl():url);});
+        expand.setOnClickListener(v->{
+            if(mini==null || active.secret)return;
+            String target=allowed(mini.getUrl())?mini.getUrl():url;
+            clearMini();open();visit(target);
+        });
         close.setOnClickListener(v->clearMini());
-        header.addView(expand,dp(46),FILL);header.addView(close,dp(46),FILL);
-        box.addView(header,FILL,dp(46));
+        header.addView(share,dp(48),FILL);
+        header.addView(expand,dp(48),FILL);header.addView(close,dp(48),FILL);
+        box.addView(header,FILL,dp(48));
         mini=new WebView(this);
         if(profiles)WebViewCompat.setProfile(mini,"eclipse-preview");
         mini.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
@@ -762,8 +789,16 @@ public final class BrowserActivity extends Activity {
             }
         });
         box.addView(mini,FILL,FILL);
-        content.addView(box,new FrameLayout.LayoutParams(Math.min(dp(370),content.getWidth()*4/5),content.getHeight()*3/5,Gravity.TOP|Gravity.END));
-        mini.loadUrl(url);box.setAlpha(0f);box.setScaleX(.91f);box.setScaleY(.91f);box.animate().alpha(1).scaleX(1).scaleY(1).setDuration(235).start();
+        int width=Math.min(dp(wide?472:390),Math.max(1,content.getWidth()-dp(20)));
+        FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(width,content.getHeight()*3/5,
+            wide?Gravity.TOP|Gravity.END:Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        pos.setMargins(dp(10),dp(10),dp(10),dp(10));
+        content.addView(box,pos);
+        mini.loadUrl(url);feedback();
+        if(motionEnabled()){
+            box.setAlpha(.45f);box.setTranslationY(dp(10));
+            box.animate().alpha(1).translationY(0).setInterpolator(GLIDE).setDuration(185).start();
+        }
     }
     private void restartIsland(){timer.removeCallbacks(poll);timer.post(poll);}
     private final Runnable poll=new Runnable(){
@@ -907,7 +942,7 @@ public final class BrowserActivity extends Activity {
             home.addView(mark,width/4,width/4);
             TextView word=text("VANTA",16,WHITE);word.setLetterSpacing(.18f);word.setTypeface(Typeface.DEFAULT_BOLD);
             home.addView(word,FILL,dp(27));
-            TextView pulse=text("RELAY",9,MINT);pulse.setLetterSpacing(.26f);
+            TextView pulse=text("GLIDE",9,MINT);pulse.setLetterSpacing(.26f);
             home.addView(pulse,FILL,dp(22));
             TextView search=text(tr("Search the web","Начать поиск"),10,WHITE);
             search.setBackground(pill(0x20ffffff,24));
@@ -1010,7 +1045,7 @@ public final class BrowserActivity extends Activity {
         head.addView(more,dp(48),dp(48));
         sheet.addView(head,FILL,dp(72));
         GridView grid=new GridView(this);
-        MirageCards cards=new MirageCards(stage,content,grid,motion);
+        MirageCards cards=new MirageCards(stage,content,grid,motion,prefs.getBoolean("touch",true));
         grid.setPadding(dp(14),dp(3),dp(14),dp(3));
         grid.setHorizontalSpacing(dp(14));grid.setVerticalSpacing(dp(7));
         grid.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
@@ -1091,7 +1126,7 @@ public final class BrowserActivity extends Activity {
             }
         }
         TabAdapter adapter=new TabAdapter();
-        grid.setNumColumns(Math.max(2,Math.min(5,getResources().getConfiguration().screenWidthDp/206)));
+        grid.setNumColumns(Math.max(2,Math.min(6,(getResources().getConfiguration().screenWidthDp-12)/190)));
         grid.setAdapter(adapter);
         adapter.filter();
         grid.setSelection(adapter.found.indexOf(active));
@@ -1134,7 +1169,7 @@ public final class BrowserActivity extends Activity {
             tab.caption=text(caption(tab),14,tab==active?WHITE:FAINT);
             tab.caption.setGravity(Gravity.CENTER_VERTICAL);
             tab.caption.setPadding(dp(12),0,0,0);
-            tab.caption.setOnClickListener(v->switchTo(tab));
+            tab.caption.setOnClickListener(v->{if(active!=tab)switchTo(tab);else compact(false);});
             tab.caption.setOnLongClickListener(v->{
                 feedback();
                 return v.startDragAndDrop(ClipData.newPlainText("VANTA","tab"),new View.DragShadowBuilder(v),tab,0);
@@ -1159,20 +1194,25 @@ public final class BrowserActivity extends Activity {
                     return false;
                 }
             });
-            chip.addView(tab.caption,dp(wide?154:112),FILL);
+            int width=Math.max(142,Math.min(224,
+                (getResources().getConfiguration().screenWidthDp-144)/Math.max(1,visible.size())));
+            chip.addView(tab.caption,dp(width-48),FILL);
             chip.addView(button(R.drawable.close,tr("Close tab","Закрыть вкладку"),()->close(tab)));
             LinearLayout wrap=row(true);
             chip.setBackground(tab==active?lens(22,tab.accent,215):pill(INK,22));
             wrap.addView(chip,WRAP,dp(46));
             View indicator=new View(this);
             indicator.setBackgroundColor(tab==active?MINT:INK);
-            wrap.addView(indicator,dp(wide?169:125),dp(2));
+            wrap.addView(indicator,dp(width-32),dp(2));
             strip.addView(wrap,WRAP,FILL);
         }
         rail.post(()->{
             int i=visible.indexOf(active);
             View chip=strip.getChildAt(i);
-            if(chip!=null) rail.smoothScrollTo(chip.getLeft()+(chip.getWidth()-rail.getWidth())/2,0);
+            if(chip!=null){
+                int left=chip.getLeft()+(chip.getWidth()-rail.getWidth())/2;
+                if(motionEnabled())rail.smoothScrollTo(left,0);else rail.scrollTo(left,0);
+            }
         });
     }
     // Never hold a live page in the undo stack. Only regular, detached tab metadata.
@@ -1366,6 +1406,12 @@ public final class BrowserActivity extends Activity {
             word.setLetterSpacing(.18f);
             brand.addView(word,flex());
             if(!active.secret){
+                if(prefs.contains("glide.inbox")){
+                    TextView inbox=text(tr("Inbox","Входящие"),14,MINT);
+                    inbox.setPadding(dp(13),0,dp(13),0);inbox.setBackground(lens(24,MINT,225));
+                    inbox.setOnClickListener(v->connect.inbox());
+                    brand.addView(inbox,WRAP,dp(44));
+                }
                 homeUpdate=text(tr("↑ Update","↑ Обновить"),14,MINT);
                 homeUpdate.setPadding(dp(16),0,dp(16),0);homeUpdate.setBackground(lens(24,MINT,225));
                 homeUpdate.setOnClickListener(v->openUpdate());
@@ -1373,7 +1419,7 @@ public final class BrowserActivity extends Activity {
                 brand.addView(homeUpdate,WRAP,dp(44));
             }
             home.addView(brand,wide?dp(550):FILL,dp(56));
-            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"RELAY"),12,MINT);
+            TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"GLIDE"),12,MINT);
             if(!active.failed)subtitle.setLetterSpacing(.34f);
             if(active.failed || active.secret)home.addView(subtitle,WRAP,dp(28));
             if(!active.failed && !active.secret && prefs.getBoolean("tiles",true))shortcuts(home);
@@ -1439,10 +1485,11 @@ public final class BrowserActivity extends Activity {
         if(active.secret)return;
         String link=active.url;
         String[] actions={tr("Paste and go","Вставить и перейти"),tr("Copy address","Скопировать адрес"),
-            tr("Copy without tracking tags","Скопировать без меток")};
+            tr("Copy without tracking tags","Скопировать без меток"),tr("Share link","Поделиться ссылкой")};
         showMenu(new AlertDialog.Builder(this).setTitle(tr("Address","Адрес"))
-            .setItems(java.util.Arrays.copyOf(actions,allowed(link)?3:1),(d,index)->{
+            .setItems(java.util.Arrays.copyOf(actions,allowed(link)?4:1),(d,index)->{
                 if(active.secret)return;
+                if(index==3){shareLink(link);return;}
                 android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);
                 if(index==0){
                     ClipData data=clipboard.getPrimaryClip();
@@ -1704,16 +1751,18 @@ public final class BrowserActivity extends Activity {
     private Dialog movie;
     @Override public void onBackPressed() { if(movie!=null)movie.dismiss();else goBack(); }
     @Override protected void onPause() {
+        timer.removeCallbacks(wallClock);
         if(active!=null && active.page!=null) active.page.onPause();
         connect.onVisibility(false);
         timer.removeCallbacks(poll);timer.removeCallbacks(cleanup);save();super.onPause();
     }
     @Override protected void onResume() {
         super.onResume();isStopped=false;connect.onVisibility(true);rate();restartIsland();checkUpdate(false);timer.removeCallbacks(cleanup);timer.postDelayed(cleanup,30000);
+        scheduleWallpaper();
         if(active!=null && active.page!=null) active.page.onResume();
         for(Sky sky:skyViews)sky.invalidate();
     }
-    @Override protected void onDestroy() { if(movie!=null)movie.dismiss();artwork.shutdownNow();clearMini();timer.removeCallbacks(poll);
+    @Override protected void onDestroy() { connect.reset();if(movie!=null)movie.dismiss();artwork.shutdownNow();clearMini();timer.removeCallbacks(poll);
         timer.removeCallbacks(cleanup);
         if(overviewWindow!=null)overviewWindow.dismiss();
         if(privatePopup!=null)privatePopup.dismiss();
@@ -1860,7 +1909,7 @@ public final class BrowserActivity extends Activity {
         TextView info=text(tr("Checks public releases while using normal tabs. No browsing history is sent. Installation is always manual.",
                 "Проверка идёт в обычных вкладках. История не отправляется. Установка только вручную."),14,0xffc7cfda);
         info.setSingleLine(false);info.setGravity(Gravity.START);body.addView(info,FILL,WRAP);
-        showMenu(new AlertDialog.Builder(this).setTitle("Relay  ·  "+buildTag).setView(body)
+        showMenu(new AlertDialog.Builder(this).setTitle("Glide  ·  "+buildTag).setView(body)
             .setPositiveButton(hasUpdate()?tr("Update","Обновить"):tr("Check now","Проверить"),(d,n)->{
                 if(hasUpdate())openUpdate();else if(checkingUpdate)flash(tr("Checking GitHub…","Проверяем GitHub…"));else checkUpdate(true);
             }).setNegativeButton(tr("Done","Готово"),null));
@@ -1923,6 +1972,7 @@ public final class BrowserActivity extends Activity {
             heading.setOnClickListener(v->{choices.dismiss();trails();});
         }
         updates.setOnClickListener(v->{choices.dismiss();updatePreferences();});
+        if(!wide)choices.getWindow().setGravity(Gravity.BOTTOM);
     }
     private void choose(String key,String title,String[] options){
         new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(options,prefs.getInt(key,0),(d,i)->{
@@ -1972,104 +2022,164 @@ public final class BrowserActivity extends Activity {
     private String fileSize(long bytes){
         return android.text.format.Formatter.formatShortFileSize(this,bytes);
     }
+    private void cancelDownload(DownloadManager dm,long id){
+        showMenu(new AlertDialog.Builder(this).setTitle(tr("Cancel download?","Отменить загрузку?"))
+            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,n)->
+                java.util.concurrent.CompletableFuture.runAsync(()->{
+                    try(android.database.Cursor c=dm.query(new DownloadManager.Query().setFilterById(id))){
+                        if(c!=null && c.moveToFirst() && c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))<DownloadManager.STATUS_SUCCESSFUL)dm.remove(id);
+                    }catch(RuntimeException ignored){}
+                })));
+    }
+    private static final class Download {
+        final long id,total,read;
+        final int state;
+        final String title;
+        Download(android.database.Cursor c){
+            id=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_ID));
+            total=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+            read=Math.max(0,c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)));
+            state=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+            title=c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE));
+        }
+        boolean active(){return state<DownloadManager.STATUS_SUCCESSFUL;}
+        int percent(){return total>0?(int)Math.min(100,100d*read/total):0;}
+    }
     private void downloads(){
         if(active.secret){flash(tr("Unavailable in private tabs","Недоступно в приватных вкладках"));return;}
-        LinearLayout rows=row(true);
+        LinearLayout rows=row(true),body=row(true),bar=row(false);
         ScrollView scroll=new ScrollView(this);scroll.addView(rows);
-        AlertDialog dialog=showMenu(new AlertDialog.Builder(this).setTitle(tr("Downloads","Загрузки")).setView(scroll)
+        bar.setPadding(dp(6),dp(4),dp(6),dp(4));bar.setBackground(pill(0x44060913,28));
+        TextView all=text(tr("All","Все"),14,WHITE),current=text(tr("Active","Активные"),14,WHITE),
+            ready=text(tr("Finished","Готовые"),14,WHITE);
+        TextView[] filters={all,current,ready};
+        for(TextView view:filters)bar.addView(view,flex());
+        LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(FILL,dp(54));
+        slot.setMargins(dp(15),dp(4),dp(15),dp(6));
+        body.addView(bar,slot);body.addView(scroll,FILL,WRAP);
+        AlertDialog dialog=showMenu(new AlertDialog.Builder(this).setTitle(tr("Downloads","Загрузки")).setView(body)
             .setPositiveButton(tr("All files","Все файлы"),(d,n)->systemDownloads())
             .setNegativeButton(android.R.string.cancel,null));
         DownloadManager dm=getSystemService(DownloadManager.class);
-        Runnable refreshList=new Runnable(){
-            final java.util.HashMap<Long,Long> previous=new java.util.HashMap<>();
-            long at;
+        // Keep rows and touch targets stable while the Android service reports progress.
+        class FileRow {
+            final LinearLayout rowView=row(true),line=row(false),file=row(true);
+            final TextView heading=text("",14,WHITE),detail=text("",12,0xffbdc4d2),status=text("",13,MINT);
+            final ProgressBar meter=new ProgressBar(BrowserActivity.this,null,android.R.attr.progressBarStyleHorizontal);
+            final ImageButton cancel;
+            Download job;
+            long time;
+            FileRow(long id){
+                line.setPadding(dp(17),0,dp(12),0);
+                heading.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                heading.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                detail.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                file.addView(heading,FILL,dp(25));file.addView(detail,FILL,dp(22));
+                line.addView(file,flex());line.addView(status,dp(72),FILL);
+                cancel=button(R.drawable.close,tr("Cancel","Отмена"),()->cancelDownload(dm,id));
+                line.addView(cancel);line.setBackground(softPress());
+                line.setOnClickListener(v->{
+                    if(active.secret||job.state!=DownloadManager.STATUS_SUCCESSFUL)return;
+                    showMenu(new AlertDialog.Builder(BrowserActivity.this).setTitle(job.title)
+                        .setItems(new String[]{tr("Open","Открыть"),tr("Share","Поделиться")},(d,n)->fileAction(dm,id,n==1)));
+                });
+                rowView.addView(line,FILL,dp(64));rowView.addView(meter,FILL,dp(4));
+            }
+            void update(Download next,long now){
+                if(job!=null && job.state==next.state && job.read==next.read && job.total==next.total &&
+                    TextUtils.equals(job.title,next.title) && !next.active())return;
+                boolean busy=next.active();
+                String sizes=fileSize(next.read);
+                if(busy && next.total>0)sizes+=" / "+fileSize(next.total);
+                if(busy && job!=null && next.read>job.read && now>time){
+                    long speed=(long)(1000d*(next.read-job.read)/(now-time));
+                    if(speed>0){
+                        sizes+="  ·  "+fileSize(speed)+tr("/s","/с");
+                        if(next.total>next.read)sizes+="  ·  "+android.text.format.DateUtils.formatElapsedTime((next.total-next.read)/speed);
+                    }
+                }
+                heading.setText(next.title);detail.setText(sizes);
+                status.setText(switch(next.state){
+                    case DownloadManager.STATUS_PENDING->tr("Queued","Очередь");
+                    case DownloadManager.STATUS_PAUSED->tr("Waiting","Пауза");
+                    case DownloadManager.STATUS_RUNNING->next.total>0?next.percent()+"%":"…";
+                    case DownloadManager.STATUS_SUCCESSFUL->tr("Open ›","Открыть ›");
+                    default->tr("Failed","Ошибка");
+                });
+                cancel.setVisibility(busy?View.VISIBLE:View.GONE);
+                line.setClickable(next.state==DownloadManager.STATUS_SUCCESSFUL);
+                meter.setVisibility(busy?View.VISIBLE:View.GONE);
+                if(busy){
+                    meter.setIndeterminate(next.total<=0);
+                    meter.setProgress(next.percent(),job!=null && motionEnabled());
+                }
+                job=next;time=now;
+            }
+        }
+        class Feed implements Runnable {
+            final java.util.LinkedHashMap<Long,FileRow> entries=new java.util.LinkedHashMap<>();
+            final TextView empty=text("",15,FAINT);
+            int filter;boolean queried,failed;
+            void select(int selected){
+                if(filters[selected].getBackground()==null || filter!=selected){
+                    filter=selected;
+                    for(int n=0;n<filters.length;n++){
+                        filters[n].setSelected(n==selected);
+                        filters[n].setBackground(n==selected?lens(22,MINT,218):softPress());
+                    }
+                }
+                int visible=0;
+                for(FileRow entry:entries.values()){
+                    boolean show=selected==0 || (selected==1?entry.job.active():entry.job.state==DownloadManager.STATUS_SUCCESSFUL);
+                    entry.rowView.setVisibility(show?View.VISIBLE:View.GONE);
+                    if(show)visible++;
+                }
+                empty.setText(failed?tr("Downloads unavailable","Загрузки недоступны"):selected==0?
+                    tr("No downloads yet","Нет загрузок"):selected==1?tr("No active downloads","Нет активных загрузок"):tr("No finished downloads","Нет готовых загрузок"));
+                empty.setVisibility(visible==0 && queried?View.VISIBLE:View.GONE);
+            }
             public void run(){
                 if(!dialog.isShowing() || isFinishing() || isDestroyed() || active.secret)return;
-                if(isStopped || !dialog.getWindow().getDecorView().hasWindowFocus() && at!=0){timer.postDelayed(this,1500);return;}
+                if(isStopped || !dialog.getWindow().getDecorView().hasWindowFocus() && queried){timer.postDelayed(this,1500);return;}
                 java.util.concurrent.CompletableFuture.supplyAsync(()->{
-                    ArrayList<String[]> list=new ArrayList<>();
+                    ArrayList<Download> list=new ArrayList<>();
                     try(android.database.Cursor c=dm.query(new DownloadManager.Query())){
-                        while(list.size()<40 && c.moveToNext()){
-                            String title=c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE));
-                            long id=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_ID));
-                            long total=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
-                            long read=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
-                            int state=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-                            list.add(new String[]{String.valueOf(id),title,String.valueOf(state),String.valueOf(total<=0?0:100*read/total),String.valueOf(Math.max(0,read)),String.valueOf(total)});
-                        }
-                    }catch(Exception ignored){}
+                        if(c==null)return null;
+                        while(list.size()<40 && c.moveToNext())list.add(new Download(c));
+                    }catch(RuntimeException unavailable){return null;}
                     return list;
                 }).thenAccept(list->timer.post(()->{
                     if(!dialog.isShowing() || active.secret || isDestroyed())return;
                     long now=SystemClock.elapsedRealtime();
-                    rows.removeAllViews();
-                    if(list.isEmpty())rows.addView(text(tr("No downloads yet","Нет загрузок"),15,FAINT),FILL,dp(54));
+                    queried=true;failed=list==null;
+                    if(failed){select(filter);return;}
                     boolean running=false;
-                    for(String[] job:list){
-                        long id=Long.parseLong(job[0]);int state=Integer.parseInt(job[2]);
-                        boolean busy=state<DownloadManager.STATUS_SUCCESSFUL;
-                        running|=busy;
-                        String status=switch(state){
-                            case DownloadManager.STATUS_PENDING->tr("Queued","Очередь");
-                            case DownloadManager.STATUS_PAUSED->tr("Waiting","Пауза");
-                            case DownloadManager.STATUS_RUNNING->Long.parseLong(job[5])>0?job[3]+"%":"…";
-                            case DownloadManager.STATUS_SUCCESSFUL->tr("Open ›","Открыть ›");
-                            default->tr("Failed","Ошибка");
-                        };
-                        LinearLayout line=row(false);
-                        line.setPadding(dp(18),0,dp(14),0);
-                        LinearLayout file=row(true);
-                        TextView heading=text(job[1],14,WHITE);
-                        heading.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-                        heading.setSingleLine(true);heading.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-                        file.addView(heading,FILL,dp(25));
-                        long bytes=Long.parseLong(job[4]),length=Long.parseLong(job[5]);
-                        String sizes=fileSize(bytes);
-                        if(busy && length>0)sizes+=" / "+fileSize(length);
-                        Long before=previous.put(id,bytes);
-                        if(busy && before!=null && bytes>before && now>at){
-                            long speed=1000*(bytes-before)/(now-at);
-                            if(speed>0){
-                                sizes+="  ·  "+fileSize(speed)+tr("/s","/с");
-                                if(length>bytes)sizes+="  ·  "+android.text.format.DateUtils.formatElapsedTime((length-bytes)/speed);
-                            }
+                    java.util.HashSet<Long> present=new java.util.HashSet<>();
+                    for(Download job:list){
+                        running|=job.active();present.add(job.id);
+                        FileRow line=entries.get(job.id);
+                        if(line==null){
+                            line=new FileRow(job.id);entries.put(job.id,line);rows.addView(line.rowView,FILL,WRAP);
                         }
-                        TextView detail=text(sizes,12,FAINT);
-                        detail.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);detail.setSingleLine(true);
-                        file.addView(detail,FILL,dp(22));
-                        line.addView(file,flex());
-                        line.addView(text(status,13,MINT),dp(76),FILL);
-                        if(state==DownloadManager.STATUS_SUCCESSFUL){
-                            line.setBackground(softPress());
-                            line.setOnClickListener(v->showMenu(new AlertDialog.Builder(BrowserActivity.this)
-                                .setTitle(job[1]).setItems(new String[]{tr("Open","Открыть"),tr("Share","Поделиться")},
-                                    (d,n)->fileAction(dm,id,n==1))));
-                        }
-                        if(busy)line.addView(button(R.drawable.close,tr("Cancel","Отмена"),()->{
-                            new AlertDialog.Builder(BrowserActivity.this).setTitle(tr("Cancel download?","Отменить загрузку?"))
-                                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,n)->{
-                                    java.util.concurrent.CompletableFuture.runAsync(()->{
-                                    try(android.database.Cursor c=dm.query(new DownloadManager.Query().setFilterById(id))){
-                                        if(c.moveToFirst() && c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))<DownloadManager.STATUS_SUCCESSFUL)dm.remove(id);
-                                    }catch(Exception ignored){}
-                                    });
-                                }).show();
-                        }));
-                        rows.addView(line,FILL,dp(64));
-                        if(busy){
-                            android.widget.ProgressBar progress=new android.widget.ProgressBar(BrowserActivity.this,null,android.R.attr.progressBarStyleHorizontal);
-                            progress.setIndeterminate(length<=0);
-                            progress.setProgress(Integer.parseInt(job[3]));
-                            rows.addView(progress,FILL,dp(4));
-                        }
+                        line.update(job,now);
                     }
-                    at=now;
+                    entries.entrySet().removeIf(pair->{
+                        if(present.contains(pair.getKey()))return false;
+                        rows.removeView(pair.getValue().rowView);return true;
+                    });
+                    select(filter);
                     if(running)timer.postDelayed(this,eco()?2000:1100);
                 }));
             }
-        };
-        dialog.setOnDismissListener(d->timer.removeCallbacks(refreshList));
-        refreshList.run();
+        }
+        Feed feed=new Feed();
+        rows.addView(feed.empty,FILL,dp(70));
+        for(int i=0;i<filters.length;i++){
+            int index=i;
+            filters[i].setOnClickListener(v->{feed.select(index);scroll.scrollTo(0,0);feedback();});
+        }
+        dialog.setOnDismissListener(d->timer.removeCallbacks(feed));
+        feed.select(0);feed.run();
     }
     private void download(String url,String agent,String disposition,String mime,long size){
         if(active.secret || !allowed(url))return;
@@ -2121,11 +2231,54 @@ public final class BrowserActivity extends Activity {
         dock.topMargin=dp(14);dock.bottomMargin=dp(14);
         home.addView(glass,dock);
     }
-    private static final String[] WALL_NAMES={"Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion","Prismatic Sand","Afterglow","Inkfall","Chromatic Tide","Eventide","Ice Arches","Dawn Lake","Signal Rain","Rose Quartz","Halo Drift","Eclipse Bay","Ion Veil","Solar Loom","Black Pearl","Lunar Path"};
-    private static final int[] WALL_ART={R.drawable.scene1,R.drawable.scene2,R.drawable.scene3,R.drawable.scene4,R.drawable.scene5,R.drawable.scene6,R.drawable.scene7,R.drawable.scene8,R.drawable.scene9,R.drawable.scene10,R.drawable.scene11,R.drawable.scene12,R.drawable.scene13,R.drawable.scene14,R.drawable.scene15,R.drawable.scene16,R.drawable.scene17,R.drawable.scene18,R.drawable.scene19,R.drawable.scene20,R.drawable.scene21,R.drawable.scene22,R.drawable.scene23,R.drawable.scene24,R.drawable.scene25,R.drawable.scene26,R.drawable.scene27,R.drawable.scene28,R.drawable.scene29,R.drawable.scene30,R.drawable.scene31,R.drawable.scene32,R.drawable.scene33,R.drawable.scene34,R.drawable.scene35,R.drawable.scene36,R.drawable.scene37,R.drawable.scene38,R.drawable.scene39,R.drawable.scene40,R.drawable.scene41,R.drawable.scene42,R.drawable.scene43,R.drawable.scene44,R.drawable.scene45,R.drawable.scene46,R.drawable.scene47,R.drawable.scene48,R.drawable.scene49,R.drawable.scene50};
-    private static final int[] WALL_MINI={R.drawable.mini1,R.drawable.mini2,R.drawable.mini3,R.drawable.mini4,R.drawable.mini5,R.drawable.mini6,R.drawable.mini7,R.drawable.mini8,R.drawable.mini9,R.drawable.mini10,R.drawable.mini11,R.drawable.mini12,R.drawable.mini13,R.drawable.mini14,R.drawable.mini15,R.drawable.mini16,R.drawable.mini17,R.drawable.mini18,R.drawable.mini19,R.drawable.mini20,R.drawable.mini21,R.drawable.mini22,R.drawable.mini23,R.drawable.mini24,R.drawable.mini25,R.drawable.mini26,R.drawable.mini27,R.drawable.mini28,R.drawable.mini29,R.drawable.mini30,R.drawable.mini31,R.drawable.mini32,R.drawable.mini33,R.drawable.mini34,R.drawable.mini35,R.drawable.mini36,R.drawable.mini37,R.drawable.mini38,R.drawable.mini39,R.drawable.mini40,R.drawable.mini41,R.drawable.mini42,R.drawable.mini43,R.drawable.mini44,R.drawable.mini45,R.drawable.mini46,R.drawable.mini47,R.drawable.mini48,R.drawable.mini49,R.drawable.mini50};
+    private static final String[] WALL_NAMES={"Helix","Tidal Glass","Blue Hour","Copper Dunes","Opaline","Echo Chamber","Solaris","Viridian","Prism","Vesper Drive","Cloud Atlas","Silica","Bloom","Cinder","Highline","Frost Moon","Alloy","Orbitals","Lanterns","Cathedral","Aurora Borealis","Singularity","Earth at Night","Rain on Glass","Mercury Pool","Totality","Polar Night","Carina","Rose Titanium","Abyss","Iris","Jade Rings","Ember","Petal","Ion","Prismatic Sand","Afterglow","Inkfall","Chromatic Tide","Eventide","Ice Arches","Dawn Lake","Signal Rain","Rose Quartz","Halo Drift","Eclipse Bay","Ion Veil","Solar Loom","Black Pearl","Lunar Path","Mercury Arc","Pearl Lens","Blue Chrome","Penumbra","Quiet Orbit","Dark Meridian","Amber Fold","Rose Veil","Midnight Satin","Arctic Curtain","Jade Crown","Violet Drift"};
+    private static final int[] WALL_ART={R.drawable.scene1,R.drawable.scene2,R.drawable.scene3,R.drawable.scene4,R.drawable.scene5,R.drawable.scene6,R.drawable.scene7,R.drawable.scene8,R.drawable.scene9,R.drawable.scene10,R.drawable.scene11,R.drawable.scene12,R.drawable.scene13,R.drawable.scene14,R.drawable.scene15,R.drawable.scene16,R.drawable.scene17,R.drawable.scene18,R.drawable.scene19,R.drawable.scene20,R.drawable.scene21,R.drawable.scene22,R.drawable.scene23,R.drawable.scene24,R.drawable.scene25,R.drawable.scene26,R.drawable.scene27,R.drawable.scene28,R.drawable.scene29,R.drawable.scene30,R.drawable.scene31,R.drawable.scene32,R.drawable.scene33,R.drawable.scene34,R.drawable.scene35,R.drawable.scene36,R.drawable.scene37,R.drawable.scene38,R.drawable.scene39,R.drawable.scene40,R.drawable.scene41,R.drawable.scene42,R.drawable.scene43,R.drawable.scene44,R.drawable.scene45,R.drawable.scene46,R.drawable.scene47,R.drawable.scene48,R.drawable.scene49,R.drawable.scene50,R.drawable.scene51,R.drawable.scene52,R.drawable.scene53,R.drawable.scene54,R.drawable.scene55,R.drawable.scene56,R.drawable.scene57,R.drawable.scene58,R.drawable.scene59,R.drawable.scene60,R.drawable.scene61,R.drawable.scene62};
+    private static final int[] WALL_MINI={R.drawable.mini1,R.drawable.mini2,R.drawable.mini3,R.drawable.mini4,R.drawable.mini5,R.drawable.mini6,R.drawable.mini7,R.drawable.mini8,R.drawable.mini9,R.drawable.mini10,R.drawable.mini11,R.drawable.mini12,R.drawable.mini13,R.drawable.mini14,R.drawable.mini15,R.drawable.mini16,R.drawable.mini17,R.drawable.mini18,R.drawable.mini19,R.drawable.mini20,R.drawable.mini21,R.drawable.mini22,R.drawable.mini23,R.drawable.mini24,R.drawable.mini25,R.drawable.mini26,R.drawable.mini27,R.drawable.mini28,R.drawable.mini29,R.drawable.mini30,R.drawable.mini31,R.drawable.mini32,R.drawable.mini33,R.drawable.mini34,R.drawable.mini35,R.drawable.mini36,R.drawable.mini37,R.drawable.mini38,R.drawable.mini39,R.drawable.mini40,R.drawable.mini41,R.drawable.mini42,R.drawable.mini43,R.drawable.mini44,R.drawable.mini45,R.drawable.mini46,R.drawable.mini47,R.drawable.mini48,R.drawable.mini49,R.drawable.mini50,R.drawable.mini51,R.drawable.mini52,R.drawable.mini53,R.drawable.mini54,R.drawable.mini55,R.drawable.mini56,R.drawable.mini57,R.drawable.mini58,R.drawable.mini59,R.drawable.mini60,R.drawable.mini61,R.drawable.mini62};
+    private int wallIndex(){
+        int base=prefs.getInt("continuum.sky",50);
+        int hours=prefs.getInt("glide.hours",0);
+        if(hours==0)return Relay.scene(base,0,0,0,WALL_NAMES.length);
+        java.time.LocalDateTime now=java.time.LocalDateTime.now();
+        return Relay.scene(base,hours,(int)now.toLocalDate().toEpochDay(),now.getHour(),WALL_NAMES.length);
+    }
+    private final Runnable wallClock=this::scheduleWallpaper;
+    private void scheduleWallpaper(){
+        timer.removeCallbacks(wallClock);
+        if(isStopped || isDestroyed() || prefs.getInt("glide.hours",0)==0)return;
+        int selected=wallIndex();
+        if(active!=null && active.url.isEmpty() && wallLoaded!=selected && wallRequested!=selected && !address.hasFocus() && overviewWindow==null)display();
+        java.time.LocalTime now=java.time.LocalTime.now();
+        timer.postDelayed(wallClock,(3600L-now.toSecondOfDay()%3600)*1000);
+    }
+    private void wallpaperControls(){
+        LinearLayout body=row(true);body.setPadding(dp(20),dp(8),dp(20),dp(6));
+        int[] hours={0,1,6,24};
+        String[] times={tr("Manual","Вручную"),tr("Every hour","Каждый час"),tr("Every six hours","Каждые 6 часов"),tr("Daily","Каждый день")};
+        String[] speeds={tr("Still","Без движения"),tr("Slow","Медленно"),tr("Normal","Обычно"),tr("Fast","Быстро")};
+        Spinner schedule=new Spinner(this),speed=new Spinner(this);
+        schedule.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,times));
+        speed.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,speeds));
+        for(int i=0;i<hours.length;i++)if(hours[i]==prefs.getInt("glide.hours",0))schedule.setSelection(i);
+        speed.setSelection(Math.max(0,Math.min(3,prefs.getInt("glide.speed",2))));
+        CheckBox dim=new CheckBox(this);
+        dim.setText(tr("Dim bright scenes","Затемнять яркие обои"));dim.setTextColor(WHITE);
+        dim.setChecked(prefs.getBoolean("glide.dim",true));
+        String rotation=tr("Change wallpaper","Менять обои"),motion=tr("Motion speed","Скорость движения");
+        schedule.setContentDescription(rotation);speed.setContentDescription(motion);
+        body.addView(text(rotation,14,MINT),FILL,dp(36));body.addView(schedule,FILL,dp(48));
+        body.addView(text(motion,14,MINT),FILL,dp(36));body.addView(speed,FILL,dp(48));
+        body.addView(dim,FILL,dp(56));
+        ScrollView scroll=new ScrollView(this);scroll.addView(body,FILL,WRAP);
+        showMenu(new AlertDialog.Builder(this).setTitle("Wallpaper Studio").setView(scroll)
+            .setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(tr("Apply","Применить"),(d,n)->{
+                prefs.edit().putInt("glide.hours",hours[Math.max(0,schedule.getSelectedItemPosition())])
+                    .putInt("glide.speed",Math.max(0,speed.getSelectedItemPosition())).putBoolean("glide.dim",dim.isChecked()).apply();
+                display();scheduleWallpaper();feedback();
+            }));
+    }
     private void wallpaperGallery(String title){
-        final int selected=prefs.getInt("continuum.sky",2);
+        final int selected=wallIndex();
         GridView grid=new GridView(this);
         grid.setNumColumns(wide?4:2);
         grid.setHorizontalSpacing(dp(8));grid.setVerticalSpacing(dp(10));
@@ -2153,76 +2306,142 @@ public final class BrowserActivity extends Activity {
             }
         });
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setView(grid)
+            .setNeutralButton(tr("Schedule","Расписание"),(d,n)->wallpaperControls())
+            .setPositiveButton("Glide",null)
             .setNegativeButton(android.R.string.cancel,null).create();
         grid.setOnItemClickListener((parent,view,index,id)->{
-            prefs.edit().putInt("continuum.sky",index).apply();
-            dialog.dismiss();display();
+            prefs.edit().putInt("continuum.sky",index).putInt("glide.hours",0).apply();
+            timer.removeCallbacks(wallClock);dialog.dismiss();display();feedback();
         });
         dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->grid.setSelection(50));
         if(prefs.contains("continuum.sky")) grid.setSelection(Math.max(0,selected-(wide?4:2)));
     }
     private Bitmap wallBitmap;
-    private int wallLoaded=-1,wallRequested=-1;
+    private int wallLoaded=-1,wallRequested=-1,wallLight;
+    private static int brightness(Bitmap art){
+        long score=0;
+        if(art==null)return 0;
+        for(int x=1;x<16;x+=2)for(int y=1;y<16;y+=2){
+            int p=art.getPixel(art.getWidth()*x/16,art.getHeight()*y/16);
+            score+=Color.red(p)*21L+Color.green(p)*72L+Color.blue(p)*7L;
+        }
+        return (int)(score/6400);
+    }
     private final java.util.concurrent.ExecutorService artwork=java.util.concurrent.Executors.newSingleThreadExecutor();
     private class Sky extends View{
         boolean still;
         final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         final RectF rect=new RectF();
-        final int sky=Math.max(0,Math.min(WALL_NAMES.length-1,prefs.getInt("continuum.sky",2)));
+        final int sky=wallIndex();
+        final boolean dim=prefs.getBoolean("glide.dim",true);
+        final int speed=prefs.getInt("glide.speed",2);
+        long frame;
+        double phase;
         Sky(){
             super(BrowserActivity.this);
             if(wallLoaded==sky){wallRequested=-1;return;}
             if(wallRequested==sky)return;
             wallRequested=sky;
             artwork.execute(()->{
-                Bitmap art=BitmapFactory.decodeResource(getResources(),WALL_ART[sky]);
+                BitmapFactory.Options opts=new BitmapFactory.Options();
+                opts.inPreferredConfig=Bitmap.Config.ARGB_8888;
+                Bitmap art=BitmapFactory.decodeResource(getResources(),WALL_ART[sky],opts);
+                int light=brightness(art);
                 runOnUiThread(()->{
                     if(isDestroyed() || wallRequested!=sky)return;
                     wallRequested=-1;
                     if(art==null)return;
-                    wallLoaded=sky;wallBitmap=art;
+                    wallLoaded=sky;wallBitmap=art;wallLight=light;
                     invalidate();content.invalidate();
                     for(Sky v:new java.util.ArrayList<>(skyViews))if(v!=null)v.invalidate();
                 });
             });
         }
         @Override protected void onAttachedToWindow(){super.onAttachedToWindow();skyViews.add(this);}
-        @Override protected void onDetachedFromWindow(){skyViews.remove(this);super.onDetachedFromWindow();}
+        @Override protected void onDetachedFromWindow(){skyViews.remove(this);removeCallbacks(redraw);super.onDetachedFromWindow();}
         @Override protected void onDraw(Canvas c){
             c.drawColor(INK);
-            if(wallLoaded!=sky || wallBitmap==null)return;
-            boolean live=!still && !address.hasFocus() && !isStopped && hasWindowFocus() && isShown() && !eco() && android.animation.ValueAnimator.areAnimatorsEnabled();
-            double t=live?(SystemClock.elapsedRealtime()%120000)*Math.PI/60000:0;
-            float w=getWidth(),h=getHeight(),scale=Math.max(w/wallBitmap.getWidth(),h/wallBitmap.getHeight())*(live?1.055f:1f);
+            if(wallBitmap==null)return;
+            boolean animated=!still && speed>0 && motionEnabled();
+            boolean live=animated && !address.hasFocus() && !isStopped && hasWindowFocus() && isShown();
+            long now=SystemClock.uptimeMillis();
+            if(live && frame>0)phase+=Math.min(66,now-frame)*Math.PI/60000*(speed==1?.5:speed==3?1.65:1);
+            frame=live?now:0;
+            double t=animated?phase:0;
+            float w=getWidth(),h=getHeight(),scale=Math.max(w/wallBitmap.getWidth(),h/wallBitmap.getHeight())*(animated?1.055f:1f);
             float dw=scale*wallBitmap.getWidth(),dh=scale*wallBitmap.getHeight();
             float x=(w-dw)*.5f+w*.021f*(float)Math.sin(t*3), y=(h-dh)*.5f+h*.017f*(float)Math.sin(t*2);
             rect.set(x,y,x+dw,y+dh);
             paint.setAlpha(255);c.drawBitmap(wallBitmap,null,rect,paint);
-            c.drawColor(0x52000000);
-            if(live){
+            c.drawColor(Relay.shade(wallLight,dim)<<24);
+            if(animated){
                 int radius=dp(1);
                 for(int j=1;j<=40;j++){
                     paint.setColor(Color.argb((int)(66+56*Math.sin(t*4+j)),255,255,255));
                     c.drawCircle(w*(float)(.5+.5*Math.cos(j*53+t)),h*(float)(.5+.5*Math.sin(j*19+t)),radius,paint);
                 }
-                postInvalidateDelayed(37);
+                if(live && !scheduled){
+                    scheduled=true;
+                    postOnAnimationDelayed(redraw,speed==1?55:28);
+                }
             }
         }
+        private boolean scheduled;
+        private final Runnable redraw=()->{scheduled=false;invalidate();};
         @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);invalidate();}
     }
     private final java.util.Set<Sky> skyViews=new java.util.HashSet<>();
 
+    private void shareLink(String link){
+        if(active.secret || !Relay.entry(link,-1,0) || !allowed(link))return;
+        Intent share=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,link);
+        try{startActivity(Intent.createChooser(share,tr("Share link","Поделиться ссылкой")));}
+        catch(ActivityNotFoundException e){flash(tr("No sharing apps available","Нет доступных приложений"));}
+    }
     private final Connect connect=new Connect();
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);handleLink(intent);}
     private void handleLink(Intent intent){
+        if(intent==null)return;
+        if(Intent.ACTION_SEND.equals(intent.getAction())){
+            intent.setAction(Intent.ACTION_MAIN);
+            if(active.secret || !"text/plain".equals(intent.getType()))return;
+            // Extract one HTTPS string. Never forward the sender's Intent,
+            // ClipData, URI grants or arbitrary extras to another app.
+            String input;
+            try{
+                input=intent.getStringExtra(Intent.EXTRA_TEXT);
+                intent.removeExtra(Intent.EXTRA_TEXT);
+            }
+            catch(RuntimeException malformed){return;}
+            String url=Relay.sharedLink(input);
+            if(!allowed(url)){flash(tr("Share one HTTPS link","Поделитесь одной HTTPS-ссылкой"));return;}
+            if(overviewWindow!=null)overviewWindow.dismiss();
+            showMenu(new AlertDialog.Builder(this).setTitle(tr("Shared link","Ссылка из приложения"))
+                .setMessage(url).setNegativeButton(android.R.string.cancel,null)
+                .setNeutralButton(tr("Save for later","На потом"),(d,n)->connect.enqueue(url,0,0))
+                .setPositiveButton(tr("Open","Открыть"),(d,n)->connect.openReceived(url)));
+            return;
+        }
         if(SearchWidget.ACTION.equals(intent.getAction())){
             intent.setAction(Intent.ACTION_MAIN);
             if(!active.secret){open();address.post(this::focusAddress);}
             return;
         }
         Uri u=intent.getData();
-        if(u!=null && "vanta".equals(u.getScheme()) && "pair".equals(u.getHost()) && !active.secret){
-            connect.reset();connect.code=u.toString();intent.setData(null);connect.show();
+        if(Intent.ACTION_VIEW.equals(intent.getAction()) && u!=null && "vanta".equals(u.getScheme()) && "pair".equals(u.getHost()) && !active.secret){
+            if(connect.busy){flash(tr("Finish the current transfer first","Сначала завершите передачу"));return;}
+            intent.setData(null);
+            if(connect.paired()){
+                showMenu(new AlertDialog.Builder(this).setTitle(tr("Replace current connection?","Сменить подключение?"))
+                    .setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(android.R.string.ok,(d,n)->{
+                        if(active.secret||connect.busy)return;
+                        connect.reset();connect.code=u.toString();connect.show();
+                    }));
+                return;
+            }
+            connect.reset();connect.code=u.toString();connect.show();
         }
     }
     @Override protected void onActivityResult(int request,int result,Intent i){
@@ -2231,18 +2450,120 @@ public final class BrowserActivity extends Activity {
         if(request==19 && result==RESULT_OK && i!=null && i.getData()!=null)connect.largeDestination(i.getData());
         if(request==16){
             byte[] data=connect.pending;connect.pending=null;
-            if(result==RESULT_OK && data!=null && i!=null && i.getData()!=null){
+            if(result==RESULT_OK && data!=null && i!=null && i.getData()!=null && "content".equals(i.getData().getScheme()) && !active.secret){
                 new Thread(()->{
                     try(java.io.OutputStream out=getContentResolver().openOutputStream(i.getData(),"wt")){out.write(data);}
                     catch(Exception e){runOnUiThread(()->flash(tr("Save failed","Не удалось сохранить файл")));}
                 }).start();
             }
         }
-        if(request==15 && result==RESULT_OK && i!=null && !active.secret)connect.upload(i);
+        if(request==15 && result==RESULT_OK && i!=null && !active.secret && connect.client.equals(connect.pickingFor) && connect.paired())connect.upload(i);
     }
     private final class Connect{
         String code="",state="";volatile String client=java.util.UUID.randomUUID().toString();
         boolean busy=false;
+        String peer="",pickingFor="";
+        private static final String INBOX="glide.inbox",PEERS="glide.peers";
+        private static final long KEEP=7L*24*3600*1000;
+        private JSONArray queued(String skip){
+            JSONArray result=new JSONArray();
+            try{
+                JSONArray list=new JSONArray(prefs.getString(INBOX,"[]"));
+                long now=System.currentTimeMillis();
+                for(int i=0;i<list.length()&&result.length()<30;i++){
+                    JSONObject row=list.optJSONObject(i);
+                    if(row==null)continue;
+                    String url=row.optString("url");
+                    long saved=row.optLong("at");
+                    if(allowed(url) && Relay.entry(url,-1,0) && !url.equals(skip) && saved>now-KEEP && saved<=now &&
+                        Relay.position(row.optDouble("ratio"),row.optDouble("seconds")))result.put(row);
+                }
+            }catch(JSONException invalid){return result;}
+            return result;
+        }
+        private void storeInbox(JSONArray list){
+            if(active.secret)return;
+            if(list.length()==0)prefs.edit().remove(INBOX).apply();
+            else prefs.edit().putString(INBOX,list.toString()).apply();
+            if(active.url.isEmpty())display();
+        }
+        private void enqueue(String url,double ratio,double seconds){
+            if(active.secret || !allowed(url) || !Relay.entry(url,-1,0) || !Relay.position(ratio,seconds))return;
+            try{
+                JSONArray old=queued(url);
+                JSONArray list=new JSONArray().put(new JSONObject().put("url",url).put("at",System.currentTimeMillis())
+                    .put("ratio",ratio).put("seconds",seconds));
+                for(int j=0;j<Math.min(29,old.length());j++)list.put(old.getJSONObject(j));
+                storeInbox(list);
+                feedback();flash(tr("Saved to Inbox for seven days","Во входящих на семь дней"));
+            }catch(JSONException invalid){flash(tr("Could not save link","Не удалось сохранить ссылку"));}
+        }
+        private void inbox(){
+            if(active.secret)return;
+            JSONArray list=queued("");
+            storeInbox(list);
+            String[] labels=new String[list.length()];
+            for(int i=0;i<list.length();i++){
+                JSONObject entry=list.optJSONObject(i);
+                int time=(int)entry.optDouble("seconds"),pct=(int)Math.round(entry.optDouble("ratio")*100);
+                labels[i]=(time>0?android.text.format.DateUtils.formatElapsedTime(time)+"  ·  ":pct>0?pct+"%  ·  ":"")+entry.optString("url");
+            }
+            AlertDialog.Builder menu=new AlertDialog.Builder(BrowserActivity.this).setTitle(tr("Inbox · 7 days","Входящие · 7 дней"))
+                .setNegativeButton(tr("Done","Готово"),null);
+            if(labels.length==0)menu.setMessage(tr("Save shared links here to read later.","Сохраняйте здесь ссылки, чтобы прочитать их позже."));
+            else menu.setItems(labels,(d,n)->{
+                if(active.secret)return;
+                JSONObject row=list.optJSONObject(n);String url=row.optString("url");
+                showMenu(new AlertDialog.Builder(BrowserActivity.this).setTitle(tr("Saved link","Сохранённая ссылка")).setMessage(url)
+                    .setPositiveButton(tr("Continue","Продолжить"),(x,j)->resume(url,row.optDouble("ratio"),row.optDouble("seconds")))
+                    .setNeutralButton(tr("Remove","Удалить"),(x,j)->{storeInbox(queued(url));inbox();})
+                    .setNegativeButton(tr("Back","Назад"),(x,j)->inbox()));
+            });
+            menu.setNeutralButton(tr("Devices","Устройства"),(d,n)->devices());
+            showMenu(menu);
+        }
+        private boolean known(String key){
+            return !key.isEmpty() && prefs.getStringSet(PEERS,java.util.Collections.emptySet()).contains(key);
+        }
+        private void devices(){
+            if(active.secret)return;
+            ArrayList<String> keys=new ArrayList<>(prefs.getStringSet(PEERS,java.util.Collections.emptySet()));
+            keys.removeIf(k->Relay.peer("paired",k).isEmpty());
+            if(paired()&&!peer.isEmpty()&&!known(peer))keys.add(0,peer);
+            String[] names=new String[keys.size()];
+            for(int n=0;n<keys.size();n++){
+                String key=keys.get(n);
+                names[n]=(key.equals(peer)&&paired()?"●  ":"")+key.substring(0,10)+"   ·   "+
+                    (known(key)?tr("Forget","Забыть"):tr("Remember PC","Запомнить ПК"));
+            }
+            AlertDialog.Builder menu=new AlertDialog.Builder(BrowserActivity.this).setTitle(tr("Recognized PCs","Знакомые ПК"))
+                .setNegativeButton(tr("Done","Готово"),null);
+            if(keys.isEmpty())menu.setMessage(tr("Pair with a Glide PC to remember it.","Подключитесь к ПК с Glide, чтобы запомнить его."));
+            else menu.setItems(names,(d,n)->{
+                String key=keys.get(n);boolean remove=known(key);
+                showMenu(new AlertDialog.Builder(BrowserActivity.this).setTitle(names[n])
+                    .setMessage(tr("Only a recognition label is saved. Every new connection needs a QR code and approval.",
+                        "Сохраняется лишь метка устройства. Каждое новое подключение требует QR-код и подтверждение."))
+                    .setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(android.R.string.ok,(x,j)->{
+                        if(active.secret)return;
+                        java.util.HashSet<String> updated=new java.util.HashSet<>(prefs.getStringSet(PEERS,java.util.Collections.emptySet()));
+                        if(remove)updated.remove(key);
+                        else if(key.equals(peer)&&paired()&&updated.size()<20)updated.add(key);
+                        else{flash(tr("Check connection or forget an old PC","Проверьте соединение или удалите старый ПК"));return;}
+                        prefs.edit().putStringSet(PEERS,updated).apply();
+                        if(remove&&key.equals(peer))reset();
+                        devices();
+                    }));
+            });
+            showMenu(menu);
+        }
+        private void resume(String url,double ratio,double seconds){
+            if(active.secret || !allowed(url) || !Relay.entry(url,-1,0) || !Relay.position(ratio,seconds))return;
+            Tab tab=new Tab();tab.url=url;
+            if(ratio>0||seconds>0){tab.resumeUrl=url;tab.resumeRatio=ratio;tab.resumeTime=seconds;}
+            tabs.add(tab);switchTo(tab);
+        }
         JSONObject offer;
         AlertDialog dialog;
         private final ArrayList<String> events=new ArrayList<>();
@@ -2343,11 +2664,12 @@ public final class BrowserActivity extends Activity {
             events.clear();received.clear();stopWatching();
             if(dialog!=null)dialog.dismiss();
             code="";client=java.util.UUID.randomUUID().toString();state="";busy=false;offer=null;
+            peer="";pickingFor="";waitingSeq=0;pending=null;
         }
         void show(){
             if(isDestroyed() || isFinishing() || active.secret)return;
             if(dialog!=null){AlertDialog old=dialog;dialog=null;old.dismiss();}
-            AlertDialog.Builder b=new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Link 2.0");
+            AlertDialog.Builder b=new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Link 3.0");
             if(state.isEmpty()){
                 EditText key=new EditText(BrowserActivity.this);
                 key.setSingleLine();key.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -2356,6 +2678,7 @@ public final class BrowserActivity extends Activity {
                 String ip=Uri.parse(code).isHierarchical()?Uri.parse(code).getQueryParameter("ip"):null;
                 b.setView(key).setMessage(tr("Scan with Camera or paste the QR link from your PC.","Отсканируйте камерой QR-код на ПК или вставьте ссылку.")+(ip==null?"":"\n"+ip))
                     .setPositiveButton(tr("Connect","Подключить"),(d,i)->{code=key.getText().toString().trim();poll();})
+                    .setNeutralButton(tr("Inbox","Входящие"),(d,i)->inbox())
                     .setNegativeButton(android.R.string.cancel,(d,i)->reset());
             }else{
                 ArrayList<String> items=new ArrayList<>();
@@ -2369,6 +2692,11 @@ public final class BrowserActivity extends Activity {
                     default->tr("Check link and Wi-Fi","Проверьте ссылку и Wi-Fi");
                 };
                 items.add(client.substring(0,6).toUpperCase(Locale.ROOT)+"  ·  "+status+"  ·  "+tr("Refresh","Обновить"));tasks.add(this::poll);
+                items.add(tr("Inbox","Входящие")+"  ·  "+queued("").length());tasks.add(this::inbox);
+                if(!peer.isEmpty()&&paired()){
+                    items.add((known(peer)?tr("Known PC","Знакомый ПК"):tr("New PC","Новый ПК"))+"  ·  "+peer.substring(0,10));
+                    tasks.add(this::devices);
+                }
                 if(!events.isEmpty()){
                     items.add(tr("Session activity","За сеанс")+" · "+events.size());
                     tasks.add(()->new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Link")
@@ -2382,6 +2710,9 @@ public final class BrowserActivity extends Activity {
                         if("resume".equals(prompt.optString("kind"))||"link".equals(prompt.optString("kind"))){
                             showMenu(new AlertDialog.Builder(BrowserActivity.this).setTitle(tr("Open on this device?","Открыть на этом устройстве?"))
                                 .setMessage(prompt.optString("title")).setNegativeButton(android.R.string.cancel,null)
+                                .setNeutralButton(tr("Save for later","На потом"),(d,n)->{
+                                    if(offer==prompt && !active.secret)request("take","","","",false,true);
+                                })
                                 .setPositiveButton(tr("Continue","Продолжить"),(d,n)->{
                                     if(offer==prompt && !active.secret)request("take","","","");
                                 }));
@@ -2467,7 +2798,11 @@ public final class BrowserActivity extends Activity {
                     });
                     items.add(tr("Send bookmarks","Отправить закладки"));tasks.add(()->send("marks","Bookmarks",new JSONArray(marks.subList(0,Math.min(500,marks.size()))).toString()));
                     items.add(tr("File · 100 MiB or batch · 8 MiB","Файл до 100 МиБ или пакет до 8 МиБ"));
-                    tasks.add(()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),15));
+                    tasks.add(()->{
+                        pickingFor=client;
+                        try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),15);}
+                        catch(ActivityNotFoundException e){flash(tr("File picker unavailable","Выбор файла недоступен"));}
+                    });
                 }
                 b.setItems(items.toArray(new String[0]),(d,n)->tasks.get(n).run())
                     .setNegativeButton(tr("Disconnect","Отключиться"),(d,i)->reset());
@@ -2600,22 +2935,22 @@ public final class BrowserActivity extends Activity {
                 }catch(Exception e){runOnUiThread(()->flash(tr("Cannot read files or over 8 MiB","Файлы недоступны или больше 8 МиБ")));}
             }).start();
         }
-        void accept(JSONObject p)throws Exception{
+        void accept(JSONObject p,boolean later)throws Exception{
             String data=p.getString("data");
             switch(p.getString("kind")){
                 case "text":
                     TextView text=new TextView(BrowserActivity.this);text.setTextIsSelectable(true);text.setText(data);
                     ScrollView scroll=new ScrollView(BrowserActivity.this);scroll.addView(text);
                     new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Link").setView(scroll).setNeutralButton(tr("Copy","Копировать"),(d,i)->getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("VANTA",data))).setPositiveButton(android.R.string.ok,null).show();break;
-                case "link":openReceived(data);break;
+                case "link":
+                    if(later)enqueue(data,0,0);else openReceived(data);
+                    break;
                 case "resume":{
                     JSONObject j=new JSONObject(data);String url=j.getString("url");
                     double r=j.getDouble("ratio"),t=j.getDouble("seconds");
-                    if(!active.secret&&allowed(url)&&r>=0&&r<=1&&t>=0&&t<=604800){
-                        if(!Relay.entry(url,-1,0))throw new JSONException("Invalid address");
-                        Tab tab=new Tab();tab.url=url;tab.resumeUrl=url;tab.resumeRatio=r;tab.resumeTime=t;
-                        tabs.add(tab);remember(url);switchTo(tab);
-                    }
+                    if(!Relay.entry(url,-1,0)||!Relay.position(r,t))throw new JSONException("Invalid address");
+                    if(later)enqueue(url,r,t);
+                    else{remember(url);resume(url,r,t);}
                     break;
                 }
                 case "trail":
@@ -2672,6 +3007,9 @@ public final class BrowserActivity extends Activity {
             request(op,kind,title,data,false);
         }
         void request(String op,String kind,String title,String data,boolean automatic){
+            request(op,kind,title,data,automatic,false);
+        }
+        void request(String op,String kind,String title,String data,boolean automatic,boolean later){
             if(busy||active.secret || isDestroyed() || automatic&&!watching())return;
             if(!automatic)busy=true;
             int ticket=++refreshTicket;
@@ -2705,9 +3043,12 @@ public final class BrowserActivity extends Activity {
                     if(!automatic)busy=false;
                     if(active.secret || !visible)return;
                     String nextState=result.optString("state","error");
+                    String nextPeer=Relay.peer(nextState,result.optString("peer"));
+                    boolean peerChanged="poll".equals(op)&&!peer.equals(nextPeer);
+                    if("poll".equals(op)||"pending".equals(nextState)||"error".equals(nextState))peer=nextPeer;
                     JSONObject nextOffer=result.optJSONObject("offer");
                     ArrayList<String> fresh=offeredTabs(result);
-                    boolean changed=!nextState.equals(state) || !live.equals(fresh)
+                    boolean changed=peerChanged || !nextState.equals(state) || !live.equals(fresh)
                         || (nextOffer==null?0:nextOffer.optLong("seq"))!=seq;
                     live.clear();live.addAll(fresh);
                     if(automatic && !changed){schedule();return;}
@@ -2719,7 +3060,7 @@ public final class BrowserActivity extends Activity {
                         try{
                             JSONObject payload=result.getJSONObject("payload");
                             if(seq<=0 || seq!=payload.optLong("seq") || !expected.equals(payload.optString("kind")))throw new JSONException("Stale offer");
-                            accept(payload);
+                            accept(payload,later);
                         }catch(Exception e){flash(tr("Transfer failed","Ошибка передачи"));}
                     }else show();
                 });
