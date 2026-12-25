@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from "react";
 import {Star,Languages,Gamepad2,Music2,Download,Layers,Smartphone,Globe,Check,X,Plus,Lock,LayoutGrid,Settings2,Send,SquarePlay,MessageCircle} from "lucide-react";
 import {glide26,dockTools,finishes26,pinURL,switchOrder} from "./glide26";
-import type {Tab} from "./ui";
+import type {Data,Tab} from "./ui";
 
 type Tr=(ru:string,en:string)=>string;
 type Settings=typeof glide26;
@@ -9,17 +9,42 @@ const icons=[Star,Download,Music2,Languages,Layers,Gamepad2,Smartphone];
 function tools(tr:Tr){
   return [tr("Избранное","Favorites"),tr("Загрузки","Downloads"),tr("Медиа","Media"),tr("Переводчик","Translator"),tr("Пространства","Spaces"),tr("Игры","Gaming"),"VANTA Link"];
 }
-export function GlassSettings({db,save,tr,url}:{db:Settings;save:(v:Partial<Settings>)=>void;tr:Tr;url:string}) {
+export function GlassSettings({db,save,tr,url,unavailable}:{db:Data;save:(v:Partial<Data>)=>void;tr:Tr;url:string;unavailable:boolean}) {
   const [address,setAddress]=useState(""), [error,warn]=useState(false);
   function pin(){
     const link=pinURL(address||url);
     if(!link||db.pins26.includes(link)){warn(true);return}
     save({pins26:[...db.pins26,link]});setAddress("");warn(false);
   }
+  const fixed=!db.liquidGlass || db.material26==="Obsidian" || db.lite26 || db.oled16;
   return <div className="design26">
-    <div className="heading26">Liquid Glass <small>3.0</small></div>
+    <div className="heading26">Liquid Glass
+      <button type="button" className="toggleGlass" role="switch" aria-label="Liquid Glass"
+        aria-checked={db.liquidGlass} onClick={()=>save({liquidGlass:!db.liquidGlass})}><i/></button>
+    </div>
+    <div className="glassSource" role="group" aria-label={tr("Фон окна","Window backdrop")}>
+      {([tr("Обои VANTA","VANTA wallpaper"),"Mica","Acrylic"] as const).map((text,index)=>
+        <button key={index} type="button" disabled={!db.liquidGlass || (index>0 && fixed)}
+          aria-pressed={index===0 ? !db.desktopGlass || db.glass<2 : db.desktopGlass && db.glass===index+1}
+          onClick={()=>save({desktopGlass:index>0,glass:index+1})}>{text}</button>)}
+    </div>
+    {db.liquidGlass && db.desktopGlass && <p className="sourceHint">{unavailable ?
+      tr("Сейчас видны обои VANTA. Системное стекло недоступно в этом режиме.","VANTA wallpaper is shown while the system backdrop is unavailable.") :
+      db.glass===3 ? tr("Acrylic размывает фон за окном. Эффект зависит от настроек Windows.","Acrylic blurs what is behind the window, subject to Windows settings.") :
+      tr("Mica подбирает оттенок по обоям Windows.","Mica takes its color from the Windows wallpaper.")}</p>}
+    <label className="transparency">{tr("Прозрачность","Transparency")}
+      <input type="range" min="0" max="80" step="1" value={100-db.glassAlpha}
+        disabled={fixed} aria-valuetext={(100-db.glassAlpha)+"%"}
+        onChange={e=>save({glassAlpha:100-Number(e.target.value)})}/>
+      <output>{fixed ? "—" : (100-db.glassAlpha)+"%"}</output>
+    </label>
+    <label className="transparency">{tr("Размытие","Blur")}
+      <input type="range" min="0" max="55" disabled={fixed} value={db.glassBlur}
+        onChange={e=>save({glassBlur:Number(e.target.value)})}/>
+      <output>{fixed ? "—" : db.glassBlur}</output>
+    </label>
     <div className="materials26">{finishes26.map((name,i)=>
-      <button key={name} aria-pressed={name===db.material26} onClick={()=>save({material26:name})}>
+      <button key={name} disabled={!db.liquidGlass} aria-pressed={name===db.material26} onClick={()=>save({material26:name})}>
         <span className={"swatch26 m"+i}><i><b/><b/><b/></i></span>
         <span>{name}{name===db.material26&&<Check size={15}/>}</span>
       </button>)}</div>

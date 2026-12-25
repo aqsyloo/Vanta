@@ -229,13 +229,16 @@ extern "system" {
     fn DwmSetWindowAttribute(hwnd: isize, a: u32, val: *const i32, size: u32) -> i32;
     fn DwmExtendFrameIntoClientArea(hwnd: isize, m: *const i32) -> i32;
 }
-pub fn glass(win: &Window, mode: i32) {
+pub fn glass(win: &Window, mode: i32) -> bool {
     use tao::platform::windows::WindowExtWindows;
     unsafe {
         let h = win.hwnd();
-        if DwmSetWindowAttribute(h, 38, &mode, 4) >= 0 {
-            DwmExtendFrameIntoClientArea(h, [-1; 4].as_ptr());
+        // DWMWA_SYSTEMBACKDROP_TYPE. Unsupported Windows builds use the app wallpaper.
+        if DwmSetWindowAttribute(h, 38, &mode, 4) < 0 {
+            return false;
         }
+        let margins = if mode == 1 { [0; 4] } else { [-1; 4] };
+        DwmExtendFrameIntoClientArea(h, margins.as_ptr()) >= 0
     }
 }
 #[link(name = "kernel32")]

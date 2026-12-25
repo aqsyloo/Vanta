@@ -42,11 +42,47 @@ module.exports=async(p)=>{
     await p.locator(".design26 input[type=checkbox]").first().waitFor();
     assert.equal(await p.locator("[data-category]").count(),6);
     console.log("Settings search indexed deferred sections and opened Appearance");
+    const master=p.locator(".design26 .toggleGlass");
+    const scene=p.locator(".windowScene");
+    const slider=p.locator(".design26 .transparency input").first();
+    const source=p.locator(".glassSource button");
+    await master.click();
+    await p.locator(".solidWindow").waitFor();
+    assert.equal(await scene.count(),0);
+    assert.equal(await slider.isDisabled(),true);
+    await master.click();
+    await scene.waitFor({state:"attached"});
+    await slider.press("End");
+    assert.equal(await slider.inputValue(),"80");
+    assert.equal(await p.locator(".app").evaluate(e=>e.style.getPropertyValue("--surface-opacity")),"20%");
+    await slider.press("Home");
+    assert.equal(await slider.inputValue(),"0");
+    await slider.fill("54");
+    for (const option of [1,2]) {
+      await source.nth(option).click();
+      await delay(240);
+      const native=await p.locator(".nativeGlass").count();
+      assert.equal(await scene.count(),1-native);
+      if(!native)assert.ok(await p.locator(".sourceHint").isVisible());
+      console.log(await source.nth(option).innerText(),native?"Windows material":"wallpaper fallback");
+    }
+    await source.first().click();
+    await scene.waitFor({state:"attached"});
+    assert.equal(await p.locator("canvas.scene7").count(),1);
+    await p.emulateMedia({forcedColors:"active"});
+    await p.locator(".solidWindow").waitFor();
+    await p.emulateMedia({forcedColors:"none"});
+    await scene.waitFor({state:"attached"});
+    console.log("Transparency, wallpaper, fallback and high contrast OK");
     const material=p.locator(".materials26 button");
     for(const n of [1,2,0]){
       await material.nth(n).click();
       assert.equal(await material.nth(n).getAttribute("aria-pressed"),"true");
     }
+    const lite=p.locator(".design26 input[type=checkbox]").first();
+    await lite.click();
+    assert.equal(await p.locator(".chromeSheet").evaluate(el=>getComputedStyle(el).backdropFilter),"none");
+    await lite.click();
     await p.locator(".design26 input[type=checkbox]").nth(1).click();
     await p.locator(".design26").evaluate(e=>e.scrollIntoView({block:"start"}));
     await shot("Glass");

@@ -1,0 +1,211 @@
+/* One full-bleed wallpaper and one continuous optical surface behind the two
+   native toolbar rows. Text and hit targets keep their original coordinates. */
+#root .app.liquidWindow {
+  position: relative;
+  isolation: isolate;
+  --ink-glass: color-mix(in srgb, var(--accent) 4%, #070a12);
+  --light-glass: #f3f8ff;
+  --density: var(--surface-opacity);
+  --diffusion: blur(var(--frost)) saturate(1.38);
+  --edge-glass: inset 0 1px 0 #ffffff65, inset 0 -1px 0 #ffffff20,
+                inset 1px 0 0 #ffffff18, inset -1px 0 0 #ffffff10;
+  --edge-light: linear-gradient(119deg,#ffffff22,transparent 23% 69%,#ffffff0d);
+  --glow-glass: radial-gradient(ellipse 52% 85% at 20% 0%,#ffffff1c,transparent);
+  --skin-glass: color-mix(in srgb,var(--ink-glass) var(--density),transparent);
+  --text-glass: color-mix(in srgb,var(--ink-glass) calc(46% + var(--density) * .54),transparent);
+  --sheet-glass: color-mix(in srgb,var(--ink-glass) calc(35% + var(--density) * .65),transparent);
+  --lens-glass: var(--glow-glass),var(--edge-light),color-mix(in srgb,var(--accent) 23%,#ffffff0f);
+  --shadow-glass: var(--edge-glass),0 10px 24px #0204152b,0 1px 5px #02041524;
+  --ring-glass: color-mix(in srgb,var(--light-glass) 20%,transparent);
+  --selection-glass: color-mix(in srgb,var(--light-glass) 9%,transparent);
+  --lens: var(--lens-glass);
+  --glass-ink: var(--skin-glass);
+  --glass-sheet: var(--sheet-glass);
+  --rim: var(--edge-glass);
+}
+#root .app.liquidWindow.light {
+  --ink-glass:#f1f6fc;
+  --light-glass:#142136;
+  --density:calc(58% + var(--surface-opacity) * .42);
+  --edge-light:linear-gradient(124deg,#ffffff8c,transparent 38% 72%,#ffffff25);
+}
+#root .liquidWindow.material-Frost {
+  --density:min(100%,calc(var(--surface-opacity) + 18%));
+  --diffusion: blur(min(28px,calc(var(--frost) * 1.55))) saturate(1.17);
+}
+#root .liquidWindow:is(.material-Obsidian,.lite26,.lean24,.fastDrag13) {
+  --density:100%;
+  --diffusion:none;
+  --edge-light:linear-gradient(145deg,#ffffff0b,transparent 42%);
+  --glow-glass:linear-gradient(transparent,transparent);
+  --edge-glass:inset 0 1px 0 #ffffff1f;
+}
+#root .liquidWindow.sceneGlass.bright22.material-Crystal:not(.light,.lite26,.lean24,.fastDrag13) {
+  --density:calc(46% + var(--surface-opacity) * .54);
+}
+#root .liquidWindow .windowScene,
+#root .liquidWindow .chromeSheet {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:-1;
+}
+#root .liquidWindow .windowScene {isolation:isolate}
+#root .liquidWindow.nativeGlass {
+  background:linear-gradient(124deg,#ffffff0a,transparent 60%),
+    color-mix(in srgb,var(--ink-glass) min(100%,calc(20% + var(--density) * .8)),transparent);
+}
+#root .liquidWindow.pageGlass {
+  background:linear-gradient(#0508123b,#02040b6b),var(--scene-art) center/cover,
+             radial-gradient(ellipse at 30% 0%,var(--accent),var(--ink-glass) 75%);
+}
+#root .liquidWindow .chromeSheet {
+  height:106px;
+  background:linear-gradient(160deg,#ffffff0e,transparent 49%),
+    color-mix(in srgb,var(--ink-glass) calc(28% + var(--density) * .72),transparent);
+  box-shadow:inset 0 1px #ffffff30,inset 0 -1px #ffffff24,0 5px 16px #02061312;
+  backdrop-filter:var(--diffusion);
+}
+#root .liquidWindow.nativeGlass .chromeSheet {backdrop-filter:none}
+#root .liquidWindow > :is(aside,header) {
+  background:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
+  border-color:transparent;
+}
+#root .liquidWindow .tabs:not(.moving13) .row.on,
+#root .liquidWindow .tabs .indicator13,
+#root .liquidWindow .settingsRail25 .settingsNav button.on {
+  background:var(--lens-glass);
+  border-color:var(--ring-glass);
+  box-shadow:var(--edge-glass),0 2px 6px #0001;
+}
+#root .liquidWindow .tabs .row:not(.on):hover {background:var(--selection-glass)}
+#root .liquidWindow header .address {
+  background:var(--edge-light),linear-gradient(180deg,#ffffff0e,transparent),var(--selection-glass);
+  border-color:var(--ring-glass);
+  box-shadow:var(--edge-glass),0 3px 8px #0001;
+  backdrop-filter:none;
+}
+#root .liquidWindow header .address:focus-within {
+  background:var(--glow-glass),var(--edge-light),var(--text-glass);
+  border-color:var(--accent);
+}
+#root .liquidWindow .address .engine21 {
+  background:var(--selection-glass);
+  box-shadow:inset 0 1px #ffffff30;
+}
+#root .liquidWindow :is(.minimalA .homeCore .searchA,.minimalA .aLinks,.dock26,
+    .folders21,.planet12,.islandBody,.miniPreview) {
+  background:var(--glow-glass),var(--edge-light),var(--skin-glass);
+  box-shadow:var(--shadow-glass);
+  border:1px solid var(--ring-glass);
+  backdrop-filter:var(--diffusion);
+}
+#root .liquidWindow .minimalA .homeCore .searchA:focus-within {
+  border-color:var(--accent);
+  box-shadow:var(--edge-glass),0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);
+}
+@media (prefers-reduced-motion:no-preference) and (prefers-contrast:no-preference) {
+  #root .liquidWindow.optics21.sceneGlass:not(.instant,.lite26,.lean24,.fastDrag13,.material-Obsidian)
+    :is(.minimalA .homeCore .searchA,.dock26) {
+    backdrop-filter:url("#lens21") var(--diffusion);
+  }
+}
+#root .liquidWindow :is(.context,.siteMenu,.glassSuggestions,.suggest,.cmd13,.islandBody,.miniPreview,.switch26>div) {
+  background:var(--glow-glass),var(--edge-light),var(--text-glass);
+  border:1px solid var(--ring-glass);
+  box-shadow:var(--edge-glass),0 16px 50px #0104164d;
+  backdrop-filter:var(--diffusion);
+}
+#root .liquidWindow .switch26 {background:#080b1766}
+#root .liquidWindow.light :is(.switch26>div,.dock26,.dock26 button,.cards26 button) {color:#121724}
+#root .liquidWindow.light .dock26 button span {color:white}
+#root .liquidWindow.light .design26 input::placeholder {color:#34445c}
+#root .liquidWindow.light .dock26 i {background:#0d141e44}
+#root .liquidWindow.light :is(.foot26,.head26 small) {color:#303647}
+#root .liquidWindow .cards26 button[aria-pressed=true] {
+  background:var(--lens-glass);
+  box-shadow:var(--edge-glass),0 0 0 2px #ffffff1a;
+}
+#root .liquidWindow .dock26 {border-radius:34px;padding:8px;gap:6px}
+#root .liquidWindow .dock26 button {
+  border-radius:50%;
+  background:var(--selection-glass);
+  box-shadow:inset 0 1px #ffffff2b;
+}
+#root .liquidWindow .dock26 button:is(:hover,:focus-visible) {
+  background:var(--lens-glass);
+  box-shadow:var(--shadow-glass);
+}
+#root .liquidWindow:is(.overContent23,.showSwitch) :is(.alphaHome,.bottom,.planet12) {visibility:hidden}
+#root .liquidWindow main > article:not(.solarPanel12) {
+  background:var(--edge-light),var(--sheet-glass);
+  border:1px solid var(--ring-glass);
+  box-shadow:var(--edge-glass),0 20px 70px #0003;
+  backdrop-filter:var(--diffusion);
+}
+#root .liquidWindow .settings7 .settingsRail25 .settingsNav {
+  background:linear-gradient(155deg,#ffffff12,transparent 46%),
+    color-mix(in srgb,var(--ink-glass) 31%,transparent);
+  border:1px solid var(--ring-glass);
+  border-radius:22px;
+  box-shadow:inset 0 1px #ffffff21;
+  backdrop-filter:none;
+}
+#root .liquidWindow article :is(.design26,.game26,.rest26,.inbox26,.profiles25,.space25,.peer25) {
+  background:color-mix(in srgb,var(--light-glass) 4%,transparent);
+  border-color:var(--ring-glass);
+  box-shadow:inset 0 1px #ffffff0f;
+  backdrop-filter:none;
+}
+#root .liquidWindow article :is(.head,.settingsBar,.sub13) {
+  background-color:var(--text-glass);
+}
+#root .app .design26 .heading26 {justify-content:space-between}
+#root .app .design26 .toggleGlass {
+  display:block;
+  width:40px;height:24px;padding:3px;
+  background:#85899666;border:0;border-radius:20px;
+}
+#root .app .toggleGlass[aria-checked=true] {background:var(--accent)}
+#root .app .toggleGlass i {display:block;width:18px;height:18px;border-radius:50%;background:white;box-shadow:0 2px 6px #1114}
+#root .app .toggleGlass[aria-checked=true] i {transform:translateX(16px);background:#10141e}
+#root .app .design26 .glassSource {
+  display:grid;grid-template-columns:1.55fr 1fr 1fr;
+  border-radius:22px;background:#797d8b23;gap:3px;padding:4px;
+  width:min(100%,470px);margin:16px auto 8px;
+}
+#root .app .glassSource button {
+  border-radius:19px;border:1px solid transparent;
+  background:transparent;justify-content:center;min-height:32px;
+  padding:4px 8px;font-size:13px;
+}
+#root .app .glassSource button[aria-pressed=true] {
+  background:var(--lens-glass,var(--lens));
+  box-shadow:var(--edge-glass,var(--rim));
+  border-color:var(--ring-glass,transparent);
+}
+#root .app .design26 .sourceHint {font-size:13px;line-height:1.45;text-align:center;margin:10px 0 0}
+#root .app .design26 .transparency {
+  display:flex;align-items:center;gap:14px;border:0;min-height:38px;height:auto;padding:6px 0;margin:0;
+}
+#root .app .design26 .transparency+.transparency {margin-bottom:13px}
+#root .app .transparency input {flex:1;min-width:60px;max-width:320px;margin-left:auto;max-height:22px}
+#root .app .transparency output {min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+#root .app .design26 button:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+@media (prefers-reduced-motion:no-preference) {
+  #root .app:not(.instant) .toggleGlass i {transition:transform 155ms var(--ease26)}
+  #root .liquidWindow:not(.instant,.lite26,.lean24) .dock26 button {transition:transform 155ms var(--ease26)}
+}
+#root .app.solidWindow :is(.dock26,.switch26>div,.searchA,.aLinks,.siteMenu,.context,.glassSuggestions,article) {
+  background:var(--panel);
+  backdrop-filter:none;
+}
+#root .app:is(.lite26,.solidWindow) .swatch26 i {backdrop-filter:none}
+@media (forced-colors:active) {
+  #root .app .toggleGlass {border:1px solid ButtonText}
+  #root .app .toggleGlass i {background:ButtonText}
+  #root .app .glassSource button[aria-pressed=true] {border-color:Highlight}
+}

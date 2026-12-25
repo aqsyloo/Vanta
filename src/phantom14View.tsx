@@ -343,7 +343,7 @@ export function useWallTint(enabled: boolean, source: string) {
           HTMLVideoElement | HTMLImageElement | HTMLCanvasElement
         >(".wall video, .wall img") ||
         document.querySelector<HTMLCanvasElement>(
-          "main canvas.scene7,main .scene7 canvas,.wall canvas",
+          "main canvas.scene7,main .scene7 canvas,.windowScene canvas.scene7,.windowScene .scene7 canvas,.wall canvas",
         );
       if (!el) return;
       try {

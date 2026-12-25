@@ -3,6 +3,7 @@ import {spectra, FrameMonitor, Gestures} from "./spectra";
 import { scheduledEnd } from "./prism";
 import { studio, cleanStudio, sceneView, colors as sceneColors, scheduled, sceneId } from "./continuum";
 import { TabShelf } from "./TabShelf";
+import { glassDefaults, glassPolicy, normalizeGlass } from "./liquid";
 import { glide26, normalize26, dailyGlide, gameOptions, restMinutes, validInbox, type InboxItem } from "./glide26";
 import {GlassSettings, Dock, Switcher, useGlideSwitch} from "./Glide";
 import { trail25, allowed25 } from "./relay25";
@@ -323,7 +324,7 @@ export type Data = typeof spectra & typeof controls14 &
   typeof horizon &
   typeof phantom &
   typeof eclipse &
-  typeof settings & typeof glide26 & {
+  typeof settings & typeof glassDefaults & typeof glide26 & {
     layout: typeof layout;
     glass: number;
     oled16: boolean;
@@ -371,6 +372,7 @@ export type Data = typeof spectra & typeof controls14 &
 const defaults: Data = {
   ...spectra,
   ...glide26,
+  ...glassDefaults,
   remembered15: [],
   ...settings,
   ...eclipse,
@@ -988,7 +990,7 @@ function App() {
     save({profiles23:db.profiles23.map((item,k)=>k===n?{...item,...patch}:item)});
   }
   const studio23=()=> <>
-    <GlassSettings db={db} tr={tr} save={save} url={privateTab||db.streamer?"":tab.url}/>
+    <GlassSettings unavailable={!nativeGlass} db={db} tr={tr} save={save} url={privateTab||db.streamer?"":tab.url}/>
     <div className={"studio23 demo23-"+db.layout23+" at23-"+db.searchPlace}>
       <div style={{borderRadius:db.radius}}>
         <div className="top23"><i/><i/><i/><b>vanta</b></div>
@@ -1006,9 +1008,6 @@ function App() {
       </select>
     </label>
     <label>Adaptive Glass · {tr("Упрощать эффекты под нагрузкой","Reduce effects under load")}<input type="checkbox" checked={db.adaptive24} onChange={()=>save({adaptive24:!db.adaptive24})}/></label>
-    <label>{tr("Плотность стекла","Glass opacity")} · {db.glassAlpha}%
-      <input type="range" min="60" max="100" value={db.glassAlpha} onChange={e=>save({glassAlpha:+e.target.value})}/>
-    </label>
     <label>{tr("Скругление","Corner radius")} · {db.radius}px
       <input type="range" min="4" max="28" value={db.radius} onChange={e=>save({radius:+e.target.value})}/>
     </label>
@@ -1687,6 +1686,9 @@ function App() {
   }
   const ctx = context ? tabs.find((x) => x.id === context) : undefined;
   function save(change: Partial<Data>) {
+    if (change.scene !== undefined || change.spaceWall || change.schedule26 || change.dayOrbit || change.daily) {
+      change = {...change,desktopGlass:false};
+    }
     if(change.scene!==undefined){
       change={...change,scene:sceneId(change.scene),daily:false,schedule26:false,
         spaceWall:change.spaceWall??last.current.spaceWall.map((x,i)=>i===space?-1:x)};
@@ -2413,9 +2415,19 @@ function App() {
     };
   }, [id, locked, ready, !!recover]);
 
+  const [contrastQuery]=useState(()=>matchMedia("(forced-colors: active), (prefers-contrast: more), (prefers-reduced-transparency: reduce)"));
+  const [solidUI,setSolidUI]=useState(contrastQuery.matches);
+  const [appliedBackdrop,setAppliedBackdrop]=useState(1);
+  useEffect(()=>{
+    const update=()=>setSolidUI(contrastQuery.matches);
+    contrastQuery.addEventListener("change",update);
+    return ()=>contrastQuery.removeEventListener("change",update);
+  },[contrastQuery]);
+  const glass=glassPolicy(db,safe || locked || privateTab,solidUI);
+  const nativeGlass=glass.native && appliedBackdrop===glass.mode;
   useEffect(() => {
-    if (ready) send("glass", { mode: db.glass });
-  }, [ready, db.glass]);
+    if (ready) send("glass", { mode: glass.mode });
+  }, [ready, glass.mode]);
   useEffect(() => {
     if (!ready) return;
     const refresh = () => send("filters", { update: db.filters && db.block });
@@ -2648,6 +2660,8 @@ function App() {
     reduced,
     panel,
     video,
+    nativeGlass,
+    glass.enabled,
     !!tab.url,
     background,
     db.spaceWall[space],
@@ -2720,6 +2734,7 @@ function App() {
   const {accent:tint14,bright:bright22} = useWallTint(
     !!startup &&
       db.wallpaperTint &&
+      !nativeGlass &&
       !safe &&
       !privateTab &&
       !tab.url &&
@@ -3114,6 +3129,7 @@ function App() {
       send("exit");
       return;
     }
+    if (m.op === "windowMaterial") { setAppliedBackdrop(m.mode); return; }
     if (m.op === "profileBusy22") {
       message(tr("Профиль уже открыт или недоступен","Profile already open or unavailable"));
       return;
@@ -3126,10 +3142,12 @@ function App() {
         ...defaults,
         ...m.data,
         ...normalize26(m.data||{}),
-        updates: !m.data || m.data.updates===true,
+        ...normalizeGlass(m.data),
+        ...(m.liquidPreview && !m.data ? {scene:53,dock26:true,lang:"ru" as const} : {}),
+        updates: !m.liquidPreview && (!m.data || m.data.updates===true),
         beta25:m.data?.beta25===true,
         later25:Number.isFinite(m.data?.later25)?m.data.later25:0,
-        autoInstall: m.data?.autoInstall === true && m.data?.beta25!==true,
+        autoInstall: !m.liquidPreview && m.data?.autoInstall === true && m.data?.beta25!==true,
       };
       d.profiles23=profileLabels(d.profiles23);
       if(m.slot22) rename23((avatars[+m.avatar23]||"")+" "+String(m.name23||"").slice(0,24));
@@ -3229,6 +3247,7 @@ function App() {
         !m.safe &&
         !previous.length &&
         !m.data &&
+        !m.liquidPreview &&
         !m.arg &&
         !m.locked &&
         !restored.length
@@ -4364,6 +4383,57 @@ function App() {
         }}
       />
     );
+  // Paint a single scene behind both rows of controls. Never duplicate a live canvas.
+  const backdrop = !tab.url && !nativeGlass && !!startup && (
+    <>
+      <div
+        key={[activeScene, wall, db.tone, video].join("-")}
+        className="wall"
+        style={{
+          filter:
+            "blur(" +
+            db.blur +
+            "px) brightness(" +
+            (1 - db.dim / 100) +
+            ")",
+        }}
+      >
+        {activeScene ? null : video && wall < 0 ? (
+          video.startsWith("video") ? (
+            <video src={video.slice(5)} muted loop playsInline />
+          ) : (
+            <img src={video} />
+          )
+        ) : null}
+      </div>
+      {!activeScene && (!video || wall >= 0) && (
+        <Background
+          look={{
+            ...db.look,
+            gradient: wall < 0 && db.look.gradient && !db.daily,
+          }}
+          paused={fast || saving || !!panel || background}
+        />
+      )}
+      {(activeScene > 0 || db.particles > 0) && (
+        <Scenery
+          key={activeScene}
+          db={
+            limit14===sceneData.fps ? sceneData : {...sceneData, fps:limit14}
+          }
+          paused={reduced || !!panel || background}
+          level={level7}
+        />
+      )}
+      {db.dim26 && (bright22 || activeScene>=51) && <div className="shade26" aria-hidden="true"/>}
+      {db.spark14 && !safe && (
+        <Stardust paused={reduced || !!panel || background} />
+      )}
+      {db.depth && !db.dayOrbit && (
+        <Depth paused={reduced || !!panel || background} />
+      )}
+    </>
+  );
   return (
     <div
       onPointerDownCapture={e=>{anchor23.current={x:e.clientX,y:e.clientY,at:performance.now()}}}
@@ -4380,6 +4450,9 @@ function App() {
           : panel === "gaming"
             ? "panelGame13 "
             : "") +
+        (showing26 ? "showSwitch " : "") +
+        (glass.enabled ? "liquidWindow " + (nativeGlass ? "nativeGlass " : tab.url ? "pageGlass " : "sceneGlass ") : "") +
+        (solidUI || !db.liquidGlass ? "solidWindow " : "") +
         "glide26 material-"+db.material26+(db.lite26||reduced||safe||!db.liquidGlass?" lite26 ":" ")+
         "relay25 mirage24 " + (safe||reduced||background||(db.adaptive24&&strained24)?"lean24 ":"")+
         (background ? "idle13 " : "") +
@@ -4402,7 +4475,7 @@ function App() {
         (hidden ? "hiddenChrome " : "") +
         (fast ? "boosted " : "") +
         db.theme +
-        (db.glass !== 1 ? " glass" : "") +
+        (db.glass !== 1 || glass.enabled ? " glass" : "") +
         (db.oled16 ? " oled16" : "")
       }
       style={
@@ -4422,7 +4495,10 @@ function App() {
           "--brightness": db.brightness + "%",
           "--opacity": db.opacity + "%",
           "--glaze25":(db.material26==="Obsidian"?3:db.adaptive24&&tab.url&&tint?18:8)+"%",
-          "--glass14": db.glassAlpha + "%",
+          "--glass14": Math.max(65,db.glassAlpha) + "%",
+          "--surface-opacity": db.glassAlpha+"%",
+          "--frost": Math.min(24, Math.max(0,db.glassBlur * .52))+"px",
+          "--scene-art": activeScene && !privateTab && !db.streamer && !safe ? "url('/continuum/scene"+activeScene+".webp')" : "none",
           "--accent":
             (!db.streamer && currentRule?.accent) ||
             (!tab.url && (sceneData.ink || tint14 || (db.adaptive && homeAccent))) ||
@@ -4449,10 +4525,12 @@ function App() {
         }
       }}
     >
+      {glass.enabled && backdrop && <div className="windowScene" aria-hidden="true">{backdrop}</div>}
+      {glass.enabled && !hidden && <div className="chromeSheet" aria-hidden="true"/>}
       {switch26.preview&&!locked&&!panel&&<Switcher cycle={switch26.preview} rows={rows} tr={tr} previews={previews} hide={db.streamer||privateTab||db.clear} finish={switch26.finish}/>}
       {db.dock26&&!showing26&&!locked&&!privateTab&&!db.streamer&&!hidden&&!immersed&&!background&&!context&&!web&&!panel&&!island&&!studio&&!tab.theater&&!fast&&
         <Dock animate={!reduced && !!db.tempo} db={db} send={send} tr={tr} open={openPanel} go={url=>{const t=rows.find(t=>t.url===url);if(t)select(t.id);else create(url)}}/>}
-      {!tab.url && !db.lite26 && db.depthPrism && db.liquidGlass && !reduced && !(db.adaptive24&&strained24) && !pressure && (
+      {!tab.url && !solidUI && !db.lite26 && db.depthPrism && db.liquidGlass && !reduced && !(db.adaptive24&&strained24) && !pressure && (
         <svg width="0" height="0" aria-hidden="true" style={{position:"absolute",pointerEvents:"none"}}>
           <defs><filter id="lens21" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
             <feImage preserveAspectRatio="none" href={lensMap()} result="map"/>
@@ -5341,56 +5419,7 @@ function App() {
         )}
         {!tab.url && (
           <>
-            {!!startup && (
-              <>
-                <div
-                  key={[activeScene, wall, db.tone, video].join("-")}
-                  className="wall"
-                  style={{
-                    filter:
-                      "blur(" +
-                      db.blur +
-                      "px) brightness(" +
-                      (1 - db.dim / 100) +
-                      ")",
-                  }}
-                >
-                  {activeScene ? null : video && wall < 0 ? (
-                    video.startsWith("video") ? (
-                      <video src={video.slice(5)} muted loop playsInline />
-                    ) : (
-                      <img src={video} />
-                    )
-                  ) : null}
-                </div>
-                {!activeScene && (!video || wall >= 0) && (
-                  <Background
-                    look={{
-                      ...db.look,
-                      gradient: wall < 0 && db.look.gradient && !db.daily,
-                    }}
-                    paused={fast || saving || !!panel || background}
-                  />
-                )}
-                {(activeScene > 0 || db.particles > 0) && (
-                  <Scenery
-                    key={activeScene}
-                    db={
-                      limit14===sceneData.fps ? sceneData : {...sceneData, fps:limit14}
-                    }
-                    paused={reduced || !!panel || background}
-                    level={level7}
-                  />
-                )}
-                {db.dim26 && (bright22 || activeScene>=51) && <div className="shade26" aria-hidden="true"/>}
-                {db.spark14 && !safe && (
-                  <Stardust paused={reduced || !!panel || background} />
-                )}
-                {db.depth && !db.dayOrbit && (
-                  <Depth paused={reduced || !!panel || background} />
-                )}
-              </>
-            )}
+            {!glass.enabled && backdrop}
             {(!db.cleanPrism || editingBoard || studio || privateTab) && <>
             {!boardEnabled && db.portal && !studio && !privateTab && (
               <div className="portalstrip">
@@ -5842,7 +5871,7 @@ function App() {
             }
           >
             {panel==="settings"&&(<div className="settingsRail25"><div className="settingsNav">
-                  <small>VANTA　/　GLIDE</small>
+                  <small>VANTA</small>
                   {[
                     tr("Общие", "General"),
                     tr("Внешний вид", "Appearance"),
@@ -7208,31 +7237,7 @@ function App() {
                       }}
                     />
                   </label>
-                  <label>
-                    {tr("Материал окна", "Window backdrop")}
-                    <select
-                      value={db.glass}
-                      onChange={(e) => save({ glass: +e.target.value })}
-                    >
-                      <option value="1">{tr("Сплошной", "Solid")}</option>
-                      <option value="2">Mica</option>
-                      <option value="3">Acrylic</option>
-                    </select>
-                  </label>
                   {flag("oled16", "OLED")}
-                  {flag("liquidGlass", "Liquid Glass")}
-                  <label>
-                    {tr("Непрозрачность стекла", "Glass opacity")} ·{" "}
-                    {db.glassAlpha}%
-                    <input
-                      type="range"
-                      min={55}
-                      max={100}
-                      disabled={!db.liquidGlass}
-                      value={db.glassAlpha}
-                      onChange={(e) => save({ glassAlpha: +e.target.value })}
-                    />
-                  </label>
                   <label>
                     {tr("Минималистичный режим", "Minimal interface")}
                     <input

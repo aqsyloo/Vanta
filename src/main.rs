@@ -266,11 +266,14 @@ fn main() {
     let mut measured=false;
     let safe = std::env::args_os().nth(1).is_some_and(|v|v=="--safe-mode");
     // Local preview builds must never migrate the installed browser's profile.
-    let profile = match (option_env!("VANTA_PREVIEW") == Some("1"), safe) {
-        (true, false) => "VantaBrowser-ContinuumPreview",
-        (true, true) => "VantaBrowser-ContinuumPreview-Safe",
-        (false, true) => "VantaBrowser-Safe",
-        (false, false) => "VantaBrowser",
+    let preview = option_env!("VANTA_PREVIEW");
+    let profile = match (preview, safe) {
+        (Some("liquid"), false) => "VantaBrowser-LiquidPreview",
+        (Some("liquid"), true) => "VantaBrowser-LiquidPreview-Safe",
+        (Some("1"), false) => "VantaBrowser-ContinuumPreview",
+        (Some("1"), true) => "VantaBrowser-ContinuumPreview-Safe",
+        (_, true) => "VantaBrowser-Safe",
+        (_, false) => "VantaBrowser",
     };
     let slot = profile_slot22(std::env::args_os().nth(1).as_deref().and_then(|v| v.to_str()));
     let base = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap());
@@ -298,7 +301,8 @@ fn main() {
         if !safe && loaded.0.as_ref().is_some_and(|db| {
             db["clear"] != true && db["seenBuild"].as_str().is_some_and(|v| v != version)
         }) {
-            let folder = if slot == 0 {String::from("VantaBackups")} else {format!("VantaBackups-Profile-{slot}")};
+            let prefix = if preview == Some("liquid") {"VantaBackups-LiquidPreview"} else {"VantaBackups"};
+            let folder = if slot == 0 {String::from(prefix)} else {format!("{prefix}-Profile-{slot}")};
             let profile = initial_settings.parent().unwrap();
             let backups = profile.with_file_name(folder);
             upgrade::snapshot(profile, &backups, version)?;
@@ -308,7 +312,7 @@ fn main() {
     let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA · Safe Mode"}else{"VANTA · Glide"})
+        .with_title(if safe {"VANTA · Safe Mode"}else if preview==Some("liquid") {"VANTA · Liquid Glass Preview"}else{"VANTA · Glide"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
@@ -903,7 +907,9 @@ notify(&ui, msg)
                     ),
                     "policy"=>{rules.set(msg["sites"].clone());for v in tabs.values(){let _=eclipse::tracking(v,rules.option("strict"));if rules.keep(v){let _=command(v,"wake",&msg,p.clone());}}},
                     "glass" => {
-                        evolution::glass(&win, msg["mode"].as_i64().unwrap_or(2).clamp(1, 3) as i32)
+                        let mode = msg["mode"].as_i64().unwrap_or(1).clamp(1, 3) as i32;
+                        let applied = if evolution::glass(&win, mode) { mode } else { 1 };
+                        notify(&ui, json!({"op":"windowMaterial","mode":applied}));
                     }
                     "full" => {
                         full = !full;
@@ -1103,7 +1109,7 @@ notify(&ui, msg)
                         let arg = std::env::args().nth(1).filter(|s| valid(s));
                         notify(
                             &ui,
-                            json!({"op":"init","installed24":updater::supported(),"slot22":slot,"name23":std::env::var("VANTA_SILK_NAME").unwrap_or_default(),"avatar23":std::env::var("VANTA_SILK_AVATAR").unwrap_or_default(),"safe":safe,"setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
+                            json!({"op":"init","liquidPreview":preview==Some("liquid"),"installed24":updater::supported(),"slot22":slot,"name23":std::env::var("VANTA_SILK_NAME").unwrap_or_default(),"avatar23":std::env::var("VANTA_SILK_AVATAR").unwrap_or_default(),"safe":safe,"setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
                         );
                     }
                     "save" => {

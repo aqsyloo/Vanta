@@ -55,6 +55,7 @@ fs.writeFileSync(
     fs.readFileSync("src/mirage24.css","utf8") +
     fs.readFileSync("src/relay25.css","utf8") +
     fs.readFileSync("src/glide26.css","utf8") +
+    fs.readFileSync("src/liquid.css","utf8") +
     '</style><div id="root"></div><script>' +
     js.replaceAll("</script", "<\\/script") +
     "</script>",

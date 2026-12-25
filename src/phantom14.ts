@@ -6,7 +6,6 @@ export const controls14 = {
   wallpaperTint: true,
   wallBudget: "auto" as "auto" | "eco" | "full",
   spark14: false,
-  glassAlpha: 89,
   searchPlace: "center",
   finish22: 0,
   layout23:"tiles",
