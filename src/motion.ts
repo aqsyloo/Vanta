@@ -1,4 +1,4 @@
-export const rates = [10, 15, 20, 30, 60, 90, 120, 144];
+export const rates = [10, 15, 20, 30, 60, 90, 120, 144, 165, 240];
 // Import aliases for existing .nexuswall files only.
 export const landscapes = [
   "Aurora",

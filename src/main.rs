@@ -268,8 +268,8 @@ fn main() {
     // Local preview builds must never migrate the installed browser's profile.
     let preview = option_env!("VANTA_PREVIEW");
     let profile = match (preview, safe) {
-        (Some("liquid"), false) => "VantaBrowser-LiquidPreview",
-        (Some("liquid"), true) => "VantaBrowser-LiquidPreview-Safe",
+        (Some("lumen"), false) => "VantaBrowser-LumenPreview",
+        (Some("lumen"), true) => "VantaBrowser-LumenPreview-Safe",
         (Some("1"), false) => "VantaBrowser-ContinuumPreview",
         (Some("1"), true) => "VantaBrowser-ContinuumPreview-Safe",
         (_, true) => "VantaBrowser-Safe",
@@ -301,7 +301,7 @@ fn main() {
         if !safe && loaded.0.as_ref().is_some_and(|db| {
             db["clear"] != true && db["seenBuild"].as_str().is_some_and(|v| v != version)
         }) {
-            let prefix = if preview == Some("liquid") {"VantaBackups-LiquidPreview"} else {"VantaBackups"};
+            let prefix = if preview == Some("lumen") {"VantaBackups-LumenPreview"} else {"VantaBackups"};
             let folder = if slot == 0 {String::from(prefix)} else {format!("{prefix}-Profile-{slot}")};
             let profile = initial_settings.parent().unwrap();
             let backups = profile.with_file_name(folder);
@@ -312,7 +312,7 @@ fn main() {
     let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA · Safe Mode"}else if preview==Some("liquid") {"VANTA · Liquid Glass Preview"}else{"VANTA · Glide"})
+        .with_title(if safe {"VANTA · Safe Mode"}else if preview==Some("lumen") {"VANTA · Lumen 2.0.0 Alpha"}else{"VANTA · Lumen"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_theme(Some(Theme::Dark))
@@ -1109,7 +1109,7 @@ notify(&ui, msg)
                         let arg = std::env::args().nth(1).filter(|s| valid(s));
                         notify(
                             &ui,
-                            json!({"op":"init","liquidPreview":preview==Some("liquid"),"installed24":updater::supported(),"slot22":slot,"name23":std::env::var("VANTA_SILK_NAME").unwrap_or_default(),"avatar23":std::env::var("VANTA_SILK_AVATAR").unwrap_or_default(),"safe":safe,"setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
+                            json!({"op":"init","lumenPreview":preview==Some("lumen"),"installed24":updater::supported(),"slot22":slot,"name23":std::env::var("VANTA_SILK_NAME").unwrap_or_default(),"avatar23":std::env::var("VANTA_SILK_AVATAR").unwrap_or_default(),"safe":safe,"setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
                         );
                     }
                     "save" => {

@@ -178,7 +178,8 @@ async function measure() {
     res.end('<title>'+name+'</title><a style="display:block;width:380px;height:340px" href="/arrived">Open page</a>');
   });
   const dir = mkdtempSync(path.join(os.tmpdir(), "vanta-switch-"));
-  const profile = path.join(dir, "VantaBrowser");
+  const lumen = process.argv.includes("--lumen");
+  const profile = path.join(dir, process.env.LUMEN_EXE?"VantaBrowser-LumenPreview":"VantaBrowser");
   mkdirSync(profile);
   const url = "http://127.0.0.1:" + (await listen(server)) + "/";
   server.unref();
@@ -192,7 +193,8 @@ async function measure() {
       seenBuild: require("node:fs")
         .readFileSync("src/release.ts", "utf8")
         .match(/build = "([^"]+)"/)[1],
-      scene: process.argv.includes("--glide") ? 53 : (process.argv.includes("--relay")||process.argv.includes("--mirage")) ? 46 : 28,
+      ...(lumen ? {dock26:true,spaceWall:[-1,75,71,-1],traceLight:true} : {}),
+      scene: lumen ? 63 : process.argv.includes("--glide") ? 53 : (process.argv.includes("--relay")||process.argv.includes("--mirage")) ? 46 : 28,
       lang: process.argv.includes("--native") ? "ru" : process.argv[2] || "ru",
       auto: false,
       updates: false,
@@ -203,8 +205,9 @@ async function measure() {
       session: Array.from({ length: 3 }, (_, i) => ({
         id: i + 1,
         space: 0,
+        folder:lumen&&i>0?"Studio":undefined,
         title: ["Design notes", "Studio", "Music"][i],
-        url: url + (i + 1),
+        url: lumen && i>0 ? url.replace("http:","https:")+(i+1) : url + (i + 1),
       })),
     }),
   );
@@ -223,6 +226,7 @@ async function measure() {
     writeFileSync(path.join(target,"Setup.exe"),"This is a test marker only.");
     binary=path.join(target,"vanta.exe");
   }
+  if(process.env.LUMEN_EXE)binary=path.resolve(process.env.LUMEN_EXE);
   const app = spawn(binary,
     [],
     {
@@ -259,6 +263,7 @@ async function measure() {
       url,
     );
     p = page;
+    if(lumen){await require("./check-lumen.cjs")(p);return}
     if (burst) {
       await p.waitForFunction(()=>document.querySelector(".tabs .row.on")?.innerText.includes("Reload 501"), undefined, {timeout:300000});
       assert.equal(requests.filter(r=>r==="/1").length,501);

@@ -1,4 +1,12 @@
-# Privacy in VANTA 1.16.0 Glide
+# Privacy in VANTA 2.0.0 Lumen Alpha
+
+The Windows preview uses `%LOCALAPPDATA%\VantaBrowser-LumenPreview` and separate upgrade backups under `%LOCALAPPDATA%\VantaBackups-LumenPreview`. Automatic updates start disabled. The installer and mobile sections below describe the existing releases.
+
+## Spaces and permissions
+
+The profile keeps up to 12 layouts, each with up to 64 HTTPS tabs. A layout can include full addresses with query strings and fragments, titles, group names, pins, the split view and a built-in wallpaper number. Private browsing and detached windows are excluded. Review saved layouts separately from history, especially after moving tabs between spaces. The destination reopens pages using its own sessions.
+
+The temporary camera and microphone option prevents new WebView2 permission decisions from being saved. It does not revoke previous grants or interrupt active capture.
 
 ## Glide controls
 

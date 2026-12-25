@@ -39,7 +39,7 @@ if($env:VANTA_CHECK_ONLY -eq 'yes'){
  Write-Output $line
  exit
 }
-if([version](($tag.Substring(1) -split '-')[0]) -le [version]'1.16.0'){Write-Output 'current';exit}
+if([version](($tag.Substring(1) -split '-')[0]) -le [version]'2.0.0'){Write-Output 'current';exit}
 if($env:VANTA_TAG -cne $tag){throw 'Release changed. Check again.'}
 $asset=$asset[0]
 if($asset.state -ne 'uploaded' -or $asset.digest -cnotmatch '^sha256:[a-f0-9]{64}$' -or

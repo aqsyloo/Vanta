@@ -714,7 +714,7 @@ export function Hub({
         ))}
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
-      <p>1.16.0 Glide　·　{tr("Переключайтесь между недавними вкладками, закрепляйте сайты в Dock и выбирайте один из трёх видов стекла.","Switch between recent tabs, pin sites to the Dock and choose from three glass finishes.")}</p>
+      <p>2.0.0 Lumen　·　{tr("Настройте стекло, сохраните раскладки в пространствах и попробуйте 30 новых живых обоев.","Tune the glass, save layouts in Spaces and try 30 new live wallpapers.")}</p>
       <p>1.15.0 Relay　·　{tr("Передавайте ветки через Link, настраивайте пространства и выбирайте канал обновлений.","Send tab trails with Link, customize Spaces and choose an update channel.")}</p>
       <p>
         1.13.1 Silk　·　{tr("Исправлены выделение и ввод адреса после перехода на сайт.","Fixed selecting and editing the address after navigation.")}

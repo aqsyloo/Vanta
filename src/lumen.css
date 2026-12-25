@@ -1,0 +1,805 @@
+/* Lumen. Use one backdrop per sheet. Only highlights and content move. */
+#root .lumen27 {
+  --gleam27: inset 0 1px 0 #ffffff60, inset 0 -1px 0 #ffffff19, inset 1px 0 #ffffff28, inset -1px 0 #ffffff13;
+  --pane27:
+    linear-gradient(147deg, #ffffff17, transparent 58%, #ffffff07),
+    color-mix(in srgb, var(--panel) 62%, transparent);
+  --faint27: color-mix(in srgb, currentColor 9%, transparent);
+  --line27: color-mix(in srgb, currentColor 14%, transparent);
+  --swift27: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#root .lumen27 .glint27 {
+  position: fixed;
+  inset: 0 auto auto 0;
+  height: 76px;
+  width: 232px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 16;
+  background: radial-gradient(ellipse at center, #ffffff1e, transparent 69%);
+  transition: opacity 180ms ease;
+}
+#root .lumen27.liquidWindow .chromeSheet {
+  background:
+    linear-gradient(112deg, #eef5ff0f, transparent 46%, #d1e4ff07),
+    color-mix(in srgb, var(--ink-glass) calc(24% + var(--density) * 0.76), transparent);
+  box-shadow:
+    inset 0 1px #ffffff38,
+    inset 0 -1px #ffffff14;
+}
+#root .lumen27.liquidWindow header .address {
+  background: linear-gradient(167deg, #ffffff1d, transparent 35%), var(--selection-glass);
+  box-shadow:
+    var(--gleam27),
+    0 3px 8px #0001;
+  border-color: #ffffff21;
+}
+#root .lumen27.liquidWindow header .address:focus-within {
+  background: var(--text-glass);
+  box-shadow:
+    var(--gleam27),
+    0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+#root .lumen27.liquidWindow :is(.tabs .row.on, .tabs .indicator13) {
+  border-radius: 17px;
+  box-shadow: var(--gleam27);
+  border-color: #ffffff17;
+}
+#root .lumen27.liquidWindow .minimalA .homeCore .searchA {
+  box-shadow:
+    var(--gleam27),
+    0 12px 30px #0304113d;
+  background: linear-gradient(106deg, #ffffff21, transparent 32%, #ffffff08 84%), var(--skin-glass);
+  border: 1px solid #ffffff36;
+}
+#root .lumen27.liquidWindow .minimalA .homeCore .searchA:focus-within {
+  background: var(--sheet-glass);
+  border-color: var(--accent);
+  box-shadow:
+    var(--gleam27),
+    0 0 0 3px #accfff20;
+}
+#root .lumen27 .minimalA .homeCore :is(.wordA, .emblemA) {
+  filter: drop-shadow(0 3px 10px #02061f66);
+}
+#root .lumen27 .minimalA .aLinks:not(.folder21) {
+  width: fit-content;
+  max-width: 92%;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+#root .lumen27 .minimalA .favorites23 {
+  width: min(506px, 88%);
+}
+#root .lumen27 .minimalA .aLinks button {
+  min-width: 0;
+}
+#root .lumen27 .folderPreview27 {
+  display: flex;
+  gap: 3px;
+}
+#root .lumen27 .folderPreview27 i {
+  font-size: 11px;
+  background: #ffffff1a;
+  border-radius: 7px;
+  min-width: 18px;
+}
+#root .lumen27.clean27 .minimalA :is(.favorites23, .aLinks, .folders21, .timeA, .actionsA, .emblemA, .wordA),
+#root .lumen27.clean27 :is(.bottom, .planet12) {
+  display: none;
+}
+#root .lumen27 .rail27 {
+  position: absolute;
+  top: 18px;
+  left: 22px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  border: 1px solid #ffffff1f;
+  border-radius: 24px;
+  color: white;
+  background: linear-gradient(135deg, #ffffff14, transparent), #080d1b73;
+  box-shadow:
+    var(--gleam27),
+    0 4px 13px #0002;
+  backdrop-filter: var(--diffusion, none);
+}
+#root .lumen27 .rail27 > i {
+  height: 13px;
+  width: 1px;
+  background: #ffffff42;
+}
+#root .lumen27 .rail27 button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 0 12px;
+  height: 31px;
+  border-radius: 17px;
+  color: inherit;
+  background: transparent;
+}
+#root .lumen27 .rail27 button:hover {
+  background: #ffffff1c;
+}
+#root .lumen27 .rail27 svg {
+  width: 15px;
+  height: 15px;
+}
+#root .lumen27.dialogInactive .rail27 {
+  visibility: hidden;
+}
+#root .lumen27 .editor27 {
+  position: fixed;
+  inset: 115px 15px auto auto;
+  margin: 0;
+  width: min(394px, 46vw);
+  max-height: calc(100vh - 130px);
+  border: 1px solid #ffffff2a;
+  color: #f6f7ff;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 28px;
+  padding: 0;
+  scrollbar-width: thin;
+  background: linear-gradient(142deg, #ffffff15, transparent 58%, #d5e6ff07), #0b1021c9;
+  backdrop-filter: var(--diffusion, none);
+  box-shadow:
+    var(--gleam27),
+    0 24px 78px #0005;
+}
+#root .lumen27 .editor27::backdrop {
+  background: #03061131;
+}
+#root .lumen27 .inset27 {
+  padding: 20px;
+}
+#root .lumen27 :is(.editor27, .history27, .shield27, .game27, .pulse27, .options27) {
+  & button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: inherit;
+    min-height: 32px;
+    background: var(--faint27);
+    border-radius: 16px;
+    border: 0;
+    padding: 6px 12px;
+    font-size: 13px;
+    width: auto;
+    height: auto;
+    box-shadow: none;
+  }
+  & button:hover:not(:disabled) {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
+  & button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  & svg.lucide {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    stroke-width: 1.75;
+  }
+  & h3 {
+    font-size: 21px;
+    font-weight: 550;
+    margin: 20px 0 12px;
+  }
+  & h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 17px 0 10px;
+    font-size: 15px;
+  }
+  & small {
+    display: block;
+    color: inherit;
+    opacity: 0.73;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  & .segment27 {
+    display: flex;
+    background: #8496bb20;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 24px;
+  }
+  & .segment27 button {
+    flex: 1;
+    background: transparent;
+  }
+  & .segment27 button[aria-pressed="true"] {
+    background: #92aff433;
+    box-shadow: var(--gleam27);
+  }
+  & .option27,
+  & .r27,
+  & .route27 {
+    width: 100%;
+    padding: 10px 0;
+    gap: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--line27);
+    border-radius: 0;
+    text-align: left;
+    min-height: 41px;
+    height: auto;
+    margin: 0;
+  }
+  & .option27 span {
+    flex: 1;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  & .option27 i {
+    width: 33px;
+    height: 20px;
+    flex: none;
+    border-radius: 20px;
+    background: #8891a657;
+    box-shadow: var(--gleam27);
+    padding: 3px;
+  }
+  & .option27 i:after {
+    content: "";
+    display: block;
+    width: 14px;
+    height: 14px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px #0003;
+  }
+  & .option27[aria-checked="true"] i {
+    background: var(--accent);
+  }
+  & .option27[aria-checked="true"] i:after {
+    transform: translateX(13px);
+    background: #10182b;
+  }
+  & .r27 input {
+    flex: 1;
+    min-width: 50px;
+    max-width: 48%;
+    margin-left: auto;
+    accent-color: var(--accent);
+  }
+  & output {
+    min-width: 32px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  & .route27 {
+    justify-content: flex-start;
+    border-bottom: 0;
+  }
+  & .route27 svg:last-child {
+    margin-left: auto;
+  }
+  & .route27 span {
+    opacity: 0.76;
+  }
+}
+#root .lumen27 .editor27 {
+  & .eyebrow27,
+  & .pick27 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  & .eyebrow27 {
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  & .eyebrow27 button {
+    margin-left: auto;
+    padding: 8px;
+  }
+  & .pick27 {
+    margin: 18px 0 11px;
+  }
+  & .pick27 b {
+    font-size: 19px;
+    font-weight: 520;
+    letter-spacing: -0.4px;
+  }
+  & .pick27 span {
+    font-size: 12px;
+    opacity: 0.65;
+    margin-left: auto;
+  }
+  & .pick27 button {
+    padding: 7px 8px;
+  }
+  & .art27 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  & .art27 button {
+    display: block;
+    position: relative;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 13px;
+    text-align: left;
+  }
+  & .art27 img {
+    width: 100%;
+    aspect-ratio: 1.53;
+    object-fit: cover;
+    display: block;
+  }
+  & .art27 span {
+    display: block;
+    font-size: 12px;
+    padding: 7px 9px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .art27 button[aria-pressed="true"] {
+    outline: 2px solid #aad7ff;
+    outline-offset: 1px;
+    background: #9fcaff30;
+  }
+  & .art27 svg {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 19px;
+    height: 19px;
+    background: white;
+    color: #101626;
+    border-radius: 50%;
+    padding: 3px;
+  }
+  & .choice27 {
+    margin-top: 8px;
+    padding: 7px;
+    width: 100%;
+    gap: 16px;
+    justify-content: flex-start;
+  }
+  & .choice27 img {
+    width: 86px;
+    height: 50px;
+    object-fit: cover;
+    border-radius: 11px;
+  }
+  & .choice27 svg {
+    margin-left: auto;
+    margin-right: 10px;
+  }
+}
+#root .lumen27 :is(.history27, .game27, .shield27) {
+  display: block;
+  background: var(--faint27);
+  padding: 16px;
+  border-radius: 21px;
+  box-shadow: inset 0 1px #ffffff28;
+  margin: 10px 0;
+}
+#root .lumen27 :is(.history27, .shield27) {
+  & .cap27 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  & .cap27 b {
+    font-size: 16px;
+    font-weight: 560;
+  }
+  & .cap27 span {
+    font-size: 12px;
+    opacity: 0.74;
+  }
+  & .colors27 {
+    display: flex;
+    margin-left: auto;
+    gap: 7px;
+  }
+  & .colors27 button {
+    height: 16px;
+    width: 16px;
+    min-height: 0;
+    border-radius: 50%;
+    padding: 0;
+  }
+  & .colors27 button[aria-pressed="true"] {
+    outline: 1px solid currentColor;
+    outline-offset: 2px;
+  }
+  & .spaceGrid27 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    margin: 10px 0;
+  }
+  & .spaceTarget27 {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    color: white;
+    justify-content: space-between;
+    align-items: flex-end;
+    min-height: 83px;
+    padding: 12px;
+  }
+  & .spaceTarget27:disabled {
+    opacity: 1;
+    outline: 2px solid var(--accent);
+  }
+  & .spaceTarget27 img {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    mask-image: linear-gradient(black 23%, #0004);
+  }
+  & .spaceTarget27 b {
+    text-shadow: 0 2px 6px black;
+  }
+  & .groups27 {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 8px 0;
+  }
+  & .groups27 button {
+    max-width: 100%;
+    overflow: hidden;
+  }
+  & .groups27 button[draggable="true"] {
+    cursor: grab;
+  }
+  & form {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+  & form input {
+    border: 1px solid var(--line27);
+    background: #080f1c1c;
+    min-width: 0;
+    flex: 1;
+    padding: 8px 13px;
+    border-radius: 22px;
+    color: inherit;
+  }
+  & form button {
+    background: color-mix(in srgb, var(--accent) 23%, transparent);
+  }
+  & .memory27 {
+    display: flex;
+    margin: 9px 0;
+    gap: 6px;
+    align-items: center;
+  }
+  & .memory27 button:first-child {
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  & .memory27 img {
+    width: 56px;
+    height: 38px;
+    object-fit: cover;
+    border-radius: 10px;
+  }
+  & .memory27 span {
+    min-width: 0;
+    flex: 1;
+  }
+  & .memory27 b {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .memory27 small {
+    font-size: 11px;
+  }
+}
+#root .lumen27 .stat27 {
+  display: flex;
+  align-items: center;
+  padding: 13px 15px 20px;
+  gap: 20px;
+  background: linear-gradient(124deg, #73baff26, #9a88ff0e);
+  border-radius: 19px;
+}
+#root .lumen27 .stat27 strong {
+  display: block;
+  font: 400 36px/1.1 "Segoe UI";
+  letter-spacing: -1px;
+}
+#root .lumen27 .stat27 p {
+  font-size: 12px;
+  margin: 5px 0 0;
+}
+#root .lumen27 .bars27 {
+  display: flex;
+  flex: 1;
+  align-items: end;
+  justify-content: space-around;
+  min-width: 90px;
+}
+#root .lumen27 .bars27 i {
+  display: block;
+  margin-bottom: 6px;
+  width: 13px;
+  border-radius: 9px;
+  background: linear-gradient(var(--accent), #819afa77);
+}
+#root .lumen27 .meters27 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+#root .lumen27 .meters27 div {
+  padding: 10px 14px;
+  background: var(--faint27);
+  border-radius: 14px;
+}
+#root .lumen27 .meters27 b {
+  font-size: 20px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+#root .lumen27 .islandBody {
+  border-radius: 27px;
+  max-height: calc(100vh - 95px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#root .lumen27 .islandBody .tools small {
+  letter-spacing: 0.13em;
+}
+#root .lumen27 .pulse27 .song27 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#root .lumen27 .pulse27 .song27 img {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 13px;
+}
+#root .lumen27 .pulse27 .song27 div {
+  min-width: 0;
+  flex: 1;
+}
+#root .lumen27 .pulse27 .song27 b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#root .lumen27 .islandBody .barsA i {
+  width: 4%;
+  border-radius: 10px;
+}
+#root .lumen27 :is(.siteMenu, .glassSuggestions, .suggest, .context, .cmd13) {
+  border-radius: 20px;
+}
+#root .lumen27:is(.solidWindow, .eco27, .lite26) :is(.rail27, .editor27) {
+  backdrop-filter: none;
+  background: #151b29;
+}
+#root .lumen27.eco27 :is(.windowScene, .chromeSheet, .searchA, .aLinks, .dock26, article, .islandBody) {
+  backdrop-filter: none;
+}
+@keyframes present27 {
+  from {
+    transform: translate3d(12px, -3px, 0) scale(0.965);
+    opacity: 0;
+  }
+}
+@keyframes rise27 {
+  from {
+    transform: translateY(7px) scale(0.985);
+    opacity: 0;
+  }
+}
+@keyframes unfold27 {
+  from {
+    opacity: 0;
+    transform: scale(0.88, 0.96);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #root .lumen27:not(.instant, .lite26, .lean24) {
+    & .editor27[open] {
+      transform-origin: top right;
+      animation: present27 0.24s var(--swift27);
+    }
+    & .option27 i:after {
+      transition: transform 0.19s var(--swift27);
+    }
+    & .dock26 button:is(:hover, :focus-visible) {
+      transform: translateY(-5px) scale(1.13);
+    }
+    & .dock26 button:has(+ button:hover),
+    & .dock26 button:hover + button {
+      transform: translateY(-2px) scale(1.045);
+    }
+    & :is(.rail27, .art27, .history27, .shield27, .game27) {
+      animation: rise27 0.21s var(--swift27);
+    }
+    & :is(.option27, .route27, .dock26, .art27, .rail27, .segment27, .colors27) button:active {
+      transform: scale(0.95);
+    }
+    & .islandBody {
+      transform-origin: top right;
+      animation: unfold27 0.215s var(--swift27);
+    }
+    & .tabs:not(.moving13) .row.on:hover svg {
+      transition: transform 0.18s var(--swift27);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root
+    .lumen27
+    :is(.editor27, .rail27, .dock26, .art27, .history27, .islandBody, .option27 i:after, .segment27 button) {
+    animation: none;
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  #root .lumen27 :is(.editor27, .rail27, .segment27, .option27 i) {
+    border: 1px solid ButtonText;
+  }
+  #root .lumen27 .option27[aria-checked="true"] i {
+    background: Highlight;
+  }
+}
+
+/* Navigation keeps native window and WebView boundaries untouched. */
+#root .lumen27 header .nav27 {
+  display: contents;
+}
+#root .lumen27.liquidWindow header .nav27:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border: 1px solid #ffffff16;
+  border-radius: 26px;
+  background: linear-gradient(155deg, #ffffff13, #ffffff05), var(--selection-glass);
+  box-shadow:
+    inset 0 1px #ffffff38,
+    0 2px 7px #04061217;
+}
+#root .lumen27.liquidWindow header .nav27 button {
+  border-radius: 18px;
+  height: 34px;
+  width: 34px;
+  flex-shrink: 0;
+}
+#root .lumen27.liquidWindow header .nav27 button:hover:not(:disabled) {
+  background: var(--selection-glass);
+  box-shadow: inset 0 1px #ffffff24;
+}
+#root .lumen27.liquidWindow header .nav27 button.on {
+  background: var(--lens-glass);
+}
+#root .lumen27.liquidWindow .timeA {
+  background: linear-gradient(150deg, #ffffff12, transparent), #070b1f66;
+  border: 1px solid #ffffff23;
+  box-shadow: inset 0 1px #ffffff28;
+  padding: 6px 15px;
+  min-height: 44px;
+  border-radius: 30px;
+  color: white;
+  backdrop-filter: var(--diffusion);
+}
+#root .lumen27 .timeA .date27 {
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  color: inherit;
+  background: transparent;
+  width: auto;
+  height: auto;
+  padding: 2px 5px;
+  opacity: 0.89;
+}
+#root .lumen27 .timeA .date27:hover {
+  text-decoration: underline;
+}
+#root .lumen27.liquidWindow article .head {
+  background: transparent;
+  backdrop-filter: none;
+  position: relative;
+}
+#root .lumen27 .history27 .option27:hover,
+#root .lumen27 .game27 .option27:hover,
+#root .lumen27 .shield27 .option27:hover,
+#root .lumen27 .options27 .option27:hover,
+#root .lumen27 .inset27 .option27:hover,
+#root .lumen27 :is(.pulse27, .inset27, .game27, .shield27) .route27:hover {
+  background: transparent;
+  color: var(--accent);
+}
+#root .lumen27 .history27 {
+  scroll-margin-top: 14px;
+}
+#root .lumen27 .history27 .spaceTarget27:is(:hover, :focus-visible) {
+  outline: 2px solid var(--accent);
+}
+#root .lumen27 .shield27 .stat27 small {
+  font-variant-numeric: tabular-nums;
+}
+#root .lumen27 .art27 button {
+  min-width: 0;
+}
+#root .lumen27 :is(.rail27, .option27, .islandBody) svg {
+  flex-shrink: 0;
+}
+#root .lumen27:not(.light) .islandBody .islandStats b {
+  color: white;
+}
+@media (max-width: 1020px) {
+  #root .lumen27.liquidWindow header .nav27:not(:empty) {
+    padding: 1px 3px;
+    gap: 0;
+  }
+  #root .lumen27.liquidWindow header .nav27 button {
+    width: 29px;
+    height: 31px;
+  }
+  #root .lumen27.liquidWindow .timeA {
+    max-width: 175px;
+  }
+  #root .lumen27 .timeA .date27 {
+    font-size: 11px;
+  }
+}
+@media (max-height: 680px) {
+  #root .lumen27 .rail27 {
+    top: 10px;
+    left: 15px;
+  }
+  #root .lumen27 .minimalA .favorites23 {
+    margin-top: 14px;
+  }
+  #root .lumen27 .editor27 .inset27 {
+    padding: 12px 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #root .lumen27:not(.instant, .lite26, .lean24) .nav27 button:active:not(:disabled) {
+    transform: scale(0.92);
+  }
+  #root .lumen27:not(.instant, .lite26, .lean24) .nav27 button {
+    transition: transform 0.15s var(--swift27);
+  }
+}

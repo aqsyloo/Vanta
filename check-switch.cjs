@@ -58,7 +58,7 @@ async function measure(size, guards = false) {
     );
   });
   const dir = mkdtempSync(path.join(os.tmpdir(), "vanta-switch-"));
-  const profile = path.join(dir, "VantaBrowser");
+  const profile = path.join(dir, process.env.LUMEN_EXE?"VantaBrowser-LumenPreview":"VantaBrowser");
   mkdirSync(profile);
   const url = "http://127.0.0.1:" + (await listen(server)) + "/";
   server.unref();
@@ -89,7 +89,7 @@ async function measure(size, guards = false) {
   );
   const started = Date.now();
   const app = spawn(
-    process.env.VANTA_TEST_EXE ||
+    process.env.LUMEN_EXE || process.env.VANTA_TEST_EXE ||
       path.join(__dirname, "target", "release", "vanta.exe"),
     [],
     {

@@ -454,6 +454,134 @@ vec3 continuum(vec2 p,float t,int n){
  }
  return c;
 }
+// Lumen optics
+// Lumen. Five families with six individually composed light studies.
+vec3 lumen(vec2 p,float t,int n) {
+ int i=n-63, group=i/6;
+ float v=float(i%6), a=v*2.39, h=t*.082;
+ vec3 pigments[30]=vec3[30](vec3(0.561,0.839,1.000),
+ vec3(0.412,0.624,1.000),
+ vec3(0.471,1.000,0.882),
+ vec3(1.000,0.580,0.808),
+ vec3(1.000,0.714,0.325),
+ vec3(0.725,0.584,1.000),
+ vec3(0.714,0.796,1.000),
+ vec3(0.976,0.745,0.439),
+ vec3(0.494,0.667,1.000),
+ vec3(0.918,0.894,1.000),
+ vec3(1.000,0.525,0.408),
+ vec3(0.545,0.957,0.839),
+ vec3(0.514,0.776,1.000),
+ vec3(0.447,0.890,0.871),
+ vec3(1.000,0.580,0.525),
+ vec3(0.686,0.643,1.000),
+ vec3(1.000,0.784,0.525),
+ vec3(0.922,0.494,0.690),
+ vec3(0.525,0.671,1.000),
+ vec3(1.000,0.816,0.616),
+ vec3(0.588,0.922,1.000),
+ vec3(0.545,0.875,0.710),
+ vec3(0.804,0.627,1.000),
+ vec3(0.969,0.624,0.514),
+ vec3(0.792,0.863,1.000),
+ vec3(0.408,0.976,0.859),
+ vec3(0.580,0.596,1.000),
+ vec3(1.000,0.686,0.443),
+ vec3(0.412,0.796,1.000),
+ vec3(0.929,0.549,0.776));
+ vec3 light=pigments[i],body=light*light*light;
+ vec3 counter= mix(light.brg,vec3(.37,.45,1.),.24);
+ float aspect=min(1.,size.x/size.y*.68);
+ vec2 q=p+cursor*.042;
+ vec3 c=vec3(.009,.016,.042)+body*.044;
+ if(group==0){
+   // Folded, dispersive optic ribbons. Tilt the normal across each caustic.
+   q=rot(.29*sin(a+.32)+.06*cos(h))*(q+vec2(.07*cos(a),.04*sin(h)));
+   float u=q.x;
+   for(int k=0;k<4;k++){
+      float j=float(k);
+      float y=.26*sin(3.75*u+a+h*.37+.64*j)+.087*cos(6.7*u-.43*j+h)+.07*(j-1.6);
+      float d=q.y-y, f=smoothstep(-.004,.003,d);
+      float z=sin(4.5*u-.93*j+h);
+      vec3 ink=mix(body*.86,counter*.95,.5+.48*z);
+      c*=1.-.56*f;
+      c+=ink*(.38*glow(d,.127)+.43*glow(d-.019,.048)*f);
+      c+=light*(.67+.33*z)*glow(d-.005,.009)+vec3(.9,1.,1.)*glow(d,.00145);
+      c+=counter*.48*glow(d+.0035,.0017);
+      c+=light*.27*glow(d-.052-.026*z,.004)*(.5+.5*cos(u*7.+j+h));
+   }
+   c*=.81+.19*smoothstep(.04,.44,abs(q.x));
+ }else if(group==1){
+   // Planet limb with displaced bands, scattering, eclipses and inclined rings.
+   vec2 b=rot(.46*cos(a)+.11)*(q-vec2(.37*aspect*cos(a+.2),.185*sin(a)-.085));
+   float r=length(b),R=.255+.094*cos(1.2*a);
+   if(i==10||i==11){b=q-vec2(.16*sin(a),-1.14);R=1.09;r=length(b);}
+   vec2 dir=vec2(sin(a+.52),cos(a+.52));
+   float phase=max(.0,dot(b/max(.0001,r),dir));
+   c=sky17(p,t)+body*(.17+.59*phase)*glow(r-R,.076)+.053*light*fbm(4.*q+v);
+   vec2 ring=vec2(b.x,b.y*4.3);float arc=length(ring)/R;
+   vec3 dust=light*(.11+.48*noise(vec2(arc*280.,v)))*smoothstep(1.12,1.19,arc)*(1.-smoothstep(1.94,2.,arc))*(.4+.6*smoothstep(.006,.021,abs(arc-1.63)));
+   if((i==7||i==8)&&b.y>=0.)c+=dust;
+   if(r<R) {
+     vec3 normal=vec3(b/R,sqrt(max(0.,1.-r*r/(R*R))));
+     float mu=max(0.,dot(normal,normalize(vec3(dir,i==6?-.78:-.32+.36*sin(a)))));
+     float storms=noise(normal.xy*14.+h*.6);
+     float cloud=fbm(normal.xy*vec2(4.,i==8?37.:7.)+normal.z*2.+v*4.+storms*.27+vec2(h*.18,0.));
+     c=vec3(.006,.009,.023)+mix(body*.1,light,cloud*cloud*1.65)*mu;
+     if(i==10||i==11)c+=light*.38*pow(noise(b*140.),10.)*cloud*(1.-mu);
+   }
+   if((i==7||i==8)&&b.y<0.)c+=dust;
+   c+=light*(.1+.94*phase)*(glow(r-R,.0045)+.52*glow(r-R,.016));
+   float beacon=length(b-dir*R);
+   c+=vec3(.83,.9,1.)*glow(beacon,.024)*1.62+light*.53*glow(b.y-dir.y*R,.002)*glow(b.x-dir.x*R,.22);
+ }else if(group==2){
+   float sea=-.174+.03*cos(a);
+   float depth=max(sea-q.y,0.);
+   float rip=noise(q*vec2(12.,370.)+vec2(h,h*4.))-.5;
+   q.y+=2.*depth+rip*depth*.21;
+   float x=q.x-.48*cos(a)*aspect;
+   float sun=length(vec2(x,q.y-.105-.063*cos(a)));
+   c+=light*(.42+.37*fbm(q*vec2(2.,7.)+a+h*.28))*exp(-abs(q.y+.014)*3.9);
+   c+=counter*.18*glow(q.y-.16,.19)+light*.44*glow(sun,.115);
+   c=mix(c,vec3(1.,.98,.93),1.-smoothstep(.043+.016*cos(a),.045+.016*cos(a),sun));
+   for(int k=0;k<5;k++) {
+     float j=float(k),xx=q.x+.013*cursor.x*j+j*72.3+v*18.;
+     float ridge=.025-.046*j+.085*sin(xx*5.)+.245*(fbm(vec2(3.7*xx,j))-.5)+.023*noise(vec2(49.*xx,j));
+     float fog=exp(-j*.62);
+     c=mix(c,vec3(.012,.019,.045)+light*fog*(.44+.22*glow(q.y-ridge,.072))+.12*light*glow(q.y-sea,.05),1.-smoothstep(-.001,.001,q.y-ridge));
+   }
+   if(depth>0.)c=c*.68+light*(.03+.25*rip*glow(x,.36)+glow(x,.074)*pow(.51+rip,3.));
+   c+=light*.29*glow(q.y-sea,.038);
+ }else if(group==3){
+   // Brushed mineral surfaces with a narrow interference edge.
+   vec2 z=rot(a*.37+.4)*(q-vec2(.11,-.03));
+   float r=length(z),phi=atan(z.y,z.x);
+   float f=r+.094*cos((3.+mod(v,4.))*phi-4.*r+h)*smoothstep(.0,.44,r)+.028*sin(phi*6.+4.*r-h);
+   c+=body*.2*exp(-r*1.73);
+   for(int j=0;j<5;j++){
+     float b=float(j),m=sin(phi*2.+b*.8+h);
+     float d=f-.17-b*.139-.037*m;
+     c=mix(c,body*.065+counter*.018,smoothstep(-.003,.003,d)*.78);
+     c+=mix(body,light,.5+m*.5)*(.45+.42*m)*glow(d-.022,.049);
+     c+=vec3(.9,.95,1.)*(.54+.46*sin(phi*4.+b+h))*glow(d,.003);
+     c+=light*.20*glow(d+.016,.008);
+   }
+ }else{
+   vec2 z=rot(.52*cos(a))*q;
+   for(int k=0;k<3;k++){
+     float j=float(k),x=z.x+.12*j;
+     float f=z.y-.24*sin(4.*x+a+.74*j+h)-.074*cos(x*8.-h*.78)+.13*(j-1.);
+     float span=.02+.195*(.5+.5*sin(x*5.+j-h));
+     float phase=f/span*66.+1.8*cos(7.*x+h);
+     float thin=(.55+.45*cos(phase))*smoothstep(.04,.136,span);
+     vec3 tint=mix(body,counter,smoothstep(-.47,.53,x+j*.16));
+     c+=tint*(.22+.46*thin*thin)*exp(-abs(f/span)*.84);
+     c+=light*(.47*glow(f,.01)+.27*glow(abs(f)-span,.005));
+   }
+   c+=sky17(p,t)*.45;
+ }
+ return c;
+}
 // Glide • twelve procedural prints. All widths are in viewport heights.
 vec3 glide(vec2 p,float t,int n) {
  float v=float((n-51)%3), slow=t*.085;
@@ -523,7 +651,7 @@ vec3 glide(vec2 p,float t,int n) {
 }
 void main(){
  vec2 uv=(gl_FragCoord.xy-size*.5)/size.y;
- vec3 c=scene>=51?glide(uv,time,scene):continuum(uv,time,scene);
+ vec3 c=scene>=63?lumen(uv,time,scene):scene>=51?glide(uv,time,scene):continuum(uv,time,scene);
  c*=1.-.42*smoothstep(.22,1.08,length(uv));
  c+=.013*(hash(gl_FragCoord.xy)-.5);
  color=vec4(c,1.);
@@ -535,12 +663,21 @@ function workerMain() {
   const c = new OffscreenCanvas(1,1);
   const gl = c.getContext("webgl2",{alpha:false,antialias:false,powerPreference:"low-power"});
   if(!gl) { self.postMessage(null);return; }
-  let frag="", vert="", active=0;
+  let frag="", optics="", vert="", active=0;
   let size:WebGLUniformLocation|null,time:WebGLUniformLocation|null,cursor:WebGLUniformLocation|null;
   const cache=new Map<number,WebGLProgram>();
   self.onmessage=({data})=>{
     if(data.source){
-      frag=data.source; vert=data.vertex;
+      // Only parse the functions used by this family. Older and Lumen scenes
+      // share the noise helpers but not the planet or glass programs.
+      const raw:string=data.source;
+      const start=raw.indexOf("// Lumen optics"), end=raw.indexOf("// Glide •");
+      const main=raw.lastIndexOf("void main()");
+      const dispatch="scene>=63?lumen(uv,time,scene):";
+      frag=(raw.slice(0,start)+raw.slice(end)).replace(dispatch,"");
+      optics=raw.slice(0,raw.indexOf("vec3 dusk("))+raw.slice(start,end)
+        +raw.slice(main).replace(/vec3 c=scene>=63[^;]+;/,"vec3 c=lumen(uv,time,scene);");
+      vert=data.vertex;
       gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
@@ -551,12 +688,12 @@ function workerMain() {
       data.map.close();return;
     }
     const {w,h,id,t,x,y}=data;
-    if(!frag || !Number.isInteger(id) || id<1 || id>62 || gl.isContextLost()){self.postMessage(null);return}
+    if(!frag || !Number.isInteger(id) || id<1 || id>92 || gl.isContextLost()){self.postMessage(null);return}
     if(active!==id){
       let program=cache.get(id);
       if(!program){
         // Feed the driver a constant so it can discard the other scene paths.
-        const specialized=frag.replace("uniform int scene;", "const int scene = "+id+";");
+        const specialized=(id>=63?optics:frag).replace("uniform int scene;", "const int scene = "+id+";");
         program=gl.createProgram()!;
         for(const [type,body] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,specialized]] as const){
           const shader=gl.createShader(type)!;

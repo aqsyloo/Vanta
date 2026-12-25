@@ -35,9 +35,10 @@ impl Hud {
     }
     pub fn configure(&self, m: &Value) {
         use tao::platform::windows::WindowExtWindows;
+        let compact = m["compact"] == true;
         let scale = m["scale"].as_f64().unwrap_or(100.).clamp(75., 150.) / 100.;
-        self.window
-            .set_inner_size(LogicalSize::new(444. * scale, 68. * scale));
+        let (width, height) = if compact { (310., 42.) } else { (444., 68.) };
+        self.window.set_inner_size(LogicalSize::new(width * scale, height * scale));
         let opacity = (m["opacity"].as_f64().unwrap_or(92.).clamp(45., 100.) * 2.55).round() as u8;
         unsafe {
             let h = self.window.hwnd();
@@ -47,7 +48,7 @@ impl Hud {
         }
         let _ = self.view.evaluate_script(&format!(
             "window.session?.({})",
-            json!([m["start"], m["music"], m["ru"],m["track"]])
+            json!([m["start"], m["music"], m["ru"],m["track"],compact])
         ));
     }
     pub fn update(&self, m: &Value) {

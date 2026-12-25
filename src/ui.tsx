@@ -1,4 +1,6 @@
 import { topic, byTopic, topicLabels, profileLabels, avatars } from "./silk23";
+import {lumen,recordMoment,normalizeLumen,galleryScene,activityPressure,type Moment} from "./lumen";
+import {Light,Studio as LumenStudio,LumenPreferences,Privacy,GameStatus,Island,SpaceHistory} from "./LumenView";
 import {spectra, FrameMonitor, Gestures} from "./spectra";
 import { scheduledEnd } from "./prism";
 import { studio, cleanStudio, sceneView, colors as sceneColors, scheduled, sceneId } from "./continuum";
@@ -324,7 +326,7 @@ export type Data = typeof spectra & typeof controls14 &
   typeof horizon &
   typeof phantom &
   typeof eclipse &
-  typeof settings & typeof glassDefaults & typeof glide26 & {
+  typeof settings & typeof glassDefaults & typeof lumen & typeof glide26 & {
     layout: typeof layout;
     glass: number;
     oled16: boolean;
@@ -372,6 +374,8 @@ export type Data = typeof spectra & typeof controls14 &
 const defaults: Data = {
   ...spectra,
   ...glide26,
+  ...lumen,
+  dock26:true,
   ...glassDefaults,
   remembered15: [],
   ...settings,
@@ -386,7 +390,7 @@ const defaults: Data = {
   ...studio,
   ...compact,
   ...controls14,
-  scene: 3,
+  scene: 63,
 
   magnify: {},
   ...phantom,
@@ -606,6 +610,8 @@ function App() {
     [clips, storeClips] = useState<string[]>([]),
     [priority, prioritize] = useState(0);
   const [minimized26,setMinimized26]=useState(false);
+  const [peers27,setPeers27]=useState(0);
+  const [linkNotice,setLinkNotice]=useState("");
   const [inbox26,store26]=useState<InboxItem[]>([]);
   const [hud, hudOn] = useState(false),
     [invisible26, offscreen] = useState(document.hidden);
@@ -831,7 +837,7 @@ function App() {
   const currentRule =
     !privateTab && !db.clear && origin ? db.rules12[origin] : undefined;
   const activeScene = safe ? 0 : sceneId(db.spaceWall[space]) ||
-    (db.schedule26 ? dailyGlide(time.getHours(),time.getDate()) : db.dayOrbit ? scheduled(time.getHours(),db.pulseDay) :
+    (db.galleryClock ? galleryScene(time.getHours(),time.getDate()) : db.schedule26 ? dailyGlide(time.getHours(),time.getDate()) : db.dayOrbit ? scheduled(time.getHours(),db.pulseDay) :
       db.daily ? sceneId(time.getDate()) : sceneId(db.scene));
   const sceneData=sceneView(db,activeScene);
   const homeAccent = sceneColors[activeScene-1];
@@ -991,6 +997,7 @@ function App() {
   }
   const studio23=()=> <>
     <GlassSettings unavailable={!nativeGlass} db={db} tr={tr} save={save} url={privateTab||db.streamer?"":tab.url}/>
+    <LumenPreferences {...{db,save,tr}}/>
     <div className={"studio23 demo23-"+db.layout23+" at23-"+db.searchPlace}>
       <div style={{borderRadius:db.radius}}>
         <div className="top23"><i/><i/><i/><b>vanta</b></div>
@@ -1106,13 +1113,14 @@ function App() {
     [categoryView, categoryPick] = useState(0),
     [moment, now] = useState(Date.now()),
     [island, inflate] = useState(false);
+  useEffect(()=>{if(privateTab||db.streamer||locked)setLinkNotice("")},[privateTab,db.streamer,locked]);
   const [idleIsland15, setIdleIsland15] = useState(false);
   useEffect(() => {
     setIdleIsland15(false);
-    if (current || island || progress || warning || fast || end) return;
+    if (current || island || progress || warning || fast || end || linkNotice) return;
     const handle = setTimeout(() => setIdleIsland15(true), 5500);
     return () => clearTimeout(handle);
-  }, [island, !!current, !!warning, !!progress, !!fast, !!end, id]);
+  }, [island, !!current, !!warning, !!progress, !!fast, !!end, id, !!linkNotice]);
   const islandDelay = useRef(0),
     hoverIsland = useRef(false);
   function islandEnter() {
@@ -1176,7 +1184,7 @@ function App() {
     if (!hud || locked) return;
     const cfg = () =>
       send("hudConfig", {
-        start: gameStart,
+        start: gameStart, compact:db.compactHud,
         ru,
         music: !!current && !privateTab,
         track: !privateTab && !db.streamer ? current?.track?.title?.slice(0,72) || "" : "",
@@ -1193,7 +1201,7 @@ function App() {
     ru,
     !!current,current?.track?.title,db.streamer,
     privateTab,
-    db.hudScale,
+    db.hudScale,db.compactHud,
     db.hudAlpha,
   ]);
   const idle = useRef(new Map<number, number>()),
@@ -1283,6 +1291,53 @@ function App() {
   function dismissSide() {
     sidebarNav("");
     slide(false);
+  }
+  function captureSpace(label:string){
+    if(privateTab||db.streamer||db.clear)return false;
+    const m=recordMoment(rows,space,tiles,ratio,height,activeScene,label);
+    if(!m){message(tr("Сначала откройте HTTPS-сайт","Open an HTTPS page first"));return false}
+    save({moments:[m,...db.moments].slice(0,12)});
+    return true;
+  }
+  function reopenSpace(m:Moment){
+    if(privateTab||db.streamer||db.clear||m.space!==space)return;
+    if(m.pages.some(t=>barred(t.url))){message("VANTA Focus");return}
+    const existing=new Map<string,Tab[]>();
+    for(const t of rows)if(!t.detached){
+      if(!existing.has(t.url))existing.set(t.url,[]);
+      existing.get(t.url)!.push(t);
+    }
+    const ids=new Map<number,number>(),add:Tab[]=[];
+    for(const p of m.pages){
+      const same=existing.get(p.url)?.pop();
+      const k=same?.id??++counter.current;
+      if(!same)add.push({...p,id:k,pending:true});
+      ids.set(p.id,k);
+    }
+    const layout=m.panes.map(k=>ids.get(k)!).filter(Boolean);
+    if(add.length)update(previous=>[...previous,...add]);
+    if(m.wall>0)save({spaceWall:db.spaceWall.map((n,i)=>i===space?m.wall:n)});
+    divide(m.x);vertical(m.y);arrange(layout.length?layout:[ids.get(m.pages[0].id)!]);
+  }
+  function transferSpace(keys:number[],to:number){
+    if(privateTab||db.streamer||to===space||![0,1,2].includes(to))return;
+    const ids=new Set(keys),list=rows.filter(t=>ids.has(t.id));
+    if(!list.length){if(panel==="spaces")chooseSpace(to);else message(tr("Сначала выделите вкладки","Select tabs first"));return}
+    if(list.some(x=>!mayClose24(x)||!allowed25(x.url)||barred(x.url))){
+      message(tr("Нужны свободные HTTPS-вкладки без ввода, закрепления, загрузок и медиа","Select idle, unpinned HTTPS tabs without edits, downloads or media"));return
+    }
+    if(!confirm(tr("Перенести вкладки","Move tabs")+" ("+list.length+") → "+spaces[to]+"?\n"+
+       tr("Страницы заново откроются с аккаунтами этого пространства.","Pages will reopen with that space’s accounts.")))return;
+    if(db.rememberMove&&!db.clear)captureSpace(tr("До переноса","Before move")+" → "+spaces[to]);
+    const next=list.map(t=>({...blank(++counter.current),space:to,url:t.url,title:t.title,folder:t.folder,pending:true}));
+    batch(list);
+    update(previous=>[...previous,...next]);
+    splits25.current.delete(space);
+    select(next[0].id);
+  }
+  function chooseSpace(index:number){
+    const row=tabs.find(t=>t.space===index&&t.id===lastSpace.current[index])||tabs.find(t=>t.space===index);
+    if(row)select(row.id);else create("",index);
   }
   function captureAll(silent = false) {
     const items = JSON.parse(session) as Tab[];
@@ -1403,6 +1458,7 @@ function App() {
         menus: db.customMenus,
         gaming: fast,
         sessionPermissions:db.sessionPermissions,
+        shortCamera:db.shortCamera,
         sortDownloads: db.sortDownloads,
         directories: db.directories,
         receipts: db.keepDownloads && !db.clear,
@@ -1423,7 +1479,7 @@ function App() {
     db.focusList,
     focusDeadline,
     db.customMenus,
-    db.sessionPermissions,
+    db.sessionPermissions,db.shortCamera,
     fast,
     db.sortDownloads,
     db.directories,
@@ -1686,6 +1742,7 @@ function App() {
   }
   const ctx = context ? tabs.find((x) => x.id === context) : undefined;
   function save(change: Partial<Data>) {
+    if(change.scene!==undefined||change.schedule26||change.dayOrbit||change.daily)change={...change,galleryClock:false};
     if (change.scene !== undefined || change.spaceWall || change.schedule26 || change.dayOrbit || change.daily) {
       change = {...change,desktopGlass:false};
     }
@@ -1700,9 +1757,9 @@ function App() {
       drafts24.current.clear();setUndo24([]);
       undo14.current = [];
       undoChanged(0);
-      games13.current = [];store26([]);
+      games13.current = [];store26([]);setPeers27(0);setLinkNotice("");
       if (change.clear || change.log?.length === 0)
-        change = { ...change, places: {}, later: [] };
+        change = { ...change, places: {}, later: [],moments:[] };
       accentCache.current.clear();
       setAlerts([]);
       thumb({});
@@ -1897,7 +1954,7 @@ function App() {
       return;
     }
     if (!fast) chime(db.pack, db.alerts[1], 1);
-    if (!reduced && db.tempo) {
+    if (!reduced && !economy27 && db.tempo) {
       const el = document.querySelector<HTMLElement>(
         '.row[data-id="' + k + '"]',
       );
@@ -1920,7 +1977,7 @@ function App() {
         const closing=copy.animate(
           [
             { opacity: 1, transform: "scale(1)" },
-            { opacity: 0, transform: "translateY(3px) scale(.96)" },
+            { opacity: 0, transform: "translateY(3px) scale(.74,.87)" },
           ],
           { duration: Math.min(175,db.tempo * 0.8), easing: "cubic-bezier(.28,0,.32,1)" },
         );
@@ -2235,8 +2292,13 @@ function App() {
     if (!db.focusDaily && tab.url && !panel && !db.hours && !db.checkpoints && !db.later.length)
       return;
     clock(new Date());
-    const i = setInterval(() => clock(new Date()), 10000);
-    return () => clearInterval(i);
+    // The clock is minute-granular. Keep the 10s wake check only for scheduled work.
+    let next=0;
+    const tick=()=>{
+      next=window.setTimeout(()=>{clock(new Date());tick()},db.later.length||db.checkpoints?10000:60030-Date.now()%60000);
+    };
+    tick();
+    return () => clearTimeout(next);
   }, [
     background,
     !!tab.url,
@@ -2339,7 +2401,7 @@ function App() {
     const prior = priorIndicator.current;
     const now = performance.now();
     const rapid = now - lastSwitch.current < 62;
-    const animate = prior && prior.space === space && db.tempo && !fast && !background && !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+    const animate = prior && prior.space === space && db.tempo && !reduced && !economy27 &&
       now - lastSwitch.current > 95 && !strip.closest(".instant");
     lastSwitch.current = now;
     let motion: Animation | undefined;
@@ -2490,6 +2552,7 @@ function App() {
     saving ||
     background || (db.autoEffects && strained24) ||
     reduce26;
+  const economy27=db.spareGlass && activityPressure(fast,saving,pressure,strained24);
   const frame25=useRef(1000/60);
   useEffect(()=>{
     if(!ready||reduced||background)return;
@@ -2523,7 +2586,7 @@ function App() {
   },[panel,context,!!web,reduced,background,db.tempo]);
   const order = React.useMemo(()=>shown.map((x) => x.id).join(","),[shown]);
   React.useLayoutEffect(() => {
-    if (reduced || !db.tempo) {
+    if (reduced || economy27 || !db.tempo) {
       coords.current.clear();
       return;
     }
@@ -2532,12 +2595,13 @@ function App() {
       document.querySelectorAll<HTMLElement>(".tabs .row"),
       (el) => ({ el, left: el.offsetLeft }),
     );
+    const stripWidth=rects[0]?.el.parentElement?.clientWidth||0;
     rects.forEach(({ el, left }) => {
       let k = el.dataset.id!,
         prev = coords.current.get(k);
       pos.set(k, left);
       // Only animate changes inside the same visible tab strip.
-      if (prev != null && prev !== left && !reduced && Math.abs(prev-left)<el.parentElement!.clientWidth) {
+      if (prev != null && prev !== left && !reduced && Math.abs(prev-left)<stripWidth) {
         for(const animation of el.getAnimations())if(animation.id==="reorder17")animation.cancel();
         el.animate(
           [
@@ -2743,7 +2807,7 @@ function App() {
     [activeScene, wall, db.tone, video, sceneData.ink].join("/"),
   );
   const limit14 = frameLimit(
-    sceneData.fps,
+    economy27?Math.min(sceneData.fps,30):sceneData.fps,
     db.wallBudget,
     battery || pressure > 0 || stats.cpu > 65 || (stats.gpu ?? 0) > 80,
   );
@@ -3143,11 +3207,12 @@ function App() {
         ...m.data,
         ...normalize26(m.data||{}),
         ...normalizeGlass(m.data),
-        ...(m.liquidPreview && !m.data ? {scene:53,dock26:true,lang:"ru" as const} : {}),
-        updates: !m.liquidPreview && (!m.data || m.data.updates===true),
-        beta25:m.data?.beta25===true,
+        ...normalizeLumen(m.data),
+        ...(!m.data ? {scene:63,dock26:true,...(m.lumenPreview?{lang:"ru" as const}:{})} : {}),
+        updates: !m.lumenPreview && (!m.data || m.data.updates===true),
+        beta25:!m.lumenPreview&&m.data?.beta25===true,
         later25:Number.isFinite(m.data?.later25)?m.data.later25:0,
-        autoInstall: !m.liquidPreview && m.data?.autoInstall === true && m.data?.beta25!==true,
+        autoInstall: !m.lumenPreview && m.data?.autoInstall === true && m.data?.beta25!==true,
       };
       d.profiles23=profileLabels(d.profiles23);
       if(m.slot22) rename23((avatars[+m.avatar23]||"")+" "+String(m.name23||"").slice(0,24));
@@ -3162,6 +3227,7 @@ function App() {
       d.mutedActions = Array.isArray(d.mutedActions) ? d.mutedActions : [];
       d.later = safeLater(d.later);
       if (d.clear || m.safe) {
+        d.moments = [];
         d.places = {};
         d.later = [];
       }
@@ -3247,7 +3313,7 @@ function App() {
         !m.safe &&
         !previous.length &&
         !m.data &&
-        !m.liquidPreview &&
+        !m.lumenPreview &&
         !m.arg &&
         !m.locked &&
         !restored.length
@@ -3258,7 +3324,7 @@ function App() {
       init(true);
     }
     if (m.op === "locked") {
-      games13.current = [];store26([]);
+      games13.current = [];store26([]);setPeers27(0);setLinkNotice("");
       history13.current = [];
       accentCache.current.clear();
       storeClips([]);
@@ -3419,8 +3485,17 @@ function App() {
     }
     if(m.op==="lensResult")window.dispatchEvent(new CustomEvent("lens18",{detail:m}));
     if(m.op==="position18"&&m.id===id&&!locked&&!db.streamer&&space!==3)window.dispatchEvent(new CustomEvent("position18",{detail:m}));
-    if (m.op === "pulse15")
+    if (m.op === "pulse15"){
+      if(m.state==="offline")setLinkNotice("");
+      if(!locked&&!privateTab&&!db.streamer&&Array.isArray(m.devices)){
+        type LinkActivity={kind?:string;size?:number};
+        const pulse=m.devices.find((d:{approved:boolean;incoming?:LinkActivity;outgoing?:LinkActivity})=>d.approved&&(d.incoming||d.outgoing));
+        const entry=pulse?.incoming||pulse?.outgoing;
+        setLinkNotice(entry ? (pulse.incoming?"↓ ":"↑ ")+String(entry.kind||"Link").slice(0,20)+" · "+(Math.max(0,+entry.size||0)/1048576).toFixed(2)+" MB":"");
+      }
+      setPeers27(Array.isArray(m.devices)?m.devices.filter((d:{approved:boolean})=>d.approved).length:0);
       window.dispatchEvent(new CustomEvent("pulse15", { detail: m }));
+    }
     if (m.op === "found14")
       window.dispatchEvent(new CustomEvent("phantom-match", { detail: m }));
     if (m.op === "mediaError14")
@@ -3458,7 +3533,7 @@ function App() {
       meter(m);
       if (db.linkNexus && !locked) setNexus(m.nexus || null);
       statsActive.current = m.active;
-      if (!locked && db.lockStart && db.lockIdle && m.idle >= db.lockIdle * 60)
+      if (!locked && db.lockStart && ((db.lockIdle && m.idle >= db.lockIdle * 60)||(privateTab&&db.privateIdle&&m.idle>=60)))
         send("lock");
       if (items && (Date.now() - authTime.current > 120000 || m.idle >= 60))
         seal();
@@ -3691,6 +3766,10 @@ function App() {
       message(tr("Данные удалены", "Data cleared"));
     }
     if (m.op === "file" && m.ok && m.name) {
+      if(!reduced&&!locked&&!db.streamer&&db.tempo&&!privateTab){
+        const icon=document.querySelector<HTMLElement>('header [data-action="downloads"] svg');
+        icon?.animate([{translate:"0 -8px",opacity:.25},{translate:"0 2px",opacity:1,offset:.65},{translate:"0 0",opacity:1}],{duration:280,easing:"cubic-bezier(.15,.7,.25,1)"});
+      }
       if (db.keepDownloads && !db.clear && !db.clearFiles)
         save({
           files: [
@@ -4450,6 +4529,7 @@ function App() {
           : panel === "gaming"
             ? "panelGame13 "
             : "") +
+        "lumen27 " + (economy27?"lean24 eco27 ":"") + (db.lumenClean&&!privateTab&&!editingBoard&&!studio?"clean27 ":"") +
         (showing26 ? "showSwitch " : "") +
         (glass.enabled ? "liquidWindow " + (nativeGlass ? "nativeGlass " : tab.url ? "pageGlass " : "sceneGlass ") : "") +
         (solidUI || !db.liquidGlass ? "solidWindow " : "") +
@@ -4500,7 +4580,7 @@ function App() {
           "--frost": Math.min(24, Math.max(0,db.glassBlur * .52))+"px",
           "--scene-art": activeScene && !privateTab && !db.streamer && !safe ? "url('/continuum/scene"+activeScene+".webp')" : "none",
           "--accent":
-            (!db.streamer && currentRule?.accent) ||
+            (!db.streamer && currentRule?.accent) || (!db.streamer&&db.spaceAccent[space]) ||
             (!tab.url && (sceneData.ink || tint14 || (db.adaptive && homeAccent))) ||
             tint ||
             db.accent,
@@ -4525,12 +4605,13 @@ function App() {
         }
       }}
     >
+      <Light enabled={db.traceLight&&glass.enabled&&!db.lite26&&!reduced&&!economy27&&!!db.tempo&&!panel&&!hidden&&!db.streamer}/>
       {glass.enabled && backdrop && <div className="windowScene" aria-hidden="true">{backdrop}</div>}
       {glass.enabled && !hidden && <div className="chromeSheet" aria-hidden="true"/>}
       {switch26.preview&&!locked&&!panel&&<Switcher cycle={switch26.preview} rows={rows} tr={tr} previews={previews} hide={db.streamer||privateTab||db.clear} finish={switch26.finish}/>}
       {db.dock26&&!showing26&&!locked&&!privateTab&&!db.streamer&&!hidden&&!immersed&&!background&&!context&&!web&&!panel&&!island&&!studio&&!tab.theater&&!fast&&
         <Dock animate={!reduced && !!db.tempo} db={db} send={send} tr={tr} open={openPanel} go={url=>{const t=rows.find(t=>t.url===url);if(t)select(t.id);else create(url)}}/>}
-      {!tab.url && !solidUI && !db.lite26 && db.depthPrism && db.liquidGlass && !reduced && !(db.adaptive24&&strained24) && !pressure && (
+      {!tab.url && !solidUI && !economy27 && !db.lite26 && db.depthPrism && db.liquidGlass && !reduced && !(db.adaptive24&&strained24) && !pressure && (
         <svg width="0" height="0" aria-hidden="true" style={{position:"absolute",pointerEvents:"none"}}>
           <defs><filter id="lens21" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
             <feImage preserveAspectRatio="none" href={lensMap()} result="map"/>
@@ -4735,6 +4816,8 @@ function App() {
                   {warning}
                 </span>
               </>
+            ) : linkNotice&&!db.streamer&&!privateTab ? (
+              <><PairIcon15/><span>{linkNotice}</span></>
             ) : progress ? (
               <>
                 <Download />
@@ -4842,6 +4925,7 @@ function App() {
           <FindBar {...{ id, send, tr, result }} end={() => findOpen(false)} />
         ) : (
           <>
+            <div className="nav27">
             <button aria-label={tr("Назад","Back")} disabled={!tab.back} onClick={() => send("back", { id })}>
               <ChevronLeft />
             </button>
@@ -4857,6 +4941,7 @@ function App() {
             >
               {tab.busy ? <X /> : <RotateCw />}
             </button>
+            </div>
             <div
               className={
                 "address shape99-" +
@@ -4930,6 +5015,7 @@ function App() {
                 <Clapperboard />
               </button>
             )}
+            <div className="nav27 actions27">
             {top13.map((k) =>
               action(
                 k,
@@ -4953,6 +5039,7 @@ function App() {
                 },
               ),
             )}
+            </div>
           </>
         )}
         {db.loading && tab.busy && <i className="loading" />}
@@ -5173,12 +5260,16 @@ function App() {
               onMouseLeave={islandLeave}
             >
               <div className="tools">
-                <b>Dynamic Island 6.0</b>
-                <small>{fast ? "GAMING 7.0" : "GLIDE"}</small>
+                <b>VANTA Island</b>
+                <small>{fast ? "GAMING" : "LUMEN"}</small>
                 <button onClick={() => inflate(false)}>
                   <X />
                 </button>
               </div>
+              {!db.streamer&&!privateTab&&<Island tr={tr} open={openPanel} current={current}
+                playing={()=>current&&send("media",{id:current.id})}
+                inbox={validInbox(inbox26,Date.now()).length} devices={peers27} transfer={linkNotice}
+                volume={volume[current?.id||id]??100} change={v=>current&&setVolume(current.id,v)}/>}
               <div className="nline quick12">
                 <button onClick={() => openPanel("overview")}>
                   <LayoutGrid />
@@ -5221,13 +5312,13 @@ function App() {
                   {((stats.network || 0) / 1e6).toFixed(1)} MB/s
                 </button>
               )}
-              {current && !db.streamer && (
+              {current && !db.streamer && !privateTab && (
                 <div
                   className={
                     current.playing && !reduced ? "barsA active15" : "barsA"
                   }
                 >
-                  {Array.from({ length: 42 }, (_, i) => (
+                  {Array.from({ length: 18 }, (_, i) => (
                     <i
                       key={i}
                       style={{
@@ -5245,7 +5336,7 @@ function App() {
                   ))}
                 </div>
               )}
-              {current?.track?.duration && !db.streamer ? (
+              {current?.track?.duration && !db.streamer && !privateTab ? (
                 <div className="seek15">
                   {Math.floor((current.track.position || 0) / 60)}:
                   {String(
@@ -5272,7 +5363,7 @@ function App() {
                   )}
                 </div>
               ) : null}
-              {!db.streamer &&
+              {!db.streamer && !privateTab &&
                 mediaRows.map((t) => (
                   <div className="entry" key={t.id}>
                     <button
@@ -5420,6 +5511,8 @@ function App() {
         {!tab.url && (
           <>
             {!glass.enabled && backdrop}
+            {boardEnabled&&!db.cleanPrism&&!privateTab&&!db.streamer&&!editingBoard&&!panel&&!studio&&!showing26&&!island&&!focus&&
+              <LumenStudio {...{db,save,tr,space,spaces}} scene={activeScene} open={openPanel} choose={chooseSpace}/>}
             {(!db.cleanPrism || editingBoard || studio || privateTab) && <>
             {!boardEnabled && db.portal && !studio && !privateTab && (
               <div className="portalstrip">
@@ -6114,9 +6207,12 @@ function App() {
             )}
             {panel === "gaming" && (
               <>
-                <div className="gameHero24"><div><b>Gaming Mode</b><span>{fast?gameLabel:tr("Ожидание игры","Standby")}</span></div>
+                <div className="gameHero24"><div><b>VANTA Boost</b><span>{fast?gameLabel:tr("Ожидание игры","Standby")}</span></div>
                   <button aria-pressed={boost} onClick={()=>turbo(!boost)}>{boost?tr("Отключить Boost","Stop Boost"):tr("Включить Boost","Start Boost")}</button>
                 </div>
+                <GameStatus {...{db,tr,save,fast,hud}} live={!!nexus} link={nexus?.mode||"Online"} toggle={()=>send("hud",{value:!hud})}
+                  active={rows.filter(t=>t.url&&!t.pending&&!jobs[t.id]?.sleeping).length}
+                  resting={rows.filter(t=>t.url&&(t.pending||jobs[t.id]?.sleeping)).length}/>
                 <label className="resume25">{tr("После игры постепенно загружать выгруженные вкладки текущего пространства","Reload tabs unloaded for gaming in the current space one at a time")}<input type="checkbox" checked={db.gameReturn24} onChange={()=>{wake24.current.clear();save({gameReturn24:!db.gameReturn24})}}/></label>
                 <div className="profiles25">
                   <small>{tr("Профили игр","Game profiles")}</small>
@@ -6136,7 +6232,7 @@ function App() {
                   <label>{tr("Включать автоматически","Automatic detection")}<input type="checkbox" checked={db.auto} onChange={()=>save({auto:!db.auto})}/></label>
                 </div>
                 <div className="game26">
-                  <div className="heading26">Gaming 7.0</div>
+                  <div className="heading26">{tr("Профиль игры","Game profile")}</div>
                   <div className="pins26">{[["auto",tr("По игре","Per game")],["balanced",tr("Баланс","Balanced")],["competitive",tr("Турнир","Competitive")],["stream",tr("Стрим","Streaming")]].map(([k,label])=><button key={k} aria-pressed={db.game26===k} onClick={()=>save({game26:k})}>{label}</button>)}</div>
                   <p>{db.game26==="auto"?tr("Использовать сохранённый профиль каждой игры.","Use each game’s saved profile."):
                     tr("В игре · вкладок до ","During games · tab limit ")+gameOptions(db.game26)?.limit+" · "+gameOptions(db.game26)?.cap+" KB/s · "+
@@ -6275,6 +6371,7 @@ function App() {
                 }}
               />
             )}
+            {panel==="spaces"&&!privateTab&&!db.streamer&&<SpaceHistory {...{db,save,tr,space,spaces,rows,picked}} mark={markTabs} capture={captureSpace} restore={reopenSpace} transfer={transferSpace}/>}
             {Object.hasOwn(sections(tr), panel) && (
               <Phantom
                 {...{
@@ -7565,6 +7662,7 @@ function App() {
             )}
             {panel === "privacy" && (
               <>
+                <Privacy {...{db,tr,save,origin}} redacted={privateTab||db.streamer} open={openPanel}/>
                 {flag("sessionPermissions",tr("Не сохранять ответы на новые запросы разрешений","Forget new permission decisions"))}
                 <small>{tr("Ранее выданные разрешения можно сбросить в настройках сайта.","Reset previously saved permissions in Site settings.")}</small>
                 <ShieldRC
@@ -7854,6 +7952,7 @@ function App() {
                 )}
                 {panel==="tabs"&&!privateTab&&!db.streamer&&<details className="space25">
                     <summary><Layers/> Spaces <span>{spaces[space]} · {rows.length}</span></summary>
+                    <SpaceHistory {...{db,save,tr,space,spaces,rows,picked}} mark={markTabs} capture={captureSpace} restore={reopenSpace} transfer={transferSpace}/>
                     <label>{tr("Фон пространства","Space wallpaper")}
                       <select value={db.spaceWall[space]||-1} onChange={e=>save({spaceWall:db.spaceWall.map((x,i)=>i===space?+e.target.value:x)})}>
                         <option value="-1">{tr("Общий","Default")}</option>

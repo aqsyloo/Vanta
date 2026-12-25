@@ -29,8 +29,8 @@ explore.href = "explore.html" + suffix;
 explore.textContent = t("Wallpapers ↗", "Обои ↗");
 function demo() {
   $("#lead").textContent = t(
-    "Try 62 live wallpapers, pause the sample download or open the Film tab and dim the lights.",
-    "Выберите одну из 62 живых сцен, поставьте пробную загрузку на паузу или откройте вкладку «Фильм» и приглушите свет.",
+    "Try 92 live wallpapers, pause the sample download or open the Film tab and dim the lights.",
+    "Выберите одну из 92 живых сцен, поставьте пробную загрузку на паузу или откройте вкладку «Фильм» и приглушите свет.",
   );
   $("#hint").textContent = t(
     "Interactive preview · The transfer is simulated. Nothing is installed.",
@@ -93,7 +93,7 @@ function demo() {
     "Black Pearl",
     "Lunar Path",
     "Mercury Arc","Pearl Lens","Blue Chrome","Penumbra","Quiet Orbit","Dark Meridian",
-    "Amber Fold","Rose Veil","Midnight Satin","Arctic Curtain","Jade Crown","Violet Drift",
+    "Amber Fold","Rose Veil","Midnight Satin","Arctic Curtain","Jade Crown","Violet Drift","Ionic","Azure Fold","Celadon","Rosewater","Citrus","Iridescence","Umbra","Kepler","Saturn Blue","Pale Sun","Marsrise","Equinox","Mist Lake","Northern Fjord","Coral Dawn","Silent Peaks","Salt Flats","Last Light","Cobalt","Burnished Gold","Ice Petals","Malachite","Amethyst","Silk Road","Silver Wake","Moon Jelly","Indigo Current","Solar Wind","Sea Glass","After Midnight",
   ].forEach((label, i) => selector.add(new Option(label, i + 1)));
   let active = null,
     frozen = reduce.matches;

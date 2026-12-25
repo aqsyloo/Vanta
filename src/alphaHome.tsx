@@ -151,12 +151,12 @@ export function AlphaHome({
   editing: boolean;
   edit: (x: boolean) => void;
 }) {
-  const board = db.boards[space] || preset("Minimal"),
+  const board = (db.lumenClean&&!editing?undefined:db.boards[space]) || preset("Minimal"),
     locale = db.lang === "ru" ? "ru" : "en-GB";
   const [picked,pick]=useState("");
   const folders=React.useMemo(()=>Array.from(new Set(db.stars.map(x=>x.collection).filter((x):x is string=>!!x))),[db.stars]);
   const activeFolder=folders.includes(picked)?picked:"";
-  const displayed=React.useMemo(()=>activeFolder ? db.stars.filter(x=>x.collection===activeFolder) : links.slice(0,6),[activeFolder,db.stars,links]);
+  const displayed=React.useMemo(()=>activeFolder ? db.stars.filter(x=>x.collection===activeFolder) : links.slice(0,db.homeSize),[activeFolder,db.stars,links,db.homeSize]);
   const shortcut = useRef(-1);
   const [task, change] = useState(""),
     drag = useRef<Tile | null>(null);
@@ -419,7 +419,7 @@ export function AlphaHome({
           {minimal && (
             <>
               {folders.length>0 && <div className="folders21">
-                <Folder size={16}/>
+                <Folder size={16}/>{activeFolder&&<span className="folderPreview27">{displayed.slice(0,3).map((b,i)=><i key={i}>{b.title.slice(0,1)}</i>)}</span>}
                 <select aria-label={tr("Папка закладок","Bookmark folder")} value={activeFolder} onChange={e=>pick(e.target.value)}>
                   <option value="">{tr("Быстрый доступ","Shortcuts")}</option>
                   {folders.map(f=><option key={f} value={f}>{f}</option>)}
@@ -468,7 +468,7 @@ export function AlphaHome({
               </div>
               <div className="timeA">
                 <b>{clock}</b>
-                <span>{date}</span>
+                <button className="date27" onClick={()=>open("journal")}>{date}</button>
                 {weather && <button onClick={()=>open("settings")}>{weather}</button>}
               </div>
             </>

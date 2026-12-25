@@ -163,7 +163,8 @@ pub fn attach(
                     a.PermissionKind(&mut kind)?;
                     let origin = take_pwstr(uri);
                     // Never auto-grant. Ask the runtime to forget new prompt decisions.
-                    if private || permission.option("sessionPermissions") {
+                    if private || permission.option("sessionPermissions")
+                        || (permission.option("shortCamera") && matches!(kind, COREWEBVIEW2_PERMISSION_KIND_CAMERA | COREWEBVIEW2_PERMISSION_KIND_MICROPHONE)) {
                         if a.cast::<ICoreWebView2PermissionRequestedEventArgs3>()
                             .and_then(|v| v.SetSavesInProfile(false)).is_err() {
                             a.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)?;
