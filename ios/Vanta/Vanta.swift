@@ -1333,7 +1333,15 @@ struct Browser: View {
                 session.searchTarget=session.active.id
                 return
             }
-            guard url.scheme=="vanta",url.host=="pair",!session.active.secret,!session.showConnect,!session.showTrails else{return}
+            guard url.scheme=="vanta",url.host=="pair",!session.active.secret,!session.showTrails else{return}
+            if session.showConnect {
+                // A Share action can already have opened Link before the user
+                // switches to Camera. Never displace a live or pending session.
+                if session.link.host.isEmpty && session.link.code.isEmpty && !session.link.busy {
+                    session.link.code=url.absoluteString
+                }
+                return
+            }
             session.link.disconnect()
             session.link.code=url.absoluteString
             session.showConnect=true
@@ -2973,7 +2981,7 @@ struct ConnectSheet:View {
         case "text":link.text=raw
         case "resume","link":
             guard let mark=GlideMark(kind:kind,value:raw) else {link.state="error";return}
-            if later || phase != .active || !session.showConnect {
+            if later || phase != .active || UIApplication.shared.applicationState != .active || !session.showConnect {
                 link.inbox=mark.prepending(to:link.inbox)
                 session.feedback()
             } else {
