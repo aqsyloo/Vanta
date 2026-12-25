@@ -80,3 +80,43 @@ enum MirageSearch {
         return components?.url
     }
 }
+
+
+// The wire tree is in pre-order. Never repair malformed indices from another device.
+struct RelayNode: Codable, Equatable {
+    let url: String
+    let parent: Int
+
+    static func safe(_ raw:String) -> Bool {
+        guard raw.utf8.count <= 8192, !raw.contains("\\"),
+              raw.rangeOfCharacter(from:.whitespacesAndNewlines) == nil,
+              raw.rangeOfCharacter(from:.controlCharacters) == nil,
+              let u=URL(string:raw),u.scheme?.lowercased()=="https",
+              u.host?.isEmpty == false,u.user == nil,u.password == nil else{return false}
+        return true
+    }
+    static func valid(_ nodes:[Self]) -> Bool {
+        (1...50).contains(nodes.count) && nodes.enumerated().allSatisfy { i,node in
+            node.parent >= -1 && node.parent < i && safe(node.url)
+        }
+    }
+    static func decode(_ text:String) -> [Self]? {
+        guard text.utf8.count <= 524288,
+              let rows=try? JSONSerialization.jsonObject(with:Data(text.utf8)) as? [[String:Any]],
+              (1...50).contains(rows.count), rows.allSatisfy({ row in
+                  guard row.count==2,let n=row["parent"] as? NSNumber else{return false}
+                  return ["i","q","s","l"].contains(String(cString:n.objCType))
+              }),let nodes=try? JSONDecoder().decode([Self].self,from:Data(text.utf8)),valid(nodes) else{return nil}
+        return nodes
+    }
+    static func encode(_ nodes:[Self]) -> String? {
+        let encoder=JSONEncoder()
+        encoder.outputFormatting = [.withoutEscapingSlashes]
+        guard valid(nodes), let bytes=try? encoder.encode(nodes),bytes.count <= 524288 else{return nil}
+        return String(decoding:bytes,as:UTF8.self)
+    }
+    static func displayTabs(_ input:[String]) -> [String] {
+        guard input.count <= 50,input.reduce(0,{$0+$1.utf8.count}) <= 524288,input.allSatisfy(safe) else{return []}
+        return input
+    }
+}

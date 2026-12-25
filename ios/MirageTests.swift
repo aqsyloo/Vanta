@@ -38,6 +38,28 @@ struct MirageTests {
         precondition(MirageSearch.shortcut("@steam игры")?.host == "store.steampowered.com")
         precondition(MirageSearch.shortcut("@github C++ #1")?.query == "q=C%2B%2B%20%231")
         precondition(MirageSearch.shortcut("@github ") == nil)
-        print("Mirage release selection, gesture decisions and search shortcuts OK")
+        let root=RelayNode(url:"https://example.com/",parent:-1)
+        let child=RelayNode(url:"https://example.org/article?q=relay",parent:0)
+        let nodes=[root,child,RelayNode(url:"https://example.net/",parent:1),root]
+        guard let data=RelayNode.encode(nodes) else{preconditionFailure("Missing trail data")}
+        precondition(RelayNode.decode(data)==nodes)
+        precondition(RelayNode.decode("[]")==nil)
+        precondition(RelayNode.decode(String(repeating:" ",count:524288)+data)==nil)
+        precondition(RelayNode.decode("[{\"url\":\"https://example.com\",\"parent\":false}]")==nil)
+        precondition(RelayNode.decode("[{\"url\":\"https://example.com\",\"parent\":-1,\"private\":true}]")==nil)
+        precondition(RelayNode.encode([child])==nil)
+        precondition(RelayNode.encode([root,RelayNode(url:root.url,parent:1)])==nil)
+        precondition(RelayNode.encode([root,RelayNode(url:root.url,parent:-2)])==nil)
+        precondition(RelayNode.encode(Array(repeating:root,count:50)) != nil)
+        precondition(RelayNode.encode(Array(repeating:root,count:51))==nil)
+        for unsafe in ["http://example.com","https://u:p@example.com","https://","file:///etc/hosts",
+                       "https://example.com/\n","https://foo\\bar","https://example.com/"+String(repeating:"a",count:8192)] {
+            precondition(!RelayNode.safe(unsafe))
+            precondition(RelayNode.encode([root,RelayNode(url:unsafe,parent:0)])==nil)
+            precondition(RelayNode.displayTabs([root.url,unsafe]).isEmpty)
+        }
+        precondition(RelayNode.displayTabs([root.url]) == [root.url])
+        precondition(RelayNode.displayTabs(Array(repeating:root.url,count:51)).isEmpty)
+        print("Relay branch order, transfer limits, live tabs, releases, gestures and search shortcuts OK")
     }
 }

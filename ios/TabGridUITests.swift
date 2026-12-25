@@ -67,6 +67,26 @@ final class TabGridUITests: XCTestCase {
         XCTAssertNotEqual(field.value as? String, "mirage")
     }
 
+    func testRelayTrailsEntryAndReturn() {
+        continueAfterFailure=false
+        let browser=XCUIApplication()
+        browser.launchArguments=["-AppleLanguages","(en)","-ru","NO"]
+        browser.launch()
+        let overview=browser.buttons["tabOverview"]
+        XCTAssertTrue(overview.waitForExistence(timeout:30))
+        overview.tap()
+        let open=browser.buttons["openTrails"]
+        XCTAssertTrue(open.waitForExistence(timeout:12),browser.debugDescription)
+        open.tap()
+        let close=browser.buttons["closeTrails"]
+        XCTAssertTrue(close.waitForExistence(timeout:12),browser.debugDescription)
+        close.tap()
+        let returned=XCTNSPredicateExpectation(predicate:NSPredicate {_,_ in
+            !close.exists && open.exists && open.isHittable
+        },object:nil)
+        XCTAssertEqual(XCTWaiter.wait(for:[returned],timeout:12),.completed,browser.debugDescription)
+    }
+
     func testCardGestures() {
         continueAfterFailure = false
         let browser = XCUIApplication()

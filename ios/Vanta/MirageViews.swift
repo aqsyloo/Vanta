@@ -88,7 +88,7 @@ struct MirageUpdateSettings: View {
             default: EmptyView()
             }
         } header: {
-            Text("GitHub · VANTA 1.14.0")
+            Text("GitHub · VANTA 1.15.0")
         } footer: {
             Text(ru
                  ? "Проверяется список релизов GitHub при открытии браузера. Адреса вкладок не передаются. Для установки подпишите IPA и виджет."
@@ -111,13 +111,17 @@ final class MiragePull: ObservableObject {
 struct MiragePullSurface: ViewModifier {
     @ObservedObject var pull: MiragePull
     let quiet: Bool
+    let height: CGFloat
+    let topBar: Bool
     @ViewBuilder func body(content: Content) -> some View {
         if quiet { content }
         else {
-            let progress = min(1, max(0, pull.distance / 170))
+            let dy = min(height*0.36, max(0, pull.distance))
+            let progress = min(1,dy/160)
             content
-                .scaleEffect(1 - 0.125 * progress, anchor: .top)
-                .offset(y: -pull.distance * 0.16)
+                .clipShape(RoundedRectangle(cornerRadius: 28*progress,style:.continuous))
+                .scaleEffect(1 - dy/max(1,height),anchor:topBar ? .center:.top)
+                .offset(y:topBar ? -dy*0.58 : -dy*0.05)
         }
     }
 }

@@ -17,7 +17,8 @@ mkdir "$work/Payload"
 app="$work/Payload/Vanta.app"
 ditto "$output/products/Release-iphoneos/Vanta.app" "$app"
 plutil -lint "$app/Info.plist"
-test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "1.14.0"
+test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = "1.15.0"
+test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "16"
 test -n "$(plutil -extract NSPhotoLibraryAddUsageDescription raw "$app/Info.plist")"
 test "$(plutil -extract UIDeviceFamily.0 raw "$app/Info.plist")" = 1
 test "$(plutil -extract UIDeviceFamily.1 raw "$app/Info.plist")" = 2

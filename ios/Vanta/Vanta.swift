@@ -9,8 +9,8 @@ import LocalAuthentication
 @main
 struct VantaApp: App {
     var body: some Scene {
-        WindowGroup {
-            Browser()
+        WindowGroup(for: RelayWindowSeed.self) { $seed in
+            Browser(window: seed)
                 .preferredColorScheme(.dark)
                 .tint(Color(red:0.74,green:0.85,blue:1))
         }
@@ -39,6 +39,7 @@ enum Address {
 
 final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate, WKUIDelegate, UIGestureRecognizerDelegate {
     let id = UUID()
+    var parentID: UUID?
     private var surface:WKWebView?
     var web:WKWebView {
         if let surface {return surface}
@@ -123,7 +124,8 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         guard let u=element.linkURL,Address.valid(u),!secret,preview != nil else {completionHandler(nil);return}
         let ru=UserDefaults.standard.bool(forKey:"ru")
         completionHandler(UIContextMenuConfiguration(identifier:nil,previewProvider:nil){ [weak self] defaults in
-            UIMenu(children:[UIAction(title:ru ? "Мини-окно Flow":"Preview in Flow",image:UIImage(systemName:"rectangle.inset.filled")){_ in self?.preview?(u)}]+defaults)
+            UIMenu(children:[UIAction(title:ru ? "Открыть в новой вкладке":"Open in new tab",image:UIImage(systemName:"plus.square.on.square")){_ in self?.newTab?(u)},
+                UIAction(title:ru ? "Мини-окно Flow":"Preview in Flow",image:UIImage(systemName:"rectangle.inset.filled")){_ in self?.preview?(u)}]+defaults)
         })
     }
 
@@ -192,6 +194,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     private func makeSurface()->WKWebView {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
+        config.preferences.isElementFullscreenEnabled = true
         config.allowsPictureInPictureMediaPlayback = true
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         if secret {config.websiteDataStore = .nonPersistent()}
@@ -355,6 +358,10 @@ final class Session: ObservableObject {
     }
     @Published var searchTarget:UUID?
     @Published var showConnect = false
+    @Published var showTrails = false
+    @Published var closedBranch = [RelaySnapshot]()
+    var sendRoot: UUID?
+    let independent: Bool
     let link = PulseLink()
     @Published var closed = [[String:String]]()
     @Published var lockError=false
@@ -410,6 +417,7 @@ final class Session: ObservableObject {
               tabs.contains(where: { $0 === page }) else { return false }
         let item = Page(secret:page.secret)
         item.group = page.group
+        if !page.secret { item.parentID = page.id }
         append(item)
         if let i = tabs.firstIndex(where: { $0 === page }) {
             let position = max(i + 1, tabs.prefix(while: { $0.pinned }).count)
@@ -440,13 +448,20 @@ final class Session: ObservableObject {
         for p in closing where p !== active {close(p)}
         if active.secret==mode {close(active)}
     }
-    init() {
+    init(window: RelayWindowSeed? = nil) {
+        independent = window != nil
         active = Page()
+        if let window {
+            append(active)
+            if let raw = window.url, let url = URL(string:raw), Address.valid(url) { active.visit(url) }
+            return
+        }
         let defaults = UserDefaults.standard
         let saved = defaults.dictionary(forKey:"continuum.session")
         let rows = saved?["tabs"] as? [[String:String]] ?? defaults.array(forKey:"pulse.tabs") as? [[String:String]] ?? []
         let current = saved?["current"] as? Int ?? defaults.integer(forKey:"pulse.current")
-        for record in rows {
+        var restored = [Int: Page]()
+        for (index, record) in rows.enumerated() {
             guard let str = record["url"], let url = URL(string: str), Address.valid(url) else { continue }
             let page = Page()
             page.group = record["group"] ?? ""
@@ -454,18 +469,24 @@ final class Session: ObservableObject {
             page.title = record["title"] ?? ""
             page.location = str
             page.pending = true
-            append(page)
+            restored[index] = page
+            append(page, activate:false)
+        }
+        for (index, page) in restored {
+            if let parent = Int(rows[index]["parent"] ?? ""), parent != index { page.parentID = restored[parent]?.id }
         }
         if tabs.isEmpty { append(active) }
-        active=tabs[min(max(0,current),tabs.count-1)]
+        active = restored[current] ?? tabs[0]
         active.activate()
     }
     func save() {
+        guard !independent else { return }
         let normal = tabs.filter { !$0.secret && !$0.location.isEmpty }
         let defaults = UserDefaults.standard
         let previous = defaults.dictionary(forKey:"continuum.session")?["current"] as? Int ?? 0
         let index = normal.firstIndex(where:{$0 === active}) ?? min(previous,max(0,normal.count-1))
-        let rows = normal.map { ["url":$0.location, "title":String($0.title.prefix(256)), "group":$0.group,"pin":$0.pinned ? "1":"0"] }
+        let lookup = Dictionary(uniqueKeysWithValues: normal.enumerated().map { ($0.element.id, $0.offset) })
+        let rows = normal.map { ["parent":String($0.parentID.flatMap { lookup[$0] } ?? -1), "url":$0.location, "title":String($0.title.prefix(256)), "group":$0.group,"pin":$0.pinned ? "1":"0"] }
         defaults.set(["current":index,"tabs":rows] as [String:Any],forKey:"continuum.session")
         if defaults.object(forKey:"pulse.tabs") != nil {
             defaults.removeObject(forKey:"pulse.tabs")
@@ -476,10 +497,11 @@ final class Session: ObservableObject {
         page.preview = { [weak self] in self?.preview($0) }
         page.newTab = { [weak self,weak page] url in
             guard let page,self?.active===page else { return }
-            self?.open(url, secret:page.secret, group:page.group)
+            self?.open(url, secret:page.secret, group:page.group, parent:page)
         }
         page.finished = { [weak self, weak page] url in
             guard let self, let page, !page.secret, self.tabs.contains(where:{$0 === page}) else { return }
+            self.history = UserDefaults.standard.stringArray(forKey:"history") ?? []
             self.history.removeAll { $0 == url }
             self.history.insert(url,at:0)
             self.history = Array(self.history.prefix(200))
@@ -500,10 +522,11 @@ final class Session: ObservableObject {
         page.activate()
         save()
     }
-    func open(_ url: URL? = nil, secret: Bool = false, group:String = "") {
+    func open(_ url: URL? = nil, secret: Bool = false, group:String = "", parent:Page? = nil) {
         if secret {peek=nil}
         let page = Page(secret: secret)
         page.group = group
+        if !secret, let parent, !parent.secret { page.parentID = parent.id }
         append(page)
         if let url { page.visit(url) }
         save()
@@ -511,6 +534,7 @@ final class Session: ObservableObject {
     func close(_ page: Page) {
         guard let index = tabs.firstIndex(where: { $0 === page }) else { return }
         if !page.secret {
+            for child in tabs where child.parentID == page.id { child.parentID = page.parentID }
             closed.append(["url":page.location,"group":page.group,"pin":page.pinned ? "1":"0"])
             if closed.count>12 {closed.removeFirst()}
         }
@@ -531,6 +555,7 @@ final class Session: ObservableObject {
     }
     func toggle(_ url: String) {
         guard !url.isEmpty else { return }
+        bookmarks = UserDefaults.standard.stringArray(forKey:"bookmarks") ?? []
         if bookmarks.contains(url) { bookmarks.removeAll { $0 == url } }
         else { bookmarks.insert(url, at: 0) }
         UserDefaults.standard.set(bookmarks, forKey: "bookmarks")
@@ -569,9 +594,10 @@ struct TabPill: View {
         }
         .padding(.leading, 14)
         .foregroundStyle(session.active === page ? Color.white : Color.secondary)
-        .background(session.active === page ? Color.white.opacity(0.10) : Color.clear, in: RoundedRectangle(cornerRadius: 13))
-        .overlay(alignment: .bottom) {
-            if session.active === page { Capsule().fill(.mint).frame(height: 2).padding(.horizontal, 12) }
+        .background {
+            if session.active === page {
+                Color.clear.glassSurface(Capsule(),tint:page.accent.opacity(0.17)).allowsHitTesting(false)
+            }
         }
     }
 }
@@ -590,6 +616,7 @@ private struct CardTouchSurface:UIViewRepresentable {
     final class Surface:UIView,UIGestureRecognizerDelegate,UIContextMenuInteractionDelegate {
         var actions:CardTouchSurface?
         private var pulling = false
+        private var direction:CGFloat = 1
         override init(frame:CGRect) {
             super.init(frame:frame)
             backgroundColor = .clear
@@ -619,7 +646,8 @@ private struct CardTouchSurface:UIViewRepresentable {
             guard let pan=gesture as? UIPanGestureRecognizer else{return true}
             let velocity=pan.velocity(in:window)
             let startY=pan.location(in:self).y-pan.translation(in:self).y
-            pulling=startY<52 && velocity.y>abs(velocity.x)*1.3
+            pulling=startY<52 && abs(velocity.y)>abs(velocity.x)*1.3
+            direction=velocity.y<0 ? -1:1
             return pulling || abs(velocity.x)>abs(velocity.y)*1.3
         }
         func gestureRecognizer(_ gesture:UIGestureRecognizer,shouldBeRequiredToFailBy other:UIGestureRecognizer)->Bool {
@@ -631,8 +659,8 @@ private struct CardTouchSurface:UIViewRepresentable {
             let d=pan.translation(in:window)
             if pulling {
                 switch pan.state {
-                case .began,.changed:actions?.pull(max(0,d.y))
-                case .ended:actions?.releasePull(max(0,d.y),pan.velocity(in:window).y)
+                case .began,.changed:actions?.pull(direction*max(0,d.y*direction))
+                case .ended:actions?.releasePull(max(0,d.y*direction),pan.velocity(in:window).y*direction)
                 case .cancelled,.failed:actions?.releasePull(0,0)
                 default:break
                 }
@@ -727,6 +755,8 @@ struct TabCard: View {
         }
     }
     var body:some View {
+        let extent=min(1,abs(travel)/220)
+        let dy=min(156,abs(travel))+max(0,abs(travel)-156)*0.18
         let shape=RoundedRectangle(cornerRadius:21,style:.continuous)
         ZStack {
             VStack(spacing:8) {
@@ -769,9 +799,9 @@ struct TabCard: View {
                     .frame(width:44,height:44).contentShape(Rectangle())
             }.accessibilityLabel((ru ? "Закрыть вкладку, ":"Close tab, ")+title)
         }
-        .scaleEffect(reduce ? 1 : 1-min(0.055,abs(offset)/width*0.095)+min(0.24,travel/490),anchor:.top)
-        .offset(x:offset,y:reduce ? 0 : min(146,travel)+max(0,travel-146)*0.18)
-        .zIndex(travel>0 ? 2:0)
+        .scaleEffect(reduce ? 1 : 1-min(0.055,abs(offset)/width*0.095)+extent*0.48,anchor:.top)
+        .offset(x:offset,y:reduce ? 0 : (travel<0 ? -dy:dy))
+        .zIndex(travel != 0 ? 2:0)
         .opacity(1-min(1,pow(Double(abs(offset)/width),1.35)))
         .allowsHitTesting(!closing)
     }
@@ -809,8 +839,8 @@ struct TabIndex:View {
     }
     private func circle(_ name:String,accent:Bool=false)->some View {
         Image(systemName:name).font(.system(size:19,weight:.semibold))
-            .frame(width:46,height:46).background(accent ? Color.blue:Color.white.opacity(0.13),in:Circle())
-            .overlay(Circle().strokeBorder(.white.opacity(0.14)))
+            .frame(width:46,height:46)
+            .glassSurface(Circle(),tint:accent ? Color.blue.opacity(0.82):Color.white.opacity(0.09))
             .foregroundStyle(Color.white)
     }
     private var header:some View {
@@ -823,6 +853,10 @@ struct TabIndex:View {
                     .focused($focus).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .submitLabel(.search).font(.subheadline)
             } else { Spacer() }
+            if !isPrivate && !searching {
+                Button {session.showTrails=true} label:{circle("point.3.connected.trianglepath.dotted")}
+                    .accessibilityLabel("Trails").accessibilityIdentifier("openTrails")
+            }
             if !isPrivate && !searching && !session.closed.isEmpty {
                 Button {session.reopen();dismiss()} label:{circle("arrow.uturn.backward")}
                     .accessibilityLabel(ru ? "Отменить закрытие":"Undo close")
@@ -860,7 +894,7 @@ struct TabIndex:View {
         if let url=URL(string:page.location),Address.valid(url) {
             actions.append(UIAction(title:ru ? "Дублировать":"Duplicate",image:UIImage(systemName:"plus.square.on.square")){_ in
                 guard session.grid, session.active.secret==page.secret, session.tabs.contains(where:{$0===page}) else{return}
-                session.open(url,secret:page.secret,group:page.group)
+                session.open(url,secret:page.secret,group:page.group,parent:page)
                 dismiss()
             })
             if !page.secret {
@@ -983,7 +1017,10 @@ private struct OverviewButton: View {
 struct Browser: View {
     @Environment(\.scenePhase) private var phase
     @AppStorage("oled") private var oled=false
-    @StateObject private var session = Session()
+    @StateObject private var session: Session
+    init(window: RelayWindowSeed? = nil) {
+        _session = StateObject(wrappedValue: Session(window:window))
+    }
     @StateObject private var updates = MirageUpdates()
     @AppStorage("mirage.checkIPA") private var automatic = false
     @State private var pull = MiragePull()
@@ -1025,7 +1062,7 @@ struct Browser: View {
         GeometryReader { geo in
             ZStack(alignment:.topLeading) {
                 content.frame(width:geo.size.width,height:geo.size.height)
-                    .modifier(MiragePullSurface(pull:pull,quiet:quiet))
+                    .modifier(MiragePullSurface(pull:pull,quiet:quiet,height:geo.size.height,topBar:UserDefaults.standard.object(forKey:"addressTop") as? Bool ?? tablet))
                     .modifier(TabReveal(source:folding ? cardBounds:flight,size:geo.size,expanded:folding ? !folded:expanded))
                     .opacity(folding ? (folded ? 0:1):(flight != nil && !expanded ? 0.1:1))
                     .zIndex(flight==nil && !folding ? 0:2)
@@ -1127,6 +1164,10 @@ struct Browser: View {
         }
         .onReceive(NotificationCenter.default.publisher(for:UIApplication.didReceiveMemoryWarningNotification)){_ in session.trim(true)}
         .onChange(of:phase) { state in
+            if state == .active {
+                session.bookmarks=UserDefaults.standard.stringArray(forKey:"bookmarks") ?? []
+                session.history=UserDefaults.standard.stringArray(forKey:"history") ?? []
+            }
             if state == .background && session.active.secret && UserDefaults.standard.bool(forKey:"bio") {
                 session.grid=false
                 session.mode(false)
@@ -1178,6 +1219,39 @@ struct Browser: View {
                     session.reopen()
                     precondition(session.visibleTabs.count==3)
                     session.grid=true
+                    for _ in 0..<400 {
+                        if FileManager.default.fileExists(atPath:temp.appendingPathComponent("show-trails").path) {
+                            let probe=Session(window:RelayWindowSeed(url:nil))
+                            let root=probe.active
+                            root.location="https://example.com/"
+                            let child=Page(),leaf=Page(),hidden=Page(secret:true)
+                            child.parentID=root.id;child.location="https://example.org/one"
+                            leaf.parentID=child.id;leaf.location="https://example.net/two"
+                            hidden.location="https://private.invalid"
+                            for page in [child,leaf,hidden] {probe.append(page,activate:false)}
+                            precondition(probe.trail().map(\.level)==[0,1,2])
+                            let raw=probe.encodeTrail(root.id) ?? ""
+                            precondition(!raw.contains("private") && RelayNode.decode(raw)?.map(\.parent)==[-1,0,1])
+                            probe.closeTrail(child.id)
+                            precondition(probe.tabs.count==2 && probe.closedBranch.count==2)
+                            probe.restoreTrail()
+                            precondition(probe.trail().map(\.level)==[0,1,2])
+                            probe.active=hidden
+                            precondition(probe.trail().isEmpty && probe.encodeTrail(root.id)==nil)
+                            probe.closeTrail(root.id)
+                            precondition(probe.tabs.count==4)
+                            let pages=session.visibleTabs
+                            pages[0].title=ru ? "Космическая станция":"Space station"
+                            pages[1].title=ru ? "Экспедиции":"Expeditions"
+                            pages[0].location="https://www.nasa.gov/international-space-station/"
+                            pages[1].location="https://www.nasa.gov/"
+                            pages[1].parentID=pages[0].id
+                            pages[2].parentID=pages[1].id
+                            session.showTrails=true
+                            return
+                        }
+                        do {try await Task.sleep(nanoseconds:500_000_000)} catch {return}
+                    }
                     return
                 }
                 try? await Task.sleep(nanoseconds:500_000_000)
@@ -1191,12 +1265,16 @@ struct Browser: View {
                 session.searchTarget=session.active.id
                 return
             }
-            guard url.scheme=="vanta",url.host=="pair",!session.active.secret,!session.showConnect else{return}
+            guard url.scheme=="vanta",url.host=="pair",!session.active.secret,!session.showConnect,!session.showTrails else{return}
             session.link.disconnect()
             session.link.code=url.absoluteString
             session.showConnect=true
         }
-        .sheet(isPresented:$session.showConnect){ConnectSheet(session:session,link:session.link,ru:ru)}
+        .sheet(isPresented:$session.showTrails, onDismiss:{
+            if session.sendRoot != nil && !session.active.secret {session.showConnect=true}
+            else {session.sendRoot=nil}
+        }) { RelayTrails(session:session, ru:ru) }
+        .sheet(isPresented:$session.showConnect,onDismiss:{session.sendRoot=nil}){ConnectSheet(session:session,link:session.link,ru:ru)}
     }
 }
 
@@ -1310,6 +1388,10 @@ struct PageView: View {
     @AppStorage("obsidianShortcut") private var shortcut=0
     @AppStorage("leftOverview") private var leftOverview=false
     @Environment(\.accessibilityReduceMotion) private var quietMotion
+    @Environment(\.supportsMultipleWindows) private var supportsWindows
+    @Environment(\.openWindow) private var openWindow
+    @State private var showDownloads=false
+    @State private var noVideo=false
     @State private var showPulse = false
     @State private var showLibrary = false
     @FocusState private var focus: Bool
@@ -1361,14 +1443,50 @@ struct PageView: View {
         if shortcut==1 {libraryButton}
         else if shortcut==2 {
             control("square.grid.2x2",tr("Инструменты","Tools")){showPulse=true}
+        } else if shortcut==3 && !page.secret {
+            control("arrow.down.circle",tr("Загрузки","Downloads")){showDownloads=true}
+        } else if shortcut==4 && !page.secret {
+            control("point.3.connected.trianglepath.dotted","Trails"){session.showTrails=true}
+        } else if shortcut==5 && !page.secret {
+            control("link","VANTA Link"){session.showConnect=true}
         } else if page.location.isEmpty && !page.back {addButton}
         else {backButton}
+    }
+    private func fullScreen() {
+        // Keep playback in WebKit. A protected or cross-origin embedded player
+        // can decline fullscreen, in which case leave its own controls intact.
+        let script="""
+        const videos = Array.from(document.querySelectorAll('video'));
+        const video = videos.find(v=>!v.paused && !v.ended) || videos.find(v=>v.readyState > 0);
+        if (!video) return false;
+        if (document.fullscreenElement || video.webkitDisplayingFullscreen) return true;
+        if (video.webkitSupportsFullscreen && video.webkitEnterFullscreen) {
+            video.webkitEnterFullscreen();
+            return true;
+        }
+        if (video.requestFullscreen) { await video.requestFullscreen(); return true; }
+        return false;
+        """
+        page.web.callAsyncJavaScript(script,arguments:[:],in:nil,in:.defaultClient) { result in
+            if case .success(let value)=result,value as? Bool == true {return}
+            noVideo=true
+        }
     }
     private func seek23(_ delta:Int){
         let script="(()=>{const v=[...document.querySelectorAll('video')].find(x=>!x.paused)||document.querySelector('video');if(v&&Number.isFinite(v.duration))v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+(\(delta))))})()"
         page.web.evaluateJavaScript(script,in:nil,in:.defaultClient,completionHandler:nil)
     }
     @ViewBuilder private var mirageMenu:some View {
+        if !page.secret {
+            if !phone && supportsWindows {
+                Button {openWindow(value:RelayWindowSeed(url:page.location))} label:{
+                    Label(tr("Открыть в новом окне","Open in new window"),systemImage:"macwindow.badge.plus")
+                }.keyboardShortcut("n")
+            }
+            Button {session.showTrails=true} label:{Label("Trails",systemImage:"point.3.connected.trianglepath.dotted")}
+            Button {session.showConnect=true} label:{Label("VANTA Link",systemImage:"link")}
+            Button {showDownloads=true} label:{Label(tr("Загрузки","Downloads"),systemImage:"arrow.down.circle")}
+        }
         if !page.secret,let release=updates.available {
             Link(destination:release.notes) {
                 Label(tr("Обновить на GitHub","Update on GitHub")+" · "+release.tag_name,systemImage:"arrow.down.circle.fill")
@@ -1386,13 +1504,11 @@ struct PageView: View {
             mirageMenu
             if shortcut != 0 && inline {backButton}
             if !page.location.isEmpty {
-                Button {
-                    page.web.evaluateJavaScript("(()=>{const v=document.querySelector('video');if(v){v.controls=true;if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();else v.requestFullscreen?.()}})()",in:nil,in:.defaultClient,completionHandler:nil)
-                } label:{Label(tr("Видео на весь экран","Full screen video"),systemImage:"arrow.up.left.and.arrow.down.right")}
-            }
-            if !page.location.isEmpty {
-                Button {seek23(-10)} label:{Label(tr("Назад на 10 с","Back 10 seconds"),systemImage:"gobackward.10")}
-                Button {seek23(10)} label:{Label(tr("Вперёд на 10 с","Forward 10 seconds"),systemImage:"goforward.10")}
+                Menu {
+                    Button {fullScreen()} label:{Label(tr("Видео на весь экран","Full screen video"),systemImage:"arrow.up.left.and.arrow.down.right")}
+                    Button {seek23(-10)} label:{Label(tr("Назад на 10 с","Back 10 seconds"),systemImage:"gobackward.10")}
+                    Button {seek23(10)} label:{Label(tr("Вперёд на 10 с","Forward 10 seconds"),systemImage:"goforward.10")}
+                } label:{Label(tr("Видео","Video"),systemImage:"play.rectangle")}
             }
             Button {showPulse=true} label:{Label(tr("Настройки и инструменты","Settings and tools"),systemImage:"gearshape")}
             Button {showLibrary=true} label:{Label(tr("Закладки","Bookmarks"),systemImage:"book")}.disabled(page.secret)
@@ -1492,7 +1608,7 @@ struct PageView: View {
                     guard !focus,!quietMotion,!page.secret,!session.grid else{return}
                     let d=g.translation
                     let distance = -d.height>abs(d.width)*1.3 ? max(0,-d.height) : 0
-                    let next=min(152,distance)+max(0,distance-152)*0.16
+                    let next=min(210,distance)+max(0,distance-210)*0.16
                     if next != pull.distance {pull.distance=next}
                 }.onEnded{g in
                     let t=g.translation
@@ -1530,7 +1646,7 @@ struct PageView: View {
     var body: some View {
         VStack(spacing: 0) {
             if addressTop && (!page.compact || focus || page.location.isEmpty || page.failed) { addressBar.transition(.move(edge:.top).combined(with:.opacity)) }
-            FlowIsland(page:page,ru:ru)
+            FlowIsland(page:page,ru:ru,fullScreen:fullScreen,openDownloads:{showDownloads=true})
             ProgressView(value: page.progress).opacity(page.loading ? 1 : 0).frame(height: 2)
             if page.location.isEmpty {
                 Launchpad(page:page,session:session,ru:ru){focus=true}
@@ -1575,7 +1691,7 @@ struct PageView: View {
             }
         }
         .background {
-            if page.location.isEmpty {PulseBackground(still:session.grid || showPulse || showLibrary).ignoresSafeArea()}
+            if page.location.isEmpty {PulseBackground(still:session.grid || showPulse || showLibrary || showDownloads || session.showTrails || session.showConnect).ignoresSafeArea()}
         }
         .overlay(alignment:addressTop ? .top:.bottom) {
             if swipe != 0, let next=session.adjacent(swipe<0 ? 1:-1) {
@@ -1609,6 +1725,12 @@ struct PageView: View {
             Button("OK"){}
         }
         .sheet(isPresented:$showPulse) {PulseSettings(session:session,page:page,ru:$ru)}
+        .sheet(isPresented:$showDownloads) {
+            NavigationStack {
+                RelayDownloads(ru:ru).toolbar { Button(tr("Готово","Done")){showDownloads=false} }
+            }
+        }
+        .alert(tr("Запустите видео на странице и повторите.","Start a video on this page and try again."),isPresented:$noVideo){Button("OK"){}}
         .sheet(isPresented: $showLibrary) {
             NavigationStack {
                 List {
@@ -1911,7 +2033,6 @@ struct ReaderView:View {
 struct PulseSettings:View {
     @ObservedObject var session:Session
     @ObservedObject var page:Page
-    @ObservedObject var downloads = Downloads.shared
     @Binding var ru:Bool
     @AppStorage("continuum.sky") private var sky=2
     @AppStorage("shield") private var shield=true
@@ -1933,7 +2054,7 @@ struct PulseSettings:View {
             List {
                 if !page.secret {MirageUpdateSettings(ru:ru)}
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA  /  MIRAGE  1.14.0") {
+                Section("VANTA  /  RELAY  1.15.0") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)
@@ -1942,10 +2063,10 @@ struct PulseSettings:View {
                     }
                     readingTools
                     if !page.secret {
-                        Button { dismiss(); DispatchQueue.main.asyncAfter(deadline:.now()+0.38) { session.showConnect=true } } label: { Label("VANTA Connect",systemImage:"qrcode") }
+                        Button { dismiss(); DispatchQueue.main.asyncAfter(deadline:.now()+0.38) { session.showConnect=true } } label: { Label("VANTA Link 2.0",systemImage:"qrcode") }
                         Button { translation=true } label: { Label(tr("Translate page","Перевести страницу"),systemImage:"character.bubble") }.disabled(page.location.isEmpty)
                         history
-                        downloadsView
+                        NavigationLink {RelayDownloads(ru:ru)} label: {Label(tr("Downloads","Загрузки"),systemImage:"arrow.down.circle")}
                     }
                 }
                 Section(tr("Tabs","Вкладки")) {
@@ -2051,9 +2172,14 @@ struct PulseSettings:View {
             }.navigationTitle(tr("History","История"))
         } label: {Label(tr("History","История"),systemImage:"clock")}
     }
+}
+
+private struct RelayDownloads:View {
+    let ru:Bool
+    @ObservedObject var downloads=Downloads.shared
     @State private var downloadFilter=""
-    var downloadsView:some View {
-        NavigationLink {
+    private func tr(_ en:String,_ rs:String) -> String {ru ? rs:en}
+    var body:some View {
             List {
                 if downloads.failed {Text(tr("A download failed","Не удалось загрузить файл"))}
                 ForEach(Array(downloads.transfers.keys),id:\.self){ k in
@@ -2061,18 +2187,21 @@ struct PulseSettings:View {
                         HStack {Text(downloads.transfers[k] ?? "").lineLimit(1);Spacer();Button(tr("Cancel","Отмена")){downloads.stop(k)}.buttonStyle(.borderless)}
                         TimelineView(.periodic(from:.now,by:0.5)){ _ in
                             let progress=downloads.fraction(k)
-                            if progress>0 {ProgressView(value:min(1,progress))} else {ProgressView()}
+                            if progress>0 {
+                                ProgressView(value:min(1,progress)) {
+                                    Text(min(1,progress),format:.percent.precision(.fractionLength(0))).font(.caption.monospacedDigit())
+                                }
+                            } else {ProgressView()}
                         }
                     }
                 }
                 ForEach(downloads.files.filter { downloadFilter.isEmpty || $0.lastPathComponent.localizedCaseInsensitiveContains(downloadFilter) },id:\.self) { url in
-                    ShareLink(item:url){PrismDownloadRow(url:url)}.swipeActions {
+                    ShareLink(item:url){PrismDownloadRow(url:url)}.swipeActions(allowsFullSwipe:false) {
                         Button(role:.destructive){try? FileManager.default.removeItem(at:url);downloads.refresh()} label:{Image(systemName:"trash")}
                     }
                 }
                 if downloads.files.isEmpty && downloads.transfers.isEmpty {Text(tr("No downloads yet","Нет загрузок"))}
             }.navigationTitle(tr("Downloads","Загрузки")).searchable(text:$downloadFilter,prompt:tr("Find a file","Найти файл")).onAppear{downloads.refresh()}
-        } label: {Label(tr("Downloads","Загрузки"),systemImage:"arrow.down.circle")}
     }
 }
 
@@ -2131,6 +2260,10 @@ final class PulseLink:ObservableObject {
     @Published var events=[String]()
     @Published var transfer:Progress?
     @Published var text=""
+    @Published var remoteTabs=[String]()
+    @Published var receivedTabs=[String]()
+    private var pollTask:URLSessionDataTask?
+    private var generation=UUID()
     private var device=UUID().uuidString
     private let recognition:String = {
         let id=UserDefaults.standard.string(forKey:"connect.id") ?? UUID().uuidString
@@ -2138,11 +2271,23 @@ final class PulseLink:ObservableObject {
         return id
     }()
     var identifier:String { String(device.prefix(6)) }
+    func stopPoll() {
+        if let pollTask {generation=UUID();pollTask.cancel();self.pollTask=nil}
+    }
+    func hideListing() {
+        stopPoll()
+        guard !host.isEmpty else{return}
+        // Clear this device’s listing, including when a manual upload is busy.
+        // Ignore the response so closing Link cannot refresh a hidden view.
+        request("poll",passive:true,clearOnly:true)
+    }
     func disconnect() {
+        stopPoll();remoteTabs=[];receivedTabs=[]
         events=[];transfer=nil;device=UUID().uuidString;host="";code="";state="";offer=[:];text="";busy=false
     }
-    func request(_ op:String,kind:String="",title:String="",data:String="",advance:@escaping()->Void={},received:@escaping([String:Any])->Void={_ in}) {
-        if busy {return}
+    func request(_ op:String,kind:String="",title:String="",data:String="",passive:Bool=false,tabs:[String]=[],clearOnly:Bool=false,advance:@escaping()->Void={},received:@escaping([String:Any])->Void={_ in}) {
+        if (busy && !clearOnly) || (passive && pollTask != nil) {return}
+        stopPoll()
         let parsed=URLComponents(string:code.trimmingCharacters(in:.whitespacesAndNewlines))
         func param(_ name:String)->String { parsed?.queryItems?.first(where:{$0.name==name})?.value ?? "" }
         let ip=param("ip"), pin=param("pin"),key=param("key")
@@ -2154,32 +2299,44 @@ final class PulseLink:ObservableObject {
               pin.count==64, pin.allSatisfy({$0.isHexDigit}),key.count==64,key.allSatisfy({$0.isHexDigit}),
               let url=URL(string:"https://\(ip):\(port)/pulse") else {state="invalid";return}
         if data.utf8.count>11200000 {state="limit";return}
-        let client=device
+        let client=device,token=UUID()
+        if !clearOnly {generation=token}
         var req=URLRequest(url:url)
         req.httpMethod="POST"
         req.setValue("application/json",forHTTPHeaderField:"Content-Type")
-        let packet:[String:Any]=["client":client,"recognition":recognition,"name":"VANTA · Apple","key":key,"op":op,"kind":kind,"title":String(title.prefix(96)),"data":data,"seq":offer["seq"] as? Int ?? 0]
+        var packet:[String:Any]=["client":client,"recognition":recognition,"name":"VANTA · Apple","key":key,"op":op,"kind":kind,"title":String(title.prefix(96)),"data":data,"seq":offer["seq"] as? Int ?? 0]
+        if op=="poll" {packet["tabs"]=clearOnly ? [] : RelayNode.displayTabs(tabs)}
         req.httpBody=try? JSONSerialization.data(withJSONObject:packet,options:.withoutEscapingSlashes)
         let config=URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest=12;config.httpCookieStorage=nil;config.urlCache=nil
         let net=URLSession(configuration:config,delegate:PairTrust(pin),delegateQueue:nil)
-        busy=true;host=ip
-        let task=net.dataTask(with:req){ bytes,_,_ in
+        if !passive {busy=true;host=ip}
+        let task=net.dataTask(with:req){ bytes,response,_ in
             defer {net.finishTasksAndInvalidate()}
+            if clearOnly {return}
             DispatchQueue.main.async {
-                guard client==self.device else{return}
-                self.busy=false;self.transfer=nil
-                guard let bytes,bytes.count<11500000,let packet=(try? JSONSerialization.jsonObject(with:bytes)) as? [String:Any] else { self.state="error";return }
-                self.state=packet["state"] as? String ?? "error"
-                self.offer=packet["offer"] as? [String:Any] ?? [:]
+                guard client==self.device,token==self.generation else{return}
+                self.pollTask=nil
+                if !passive {self.busy=false;self.transfer=nil}
+                guard let http=response as? HTTPURLResponse,http.statusCode==200,http.url==url,
+                      let bytes,bytes.count<11500000,let packet=(try? JSONSerialization.jsonObject(with:bytes)) as? [String:Any] else { self.state="error";self.remoteTabs=[];self.offer=[:];return }
+                let state=packet["state"] as? String ?? "error"
+                if self.state != state {self.state=state}
+                if op=="poll" {
+                    let urls=state=="paired" ? RelayNode.displayTabs(packet["tabs"] as? [String] ?? []) : []
+                    if urls != self.remoteTabs {self.remoteTabs=urls}
+                }
+                let next=packet["offer"] as? [String:Any] ?? [:]
+                if (self.offer["seq"] as? Int) != (next["seq"] as? Int) { self.offer=next }
                 if op=="send", kind=="part", self.state=="continue" {advance();return}
                 if op=="send", self.state=="sent" { self.record("↑",kind) }
-                if let p=packet["payload"] as? [String:Any] {
+                if op=="take",state=="paired",let p=packet["payload"] as? [String:Any] {
                     if kind != "part" || self.offer.isEmpty {self.record("↓",p["kind"] as? String ?? "")}
                     received(p)
                 }
             }
         }
+        if passive && !clearOnly {pollTask=task}
         if op=="send" || op=="take" { transfer=task.progress }
         task.resume()
     }
@@ -2197,6 +2354,69 @@ struct ConnectSheet:View {
     @State private var note=""
     @State private var groupLinks:[String]=[]
     @State private var groupName=""
+    @Environment(\.scenePhase) private var phase
+    @State private var parents=[Int]()
+    @State private var sharing=false
+    private var foreground:Bool {phase == .active && !link.host.isEmpty && !session.active.secret && !file}
+    private var listing:[String] {
+        guard sharing, foreground else{return []}
+        return Array(session.tabs.lazy.filter { !$0.secret && RelayNode.safe($0.location) }.prefix(50).map(\.location))
+    }
+    private func remember(_ urls:[String]) {
+        guard !session.active.secret else{return}
+        link.receivedTabs=Array((urls+link.receivedTabs.filter{!urls.contains($0)}).prefix(50))
+    }
+    private func stopListing() {
+        link.stopPoll()
+        if sharing {link.hideListing()}
+        sharing=false
+        link.remoteTabs=[]
+    }
+    private func tabList(_ title:String,_ tabs:[String]) -> some View {
+        DisclosureGroup(title+" · "+String(tabs.count)) {
+            ForEach(Array(tabs.enumerated()),id:\.offset) { _,raw in
+                Button {
+                    if !session.active.secret,let url=URL(string:raw),RelayNode.safe(raw) {
+                        dismiss();session.grid=false;session.open(url)
+                    }
+                } label:{
+                    VStack(alignment:.leading,spacing:4) {
+                        Text(verbatim:URL(string:raw)?.host ?? "").font(.body.weight(.medium))
+                        Text(verbatim:raw).lineLimit(2).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    }
+    @ViewBuilder private var relaySection:some View {
+        if !session.active.secret && !link.host.isEmpty && ["paired","sent","busy","limit"].contains(link.state) {
+            Section {
+                Toggle(tr("Show my tabs","Показывать мои вкладки"),isOn:$sharing)
+                    .onChange(of:sharing) { _ in
+                        guard foreground else{return}
+                        link.stopPoll()
+                        link.request("poll",passive:true,tabs:listing)
+                    }
+                if !link.remoteTabs.isEmpty {tabList(tr("On Windows","На компьютере"),link.remoteTabs)}
+                if !link.receivedTabs.isEmpty {tabList(tr("Received tabs","Полученные вкладки"),link.receivedTabs)}
+            } header:{ Text(tr("Live tabs","Открытые вкладки")) } footer:{ Text(tr("Shares up to 50 regular HTTPS tabs with this PC only while Link is open.","На этом ПК будет видно до 50 обычных HTTPS-вкладок, только пока открыт Link.")) }
+        }
+    }
+    @ViewBuilder private var branchAction:some View {
+        let root=session.sendRoot ?? session.active.id
+        if let page=session.tabs.first(where:{$0.id==root && !$0.secret}),!page.location.isEmpty {
+            let count=session.trail(root).count
+            Button {
+                guard !session.active.secret,let data=session.encodeTrail(root) else {link.state="limit";return}
+                link.request("send",kind:"trail",title:page.title,data:data)
+            } label:{
+                VStack(alignment:.leading,spacing:4) {
+                    Label(tr("Send branch","Отправить ветку")+" · "+String(count),systemImage:"point.3.connected.trianglepath.dotted")
+                    Text(verbatim:page.title.isEmpty ? page.location : page.title).lineLimit(1).font(.caption)
+                }
+            }.disabled(count>50)
+        }
+    }
     private func sendPosition(){
         let page=session.active, target=link.identifier
         let address=page.location
@@ -2247,8 +2467,15 @@ struct ConnectSheet:View {
             }catch{link.state="error"}
         })
     }
-    private func acceptOffer(){
-        if link.offer["kind"] as? String != "large" {link.request("take",received:accept);return}
+    private func acceptOffer(_ expected:Int){
+        guard !session.active.secret,link.offer["seq"] as? Int == expected,let kind=link.offer["kind"] as? String else{return}
+        if kind != "large" {
+            link.request("take",received:{ item in
+                guard item["seq"] as? Int == expected,item["kind"] as? String == kind,!session.active.secret else{link.state="error";return}
+                accept(item)
+            })
+            return
+        }
         let temp=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         guard let size=link.offer["size"] as? Int,let seq=link.offer["seq"] as? Int,
               let file=PartFile19(temp,receiving:size) else {link.state="limit";return}
@@ -2295,8 +2522,11 @@ struct ConnectSheet:View {
     }
     private func addGroup(){
         guard !session.active.secret else {return}
-        for link in groupLinks {
+        var ids = [UUID]()
+        for (index, link) in groupLinks.enumerated() {
             let page=Page()
+            if parents.indices.contains(index),ids.indices.contains(parents[index]) {page.parentID=ids[parents[index]]}
+            ids.append(page.id)
             page.group=groupName
             page.location=link
             page.title=URL(string:link)?.host ?? ""
@@ -2304,14 +2534,15 @@ struct ConnectSheet:View {
             session.append(page,activate:false)
         }
         session.save()
-        groupLinks=[]
+        remember(groupLinks)
+        groupLinks=[];parents=[]
     }
     @State private var file=false
     func tr(_ en:String,_ rs:String)->String{ru ? rs:en}
     var status:String {
         switch link.state {
         case "paired":return tr("Connected","Подключено")
-        case "pending":return tr("Approve the device on Windows, then refresh.","Подтвердите устройство на ПК и обновите.")
+        case "pending":return tr("Approve the device on Windows.","Подтвердите устройство на ПК.")
         case "sent":return tr("Waiting for the recipient","Ожидание получателя")
         case "busy":return tr("Another item is pending","Есть непринятая передача")
         case "limit":return tr("Transfer unavailable or over the limit","Передача недоступна или превышен лимит")
@@ -2320,7 +2551,7 @@ struct ConnectSheet:View {
         }
     }
     func accept(_ item:[String:Any]) {
-        guard let kind=item["kind"] as? String,let raw=item["data"] as? String else{return}
+        guard !session.active.secret,let kind=item["kind"] as? String,let raw=item["data"] as? String else{return}
         switch kind {
         case "text":link.text=raw
         case "resume":
@@ -2328,14 +2559,20 @@ struct ConnectSheet:View {
                 let address=json["url"] as? String,let url=URL(string:address),Address.valid(url),
                 let ratio=json["ratio"] as? Double,let seconds=json["seconds"] as? Double,
                 (0...1).contains(ratio),(0...604800).contains(seconds) else {return}
-            dismiss();session.open(url);session.active.resumePosition=(url.absoluteString,ratio,seconds)
-        case "link":if let url=URL(string:raw),Address.valid(url){dismiss();session.open(url)}
+            remember([address]);dismiss();session.grid=false;session.open(url);session.active.resumePosition=(url.absoluteString,ratio,seconds)
+        case "link":if let url=URL(string:raw),RelayNode.safe(raw){remember([raw]);dismiss();session.grid=false;session.open(url)}
+        case "trail":
+            guard let nodes=RelayNode.decode(raw) else{link.state="limit";return}
+            groupName=String((item["title"] as? String ?? "").prefix(36))
+            if groupName.isEmpty { groupName="Trails" }
+            parents=nodes.map(\.parent)
+            groupLinks=nodes.map(\.url)
         case "group":
             guard !session.active.secret,let links=try? JSONDecoder().decode([String].self,from:Data(raw.utf8)),
                   (1...50).contains(links.count),links.allSatisfy({ URL(string:$0).map(Address.valid) == true }) else {return}
             let title=item["title"] as? String ?? ""
             groupName=title.isEmpty ? tr("Tab group","Группа вкладок") : String(title.prefix(36))
-            groupLinks=links
+            parents=[];groupLinks=links
         case "marks":
             if let list=try? JSONDecoder().decode([String].self,from:Data(raw.utf8)){
                 for s in list.prefix(500) { if let u=URL(string:s),Address.valid(u),!session.bookmarks.contains(s){session.toggle(s)} }
@@ -2362,27 +2599,31 @@ struct ConnectSheet:View {
                     if let progress=link.transfer { ProgressView(progress) }
                     if !link.events.isEmpty {
                         DisclosureGroup(tr("This session","За сеанс")){
-                            ForEach(link.events.indices,id:\.self){i in Text(verbatim:link.events[i]).font(.caption.monospacedDigit())}
+                            ForEach(Array(link.events.enumerated()),id:\.offset){ _,event in Text(verbatim:event).font(.caption.monospacedDigit())}
                         }
                     }
-                    Button(link.host.isEmpty ? tr("Connect","Подключиться"):tr("Refresh","Обновить")){link.request("poll")}
+                    Button(link.host.isEmpty ? tr("Connect","Подключиться"):tr("Refresh","Обновить")){if !session.active.secret{link.request("poll",tabs:listing)}}
                     if !link.host.isEmpty {
-                        Button(tr("Disconnect","Отключиться"),role:.destructive){groupLinks=[];link.disconnect()}
+                        Button(tr("Disconnect","Отключиться"),role:.destructive){stopListing();groupLinks=[];parents=[];link.disconnect()}
                     }
                 }
+                relaySection
                 if !groupLinks.isEmpty && !session.active.secret {
                     Section(groupName) {
-                        ForEach(groupLinks.indices,id:\.self) { index in Text(verbatim:groupLinks[index]).font(.caption) }
+                        ForEach(Array(groupLinks.enumerated()),id:\.offset) { index,url in
+                            HStack {if parents.indices.contains(index),parents[index]>=0 {Image(systemName:"arrow.turn.down.right")};Text(verbatim:url).font(.caption)}
+                        }
                         Button(tr("Add tabs","Добавить вкладки")){addGroup()}
                         Button(tr("Cancel","Отмена"),role:.cancel){groupLinks=[]}
                     }
                 }
-                if !link.offer.isEmpty && groupLinks.isEmpty {
+                if let seq=link.offer["seq"] as? Int, groupLinks.isEmpty {
                     Section(tr("Incoming","Входящая передача")) {
                         Text(link.offer["title"] as? String ?? "VANTA").lineLimit(3)
                         Text((link.offer["kind"] as? String ?? "")+" · "+String(link.offer["size"] as? Int ?? 0)+" B")
-                        Button(tr("Accept","Принять")){acceptOffer()}
-                        Button(tr("Decline","Отклонить"),role:.destructive){link.request("reject")}
+                        let resume=["link","resume"].contains(link.offer["kind"] as? String ?? "")
+                        Button(resume ? tr("Accept and open","Принять и открыть"):tr("Accept","Принять")){acceptOffer(seq)}
+                        Button(tr("Decline","Отклонить"),role:.destructive){if link.offer["seq"] as? Int == seq {link.request("reject")}}
                     }
                 }
                 if !link.text.isEmpty {
@@ -2396,6 +2637,7 @@ struct ConnectSheet:View {
                         }.disabled(session.active.location.isEmpty)
                         Button(tr("Include reading or video position","Передать с позицией чтения или видео")){sendPosition()}
                             .disabled(session.active.location.isEmpty)
+                        branchAction
                         let pages=outgoing
                         if !pages.isEmpty {
                             DisclosureGroup(session.active.group.isEmpty ? tr("Regular tabs","Обычные вкладки") : session.active.group) {
@@ -2416,12 +2658,25 @@ struct ConnectSheet:View {
                         Button(tr("File · 100 MiB or batch · 8 MiB","Файл до 100 МиБ или пакет до 8 МиБ")){file=true}
                     }
                 }
-            }.disabled(link.busy).navigationTitle("VANTA Connect").navigationBarTitleDisplayMode(.inline)
+            }.disabled(link.busy || session.active.secret).navigationTitle("VANTA Link 2.0").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button(tr("Done","Готово")){dismiss()} }
                 .fileImporter(isPresented:$file,allowedContentTypes:[.data],allowsMultipleSelection:true) { value in
                     if case let .success(urls)=value {sendFiles(urls)}
                 }
         }
+        .task(id:foreground) {
+            guard foreground else {stopListing();return}
+            while !Task.isCancelled {
+                do {try await Task.sleep(nanoseconds:3_000_000_000)} catch {return}
+                guard !Task.isCancelled,foreground else{return}
+                if ["pending","paired","sent","busy","limit"].contains(link.state) {
+                    link.request("poll",passive:true,tabs:listing)
+                }
+            }
+        }
+        .onDisappear {stopListing()}
+        .privacySensitive()
+        .overlay {if phase != .active {Color.black.ignoresSafeArea()}}
     }
 }
 private struct VaultRecord:Codable {
@@ -2526,15 +2781,19 @@ private struct FlowIsland:View {
     @ObservedObject var downloads=Downloads.shared
     @AppStorage("gameEnd") var end=0.0
     @State var playing=false
+    @State var isVideo=false
     @State var media=""
     @State var now=Date()
     @State var progress=0.0
     @Environment(\.scenePhase) var phase
     @Environment(\.accessibilityReduceMotion) var reduce
     let ru:Bool
+    let fullScreen:()->Void
+    let openDownloads:()->Void
+    private var downloading:Bool {!page.secret && !downloads.transfers.isEmpty}
     var body:some View {
         VStack {
-            if end>0 || !downloads.transfers.isEmpty || !media.isEmpty {
+            if end>0 || downloading || !media.isEmpty {
                 HStack(spacing:12){
                     if end>0 {
                         Button {end=0} label:{
@@ -2542,13 +2801,13 @@ private struct FlowIsland:View {
                             Label(n==0 ? (ru ? "Время!" : "Time!") : String(format:"%02d:%02d",n/60,n%60),systemImage:"timer")
                         }
                     }
-                    if let id=downloads.transfers.keys.first {
-                        Button {downloads.stop(id)} label:{
-                            Label(progress>0 ? "\(Int(progress*100))%" : (ru ? "Загрузка" : "Downloading"),systemImage:"xmark.circle")
+                    if downloading {
+                        Button(action:openDownloads) {
+                            Label(progress>0 ? "\(Int(progress*100))%" : (ru ? "Загрузка" : "Downloading"),systemImage:"arrow.down.circle")
                         }
                     }
                     if !media.isEmpty {
-                        Button {page.web.evaluateJavaScript("(()=>{const m=document.querySelector('audio,video');if(m){if(m.paused)m.play();else m.pause()}})()",in:nil,in:.defaultClient,completionHandler:nil)} label:{
+                        Button {page.web.evaluateJavaScript("(()=>{const media=Array.from(document.querySelectorAll('audio,video'));const m=media.find(m=>!m.paused)||media.find(m=>m.currentTime>0&&!m.ended);if(m){if(m.paused)m.play();else m.pause()}})()",in:nil,in:.defaultClient,completionHandler:nil)} label:{
                             HStack {
                                 Image(systemName:playing ? "pause.fill":"play.fill")
                                 Text(media).lineLimit(1)
@@ -2562,18 +2821,23 @@ private struct FlowIsland:View {
                             }
                         }
                     }
-                }.font(.caption.bold().monospacedDigit()).padding(.horizontal,18).padding(.vertical,10)
+                    if isVideo && !media.isEmpty {
+                        Button(action:fullScreen) {
+                            Image(systemName:"arrow.up.left.and.arrow.down.right").frame(width:44,height:44)
+                        }.accessibilityLabel(ru ? "Видео на весь экран":"Full screen video")
+                    }
+                }.font(.caption.bold().monospacedDigit()).padding(.horizontal,16).frame(minHeight:44)
                     .glassSurface(Capsule()).padding(6)
                     .transition(.scale(scale:0.93).combined(with:.opacity))
             }
         }.animation(.easeOut(duration:0.22),value:media.isEmpty)
-        .task(id:phase == .active && (end>0 || !downloads.transfers.isEmpty || !page.location.isEmpty)){
-            guard phase == .active && (end>0 || !downloads.transfers.isEmpty || !page.location.isEmpty) else{return}
+        .task(id:phase == .active && (end>0 || downloading || !page.location.isEmpty)){
+            guard phase == .active && (end>0 || downloading || !page.location.isEmpty) else{media="";isVideo=false;return}
             while !Task.isCancelled {
                 if end>0 {now=Date()}
                 if let id=downloads.transfers.keys.first {progress=downloads.fraction(id)}
                 if !page.location.isEmpty && !page.loading && !page.secret {
-                    let script="(()=>{const e=document.querySelector('audio,video');return e&&(!e.paused||e.currentTime>0)&&!e.ended?[e.paused?'0':'1',(navigator.mediaSession?.metadata?.title||document.title||'Media').slice(0,80)]:[]})()"
+                    let script="(()=>{const list=Array.from(document.querySelectorAll('audio,video'));const e=list.find(m=>!m.paused)||list.find(m=>m.currentTime>0&&!m.ended);return e?[e.paused?'0':'1',e.tagName,(navigator.mediaSession?.metadata?.title||document.title||'Media').slice(0,80)]:[]})()"
                     let value:Any? = await withCheckedContinuation { continuation in
                         page.web.evaluateJavaScript(script,in:nil,in:.defaultClient) { result in
                             continuation.resume(returning:try? result.get())
@@ -2582,9 +2846,10 @@ private struct FlowIsland:View {
                     guard !Task.isCancelled else{return}
                     let data=value as? [String] ?? []
                     playing=data.first=="1"
+                    isVideo=data.count==3 && data[1]=="VIDEO"
                     media=data.last ?? ""
                 } else {media=""}
-                do{try await Task.sleep(nanoseconds:end>0 || !downloads.transfers.isEmpty ? 900_000_000:2_500_000_000)}catch{return}
+                do{try await Task.sleep(nanoseconds:end>0 || downloading ? 900_000_000:2_500_000_000)}catch{return}
             }
         }
     }
@@ -2636,12 +2901,15 @@ private struct EclipsePreferences:View {
     @AppStorage("cookies") var cookies=false
     @Environment(\.dismiss) var dismiss
     var body:some View {
-        Section("Mirage"){
+        Section("Relay"){
             if UIDevice.current.userInterfaceIdiom == .phone && compactBar && !addressTop {
                 Picker(ru ? "Быстрая кнопка":"Quick button", selection:$shortcut) {
                     Text(ru ? "Новая или назад":"New or back").tag(0)
                     Text(ru ? "Закладки":"Bookmarks").tag(1)
                     Text(ru ? "Инструменты":"Tools").tag(2)
+                    Text(ru ? "Загрузки":"Downloads").tag(3)
+                    Text("Trails").tag(4)
+                    Text("VANTA Link").tag(5)
                 }
             }
             if UIDevice.current.userInterfaceIdiom == .phone && compactBar && !addressTop {Toggle(ru ? "Вкладки слева":"Tabs on the left",isOn:$leftTabs)}
