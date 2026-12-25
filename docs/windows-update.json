@@ -1,15 +1,15 @@
 {
   "draft": false,
   "prerelease": false,
-  "tag_name": "v1.15.0",
-  "body": "1.15.0 · Relay\r\n\r\n- VANTA Link 2.0 transfers branches of up to 50 HTTPS tabs between Windows and mobile, preserving their hierarchy. Open-tab listings are opt-in per session and peer.\r\n- Windows restores trail relationships, adds per-space favorites and layout controls, and keeps the address field in place during glass transitions. Settings now includes a live appearance preview.\r\n- The memory engine skips unloaded tabs during idle checks. Gaming profiles for CS2, Dota 2 and VALORANT prioritize communication and music. The HUD uses less screen space.\r\n- The Windows update center adds download progress, release notes, restart, reminders and manual Beta + RC previews. When the GitHub API rate-limits requests the browser can read stable release metadata from the project site.\r\n- Android, iPhone and iPad add trail navigation, toolbar customization, revised gestures and download controls. iPad supports a second window on supported configurations.\r\n- The bilingual website includes an interactive Link demo, a guided flight, comparative Windows timings and a 30-second film.",
+  "tag_name": "v1.16.0",
+  "body": "1.16.0 · Glide\n\n- Hold Ctrl+Tab on Windows for recent tab previews. Release Ctrl to switch or press Esc to stay. Quick taps switch immediately.\n- Choose Crystal, Frost or Obsidian, enable lightweight glass or pin sites and tools to an optional bottom Dock. Settings opens one section at a time and indexes all sections when you search.\n- Choose Balanced, Competitive or Streaming for gaming. Automatic sleep gives recently used tabs extra time and adjusts when the window is in the background.\n- Save incoming links for later with VANTA Link 3.0. Remember or forget a paired PC on mobile. Pairing still requires a fresh QR code and confirmation.\n- Phone and tablet controls adapt while you scroll. Tab gestures, previews and download controls have been refined. Twelve new scenes bring Wallpaper Studio to 62.\n- The bilingual site includes a glass and tab demo, a 30-second film and a comparison with Relay.",
   "assets": [
     {
       "name": "Vanta-Setup-x64.exe",
-      "size": 21228544,
+      "size": 21693952,
       "state": "uploaded",
-      "digest": "sha256:cd30e5868c60f5b5788f3ae8dce81f129bb90b85973d4fa7d8afa906a5ebc4fc",
-      "browser_download_url": "https://github.com/aqsyloo/Vanta/releases/download/v1.15.0/Vanta-Setup-x64.exe"
+      "digest": "sha256:81c51aabd98dc0e5e738b6d7d1c89696b7e4bb1c5eaeff8073817d8969b3d17b",
+      "browser_download_url": "https://github.com/aqsyloo/Vanta/releases/download/v1.16.0/Vanta-Setup-x64.exe"
     }
   ]
 }

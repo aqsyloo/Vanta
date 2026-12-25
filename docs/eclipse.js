@@ -450,10 +450,77 @@ vec3 continuum(vec2 p,float t,int n){
  }
  return c;
 }
+// Glide • twelve procedural prints. All widths are in viewport heights.
+vec3 glide(vec2 p,float t,int n) {
+ float v=float((n-51)%3), slow=t*.085;
+ vec2 q=rot(.36*v-.31)*p+cursor*.02;
+ vec3 ice=vec3(.46,.79,1.),gold=vec3(1.,.59,.31),pink=vec3(.94,.40,.65);
+ vec3 a=v<.5?ice:v<1.5?vec3(1.,.84,.71):vec3(.23,.48,1.);
+ vec3 c=vec3(.008,.015,.04);
+ if(n<54){
+   // Contours of a hollow, lightly rippled lens reflecting a strip light.
+   q=rot(v*.43-.31)*q;
+   vec2 h=q+vec2(.11-.14*v,.04);
+   float angle=atan(h.y,h.x);
+   float r=length(h*vec2(.79,1.12))-.394+.095*sin(angle*2.+slow)+.044*cos(angle*3.-slow);
+   float f=clamp(r/.124,-1.,1.);
+   float bent=asin(f);
+   float phi=bent*1.25+angle+.52*sin(3.*angle-slow);
+   float spec=pow(abs(cos(phi)),14.);
+   vec3 tint=mix(a,v<.5?vec3(.57,.48,.96):ice,.5+.5*cos(angle+slow));
+   c+=.16*a*exp(-length(q+vec2(.33,.31))*3.)+.09*tint*glow(r,.21);
+   vec3 lens=tint*(.045+.31*pow(.5+.5*sin(phi*2.),3.)+.52*spec);
+   lens+=vec3(.82,.93,1.)*pow(abs(cos(phi+.23)),60.)*.8;
+   lens+=tint*.34*pow(.5+.5*sin(bent*12.+angle*4.-slow),6.);
+   c=mix(c,lens,1.-smoothstep(.119,.124,abs(r)));
+   c+=tint*(glow(abs(r)-.122,.002)+.21*glow(abs(r)-.122,.011));
+   c+=.52*glow(abs(r)-.117,.00085);
+ }else if(n<57){
+   c=sky17(p,t*.15)*1.6;
+   float R=v<.5?.443:v<1.5?.212:.74;
+   vec2 h=q-(v<.5?vec2(.25,-.25):v<1.5?vec2(-.21,.06):vec2(.13,-.77));
+   float r=length(h)-R;
+   vec2 s=vec2(cos(1.95+.13*sin(slow)),sin(1.95+.13*sin(slow)))*R;
+   float d=length(h-s);
+   a=v<.5?gold:v<1.5?ice:vec3(.89,.88,1.);
+   c+=a*.098*pow(fbm(q*3.1+slow*.15),2.)+.42*a*glow(r,.042)*glow(d,.3);
+   c=mix(c,vec3(.004,.006,.014)+a*.055*noise(49.*h)*glow(r,.037),1.-smoothstep(-.002,0.,r));
+   c+=a*(.21+glow(d,.23)*2.)*glow(r,.0025)+a*(glow(d,.045)+glow(d,.009));
+   c+=.68*glow(h.y-s.y,.0015)*glow(d,.14);
+   if(n==55){
+      float ring=length(h*vec2(.67,2.52));
+      if(h.y<0. || r>0.) c+=ice*(.5*glow(ring-.287,.002)+.21*glow(ring-.299,.012))*(.5+.5*sin(ring*640.));
+   }
+ }else if(n<60){
+   a=v<.5?gold:v<1.5?pink:ice;
+   q=rot(-.62)*q;
+   for(int i=0;i<6;i++){
+     float j=float(i);
+     float k=q.y+.40-.157*j+.16*sin(q.x*4.+j*.61+slow)+.10*sin(q.x*2.-slow+j*.55);
+     float f=.5+.5*sin(q.x*4.+j*1.39+slow);
+     vec3 face=mix(.28*a,a,j*.11+.27*f)*(.14+.8*glow(k,.065)+.13*glow(k+.01,.013));
+     face+=vec3(.9,.94,1.)*(.25+.62*f)*glow(k,.004+.009*f);
+     c=mix(c,face*(.12+.88*f),smoothstep(-.002,.002,-k));
+   }
+ }else{
+   a=v<.5?vec3(.16,.88,.84):v<1.5?vec3(.33,1.,.57):vec3(.63,.37,1.);
+   c=sky17(p,t*.2)*1.5;
+   for(int i=0;i<3;i++){
+     float j=float(i),x=q.x+.115*j;
+     float f=x+.16*sin(4.*x+slow+.8*j)+slow*.19;
+     float h=q.y+.23-.09*j-.115*sin(f*6.+slow+j)-.033*noise(vec2(x*19.,slow));
+     float rays=.4+.6*noise(vec2(f*124.+h*3.,slow));
+     vec3 hue=mix(a,vec3(.28,.28,.96),smoothstep(0.,.26,h));
+     c+=hue*glow(h-.024,.124)*smoothstep(-.018,.06,h)*rays*(.72+.26*cos(f*21.+slow));
+     c+=a*.22*glow(h,.018)*rays;
+   }
+ }
+ return c;
+}
 void main(){
  vec2 uv=(gl_FragCoord.xy-size*.5)/size.y;
- vec3 c=continuum(uv,time,scene);
+ vec3 c=scene>=51?glide(uv,time,scene):continuum(uv,time,scene);
  c*=1.-.42*smoothstep(.22,1.08,length(uv));
  c+=.013*(hash(gl_FragCoord.xy)-.5);
  color=vec4(c,1.);
-}`;function i(){let e=new OffscreenCanvas(1,1),t=e.getContext(`webgl2`,{alpha:!1,antialias:!1,powerPreference:`low-power`});if(!t){self.postMessage(null);return}let n=``,r=``,i=0,a,o,s,c=new Map;self.onmessage=({data:l})=>{if(l.source){n=l.source,r=l.vertex,t.bindTexture(t.TEXTURE_2D,t.createTexture()),t.texParameteri(t.TEXTURE_2D,t.TEXTURE_MIN_FILTER,t.LINEAR),t.texImage2D(t.TEXTURE_2D,0,t.RGBA,1,1,0,t.RGBA,t.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));return}if(l.map){t.texImage2D(t.TEXTURE_2D,0,t.RGBA,t.RGBA,t.UNSIGNED_BYTE,l.map),l.map.close();return}let{w:u,h:d,id:f,t:p,x:m,y:h}=l;if(!n||!Number.isInteger(f)||f<1||f>50||t.isContextLost()){self.postMessage(null);return}if(i!==f){let e=c.get(f);if(!e){let i=n.replace(`uniform int scene;`,`const int scene = `+f+`;`);e=t.createProgram();for(let[n,a]of[[t.VERTEX_SHADER,r],[t.FRAGMENT_SHADER,i]]){let r=t.createShader(n);t.shaderSource(r,a),t.compileShader(r),t.attachShader(e,r),t.deleteShader(r)}if(t.linkProgram(e),!t.getProgramParameter(e,t.LINK_STATUS)){console.warn(t.getProgramInfoLog(e)),t.deleteProgram(e),self.postMessage(null);return}if(c.size>=3){let e=c.keys().next().value;t.deleteProgram(c.get(e)),c.delete(e)}}c.delete(f),c.set(f,e),t.useProgram(e),i=f,a=t.getUniformLocation(e,`size`),o=t.getUniformLocation(e,`time`),s=t.getUniformLocation(e,`cursor`)}(e.width!==u||e.height!==d)&&(e.width=u,e.height=d,t.viewport(0,0,u,d)),t.uniform2f(a,u,d),t.uniform1f(o,p),t.uniform2f(s,m,h),t.drawArrays(t.TRIANGLES,0,3);let g=e.transferToImageBitmap();self.postMessage(g,{transfer:[g]})}}function a(){if(!window.Worker||!window.OffscreenCanvas)return;let e=URL.createObjectURL(new Blob([`(`+i.toString()+`)()`],{type:`text/javascript`})),t;try{t=new Worker(e)}catch{return}finally{URL.revokeObjectURL(e)}let a,o=!1,s=!1,c=!1;function l(){o=!0,a=void 0,t.terminate()}return t.onerror=l,t.onmessage=({data:e})=>{let t=a;if(a=void 0,!e)l();else try{t?.(e)}finally{e.close()}},t.postMessage({source:r,vertex:n}),{paint(e,n,r,i,l,u){if(!(o||a)){if(n===23&&!c){if(!s){s=!0;let e=new Image;e.src=location.hostname===`vanta.shell`||location.protocol===`vanta:`?`orbit/9`:`flight/texture9.jpg`,e.decode().then(()=>createImageBitmap(e)).then(e=>{o?e.close():(t.postMessage({map:e},[e]),c=!0)}).catch(()=>{})}}else a=u,t.postMessage({w:e.canvas.width,h:e.canvas.height,id:n,t:r,x:i,y:l})}},get failed(){return o},dispose:l}}var o,s=0,c=0;return e.mountPulse=function(e,n,r,i,l,u,d,f){let p=e.getContext(`2d`,{alpha:!1});clearTimeout(c),s++;let m=i?void 0:o??=a(),h=0,g=!1,_=!1,v=0,y=0,b=3.2,x=0,S=0,C=0,w=0,T=0,E=new Image;function D(){if(m&&!L&&R&&!document.hidden){let t=h,r=b;if(m.paint(p,n,b,S,C,n=>{t===h&&n.width===e.width&&n.height===e.height&&(p.drawImage(n,0,0),g=!0,f?.(r))}),g)return}if(!_){if(E.naturalWidth){_=!0;let t=Math.max(e.width/E.naturalWidth,e.height/E.naturalHeight),n=E.naturalWidth*t,r=E.naturalHeight*t;p.drawImage(E,(e.width-n)/2,(e.height-r)/2,n,r)}else{let t=p.createRadialGradient(e.width*.72,e.height*.72,0,e.width*.72,e.height*.72,e.width*.62);t.addColorStop(0,n%2?`#362657`:`#193644`),t.addColorStop(1,`#070b13`),p.fillStyle=t,p.fillRect(0,0,e.width,e.height)}f?.(b)}}let O=1,k=0,A=0,j=0,M=!1;function N(){let t=Math.max(2,e.clientWidth),n=Math.max(2,e.clientHeight),r=Math.min(1,(i?228:(l>90?920:1450)*O)/t),a=Math.max(1,Math.floor(t*r)),o=Math.max(1,Math.floor(n*r));M&&e.width===a&&e.height===o||(g=!1,_=!1,M=!0,e.width=a,e.height=o,D())}function P(e){w=e.clientX/innerWidth-.5,T=e.clientY/innerHeight-.5}function F(e){if(m?.failed){I(!0);return}let n=t(e,y,l);if(n!==null){y=n;let t=Math.min(.09,(e-x)/1e3);x=e,b+=t*(u||1);let r=1-Math.exp(-t*4);if(S+=(w-S)*r,C+=(T-C)*r,t>Math.max(1/42,1.58/l)&&k++,++A>=Math.min(120,Math.max(30,l*2))){let e=O;k>A*.28?(O=Math.max(.65,O-.175),j=0):k<A*.05?++j===4&&(O=Math.min(1,O+.175),j=0):j=0,k=A=0,e===O?D():N()}else D()}v=requestAnimationFrame(F)}function I(e){h++,cancelAnimationFrame(v),window.removeEventListener(`pointermove`,P),e||i||!m||(x=performance.now(),y=0,d&&window.addEventListener(`pointermove`,P),v=requestAnimationFrame(F))}let L=r,R=!0;E&&(E.onload=()=>{g||D()},E.src=`continuum/scene`+n+`.webp`),i||N();let z=new ResizeObserver(N);i||z.observe(e);let B=()=>I(L||!R||document.hidden),V=new IntersectionObserver(([e])=>{i?e.isIntersecting&&(N(),V.disconnect()):R!==e.isIntersecting&&(R=e.isIntersecting,B())},{rootMargin:i?`140px`:`0px`});return V.observe(e),i||document.addEventListener(`visibilitychange`,B),B(),{setPaused(e){L=e,B()},dispose(){I(!0),document.removeEventListener(`visibilitychange`,B),E&&(E.onload=null),z.disconnect(),V.disconnect(),--s===0&&(c=window.setTimeout(()=>{o?.dispose(),o=void 0},1200))}}},e})({});
+}`;function i(){let e=new OffscreenCanvas(1,1),t=e.getContext(`webgl2`,{alpha:!1,antialias:!1,powerPreference:`low-power`});if(!t){self.postMessage(null);return}let n=``,r=``,i=0,a,o,s,c=new Map;self.onmessage=({data:l})=>{if(l.source){n=l.source,r=l.vertex,t.bindTexture(t.TEXTURE_2D,t.createTexture()),t.texParameteri(t.TEXTURE_2D,t.TEXTURE_MIN_FILTER,t.LINEAR),t.texImage2D(t.TEXTURE_2D,0,t.RGBA,1,1,0,t.RGBA,t.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));return}if(l.map){t.texImage2D(t.TEXTURE_2D,0,t.RGBA,t.RGBA,t.UNSIGNED_BYTE,l.map),l.map.close();return}let{w:u,h:d,id:f,t:p,x:m,y:h}=l;if(!n||!Number.isInteger(f)||f<1||f>62||t.isContextLost()){self.postMessage(null);return}if(i!==f){let e=c.get(f);if(!e){let i=n.replace(`uniform int scene;`,`const int scene = `+f+`;`);e=t.createProgram();for(let[n,a]of[[t.VERTEX_SHADER,r],[t.FRAGMENT_SHADER,i]]){let r=t.createShader(n);t.shaderSource(r,a),t.compileShader(r),t.attachShader(e,r),t.deleteShader(r)}if(t.linkProgram(e),!t.getProgramParameter(e,t.LINK_STATUS)){console.warn(t.getProgramInfoLog(e)),t.deleteProgram(e),self.postMessage(null);return}if(c.size>=3){let e=c.keys().next().value;t.deleteProgram(c.get(e)),c.delete(e)}}c.delete(f),c.set(f,e),t.useProgram(e),i=f,a=t.getUniformLocation(e,`size`),o=t.getUniformLocation(e,`time`),s=t.getUniformLocation(e,`cursor`)}(e.width!==u||e.height!==d)&&(e.width=u,e.height=d,t.viewport(0,0,u,d)),t.uniform2f(a,u,d),t.uniform1f(o,p),t.uniform2f(s,m,h),t.drawArrays(t.TRIANGLES,0,3);let g=e.transferToImageBitmap();self.postMessage(g,{transfer:[g]})}}function a(){if(!window.Worker||!window.OffscreenCanvas)return;let e=URL.createObjectURL(new Blob([`(`+i.toString()+`)()`],{type:`text/javascript`})),t;try{t=new Worker(e)}catch{return}finally{URL.revokeObjectURL(e)}let a,o=!1,s=!1,c=!1;function l(){o=!0,a=void 0,t.terminate()}return t.onerror=l,t.onmessage=({data:e})=>{let t=a;if(a=void 0,!e)l();else try{t?.(e)}finally{e.close()}},t.postMessage({source:r,vertex:n}),{paint(e,n,r,i,l,u){if(!(o||a)){if(n===23&&!c){if(!s){s=!0;let e=new Image;e.src=location.hostname===`vanta.shell`||location.protocol===`vanta:`?`orbit/9`:`flight/texture9.jpg`,e.decode().then(()=>createImageBitmap(e)).then(e=>{o?e.close():(t.postMessage({map:e},[e]),c=!0)}).catch(()=>{})}}else a=u,t.postMessage({w:e.canvas.width,h:e.canvas.height,id:n,t:r,x:i,y:l})}},get failed(){return o},dispose:l}}var o,s=0,c=0;return e.mountPulse=function(e,n,r,i,l,u,d,f){let p=e.getContext(`2d`,{alpha:!1});clearTimeout(c),s++;let m=i?void 0:o??=a(),h=0,g=!1,_=!1,v=0,y=0,b=3.2,x=0,S=0,C=0,w=0,T=0,E=new Image;function D(){if(m&&!L&&R&&!document.hidden){let t=h,r=b;if(m.paint(p,n,b,S,C,n=>{t===h&&n.width===e.width&&n.height===e.height&&(p.drawImage(n,0,0),g=!0,f?.(r))}),g)return}if(!_){if(E.naturalWidth){_=!0;let t=Math.max(e.width/E.naturalWidth,e.height/E.naturalHeight),n=E.naturalWidth*t,r=E.naturalHeight*t;p.drawImage(E,(e.width-n)/2,(e.height-r)/2,n,r)}else{let t=p.createRadialGradient(e.width*.72,e.height*.72,0,e.width*.72,e.height*.72,e.width*.62);t.addColorStop(0,n%2?`#362657`:`#193644`),t.addColorStop(1,`#070b13`),p.fillStyle=t,p.fillRect(0,0,e.width,e.height)}f?.(b)}}let O=1,k=0,A=0,j=0,M=!1;function N(){let t=Math.max(2,e.clientWidth),n=Math.max(2,e.clientHeight),r=Math.min(1,(i?228:(l>90?920:1450)*O)/t),a=Math.max(1,Math.floor(t*r)),o=Math.max(1,Math.floor(n*r));M&&e.width===a&&e.height===o||(g=!1,_=!1,M=!0,e.width=a,e.height=o,D())}function P(e){w=e.clientX/innerWidth-.5,T=e.clientY/innerHeight-.5}function F(e){if(m?.failed){I(!0);return}let n=t(e,y,l);if(n!==null){y=n;let t=Math.min(.09,(e-x)/1e3);x=e,b+=t*(u||1);let r=1-Math.exp(-t*4);if(S+=(w-S)*r,C+=(T-C)*r,t>Math.max(1/42,1.58/l)&&k++,++A>=Math.min(120,Math.max(30,l*2))){let e=O;k>A*.28?(O=Math.max(.65,O-.175),j=0):k<A*.05?++j===4&&(O=Math.min(1,O+.175),j=0):j=0,k=A=0,e===O?D():N()}else D()}v=requestAnimationFrame(F)}function I(e){h++,cancelAnimationFrame(v),window.removeEventListener(`pointermove`,P),e||i||!m||(x=performance.now(),y=0,d&&window.addEventListener(`pointermove`,P),v=requestAnimationFrame(F))}let L=r,R=!0;E&&(E.onload=()=>{g||D()},E.src=`continuum/scene`+n+`.webp`),i||N();let z=new ResizeObserver(N);i||z.observe(e);let B=()=>I(L||!R||document.hidden),V=new IntersectionObserver(([e])=>{i?e.isIntersecting&&(N(),V.disconnect()):R!==e.isIntersecting&&(R=e.isIntersecting,B())},{rootMargin:i?`140px`:`0px`});return V.observe(e),i||document.addEventListener(`visibilitychange`,B),B(),{setPaused(e){L=e,B()},dispose(){I(!0),document.removeEventListener(`visibilitychange`,B),E&&(E.onload=null),z.disconnect(),V.disconnect(),--s===0&&(c=window.setTimeout(()=>{o?.dispose(),o=void 0},1200))}}},e})({});

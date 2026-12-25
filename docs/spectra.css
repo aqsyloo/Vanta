@@ -784,7 +784,7 @@ h2 {
   .tag {letter-spacing:.18em}
 }
 
-/* Relay · routes around the event horizon and Earth */
+/* Glide · contours around the event horizon and Earth */
 #signal{
   width:512px;
   height:512px;
@@ -795,7 +795,7 @@ h2 {
   pointer-events:none;
 }
 #signal svg{width:100%;height:100%;overflow:visible}
-#signal circle{fill:#fff;stroke:#b0fef7;stroke-width:1.6;filter:drop-shadow(0 0 4px #75edea)}
+#signal circle{fill:#fff;stroke:#cedcff;stroke-width:1.6;filter:drop-shadow(0 0 4px #75edea)}
 #signal .transit{stroke-dashoffset:-240;filter:drop-shadow(0 0 4px #91eeff)}
 @keyframes transmit {
   from{stroke-dashoffset:31;opacity:0}
@@ -803,10 +803,10 @@ h2 {
   85%,to{stroke-dashoffset:-565;opacity:0}
 }
 @media (prefers-reduced-motion:no-preference) {
-  #signal .transit{animation:transmit 6.3s linear infinite}
+  #signal .transit{animation:transmit 5.2s linear infinite}
   .still #signal .transit, body:has(dialog[open]) #signal .transit, body:has(dialog[open]) #photon::before, body:has(dialog[open]) #photon::after{animation-play-state:paused}
 }
-.relay-link{color:#9df4ed}
+.glide-link{color:#c1dcff}
 #tour:after{content:"";width:.44em;height:.44em;border:solid;border-width:0 1px 1px 0;transform:translateY(-.1em) rotate(45deg)}
 #map{width:min(590px,94vw);padding:clamp(16px,3vw,30px)}
 #map h2{font-size:clamp(20px,2.4vw,27px);letter-spacing:-.025em}

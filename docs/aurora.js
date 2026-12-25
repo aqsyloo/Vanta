@@ -19,6 +19,8 @@ $("h1").textContent = historyPage
 document.title = "VANTA · " + $("h1").textContent;
 
 const explore = $("#explore");
+$("#glide").href="glide.html"+suffix;
+$("#glide").textContent=t("Try Glide ↗","Попробовать Glide ↗");
 $("#relay").href="relay.html"+suffix;
 $("#relay").textContent=t("Try Relay ↗","Попробовать Relay ↗");
 $("#mirage").href="mirage.html"+suffix;
@@ -27,8 +29,8 @@ explore.href = "explore.html" + suffix;
 explore.textContent = t("Wallpapers ↗", "Обои ↗");
 function demo() {
   $("#lead").textContent = t(
-    "Try 50 live wallpapers, pause the sample download or open the Film tab and dim the lights.",
-    "Выберите одну из 50 живых сцен, поставьте пробную загрузку на паузу или откройте вкладку «Фильм» и приглушите свет.",
+    "Try 62 live wallpapers, pause the sample download or open the Film tab and dim the lights.",
+    "Выберите одну из 62 живых сцен, поставьте пробную загрузку на паузу или откройте вкладку «Фильм» и приглушите свет.",
   );
   $("#hint").textContent = t(
     "Interactive preview · The transfer is simulated. Nothing is installed.",
@@ -90,6 +92,8 @@ function demo() {
     "Solar Loom",
     "Black Pearl",
     "Lunar Path",
+    "Mercury Arc","Pearl Lens","Blue Chrome","Penumbra","Quiet Orbit","Dark Meridian",
+    "Amber Fold","Rose Veil","Midnight Satin","Arctic Curtain","Jade Crown","Violet Drift",
   ].forEach((label, i) => selector.add(new Option(label, i + 1)));
   let active = null,
     frozen = reduce.matches;
@@ -123,7 +127,7 @@ function demo() {
     frozen = reduce.matches;
     refreshMotion();
   });
-  selector.value = "46";
+  selector.value = "53";
   showScene();
   const dl = $("#dl"),
     cinema = $("#cinema"),
@@ -192,6 +196,7 @@ async function releases() {
     "Учитываются скачивания версий для Windows, APK и IPA с GitHub, включая тестовые сборки.",
   );
   const archive = [
+    "1.16.0 Glide",
     "1.15.0 Relay",
     "1.14.0 Mirage",
     "1.13.1 Silk",
@@ -223,6 +228,7 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t("Switch between recent tabs on Windows. Choose from three glass finishes and 12 new wallpapers.","В Windows переключайтесь между недавними вкладками. Попробуйте три варианта стекла и 12 новых обоев."),
     t("Select a branch of tabs in Windows and accept it on your phone over Wi-Fi. Private tabs stay on the laptop.","Выберите ветку вкладок в Windows и примите её на телефоне по Wi-Fi. Приватные вкладки останутся на компьютере."),
     t("Trace related tabs, preview links and get updates from GitHub on Windows. Try 15 new wallpapers on all devices.","Цепочки вкладок, предпросмотр ссылок и обновления с GitHub в Windows. На всех устройствах доступны 15 новых обоев."),
     t("Windows · Click the address after navigation to select it, or drag across just the part you want to edit.","Windows · После перехода щёлкните по адресу, чтобы выделить его целиком, или выделите мышью только нужную часть."),
@@ -325,7 +331,7 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.15.0"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v1.16.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {

@@ -1,6 +1,6 @@
 const isRussian = document.documentElement.lang === "ru";
 ("use strict");
-const views = Array.from(document.querySelectorAll(".switch button"));
+const views = Array.from(document.querySelectorAll(".switch button[data-src]"));
 const shot = document.querySelector("#shot"),
   caption = document.querySelector("#detail");
 let request = 0;

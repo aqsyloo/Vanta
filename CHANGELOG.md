@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.16.0 · Glide
+
+- Hold Ctrl+Tab on Windows for recent tab previews. Release Ctrl to switch or press Esc to stay. Quick taps switch immediately.
+- Choose Crystal, Frost or Obsidian, enable lightweight glass or pin sites and tools to an optional bottom Dock. Settings opens one section at a time and indexes all sections when you search.
+- Choose Balanced, Competitive or Streaming for gaming. Automatic sleep gives recently used tabs extra time and adjusts when the window is in the background.
+- Save incoming links for later with VANTA Link 3.0. Remember or forget a paired PC on mobile. Pairing still requires a fresh QR code and confirmation.
+- Phone and tablet controls adapt while you scroll. Tab gestures, previews and download controls have been refined. Twelve new scenes bring Wallpaper Studio to 62.
+- The bilingual site includes a glass and tab demo, a 30-second film and a comparison with Relay.
+
 ## 1.15.0 · Relay
 
 - VANTA Link 2.0 transfers branches of up to 50 HTTPS tabs between Windows and mobile, preserving their hierarchy. Open-tab listings are opt-in per session and peer.

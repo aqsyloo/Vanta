@@ -14,12 +14,12 @@ const $ = (q) => document.querySelector(q),
 const chapters = [
   [
     "home",
-    "Relay",
-    "Relay",
+    "Glide",
+    "Glide",
     "",
     "",
-    "Send a whole branch of tabs from your laptop to your phone over local Wi-Fi. You choose which pages go.",
-    "Передайте ветку вкладок с ноутбука на телефон по Wi-Fi. Вы сами выбираете, какие страницы отправить.",
+    "Switch between recent tabs, try three glass finishes and pin favorite sites to the Dock.",
+    "Возвращайтесь к недавним вкладкам, меняйте оттенок стекла и закрепляйте сайты в Dock.",
     "",
   ],
   [
@@ -30,7 +30,7 @@ const chapters = [
     "Пространства",
     "Choose a background and a set of tabs for each space. Switch between work and games without rebuilding your setup.",
     "Выберите фон и набор вкладок для каждого пространства. Переключайтесь с работы на игры, сохраняя открытые страницы.",
-    "relay-windows.png",
+    ru ? "glide-windows-ru.png" : "glide-windows.png",
   ],
   [
     "gaming",
@@ -48,18 +48,18 @@ const chapters = [
     "Сатурн",
     "Live wallpapers",
     "Живые обои",
-    "Choose from 50 animated scenes. Adjust the light, speed and color of each one.",
-    "Выберите одну из 50 живых сцен. Настройте её яркость, цвет и скорость движения.",
+    "Choose from 62 animated scenes. Adjust the light, speed and color of each one.",
+    "Выберите одну из 62 живых сцен. Настройте её яркость, цвет и скорость движения.",
     "pulse/windows-detail.png",
   ],
   [
     "connect",
     "Earth",
     "Земля",
-    "Link 2.0",
-    "Link 2.0",
-    "Choose a branch in Trails. Scan a one-time QR code and review the tabs on your phone before accepting.",
-    "Выберите ветку в Trails. Считайте одноразовый QR-код и проверьте список вкладок на телефоне перед приёмом.",
+    "Link 3.0",
+    "Link 3.0",
+    "Send a group of tabs over local Wi-Fi. Save a link on your phone to open later.",
+    "Передайте группу вкладок по локальной сети Wi-Fi. Сохраните ссылку на телефоне и откройте её позже.",
     "screens17/connect.png",
   ],
   [
@@ -68,8 +68,8 @@ const chapters = [
     "Меркурий",
     "Performance",
     "Скорость",
-    "Track the load on your PC. Find out which tabs are sleeping and how quickly the interface responds.",
-    "Следите за нагрузкой на ПК, временем отклика интерфейса и количеством спящих вкладок.",
+    "See how long it takes to switch tabs in Windows sessions with 100, 500 and 1,000 open tabs.",
+    "Сравните время переключения вкладок в Windows для сеансов со 100, 500 и 1 000 вкладок.",
     "screens17/performance.png",
   ],
   [
@@ -94,7 +94,7 @@ const chapters = [
   ],
 ];
 const tones = [
-  "#a4f6ed",
+  "#c1dcff",
   "#7fbfff",
   "#ffb38b",
   "#ffdea6",
@@ -127,7 +127,7 @@ let gl,
 const modal = () => !!$("dialog[open]");
 if (ru) {
   document.documentElement.lang = "ru";
-  document.title = "Браузер VANTA — Relay";
+  document.title = "Браузер VANTA — Glide";
   $("#credits").href = "explore.html?lang=ru#credits";
   $("#help").href = "download-ru.html#install";
   $("nav a[href*='explore.html']").href="explore.html?lang=ru#gallery";
@@ -161,8 +161,8 @@ for (const d of all("dialog")) {
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
   };
   d.onclose = () => {
-    $("#film").pause();
-    document.body.style.overflow = "";
+    if (d.id === "preview") $("#film").pause();
+    if (!modal()) document.body.style.overflow = "";
     wake();
   };
 }
@@ -187,7 +187,7 @@ function view(film) {
   $("#film").hidden = !film;
   $("#panel").hidden = film;
   $("#caption").textContent = film
-    ? tr("VANTA · Relay film", "VANTA · Фильм Relay")
+    ? tr("VANTA · Glide film", "VANTA · Фильм Glide")
     : $("#feature").textContent;
   if (!film) {
     $("#panel").src = chapters[cur][7];
@@ -205,7 +205,9 @@ function view(film) {
 }
 $("#filmOpen").onclick = () => view(true);
 $("#cta").onclick = () => {
-  if (cur <= 0 || cur === 4) location.href = ru ? "relay.html?lang=ru" : "relay.html";
+  if (cur <= 0) location.href = "glide.html" + (ru ? "?lang=ru" : "");
+  else if (cur === 4) location.href = "relay.html" + (ru ? "?lang=ru" : "");
+  else if (cur === 5) location.href = "glide.html" + (ru ? "?lang=ru" : "") + "#timings";
   else if (cur === 3)
     location.href = ru
       ? "explore.html?lang=ru#gallery"
@@ -238,7 +240,7 @@ function go(n) {
 const stops = chapters.map((ch, n) => {
   const b = document.createElement("button");
   b.className = "stop";
-  b.ariaLabel = n ? ch[ru?2:1]+" · "+ch[ru?4:3] : tr("Home · Relay","Начало · Relay");
+  b.ariaLabel = n ? ch[ru?2:1]+" · "+ch[ru?4:3] : tr("Home · Glide","Начало · Glide");
   b.onclick = () => go(n);
   if (n) b.innerHTML = '<img loading="lazy" alt="" src="' + smallWorlds[n].src + '">';
   else b.innerHTML = '<span class="stop23" aria-hidden="true"></span>';
@@ -252,17 +254,18 @@ function title(n) {
   $("#word").hidden = !!n;
   const design = $("#design22");
   if (n) design.removeAttribute("href");
-  else design.href=ru?"relay.html?lang=ru":"relay.html";
+  else design.href=ru?"glide.html?lang=ru":"glide.html";
   $("#feature").textContent = ch[ru ? 4 : 3];
   $("#lead").textContent = ch[ru ? 6 : 5];
   $("#label").textContent = n
     ? "0" + n + "　/　" + ch[ru ? 2 : 1]
-    : "Relay　/　1.15.0";
+    : "Glide　/　1.16.0";
   $("#cta span").textContent =
     n === 3
       ? tr("Try wallpapers", "Выбрать обои")
-      : n === 4 ? tr("Try Link 2.0","Демо Link 2.0")
-      : n ? tr("View in VANTA","Посмотреть") : tr("Try Relay","Демо Relay");
+      : n === 4 ? tr("Try Trails","Демо Trails")
+      : n === 5 ? tr("Compare","Сравнить")
+      : n ? tr("View in VANTA","Посмотреть") : tr("Try Glide","Демо Glide");
   $("#cta use").setAttribute("href", n===0 || n===4 ? "#next" : "#out");
   $("#count").textContent = "0" + (n + 1) + "　/　08";
   $("#prev").disabled = !n;
@@ -285,7 +288,7 @@ const destinations=chapters.map((ch,i)=>{
   globe.src=smallWorlds[i].src;
   const details=document.createElement("span"),planet=document.createElement("small");
   planet.textContent=i?ch[ru?2:1]:tr("Home","Начало");
-  details.append(planet, i?ch[ru?4:3]:"VANTA Relay");
+  details.append(planet, i?ch[ru?4:3]:"VANTA Glide");
   row.append(globe,details);
   row.onclick=()=>{
     $("#map").close();
@@ -464,13 +467,17 @@ function background(v, speed, lens) {
   sky.clearRect(0, 0, W, H);
   sky.fillStyle = "#e1eeff";
   sky.strokeStyle = "#c2dfff";
+  // Project stars through the same reversible, zero-slope arc as the camera.
+  const t = Math.sin(v * Math.PI);
+  const bank = t * Math.abs(t) * Math.min(W * .035, 54);
+  const lift = t * t * H * .022;
   const N = Math.min(2500, Math.floor((W * H) / 520) + 450);
   for (let i = 0; i < N; i++) {
     const [a, b, z, l] = dots[i],
       depth = 1.05 - ((z + v * 0.54) % 1),
       k = 1 / depth;
-    const x = W * (0.5 + a * k) + yaw * 12 * k,
-      y = H * (0.49 + b * k) + pitch * 9 * k;
+    const x = W * (0.5 + a * k) + (yaw * 12 + bank) * k,
+      y = H * (0.49 + b * k) + (pitch * 9 + lift) * k;
     if (x < 0 || x > W || y < 0 || y > H) continue;
     const alpha =
         (0.2 + l ** 4 * 0.8) * smooth((k - 0.95) * 2.7) * smooth(depth * 6),
@@ -487,7 +494,7 @@ function background(v, speed, lens) {
     }
     if (streaks) {
       const trail = streaks[Math.round(alpha * 5)];
-      const d = Math.min(0.072, speed * 0.004 * k);
+      const d = Math.sign(velocity) * Math.min(0.072, speed * 0.004 * k);
       trail.moveTo(x, y);
       trail.lineTo(x + (x - W / 2) * d, y + (y - H / 2) * d);
     }
@@ -664,7 +671,7 @@ function place(n, d, intro) {
 }
 const signal = $("#signal");
 function signalPath(position, intro) {
-  // A packet traces a relay arc around the home lens and Earth. Geometry is
+  // Contour lines around the event horizon and Earth. Geometry is
   // tied to the same camera as the planets. CSS runs the packet independently.
   const body = position < .65 ? 0 : 4;
   const d = body-position;
@@ -682,7 +689,7 @@ function wake() {
   if(refresh) { clearTimeout(refresh); refresh=0 }
   if (!raf && !document.hidden) raf = requestAnimationFrame(draw);
 }
-let warmNext,wordSettled22=false;
+let warmNext,wordSettled22=false,lastTrack=-1;
 function draw(now) {
   raf = 0;
   if (document.hidden || modal()) return;
@@ -700,14 +707,19 @@ function draw(now) {
     velocity = 0;
     p = still ? Math.round(target) : target;
   } else {
-    const rate = 7.65 / Math.sqrt(Math.max(1, Math.abs(rem))),
+    // Brake when the visitor reverses direction, then accelerate on the new path.
+    if (rem * velocity < 0) velocity *= Math.exp(-dt * 22);
+    const rate = 8.6 / Math.sqrt(Math.max(1, Math.abs(rem))),
       decay = Math.exp(-rate * dt);
     const c = velocity - rate * rem;
-    p = Math.min(7, Math.max(0, target + (c * dt - rem) * decay));
-    velocity = (velocity - rate * c * dt) * decay;
+    const next = target + (c * dt - rem) * decay;
+    const crossed = (target - next) * rem <= 0;
+    p = crossed ? target : Math.min(7, Math.max(0, next));
+    velocity = crossed ? 0 : (velocity - rate * c * dt) * decay;
   }
   const n = Math.round(p);
-  if (n !== cur) title(n);
+  // Avoid intermediate live-region updates while crossing multiple planets.
+  if (n !== cur && (cinematicTarget === null || cinematicTarget === n || still)) title(n);
   if (!still) time += dt;
   const intro = still ? 1 : smooth((now - init) / 1200),
     d = p - n;
@@ -749,7 +761,7 @@ function draw(now) {
     (1 - smooth((Math.abs(d) - 0.25) / 0.25)) *
     (cinematicTarget == null || cinematicTarget === n
       ? 1
-      : 1 - smooth(Math.abs(velocity) / 2.3));
+      : 1 - smooth(Math.abs(p - cur) / .32));
   if (intro < 1 || !wordSettled22) {
     const k=1-intro;
     $("#word").style.transform="translate3d(0,"+(k*22)+"px,0) scale("+(1.085-.085*intro)+")";
@@ -757,9 +769,13 @@ function draw(now) {
     wordSettled22=intro===1;
   }
   $("#story").style.opacity = fade * smooth(0.25 + intro);
+  $("#story").style.pointerEvents = fade < .1 ? "none" : "";
   $("#story").style.transform =
     "translateY(calc(-50% + " + ((1 - intro) * 24 - d * 65) + "px))";
-  $("#track").style.setProperty("--progress", (p / 7) * 100 + "%");
+  if (lastTrack !== p) {
+    $("#track").style.setProperty("--progress", (p / 7) * 100 + "%");
+    lastTrack = p;
+  }
   prepare(n);
   if (n < 7) prepare(n + 1);
   if (n > 1) prepare(n - 1);
@@ -785,6 +801,8 @@ function locate() {
   );
   if (idx >= 0) {
     velocity = 0;
+    cinematicTarget = null;
+    clearTimeout(snap);
     stopIndex = p = idx;
     scrollTo(0, idx * travel);
     dirty = true;
@@ -799,7 +817,7 @@ addEventListener(
     clearTimeout(snap);
     if (!modal())
       snap = setTimeout(() => {
-        const v = scrollY / travel,
+        const v = Math.max(0,Math.min(7,scrollY / travel)),
           delta = v - stopIndex;
         const dest =
           Math.abs(delta) < 0.5 &&
@@ -817,7 +835,7 @@ document.addEventListener("visibilitychange", wake);
 addEventListener(
   "pointermove",
   (e) => {
-    if (e.pointerType === "mouse" && !paused && !reduce.matches) {
+    if (e.pointerType === "mouse" && !paused && !reduce.matches && !modal()) {
       aimX = e.clientX / W - 0.5;
       aimY = e.clientY / H - 0.5;
       wake();

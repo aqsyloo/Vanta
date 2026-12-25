@@ -21,27 +21,27 @@ $("#lead").textContent = t(
   "Drag to orbit. Zoom with the wheel or the buttons. Select a world to explore a browser feature. Sizes and distances are illustrative.",
   "Вращайте карту мышью или пальцем. Приближайте колесом или кнопками. Выберите планету, чтобы изучить функцию браузера. Масштаб условный.",
 );
-$("#gallery h2").textContent = t(scenes.length + " live wallpapers", scenes.length + " живых обоев");
+$("#gallery h2").textContent = t(scenes.length + " live wallpapers", "Живые обои · " + scenes.length + " сцены");
 $("#gallery p").textContent = t(
   "Select a scene to preview it above. The Windows app adds frame-rate, motion and color controls.",
   "Выберите сцену для просмотра. В приложении можно настроить частоту кадров, движение и цвета.",
 );
 $("#speed h2").textContent = t("Switching tabs", "Переключение вкладок");
-const bench=window.relayBench;
+const bench=window.glideBench;
 const runs=bench?.rows?.filter(row=>row.length===5&&row.every(Number.isFinite)) || [];
 $("#speed p").textContent = t(
-  "Mirage 1.14.0 and Relay 1.15.0 on Windows. The bars show the median time from click to next interface frame, excluding page rendering.",
-  "Mirage 1.14.0 и Relay 1.15.0 для Windows. Полосы показывают медиану времени от клика до следующего кадра интерфейса без отрисовки сайта.",
+  "Relay 1.15.0 and Glide 1.16.0 on Windows. The bars show the median time from click to next interface frame, excluding page rendering.",
+  "Relay 1.15.0 и Glide 1.16.0 для Windows. Полосы показывают медиану времени от клика до следующего кадра интерфейса без отрисовки сайта.",
 );
 const full=Math.max(1,...runs.flatMap(row=>[row[1],row[3]]));
 for(const [size,before,,after] of runs){
   const row=document.createElement("div");
   row.className="series";
-  for(const [title,ms] of [["Mirage",before],["Relay",after]]){
+  for(const [title,ms] of [["Relay",before],["Glide",after]]){
     const tag=document.createElement("b"),bar=document.createElement("i"),amount=document.createElement("span");
     tag.textContent=size+" · "+title;
     bar.style.width=ms/full*100+"%";
-    if(title==="Relay") bar.className="new";
+    if(title==="Glide") bar.className="new";
     amount.textContent=ms.toLocaleString(ru?"ru":"en",{maximumFractionDigits:2})+t(" ms"," мс");
     row.append(tag,bar,amount);
   }
@@ -51,7 +51,7 @@ if (!runs.length) $("#speed").hidden=true;
 else{
   const link=document.createElement("a");
   link.textContent=t("See the test details ↗","Условия замеров ↗");
-  link.href="relay.html"+lang+"#timings";
+  link.href="glide.html"+lang+"#timings";
   $("#speed").append(link);
 }
 const features = [
@@ -71,8 +71,8 @@ const features = [
   ],
   [
     "connect",
-    "VANTA Link 2.0",
-    "VANTA Link 2.0",
+    "VANTA Link 3.0",
+    "VANTA Link 3.0",
     "Choose a branch in Trails and accept it on your phone using a one-time QR code.",
     "Выберите ветку в Trails и примите её на телефоне по одноразовому QR-коду.",
   ],
@@ -124,7 +124,7 @@ const host = $("#space"),
 function describe(i) {
   index = i;
   const f = features[i];
-  $("#where").textContent = i < 0 ? "VANTA　 /　 RELAY" : name(i);
+  $("#where").textContent = i < 0 ? "VANTA　 /　 GLIDE" : name(i);
   $("#feature h2").textContent = f
     ? f[ru ? 2 : 1]
     : current === atlas
@@ -133,19 +133,25 @@ function describe(i) {
   $("#feature p").textContent = f
     ? f[ru ? 4 : 3]
     : t(
-        "Try the Relay demo or see the complete wallpaper collection.",
-        "Попробуйте передачу вкладок в демо или откройте галерею обоев.",
+        "Try the three glass finishes or see the complete wallpaper collection.",
+        "Сравните три варианта стекла или откройте галерею обоев.",
       );
   $("#visit").textContent =
     f && f[0]
       ? t("Explore feature ↗", "О функции ↗")
       : t("Try VANTA ↗", "Попробовать ↗");
-  $("#visit").href = f && f[0] ? "./" + lang + "#" + f[0] : "relay.html" + lang;
+  $("#visit").href = f && f[0] ? "./" + lang + "#" + f[0] : "glide.html" + lang;
   $("#counter").textContent =
     current === atlas ? (i < 0 ? system : name(i)) : scenes[current - 1];
   Array.from($("#picker").children).forEach((el, k) =>
     el.setAttribute("aria-pressed", k === i + 1 && current === atlas),
   );
+}
+function updateMotion(){
+  motion.textContent = stopped ? "▶" : "Ⅱ";
+  motion.setAttribute("aria-pressed", stopped);
+  motion.title = stopped ? t("Play", "Запустить") : t("Pause", "Пауза");
+  motion.setAttribute("aria-label",motion.title);
 }
 function run(n, i = -1) {
   engine?.dispose();
@@ -155,10 +161,7 @@ function run(n, i = -1) {
   host.classList.toggle("interactive", n === atlas);
   $(".tools").style.display = n === atlas ? "flex" : "none";
   canvas.setAttribute("aria-label", n === atlas ? system : scenes[n - 1]);
-  motion.textContent = stopped ? "▶" : "Ⅱ";
-  motion.setAttribute("aria-pressed", stopped);
-  motion.title = stopped ? t("Play", "Запустить") : t("Pause", "Пауза");
-  motion.setAttribute("aria-label",motion.title);
+  updateMotion();
   if (n === atlas) {
     engine = universe(canvas, {
       scene: 40,
@@ -236,11 +239,13 @@ for (const [id, title, action] of [
 }
 motion.onclick = () => {
   stopped = !stopped;
-  run(current, index);
+  engine.setPaused(stopped);
+  updateMotion();
 };
 reduce.onchange = () => {
   stopped = reduce.matches;
-  run(current, index);
+  engine.setPaused(stopped);
+  updateMotion();
 };
 run(atlas);
 if(location.hash==="#gallery")requestAnimationFrame(()=>$("#gallery").scrollIntoView({behavior:"instant"}));
