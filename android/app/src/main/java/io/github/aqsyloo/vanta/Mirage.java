@@ -55,6 +55,36 @@ final class Mirage {
         return enabled && !privateMode && (now < checked || now - checked >= 86400000L);
     }
 
+    // Never estimate release velocity in card coordinates: translation follows the
+    // finger and can turn dropped or batched move events into a false reversal.
+    static final class ScreenMotion {
+        private float baseX,baseY,anchorX,anchorY;
+        private long baseTime,anchorTime;
+        float vx,vy;
+
+        ScreenMotion(float x,float y,long time){
+            baseX=anchorX=x; baseY=anchorY=y; baseTime=anchorTime=time;
+        }
+
+        void sample(float rawX,float rawY,long time){
+            // Keep the previous interval instead of differentiating the last
+            // two samples, which can be delivered only a millisecond apart.
+            if(time-anchorTime>=40){
+                baseTime=anchorTime; baseX=anchorX; baseY=anchorY;
+                anchorTime=time; anchorX=rawX; anchorY=rawY;
+            }
+            long dt=time-baseTime;
+            if(dt<=0)return;
+            vx=dt>160?0:(rawX-baseX)*1000f/dt;
+            vy=dt>160?0:(rawY-baseY)*1000f/dt;
+        }
+    }
+
+    static boolean dismiss(float dx,float dy,float width,float vx,float density) {
+        return Math.abs(dx)>Math.abs(dy)*1.25f
+            && commit(Math.abs(dx),width,Math.signum(dx)*vx,density);
+    }
+
     // Distance and release velocity use the same signed direction. A reversal cancels the gesture.
     static boolean commit(float distance, float travel, float velocity, float density) {
         return velocity > -500*density && (distance >= travel*.38f ||

@@ -29,6 +29,26 @@ public final class MirageTest {
         expect(!Mirage.due(90000000,0,true,true),"private");
         expect(!Mirage.due(90000000,80000000,true,false),"interval");
         expect(Mirage.due(90000000,0,true,false),"due");
+        // Pixel 6 overview and the two 310 ms swipes in check-emulator.sh.
+        for(int direction:new int[]{-1,1}){
+            float x=direction<0?800:279;
+            for(int step:new int[]{1,8,17,45,95,320}){
+                Mirage.ScreenMotion speed=new Mirage.ScreenMotion(x,698,0);
+                for(int time=step;time<310;time+=step)
+                    speed.sample(x+direction*411*time/310f,698,time);
+                speed.sample(x+direction*411,698,310);
+                expect(Mirage.dismiss(direction*411,0,484,speed.vx,2.625f),"swipe "+direction+" at "+step+" ms");
+                expect(direction*speed.vx>=0,"consistent velocity "+direction+" at "+step+" ms");
+            }
+            expect(!Mirage.dismiss(direction*87,0,484,direction*281,2.625f),"small swipe");
+            expect(!Mirage.dismiss(direction*411,390,484,direction*1325,2.625f),"diagonal");
+            Mirage.ScreenMotion reverse=new Mirage.ScreenMotion(x,698,0);
+            reverse.sample(x+direction*320,698,140);
+            reverse.sample(x+direction*380,698,190);
+            reverse.sample(x+direction*195,698,244);
+            expect(direction*reverse.vx<0,"reversed velocity");
+            expect(!Mirage.dismiss(direction*195,0,484,reverse.vx,2.625f),"intentional reversal");
+        }
         expect(Mirage.progress(-4,100)==0 && Mirage.progress(200,100)==1 && Mirage.progress(50,100)==.5f,"tracking bounds");
         expect(Mirage.commit(101,200,0,1),"distance");
         expect(Mirage.commit(31,200,780,1),"flick");

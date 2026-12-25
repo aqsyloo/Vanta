@@ -134,10 +134,10 @@ final class MirageCards {
         item.setOnTouchListener(new View.OnTouchListener(){
             float startX,startY,initial,offset,travel;
             boolean horizontal,vertical,closing,held,canPull,scrolling;
-            VelocityTracker velocity;
+            Mirage.ScreenMotion velocity;
             private void stop(){
                 item.removeCallbacks(rearrange);
-                if(velocity!=null){velocity.recycle();velocity=null;}
+                velocity=null;
                 if(item.getParent()!=null)item.getParent().requestDisallowInterceptTouchEvent(false);
             }
             final Runnable rearrange=()->{
@@ -163,13 +163,13 @@ final class MirageCards {
                     travel=Math.max(80*density,Math.min(preview.getHeight()*.57f,stage.getHeight()*.23f));
                     canPull=!grid.canScrollVertically(-1) || offset<=44*density;
                     stop();
-                    velocity=VelocityTracker.obtain();velocity.addMovement(event);
+                    velocity=new Mirage.ScreenMotion(startX,startY,event.getEventTime());
                     item.getParent().requestDisallowInterceptTouchEvent(true);
                     if(!vertical)item.postDelayed(rearrange,ViewConfiguration.getLongPressTimeout());
                     return true;
                 }
                 if(velocity==null)return true;
-                velocity.addMovement(event);
+                velocity.sample(event.getRawX(),event.getRawY(),event.getEventTime());
                 float dx=event.getRawX()-startX,dy=event.getRawY()-startY;
                 if(action==MotionEvent.ACTION_MOVE){
                     if(held||scrolling)return true;
@@ -189,8 +189,7 @@ final class MirageCards {
                     return true;
                 }
                 if(action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL || action==MotionEvent.ACTION_POINTER_DOWN){
-                    velocity.computeCurrentVelocity(1000);
-                    float vx=velocity.getXVelocity(),vy=velocity.getYVelocity();
+                    float vx=velocity.vx,vy=velocity.vy;
                     stop();
                     if(held||scrolling)return true;
                     boolean up=action==MotionEvent.ACTION_UP;
@@ -198,9 +197,9 @@ final class MirageCards {
                         boolean commit=up&&Mirage.commit(initial*travel+dy,travel,vy,density);
                         if(motion)finish(commit,vy/density,choose);
                         else if(commit)choose.run();
-                    }else if(horizontal){
-                        boolean dismiss=up&&Math.abs(dx)>Math.abs(dy)*1.25f&&
-                            Mirage.commit(Math.abs(dx),item.getWidth(),Math.signum(dx)*vx,density);
+                    }else if(horizontal || up && Math.abs(dx)>slop){
+                        // A busy device can coalesce a fast gesture into DOWN + UP.
+                        boolean dismiss=up&&Mirage.dismiss(dx,dy,item.getWidth(),vx,density);
                         closing=dismiss;
                         item.animate().translationX(dismiss?Math.copySign(item.getWidth()*1.25f,dx):0)
                             .alpha(dismiss?0:1).setInterpolator(smooth).setDuration(motion?165:0)
