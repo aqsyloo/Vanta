@@ -1,10 +1,10 @@
 param([switch]$Preview)
 $ErrorActionPreference="Stop"
 Set-Location $PSScriptRoot
-# Feature branch packaging always compiles the browser for the isolated Lumen profile.
+# Always package the stable channel, even in a shell used for a preview build.
 $previousPreview=$env:VANTA_PREVIEW
 try {
-    $env:VANTA_PREVIEW='lumen'
+    Remove-Item Env:VANTA_PREVIEW -ErrorAction SilentlyContinue
     node bundle.mjs
     if($LASTEXITCODE){throw 'UI build failed'}
     cargo build --locked --release
@@ -25,15 +25,15 @@ if (!(Get-Content Setup.cs -Raw).Contains('AssemblyInformationalVersion("' + $ve
 if (!(Get-Content THIRD-PARTY-NOTICES.txt -First 1).StartsWith("VANTA " + $version.Split('-')[0] + " |")) {
     throw 'Review the dependency inventory and update its header before packaging'
 }
-$folder = if ($Preview) { Join-Path $PSScriptRoot 'qa-lumen-rc' } else { Join-Path $PSScriptRoot '../Lumen-RC' }
-$prefix = 'VANTA-Lumen-RC'
+$folder = if ($Preview) { Join-Path $PSScriptRoot 'qa-lumen-stable' } else { Join-Path $PSScriptRoot '../VANTA-Lumen-Final/Release' }
+$prefix = 'Vanta'
 $null = New-Item -ItemType Directory -Force -Path $folder
 $installer = Join-Path $folder "$prefix-Setup-x64.exe"
 $archive = Join-Path $folder "$prefix-Windows-x64.zip"
 & $compiler /nologo /target:winexe /reference:Microsoft.VisualBasic.dll /platform:x64 /win32icon:vanta.ico /resource:vanta.ico,vanta.ico /resource:THIRD-PARTY-NOTICES.txt,THIRD-PARTY-NOTICES.txt /resource:PRIVACY.md,PRIVACY.md "/out:$installer" "/resource:$bin/vanta.exe,vanta.exe" "/resource:$bin/WebView2Loader.dll,WebView2Loader.dll" Setup.cs SetupSkin.cs
 if($LASTEXITCODE){throw 'Setup build failed'}
 Compress-Archive -Path "$bin/vanta.exe","$bin/WebView2Loader.dll",PRIVACY.md,THIRD-PARTY-NOTICES.txt -DestinationPath $archive -Force
-$sumName = "SHA256SUMS-Lumen-Windows.txt"
+$sumName = "SHA256SUMS-Windows.txt"
 & {
     $payload = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($installer))
     $zip = [IO.Compression.ZipFile]::OpenRead($archive)

@@ -79,11 +79,11 @@ module.exports=async(p)=>{
       await material.nth(n).click();
       assert.equal(await material.nth(n).getAttribute("aria-pressed"),"true");
     }
-    const lite=p.locator(".design26 input[type=checkbox]").first();
-    await lite.click();
+    const modes=p.locator(".surface30 button");
+    await modes.nth(1).click();
     assert.equal(await p.locator(".chromeSheet").evaluate(el=>getComputedStyle(el).backdropFilter),"none");
-    await lite.click();
-    await p.locator(".design26 input[type=checkbox]").nth(1).click();
+    await modes.nth(0).click();
+    await p.locator(".design26 input[type=checkbox]").first().click();
     await p.locator(".design26").evaluate(e=>e.scrollIntoView({block:"start"}));
     await shot("Glass");
     await close();

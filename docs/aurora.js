@@ -19,8 +19,8 @@ $("h1").textContent = historyPage
 document.title = "VANTA · " + $("h1").textContent;
 
 const explore = $("#explore");
-$("#glide").href="glide.html"+suffix;
-$("#glide").textContent=t("Try Glide ↗","Попробовать Glide ↗");
+$("#glide").href="lumen.html"+suffix;
+$("#glide").textContent=t("Try Lumen ↗","Попробовать Lumen ↗");
 $("#relay").href="relay.html"+suffix;
 $("#relay").textContent=t("Try Relay ↗","Попробовать Relay ↗");
 $("#mirage").href="mirage.html"+suffix;
@@ -196,6 +196,7 @@ async function releases() {
     "Учитываются скачивания версий для Windows, APK и IPA с GitHub, включая тестовые сборки.",
   );
   const archive = [
+    "2.0.0 Lumen",
     "1.16.0 Glide",
     "1.15.0 Relay",
     "1.14.0 Mirage",
@@ -228,6 +229,7 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t("Liquid Glass, 104 wallpapers, Zen and VANTA Link 4.1.","Liquid Glass, 104 варианта обоев, Zen и VANTA Link 4.1."),
     t("Switch between recent tabs on Windows. Choose from three glass finishes and 12 new wallpapers.","В Windows переключайтесь между недавними вкладками. Попробуйте три варианта стекла и 12 новых обоев."),
     t("Select a branch of tabs in Windows and accept it on your phone over Wi-Fi. Private tabs stay on the laptop.","Выберите ветку вкладок в Windows и примите её на телефоне по Wi-Fi. Приватные вкладки останутся на компьютере."),
     t("Trace related tabs, preview links and get updates from GitHub on Windows. Try 15 new wallpapers on all devices.","Цепочки вкладок, предпросмотр ссылок и обновления с GitHub в Windows. На всех устройствах доступны 15 новых обоев."),
@@ -331,7 +333,7 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v1.16.0"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v2.0.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {

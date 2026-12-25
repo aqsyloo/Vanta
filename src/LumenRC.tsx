@@ -1,18 +1,19 @@
+import {damp,proximity,rest} from "./lumenMotion";
 import React,{useEffect,useRef,useState} from "react";
 
 export function ReleaseCard({tr,done}:{tr:(ru:string,en:string)=>string;done:()=>void}) {
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const dialog=ref.current;dialog?.showModal();return ()=>dialog?.close()},[]);
  return <dialog ref={ref} className="release29" onCancel={done} aria-labelledby="rc-heading" onKeyDown={e=>e.stopPropagation()}>
-    <section><small>VANTA　 /　 2.0.0 RC</small>
-    <h2 id="rc-heading">{tr("Новое в Lumen","New in Lumen")}</h2></section>
-    <article>
-      <b>{tr("12 новых живых обоев","12 new live wallpapers")}</b>
-      <p>{tr("Откройте название обоев слева на новой вкладке. Посмотрите результат перед применением и включите Zen, чтобы оставить только логотип и поиск.","Select the wallpaper name on a new tab to preview a scene. Turn on Zen to keep just the logo and search.")}</p>
+    <div className="releaseCover29"><small>VANTA　 /　 2.0.0</small>
+    <h2 id="rc-heading">{tr("Новое в Lumen","New in Lumen")}</h2></div>
+    <div className="releaseBody29">
+      <b>{tr("104 варианта обоев","104 wallpapers")}</b>
+      <p>{tr("На новой вкладке нажмите название обоев вверху слева. Посмотрите результат перед применением и включите Zen, чтобы оставить только логотип и поиск.","Select the wallpaper name on a new tab to preview a scene. Turn on Zen to keep just the logo and search.")}</p>
       <b>VANTA Link 4.1</b>
       <p>{tr("Нажмите правой кнопкой на вкладку HTTPS и выберите «Отправить на устройство». Получатель подтверждает передачу.","Right-click an HTTPS tab and choose Send to device. The recipient confirms the transfer.")}</p>
-      <button onClick={done} autoFocus>{tr("Продолжить","Continue")}</button>
-    </article>
+      <button type="button" onClick={done} autoFocus>{tr("Продолжить","Continue")}</button>
+    </div>
  </dialog>
 }
 // Only a previously decoded still is composited on top. Never run two GPU scenes.
@@ -43,45 +44,96 @@ export function Dial({date}:{date:Date}){
  </svg>
 }
 // Apply one transform per affected item. Read menu geometry only on entry or resize.
-export function useDockLens(enabled:boolean){
+export function useDockLens(enabled:boolean,tempo:number,count:number){
  const ref=useRef<HTMLElement>(null);
- useEffect(()=>{
+ React.useLayoutEffect(()=>{
    const root=ref.current;
-   if(!root||!enabled)return;
-   let frame=0,x=0;
-   let nodes:{el:HTMLElement;center:number;phase:string}[]=[];
-   function layout(){
-     nodes=Array.from(root!.querySelectorAll<HTMLElement>("button")).map(el=>{
-       const rect=el.getBoundingClientRect();
-       return {el,center:rect.left+rect.width/2,phase:""};
-     });
-   }
-   function render(){
+   if(!root || !enabled) return;
+   const buttons=Array.from(root.querySelectorAll("button"));
+   const nodes=buttons.map(el=>({el,center:0,lift:rest(0),phase:0}));
+   let frame=0,prev=0,origin=0,dirty=true,clientX:number|undefined;
+   const render=(now:number)=>{
      frame=0;
-     for(const node of nodes){
-       const d=Math.min(1,Math.abs(node.center-x)/91);
-       const strength=(1+Math.cos(Math.PI*d))/2;
-       const next=strength.toFixed(2);
-       if(node.phase===next)continue;
-       node.phase=next;
-       node.el.style.setProperty("--lift29",next);
+     if(dirty && clientX!==undefined){
+       // Read only the untransformed layout. Lifting an icon cannot move its hit box.
+       origin=root.getBoundingClientRect().left;
+       for(const n of nodes)n.center=n.el.offsetLeft+n.el.offsetWidth/2;
+       dirty=false;
      }
-   }
-   const move=(e:PointerEvent)=>{
-     if(e.pointerType==="touch")return;
-     if(!nodes.length)layout();
-     x=e.clientX;
-     if(!frame)frame=requestAnimationFrame(render);
+     const dt=prev?Math.min(64,Math.max(1,now-prev)):8;
+     prev=now;
+     let running=false;
+     for(const n of nodes){
+       const goal=clientX===undefined ? 0 : proximity(clientX-origin-n.center);
+       if(n.lift.x===goal && n.lift.v===0)continue;
+       n.lift=damp(n.lift,goal,dt,Math.min(205,tempo*.7));
+       if(Math.abs(n.lift.x-goal)<.001 && Math.abs(n.lift.v)<.0001)n.lift=rest(goal);
+       else running=true;
+       const next=Math.round(1000*n.lift.x)/1000;
+       if(next!==n.phase){
+         n.phase=next;
+         if(next===0)n.el.style.removeProperty("--lift29");
+         else n.el.style.setProperty("--lift29",String(next));
+       }
+     }
+     if(running)frame=requestAnimationFrame(render);
+     else prev=0;
    };
-   const end=()=>{
-     cancelAnimationFrame(frame);frame=0;
-     for(const n of nodes)n.el.style.removeProperty("--lift29");
-     nodes=[];
-   };
+   const queue=()=>{if(!frame)frame=requestAnimationFrame(render)};
+   const move=(e:PointerEvent)=>{if(e.pointerType!=="touch"){clientX=e.clientX;queue()}};
+   const end=()=>{clientX=undefined;queue()};
+   const resize=()=>{dirty=true;if(clientX!==undefined)queue()};
+   const observer=new ResizeObserver(resize);observer.observe(root);
    root.addEventListener("pointermove",move,{passive:true});
    root.addEventListener("pointerleave",end);
-   window.addEventListener("resize",end);
-   return ()=>{end();root.removeEventListener("pointermove",move);root.removeEventListener("pointerleave",end);window.removeEventListener("resize",end)};
- },[enabled]);
+   window.addEventListener("resize",resize);
+   return ()=>{
+     cancelAnimationFrame(frame);observer.disconnect();
+     root.removeEventListener("pointermove",move);root.removeEventListener("pointerleave",end);
+     window.removeEventListener("resize",resize);
+     for(const {el} of nodes)el.style.removeProperty("--lift29");
+   };
+ },[enabled,tempo,count]);
  return ref;
+}
+
+// Attach the sheet to the actual pill, even when the window is moved or scaled.
+// Clip one outline for the rim, backdrop and tint. Labels are never stretched.
+export function useIslandReveal(open:boolean, tempo:number, hide:()=>void) {
+ const pill=useRef<HTMLDivElement>(null), sheet=useRef<HTMLDivElement>(null);
+ const reveal=useRef<Animation|null>(null);
+ const close=React.useCallback(()=>{
+   const animation=reveal.current;
+   if(!animation || !sheet.current || animation.playState==="idle"){hide();return}
+   if(animation.playbackRate<0)return;
+   animation.onfinish=hide;
+   animation.playbackRate=-1.35;
+   animation.play();
+ },[hide]);
+ React.useLayoutEffect(()=>{
+   const root=pill.current,body=sheet.current;
+   if(!root||!body||!open||!tempo)return;
+   const a=root.getBoundingClientRect(),b=body.getBoundingClientRect();
+   if(a.width<1||a.height<1||b.width<1||b.height<1)return;
+   const x=a.left+a.width/2-b.left-b.width/2,y=a.top-b.top;
+   const side=Math.max(0,(b.width-a.width)/2),bottom=Math.max(0,b.height-a.height);
+   const duration=Math.min(315,Math.round(tempo*1.14));
+   const frames=Array.from({length:21},(_,i)=>{
+     const t=i/20;
+     const q=1-damp(rest(0),1,t,1).x;
+     const margin=Math.max(0,(t-.48)*115);
+     const edge=(side*q-margin)+"px";
+     return {
+       transform:"translate3d("+x*q+"px,"+y*q+"px,0)",
+       clipPath:"inset("+(-margin)+"px "+edge+" "+(bottom*q-margin)+"px round "+(27-10*q+margin)+"px)",
+       opacity:Math.min(1,.22+t*3.4)
+     };
+   });
+   const animation=body.animate(frames,{duration,easing:"linear",fill:"backwards"});
+   reveal.current=animation;
+   return ()=>{
+     animation.onfinish=null;animation.cancel();reveal.current=null;
+   };
+ },[open,tempo]);
+ return {pill,sheet,close};
 }

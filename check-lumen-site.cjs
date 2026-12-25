@@ -1,5 +1,5 @@
 const {chromium}=require("playwright-core"),fs=require("fs"),path=require("path"),http=require("http"),assert=require("node:assert/strict");
-const dir=path.resolve("docs"),out=path.resolve(process.env.MIRAGE_OUT||"../Lumen-RC");
+const dir=path.resolve("docs"),out=path.resolve(process.env.MIRAGE_OUT||"../VANTA-Lumen-Final");
 const server=http.createServer((req,res)=>{
  const file=path.resolve(dir,decodeURIComponent(req.url.split("?")[0].slice(1)));
  if(!file.startsWith(dir+path.sep)||!fs.existsSync(file)){res.writeHead(404);res.end();return}

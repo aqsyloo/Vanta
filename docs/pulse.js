@@ -35,7 +35,7 @@
       ),
       "Windows x64",
       "WebView2",
-      "62",
+      "104",
     ],
     [
       "Android",
@@ -47,7 +47,7 @@
       ),
       "Android 8+",
       "WebView",
-      "62",
+      "104",
     ],
     [
       "iPhone",
@@ -59,7 +59,7 @@
       ),
       "iOS 16+",
       "WebKit",
-      "62",
+      "104",
     ],
     [
       "iPad",
@@ -71,7 +71,7 @@
       ),
       "iPadOS 16+",
       "WebKit",
-      "62",
+      "104",
     ],
   ];
   const buttons = Array.from(tour.querySelectorAll("button"));
@@ -176,7 +176,7 @@
         if (restore) activate.focus({preventScroll:true});
         title.textContent = showDetail
           ? i === 0
-            ? t("62 live scenes.", "62 живые сцены.")
+            ? t("104 scenes.", "104 сцены.")
             : t("All tabs in one tap.", "Все вкладки в одно касание.")
           : heading;
         tour.querySelector(".description15").textContent = showDetail

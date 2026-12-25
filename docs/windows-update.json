@@ -1,15 +1,15 @@
 {
   "draft": false,
   "prerelease": false,
-  "tag_name": "v1.16.0",
-  "body": "1.16.0 · Glide\n\n- The active tab highlight stretches with travel. The address field lights up around the selection, and the Dock fades out before the page expands.\n- Windows skips redundant page resizing and gesture setup. Wallpaper previews load as they enter view and paused scenes release the shared renderer when idle.\n- Short swipes follow the same rules in both phone toolbar sizes. Reverse a swipe before releasing to stay on the current tab.\n- Hold Ctrl+Tab on Windows for recent tab previews. Release Ctrl to switch or press Esc to stay. Quick taps switch immediately.\n- Choose Crystal, Frost or Obsidian, enable lightweight glass or pin sites and tools to an optional bottom Dock. Settings opens one section at a time and indexes all sections when you search.\n- Choose Balanced, Competitive or Streaming for gaming. Automatic sleep gives recently used tabs extra time and adjusts when the window is in the background.\n- Save incoming links for later with VANTA Link 3.0. Remember or forget a paired PC on mobile. Pairing still requires a fresh QR code and confirmation.\n- Phone and tablet controls adapt while you scroll. Tab gestures, previews and download controls have been refined. Twelve new scenes bring Wallpaper Studio to 62.\n- The bilingual site includes a glass and tab demo, a 30-second film and a comparison with Relay.",
+  "tag_name": "v2.0.0",
+  "body": "2.0.0 · Lumen\n\n- Choose from four glass finishes and 104 wallpapers. Preview changes in Studio or switch to Zen for a minimal new tab.\n- Windows panels offer Glass, Frosted and Solid modes. The Island expands from its status pill. Dock icons respond to the pointer while their click targets stay in place.\n- The tab highlight carries its speed through changes of direction. Rapid tab changes skip redundant animation and renderer wake requests.\n- VANTA Link 4.1 adds a tab context action, per-device receiving permissions and controls for paused file preparation during a session.\n- Upgrade from Glide with the same stable Windows profile. The installer backs up the old files. An optional RC library import is available on an empty profile.\n- Android keeps the stable package identity. The two unsigned Apple builds give you a choice of browser only or browser with search widget.",
   "assets": [
     {
       "name": "Vanta-Setup-x64.exe",
-      "size": 21711872,
+      "size": 26318848,
       "state": "uploaded",
-      "digest": "sha256:e4e24fdf90fcd0e7c2822fa6ce4398dfd6ad237fe0051fe9e59ad2639c7e6dd8",
-      "browser_download_url": "https://github.com/aqsyloo/Vanta/releases/download/v1.16.0/Vanta-Setup-x64.exe"
+      "digest": "sha256:5c69409651b69c4845dbf1d2e99a91e74f739987d9affb2ee32a4caeee5d47bf",
+      "browser_download_url": "https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-Setup-x64.exe"
     }
   ]
 }

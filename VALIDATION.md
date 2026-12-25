@@ -1,4 +1,15 @@
-# VANTA 1.16.0 Glide
+# VANTA 2.0.0 Lumen
+
+The [package manifest](SHA256SUMS.txt) covers the stable Windows setup and ZIP, signed Android APK and both unsigned Apple device archives. The Windows executable in the setup and ZIP is identical. The updater fallback uses the setup digest.
+
+- Windows upgrade checks use a synthetic 1.16.0 profile. They check the original session in the pre-upgrade snapshot, restored tabs and the first-launch dialog. The installer copy test covers an optional RC library import with vault exclusion and existing-profile protection. No personal installation was changed.
+- [Android](https://github.com/aqsyloo/Vanta/actions/runs/51844633122) builds both variants. The emulator uses the preview app ID. The published release APK uses the stable package ID and the same signing certificate as 1.16.0.
+- [Apple](https://github.com/aqsyloo/Vanta/actions/runs/51844633092) builds the two device archives from the same arm64 executable. AppOnly excludes the widget. Simulator testing does not verify signing and installation on physical hardware.
+- English and Russian Windows fixtures cover the panel modes, Dock targeting, interrupted Island transitions and reduced motion. A separate native pointer test covers selecting and editing the address after navigation.
+- In three runs of 120 tab switches on the packaged Windows EXE, p95 ranged from 5.4 to 6.8 ms for UI feedback and from 13.9 to 14.8 ms to the next animation frame. Three of the 360 frame samples exceeded 16.67 ms. The test switched among eight loaded local tabs in a 1,000-entry session. The 10 ms frame target remains open.
+- The [RC measurements](LUMEN-RC.md#rc-checks) cover loaded local pages. They do not establish monitor refresh rates, the timing of internet page loads or sustained performance under a long workload.
+
+## Historical checks for VANTA 1.16.0 Glide
 
 The stable release uses the four packages tested as RC2 without recompilation. [SHA256SUMS.txt](SHA256SUMS.txt) lists their SHA-256 digests. The focused checks below cover these packages. RC1 measurements and simulator runs are included as historical results only.
 

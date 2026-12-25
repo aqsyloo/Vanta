@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0 · Lumen
+
+- Choose from four glass finishes and 104 wallpapers. Preview changes in Studio or switch to Zen for a minimal new tab.
+- Windows panels offer Glass, Frosted and Solid modes. The Island expands from its status pill. Dock icons respond to the pointer while their click targets stay in place.
+- The tab highlight carries its speed through changes of direction. Rapid tab changes skip redundant animation and renderer wake requests.
+- VANTA Link 4.1 adds a tab context action, per-device receiving permissions and controls for paused file preparation during a session.
+- Upgrade from Glide with the same stable Windows profile. The installer backs up the old files. An optional RC library import is available on an empty profile.
+- Android keeps the stable package identity. The two unsigned Apple builds give you a choice of browser only or browser with search widget.
+
 ## 1.16.0 · Glide
 
 - The active tab highlight stretches with travel. The address field lights up around the selection, and the Dock fades out before the page expands.

@@ -26,7 +26,7 @@ test("Release checks distinguish latest and stable versions", () => {
   });
   assert.equal(newer("v" + build), false);
   assert.equal(newer("v1.0.0"), false);
-  assert.equal(newer("v1.16.1", build), true);
+  assert.equal(newer("v2.0.1", build), true);
   assert.equal(newer("v1.2.1", preview), false);
   assert.equal(newer("v1.16.0", preview), false);
   assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
@@ -55,8 +55,9 @@ test("Windows installer follows the build while download links and updater remai
   for (const file of [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Glide-" + mobile + "-Android.apk",
+    "Vanta-Lumen-" + mobile + "-Android.apk",
     "Vanta-unsigned.ipa",
+    "Vanta-AppOnly-unsigned.ipa",
   ]) {
     const version = /\.(apk|ipa)$/.test(file) ? mobile : build;
     const link = repository + "/releases/download/v" + version + "/" + file;
@@ -72,15 +73,19 @@ test("Windows installer follows the build while download links and updater remai
   assert.deepEqual(files, [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Glide-" + mobile + "-Android.apk",
+    "Vanta-Lumen-" + mobile + "-Android.apk",
     "Vanta-unsigned.ipa",
+    "Vanta-AppOnly-unsigned.ipa",
   ]);
-  assert.equal(html.match(/[A-F0-9]{64}/g)?.length, 4);
+  assert.equal(html.match(/[A-F0-9]{64}/g)?.length, 5);
   assert.deepEqual(
     html.match(/[A-F0-9]{64}/g),
     text("SHA256SUMS.txt").match(/[A-F0-9]{64}/g),
   );
-  assert.ok(existsSync("docs/spectra.mp4"));
+  assert.ok(existsSync("docs/lumen-film.mp4"));
+  assert.equal(text("docs/index.html"), text("docs/lumen.html"));
+  assert(!text("docs/lumen.js").includes("/actions/runs/"));
+  assert(!text("docs/index.html").includes("Lumen RC"));
 });
 test("Gallery and navigation are self-contained", () => {
   const images = Array.from(html.matchAll(/data-src="([^"]+)"/g), (v) => v[1]);
@@ -122,8 +127,8 @@ test("The flight embeds fonts and loads local artwork on demand", () => {
   const document = text("docs/index.html");
   const bundles = [
     "orbit.js",
-    "spectra.js",
-    "spectra.css",
+    "lumen.js",
+    "lumen.css",
     "spectra-fonts.css",
   ];
   for (const file of bundles) {
@@ -141,18 +146,18 @@ test("The flight embeds fonts and loads local artwork on demand", () => {
   for (const name of [
     "spaces",
     "gaming",
-    "wallpapers",
-    "connect",
-    "performance",
-    "shield",
-    "downloads",
-    "spectra.mp4",
+    "studio",
+    "link",
+    "glass",
+    "privacy",
+    "mobile",
+    "lumen-film.mp4",
     "prefers-reduced-motion",
     "download-ru.html",
     "download.html",
     "data:font/woff2",
-    "pulse/windows-detail.png",
-    "screens17/privacy.png",
+    "lumen/iphone.png",
+    "lumen/android-tabs.png",
     "webgl",
   ])
     assert(page.includes(name), name);
@@ -167,10 +172,10 @@ test("The interactive preview, downloads and release archive stay connected", ()
     for (const g of [html, text("docs/download-ru.html")])
       assert.ok(g.includes(file));
   }
-  assert.ok(text("docs/demo.html").includes("spectra.mp4"));
+  assert.ok(text("docs/demo.html").includes("lumen-film.mp4"));
   assert.ok(text("docs/demo.html").includes("eclipse.js"));
   new Script(text("docs/eclipse.js"));
-  assert.ok(text("docs/aurora.js").includes(build + " Glide"));
+  assert.ok(text("docs/aurora.js").includes(build + " Lumen"));
   for (let i = 1; i <= 7; i++)
     assert.ok(existsSync("docs/thumb" + i + ".webp"));
 });

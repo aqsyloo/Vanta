@@ -1,5 +1,7 @@
 # VANTA 2.0.0 Lumen RC
 
+This guide documents the archived [RC branch](https://github.com/aqsyloo/Vanta/tree/release/lumen-2.0.0-rc). For the stable release see the [installation guide](https://aqsyloo.github.io/Vanta/download.html#install).
+
 This preview combines the three planned RC milestones in one build, `2.0.0-rc.1`. The [public release](https://github.com/aqsyloo/Vanta/releases/latest) stays on a separate channel.
 
 ## Windows

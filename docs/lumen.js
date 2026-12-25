@@ -18,15 +18,12 @@ const clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x));
 const local=location.protocol==="file:";
 if(ru){
  document.documentElement.lang="ru";all("[data-ru]").forEach(el=>el.textContent=el.dataset.ru);
- $("#lang").textContent="EN";$("#lang").href="lumen.html";
+ $("#lang").textContent="EN";$("#lang").href=location.pathname;
  $('a[href="lumen-link.html"]').href="lumen-link.html?lang=ru";
 }
-if(local){
- $("#location").textContent=tr("Local RC builds. Keep your stable installation.","Локальные сборки RC. Сохраните установленную стабильную версию.");
- all("[data-file]").forEach(el=>{el.href="../../Lumen-RC/"+el.dataset.file;el.setAttribute("download","")})
-}else{
- $("#location").textContent=tr("Windows builds from the preview branch. Sign in to GitHub for mobile artifacts.","Исходники Windows в ветке Beta. Для загрузки мобильных сборок войдите в GitHub.");
- for(const a of all("[data-file]").slice(0,2)){a.hidden=true}
+if(ru){
+ $('.more29 a[href="download.html"]').href="download-ru.html";
+ $('.more29 a[href="demo.html"]').href="demo.html?lang=ru";
 }
 // Present a suggestion only. Never download or open an installer automatically.
 const os29=/Android/i.test(navigator.userAgent)?2:
@@ -48,7 +45,7 @@ function go(n){
  n=Math.max(0,Math.min(8,n));scrollTo({top:n*H,behavior:"instant"});dirty=true;wake()
 }
 function hash(){
- const h=location.hash.slice(1);go(h==="download"?8:chapters.findIndex(ch=>ch[0]===h))
+ const old=location.hash.slice(1);const h=({wallpapers:"studio",downloads:"download",install:"download",shield:"privacy",connect:"link",performance:"gaming"})[old] || old;go(h==="download"?8:chapters.findIndex(ch=>ch[0]===h))
 }
 all('a[href^="#"]').forEach(el=>el.onclick=e=>{e.preventDefault();history.pushState(null,"",el.getAttribute("href"));hash()});
 onpopstate=hash;

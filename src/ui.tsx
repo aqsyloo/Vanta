@@ -1,4 +1,5 @@
-import {ReleaseCard,SceneFade} from "./LumenRC";
+import {ReleaseCard,SceneFade,useIslandReveal} from "./LumenRC";
+import {rest,tabLens,type Lens} from "./lumenMotion";
 import {defaults28,clean28,encodeLook,effectiveCap} from "./beta";
 import {MotionControls,Activity28,Engines} from "./BetaView";
 import { topic, byTopic, topicLabels, profileLabels, avatars } from "./silk23";
@@ -1155,7 +1156,7 @@ function App() {
       if (canRestore && !e.defaultPrevented) save({cleanPrism:false});
       clearTimeout(islandDelay.current);
       hoverIsland.current = false;
-      inflate(false);
+      islandFX.close();
       editBoard(false);
     }
     window.addEventListener("keydown", dismiss);
@@ -1166,7 +1167,7 @@ function App() {
     if (hoverIsland.current)
       islandDelay.current = window.setTimeout(() => {
         hoverIsland.current = false;
-        inflate(false);
+        islandFX.close();
       }, 560);
   }
   useEffect(() => () => clearTimeout(islandDelay.current), []);
@@ -2268,7 +2269,7 @@ function App() {
         <b>{meter25.percent}%</b> · {(meter25.speed/1048576).toFixed(2)} MiB/s · {meter25.left} {tr("с","s")}
       </div>}
       {notes25&&<details><summary>{tr("Что нового","What's new")} · {version}</summary><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{notes25}</p></details>}
-      <button onClick={()=>{pane("");if(tab.url)create();showRelease29(true)}}>{tr("Новое в Lumen RC","New in Lumen RC")}</button>
+      <button onClick={()=>{pane("");if(tab.url)create();showRelease29(true)}}>{tr("Новое в Lumen","New in Lumen")}</button>
       {newer(version)&&<div className="actions25">
         {install24==="staged"&&<button onClick={()=>send("exit",{restart:true})}>{tr("Обновить и перезапустить","Update and restart")}</button>}
         <button onClick={()=>{
@@ -2406,6 +2407,7 @@ function App() {
     space: number;
   } | null>(null);
   const marker = useRef<HTMLSpanElement>(null);
+  const interrupted30 = useRef<Lens | null>(null);
   const lastSwitch = useRef(-Infinity);
   // Wait for layout before revealing an off-screen tab. Unconditional
   // scrollIntoView forced a synchronous layout even for a visible row.
@@ -2416,12 +2418,15 @@ function App() {
     // Keep the lens over the prior tab until the observer delivers the
     // target. Painting the new highlight first creates a one-frame flash.
     const prior = priorIndicator.current;
+    const interrupted=interrupted30.current;
+    interrupted30.current=null;
     const now = performance.now();
     const rapid = now - lastSwitch.current < 62;
     const animate = prior && prior.space === space && db.tempo && !reduced && !economy27 &&
-      now - lastSwitch.current > 95 && !strip.closest(".instant");
+      !rapid && !strip.closest(".instant,.lean24,.fastDrag13,.lite26");
     lastSwitch.current = now;
     let motion: Animation | undefined;
+    let sample: ((time:number)=>Lens) | undefined;
     if (animate && line.style.width) strip.classList.add("moving13");
     let visibility: IntersectionObserver | undefined;
     function observe(){
@@ -2450,31 +2455,19 @@ function App() {
         )
           return;
         strip.classList.add("moving13");
-        const at = (p: typeof next) =>
-          "translate3d(" +
-          p.x +
-          "px," +
-          p.y +
-          "px,0) scaleX(" +
-          p.width / next.width +
-          ")";
-        const travel = Math.abs(next.x - prior.x);
-        const stretch = Math.min(18, next.width * .085, travel * .066);
-        motion = line.animate(
-          [
-            { transform: at(prior) },
-            { offset: .5, transform: at({
-              ...next,
-              x: (prior.x + next.x - stretch) / 2,
-              width: (prior.width + next.width) / 2 + stretch,
-            }) },
-            { transform: at(next) },
-          ],
-          {
-            duration: Math.round(Math.min(db.tempo, 126 + Math.min(54, travel * .145))/frame25.current)*frame25.current,
-            easing: "cubic-bezier(.22,.74,.18,1)",
-          },
-        );
+        const from = interrupted ?? {left:rest(prior.x),width:rest(prior.width)};
+        const distance = Math.abs(next.x-from.left.x);
+        const frame = Math.max(5,Math.min(frame25.current || 16.67,25));
+        const duration = Math.max(80,Math.round(Math.min(db.tempo,168+distance*.09)/frame)*frame);
+        sample = time => tabLens(from,next.x,next.width,time,duration);
+        const steps=Math.max(12,Math.ceil(duration/8));
+        const frames=Array.from({length:steps+1},(_,i)=>{
+          const current=sample!(i*duration/steps);
+          return {transform:"translate3d("+current.left.x+"px,"+next.y+"px,0) scaleX("+
+            Math.max(1,current.width.x)/next.width+")"};
+        });
+        // WebView2 can play the transform without a per-frame UI or layout pass.
+        motion = line.animate(frames,{duration,easing:"linear"});
         motion.onfinish = () => strip.classList.remove("moving13");
       },
       { root: row.parentElement, threshold: 0.999 },
@@ -2492,7 +2485,12 @@ function App() {
       clearTimeout(pending);
       strip.classList.remove("burst29");
       visibility?.disconnect();
-      if (motion) { motion.onfinish = null; motion.cancel(); }
+      if (motion) {
+        if (sample && motion.playState==="running")
+          interrupted30.current=sample(Number(motion.currentTime) || 0);
+        motion.onfinish = null;
+        motion.cancel();
+      }
       strip.classList.remove("moving13");
     };
   }, [id, locked, ready, !!recover]);
@@ -2573,6 +2571,9 @@ function App() {
     background || (db.autoEffects && strained24) ||
     reduce26;
   const economy27=db.spareGlass && activityPressure(fast,saving,pressure,strained24);
+  const islandFX=useIslandReveal(island && !panel && !locked,
+    reduced || economy27 || db.lite26 || hidden || background ? 0 : db.tempo,
+    ()=>inflate(false));
   const frame25=useRef(1000/60);
   useEffect(()=>{
     if(!ready||reduced||background)return;
@@ -4640,7 +4641,7 @@ function App() {
       {glass.enabled && !hidden && <div className="chromeSheet" aria-hidden="true"/>}
       {switch26.preview&&!locked&&!panel&&<Switcher cycle={switch26.preview} rows={rows} tr={tr} previews={previews} hide={db.streamer||privateTab||db.clear} finish={switch26.finish}/>}
       {db.dock26&&(!db.zen29||!!tab.url)&&!showing26&&!locked&&!privateTab&&!db.streamer&&!hidden&&!immersed&&!background&&!context&&!web&&!panel&&!island&&!studio&&!tab.theater&&!fast&&
-        <Dock animate={!reduced && !economy27 && !!db.tempo} db={db} send={send} tr={tr} open={openPanel} go={url=>{const t=rows.find(t=>t.url===url);if(t)select(t.id);else create(url)}}/>}
+        <Dock animate={!reduced && !economy27 && !db.lite26 && !!db.tempo} db={db} send={send} tr={tr} open={openPanel} go={url=>{const t=rows.find(t=>t.url===url);if(t)select(t.id);else create(url)}}/>}
       {!tab.url && !solidUI && !economy27 && !db.lite26 && db.depthPrism && db.liquidGlass && !reduced && !(db.adaptive24&&strained24) && !pressure && (
         <svg width="0" height="0" aria-hidden="true" style={{position:"absolute",pointerEvents:"none"}}>
           <defs><filter id="lens21" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
@@ -4803,6 +4804,7 @@ function App() {
           <Plus />
         </button>
         <div
+          ref={islandFX.pill}
           className={
             "island " +
             (current?.playing ? "live " : "") +
@@ -4824,6 +4826,7 @@ function App() {
           }
         >
           <button
+            aria-expanded={island}
             onMouseEnter={islandEnter}
             onMouseLeave={islandLeave}
             title={tr("Остров", "Island")}
@@ -4836,7 +4839,7 @@ function App() {
                 hoverIsland.current = false;
                 return;
               }
-              inflate((v) => !v);
+              if (island) islandFX.close(); else inflate(true);
             }}
           >
             {warning ? (
@@ -5282,18 +5285,18 @@ function App() {
           <div
             className="cover islandCover"
             onMouseDown={(e) => {
-              if (e.target === e.currentTarget) inflate(false);
+              if (e.target === e.currentTarget) islandFX.close();
             }}
           >
             <div
-              className="islandBody"
+              className="islandBody" ref={islandFX.sheet}
               onMouseEnter={() => clearTimeout(islandDelay.current)}
               onMouseLeave={islandLeave}
             >
               <div className="tools">
                 <b>VANTA Island</b>
                 <small>{fast ? "GAMING" : "LUMEN"}</small>
-                <button onClick={() => inflate(false)}>
+                <button aria-label={tr("Закрыть остров","Close Island")} onClick={islandFX.close}>
                   <X />
                 </button>
               </div>

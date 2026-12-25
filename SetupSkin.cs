@@ -229,11 +229,11 @@ partial class Setup {
  protected override void OnPaint(PaintEventArgs e){
   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
   if(e.ClipRectangle.Top<254)g.DrawImageUnscaled(backdrop,0,0);
-  Caption(g,"L U M E N    /    2.0.0   RC",new Rectangle(28,16,270,36),12,Color.FromArgb(209,222,247),true,false);
+  Caption(g,"L U M E N    /    2.0.0",new Rectangle(28,16,270,36),12,Color.FromArgb(209,222,247),true,false);
   int size=99-(int)(9*Math.Pow(1-phase,3));
   Logo(g,size);
   Wordmark(g);
-  Caption(g,done?T("Установка завершена","Installation complete"):T("Windows x64   ·   Отдельный профиль версии RC","Windows x64   ·   Separate RC profile"),new Rectangle(0,176,640,30),15,done?Ice:Mist,false,true);
+  Caption(g,done?T("Установка завершена","Installation complete"):T("Windows x64   ·   Браузер VANTA Lumen","Windows x64   ·   VANTA Lumen browser"),new Rectangle(0,176,640,30),15,done?Ice:Mist,false,true);
   Caption(g,done?T("Установлено в","Installed in"):T("Папка установки","Install location"),new Rectangle(38,229,500,24),15,Color.White,true,false);
   Panel(g,new Rectangle(38,263,563,58),14,Color.FromArgb(22,25,32),Color.FromArgb(17,19,25),Color.FromArgb(51,55,67));
   using(var pen=new Pen(Ice,1.6f)){

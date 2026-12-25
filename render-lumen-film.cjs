@@ -1,5 +1,5 @@
 // Run from the repository with Playwright, Edge and ffmpeg on PATH.
-// The first argument is the directory of beta QA captures, the second is a movie path.
+// The first argument is the directory of Lumen QA captures, the second is a movie path.
 const {chromium}=require("playwright-core"),fs=require("fs"),path=require("path"),{spawn}=require("child_process"),{once}=require("events");
 const dir=path.resolve(process.argv[2]),video=path.resolve(process.argv[3]);
 async function film(){
@@ -38,7 +38,7 @@ await page.evaluate(async urls=>{
      g.save();g.globalAlpha*=smooth((dt+.2)/1.1);show(0,960,388-30*rise,191+9*k,0,191+9*k);
      g.globalAlpha*=smooth((dt-.18)/.9);show(1,960,600-35*rise,775+28*k,0,141+5*k);
      g.globalAlpha*=smooth((dt-.6)/.7);
-     title(i?"L U M E N    /    2 . 0 . 0    R C":"I N T R O D U C I N G     L U M E N",960,760,30,420,"#dae3ff",true);g.restore();return
+     title(i?"L U M E N    /    2 . 0 . 0":"I N T R O D U C I N G     L U M E N",960,760,30,420,"#dae3ff",true);g.restore();return
    }
    const [label,a,b,desc]=copy[i];
    g.save();g.translate(0,40*(1-rise));show(0,167,191,65,0,65);show(1,289,191,144,0,26);

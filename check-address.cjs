@@ -190,7 +190,7 @@ async function measure() {
     path.join(profile, "library.json"),
     JSON.stringify({
       onboard: true,
-      seenBuild: require("node:fs")
+      seenBuild: process.argv.includes("--upgrade-fixture") ? "1.16.0" : require("node:fs")
         .readFileSync("src/release.ts", "utf8")
         .match(/build = "([^"]+)"/)[1],
       ...(lumen ? {clock28:3,dock26:true,spaceWall:[-1,75,71,-1],traceLight:true} : {}),
@@ -263,6 +263,14 @@ async function measure() {
       url,
     );
     p = page;
+    if (process.argv.includes("--upgrade-fixture")) {
+      const fs=require("node:fs");
+      const version=fs.readFileSync("src/release.ts","utf8").match(/build = "([^"]+)"/)[1];
+      const backup=JSON.parse(fs.readFileSync(path.join(dir,"VantaBackups","before-"+version,"library.json"),"utf8"));
+      assert.equal(backup.seenBuild,"1.16.0");
+      assert.equal(backup.session[0].url,url+"1");
+      console.log("The original Glide session is in the pre-upgrade backup");
+    }
     if(lumen){await require("./check-lumen.cjs")(p);return}
     if (burst) {
       await p.waitForFunction(()=>document.querySelector(".tabs .row.on")?.innerText.includes("Reload 501"), undefined, {timeout:300000});

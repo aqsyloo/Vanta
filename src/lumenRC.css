@@ -53,9 +53,7 @@
 @keyframes sheet29 {from{opacity:0;transform:translateY(-5px) scale(.986)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:no-preference) {
  #root .rc29:not(.instant,.lite26,.lean24,.fastDrag13,.idle13) {
-   & .dock26 button {transform-origin:center 85%;transform:translateY(calc(-8px * var(--lift29,0))) scale(calc(1 + .21 * var(--lift29,0)));transition:transform 128ms var(--lumenEase),background-color .17s}
-   & .dock26 button:active {transform:translateY(-2px) scale(.97)}
-   & .editor27[open], & .islandBody {animation:sheet29 .22s var(--lumenEase) both;transform-origin:top center}
+   & .editor27[open] {animation:sheet29 .22s var(--lumenEase) both;transform-origin:top center}
    & .editor27[open] {transform-origin:top right}
    & .proof29 {animation:sheet29 .18s var(--lumenEase)}
    & header .address {transition:background-color .17s,border-color .17s,box-shadow .19s var(--lumenEase)}
@@ -67,10 +65,67 @@
 }
 @media (prefers-reduced-motion:reduce) {#root .rc29 .veil29{display:none}}
 
-#root .rc29 .release29 {position:fixed;inset:0;margin:auto;padding:0;width:min(460px,89vw);max-height:88vh;overflow:auto;background:#0d1424f5;color:#f7faff;border:1px solid #ffffff47;border-radius:28px;box-shadow:0 32px 98px #0008,var(--lip29)}
+#root .rc29 .release29 {position:fixed;inset:0;margin:auto;padding:0;width:min(460px,89vw);height:fit-content;max-height:88vh;overflow:auto;overscroll-behavior:contain;background:#0d1424f5;color:#f7faff;border:1px solid #ffffff47;border-radius:28px;box-shadow:0 32px 98px #0008,var(--lip29)}
 #root .rc29 .release29::backdrop {background:#0409198f}
-#root .rc29 .release29 section {padding:39px 28px 20px;background:linear-gradient(0deg,#0d1424,transparent),url(/continuum/scene100.webp) center 36%/cover}
+#root .rc29 .release29 .releaseCover29 {padding:39px 28px 20px;background:linear-gradient(0deg,#0d1424,transparent),url(/continuum/scene100.webp) center 36%/cover}
 #root .rc29 .release29 h2 {margin-top:42px;font-size:34px;font-weight:450;letter-spacing:-.04em}
-#root .rc29 .release29 article {padding:0 28px 26px}
+#root .rc29 .release29 .releaseBody29 {padding:0 28px 26px}
 #root .rc29 .release29 p {color:#c6cfe1;margin:7px 0 19px;font-size:14px;line-height:1.55}
-#root .rc29 .release29 button {background:#dbeaff;color:#0b1528;width:100%;height:44px;border-radius:22px}
+#root .rc29 .release29 button {display:flex;align-items:center;justify-content:center;cursor:pointer;background:#dbeaff;color:#0b1528;width:100%;height:44px;border-radius:22px}
+#root .rc29 .release29 button:hover{background:#fff}
+#root .rc29 .release29 button:focus-visible{outline:2px solid #88cfff;outline-offset:3px}
+
+/* Paint the active pill once. Only its transform moves between tab labels. */
+#root .rc29.liquidWindow .tabs.moving13 .row.on {
+  background:transparent!important;box-shadow:none!important;border-color:transparent!important
+}
+#root .rc29.liquidWindow .tabs .indicator13 {
+  transform-origin:left center;border-radius:17px;transition:none;pointer-events:none;z-index:0
+}
+#root .rc29.liquidWindow.material-Diamond:not(.light,.oled16,.solidWindow) .tabs.moving13 .indicator13 {
+  background:var(--facet29),color-mix(in srgb,var(--accent) 23%,#141727);
+  box-shadow:var(--lip29),0 3px 12px #070d2230;border:1px solid #e3efff32
+}
+/* The fixed hit targets keep clicks stable when their icons move. */
+#root .rc29 .dock26 {isolation:isolate}
+#root .rc29 .dock26 button:is(:hover,:focus-visible,:active,:enabled) {
+  transform:none!important;transition:background-color .15s,box-shadow .16s
+}
+#root .rc29 .dock26 button:is(:hover,:focus-visible) {
+  background-color:color-mix(in srgb,var(--accent) 20%,transparent);
+  box-shadow:inset 0 1px 1px #ffffff42
+}
+@media (prefers-reduced-motion:no-preference) {
+  #root .rc29:not(.instant,.lite26,.lean24,.fastDrag13,.idle13,.eco27) .dock26 button > :is(img,svg) {
+    transition:none;transform-origin:50% 80%;pointer-events:none;
+    transform:translate3d(0,calc(-6px * var(--lift29,0)),0) scale(calc(1 + .35 * var(--lift29,0)))
+  }
+  #root .rc29 .dock26 button:active > :is(img,svg) {transform:scale(.94)!important}
+}
+#root .rc29 .islandCover {background:linear-gradient(180deg,#05081238,#07081155);backdrop-filter:none!important;animation:none!important}
+#root .rc29 .islandCover .islandBody {animation:none!important;transform-origin:top right}
+#root .rc29.liquidWindow:not(.light,.lite26,.lean24,.eco27,.oled16,.material-Obsidian) .islandBody {
+  background:radial-gradient(ellipse at 68% -20%,#acc4ff29,transparent 58%),linear-gradient(123deg,#b7cdff12,transparent 48%),#0a0f1ee6;
+  backdrop-filter:blur(min(18px,var(--blur,16px))) saturate(135%);
+  box-shadow:inset 0 1px 0 #ffffff36,inset 0 -1px 1px #a5baff22,0 4px 9px #0003,0 18px 50px #01030970
+}
+#root .rc29:is(.lite26,.eco27,.lean24,.solidWindow) :is(.dock26,.islandBody,.context,.siteMenu,.glassSuggestions,.cmd13) {
+  backdrop-filter:none!important
+}
+#root .rc29.lite26:not(.light,.oled16,.solidWindow) :is(.dock26,.islandBody,.context,.siteMenu,.glassSuggestions,.cmd13) {
+  background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 9%,#1e2130),#10121ef7);
+  box-shadow:inset 0 1px 0 #ffffff29,0 10px 24px #0004
+}
+#root .rc29.solidWindow .islandBody {background:var(--panel)}
+#root .rc29 .surface30 {
+  display:flex;gap:4px;padding:4px;border-radius:22px;background:#808db919;
+  border:1px solid #adbcea26;margin:10px 0
+}
+#root .rc29 .surface30 button {
+  flex:1;min-width:0;justify-content:center;min-height:34px;padding:4px 5px;
+  background:transparent;color:inherit;border:none;border-radius:20px;font-size:13px
+}
+#root .rc29 .surface30 button:hover {background:#9caaff29}
+#root .rc29 .surface30 button[aria-pressed=true] {
+  background:color-mix(in srgb,var(--accent) 24%,#ffffff0d);box-shadow:inset 0 1px 0 #ffffff55,0 1px 3px #0001
+}

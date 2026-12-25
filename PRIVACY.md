@@ -1,10 +1,10 @@
-# Privacy in VANTA 2.0.0 Lumen RC
+# Privacy in VANTA 2.0.0 Lumen
 
-The Windows preview uses `%LOCALAPPDATA%\VantaBrowser-LumenRC` and separate upgrade backups under `%LOCALAPPDATA%\VantaBackups-LumenRC`. Automatic updates start disabled. The setup and ZIP builds share this isolated profile. The Android test package uses a preview ID. The iOS build keeps the existing app ID. Back up your mobile data before testing. The sections on stable channels and paths below describe the public release.
+The Windows installer and portable ZIP use the stable profile at `%LOCALAPPDATA%\VantaBrowser`. The installer backs up existing data files under `%LOCALAPPDATA%\VantaBackups` on upgrade. The installer does not replace your stable library with preview data.
 
-On a first install, you can explicitly copy the Glide library into the RC profile. This includes local settings, bookmarks, history and saved tabs. The installer stores a separate copy of library.json under the RC backups folder. It does not import cookies or the password vault. Existing RC libraries are left in place.
+If the stable library is absent, you can explicitly copy a Lumen RC library. It can contain local settings, bookmarks, history and saved tabs. The installer also saves a library backup. This import excludes cookies and password vault files. The signed Android build updates the stable app. The Android preview uses a separate package ID.
 
-## Lumen RC controls
+## Lumen controls
 
 An optional Windows Hello prompt locks the browser window when you switch into a selected space. These spaces still use one profile and do not have separate data stores. Website media indicators use observed page activity, not an operating system audit. Local templates retain tile layout choices.
 

@@ -28,6 +28,16 @@ module.exports = async (p) => {
   try {
     await wait(560);
     await click(".new");
+    if (process.argv.includes("--upgrade-fixture")) {
+      const dialog=p.locator("dialog.release29[open]");
+      await dialog.waitFor();
+      assert.match(await dialog.innerText(),/2\.0\.0/);
+      const box = await dialog.boundingBox();
+      assert(box && box.width > 250 && box.height > 200, "Release dialog collapsed");
+      await shot("WhatsNew");
+      await dialog.locator("button").click();
+      await dialog.waitFor({state:"hidden"});
+    }
     await close();
     await wait(1100);
     const field = p.locator(".windowScene .scene7");
@@ -46,6 +56,15 @@ module.exports = async (p) => {
     console.log("Ionic canvas changing", a !== b);
     await p.mouse.move(600, 808);
     await shot("Home");
+    const icons=p.locator(".dock26 button");
+    await icons.nth(1).hover({timeout:2600});
+    await wait(340);
+    assert(await icons.nth(1).evaluate(b=>Number(b.style.getPropertyValue("--lift29"))>.65));
+    await shot("Dock");
+    await p.mouse.move(400,310);
+    await wait(390);
+    assert(await icons.evaluateAll(list=>list.every(b=>!b.style.getPropertyValue("--lift29"))));
+    console.log("Dock response and idle state OK");
     await p.mouse.move(305, 245);
     await wait(540);
     console.log(
@@ -100,7 +119,16 @@ module.exports = async (p) => {
     await close();
     await click(".island button");
     await shot("Island");
-    await close();
+    const islandBox=p.locator(".islandBody");
+    await islandBox.waitFor();
+    assert.equal(await islandBox.evaluate(b=>getComputedStyle(b.parentElement).backdropFilter),"none");
+    await p.keyboard.press("Escape");
+    await islandBox.waitFor({state:"detached"});
+    await p.locator(".island button").first().click();
+    await wait(85);
+    await p.keyboard.press("Escape");
+    await islandBox.waitFor({state:"detached"});
+    console.log("Island open, close and immediate reversal OK");
     await action("settings");
     await p.locator(".settingsNav button").nth(1).click();
     const samples=p.locator(".materials26 button");
@@ -114,6 +142,16 @@ module.exports = async (p) => {
     await p.locator(".glassSource").first().evaluate(el=>el.scrollIntoView({block:"start"}));
     await p.mouse.move(80,190);
     await shot("Diamond");
+    for(const n of [1,2,0]){
+      const material=p.locator(".surface30 button").nth(n);
+      await material.click();
+      await wait(180);
+      assert.equal(await material.getAttribute("aria-pressed"),"true");
+      if(n===1)assert.equal(await p.locator(".chromeSheet").evaluate(el=>getComputedStyle(el).backdropFilter),"none");
+      if(n===2)assert.equal(await p.locator(".chromeSheet").count(),0);
+    }
+    await p.locator(".surface30").evaluate(el=>el.scrollIntoView({block:"center"}));
+    await shot("Materials");
     await p.locator(".settingsNav button").nth(3).click();
     await p
       .getByRole("button", { name: ru ? "Игровой режим" : "Gaming", exact: true })

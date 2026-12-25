@@ -714,7 +714,7 @@ export function Hub({
         ))}
       </div>
       <h2>{tr("Изменения", "Changelog")}</h2>
-      <p>2.0.0 Lumen RC　·　{tr("Настройте стекло, сохраните раскладки в пространствах и попробуйте 30 новых живых обоев.","Tune the glass, save layouts in Spaces and try 30 new live wallpapers.")}</p>
+      <p>2.0.0 Lumen　·　{tr("Настройте стекло, сохраните раскладки в пространствах и выберите одни из 104 обоев.","Tune the glass, save layouts in Spaces and explore 104 wallpapers.")}</p>
       <p>1.15.0 Relay　·　{tr("Передавайте ветки через Link, настраивайте пространства и выбирайте канал обновлений.","Send tab trails with Link, customize Spaces and choose an update channel.")}</p>
       <p>
         1.13.1 Silk　·　{tr("Исправлены выделение и ввод адреса после перехода на сайт.","Fixed selecting and editing the address after navigation.")}

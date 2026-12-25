@@ -52,3 +52,8 @@ dialog::backdrop{background:#000d}dialog video,dialog img{width:min(1150px,90vw)
 .select29 {margin-top:20px;gap:10px}
 .select29 button[aria-pressed=true]{background:white;color:#10121d}
 @media(min-width:1000px){.files{gap:9px}.files a{min-width:150px;padding:17px 19px}}
+.more29{display:flex;justify-content:center;gap:12px 24px;flex-wrap:wrap;font-size:15px;color:#c6d9fc}
+.more29 a:hover,.more29 a:focus-visible{color:white;text-decoration:underline;text-underline-offset:4px}
+#download .files a{max-width:100%;min-width:0}
+@media(min-width:761px){#download .files a{min-width:145px}}
+@media(max-width:760px){#download{padding-top:120px;padding-bottom:70px}#download .files{max-width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}#download .files a{padding:14px 12px;font-size:15px}#download .files b{font-size:13px}#download .files a:first-child{grid-column:span 2}}

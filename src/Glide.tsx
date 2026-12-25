@@ -49,7 +49,11 @@ export function GlassSettings({db,save,tr,url,unavailable}:{db:Data;save:(v:Part
         <span className={"swatch26 m"+i}><i><b/><b/><b/></i></span>
         <span>{name}{name===db.material26&&<Check size={15}/>}</span>
       </button>)}</div>
-    <label>{tr("Облегчённое стекло","Lightweight glass")}<input type="checkbox" checked={db.lite26} onChange={()=>save({lite26:!db.lite26})}/></label>
+    <div className="surface30" role="group" aria-label={tr("Стекло панелей","Panel glass")}>
+      {[tr("Стекло","Glass"),tr("Матовый","Frosted"),tr("Сплошной","Solid")].map((name,i)=>
+        <button key={i} aria-pressed={i===(!db.liquidGlass?2:db.lite26?1:0)}
+          onClick={()=>save({liquidGlass:i!==2,lite26:i===1})}>{name}</button>)}
+    </div>
     <label>{tr("Показывать Dock у нижнего края","Reveal Dock at the bottom edge")}<input type="checkbox" checked={db.dock26} onChange={()=>save({dock26:!db.dock26})}/></label>
     {db.dock26&&<>
       <div className="pins26">{db.pins26.map(p=><button key={p} title={tr("Открепить","Unpin")+" · "+p} onClick={()=>save({pins26:db.pins26.filter(x=>x!==p)})}>{new URL(p).hostname}<X size={14}/></button>)}</div>
@@ -60,8 +64,8 @@ export function GlassSettings({db,save,tr,url,unavailable}:{db:Data;save:(v:Part
     <label>{tr("Недавние вкладки по Ctrl + Tab","Recent tabs with Ctrl + Tab")}<input type="checkbox" checked={db.mru26} onChange={()=>save({mru26:!db.mru26})}/></label>
   </div>;
 }
-export function Dock({animate,db,open,go,tr,send}:{animate:boolean;db:Settings;open:(x:string)=>void;go:(x:string)=>void;tr:Tr;send:(op:string,data:object)=>void}){
-  const lens=useDockLens(animate);
+export function Dock({animate,db,open,go,tr,send}:{animate:boolean;db:Settings & Pick<Data,"tempo">;open:(x:string)=>void;go:(x:string)=>void;tr:Tr;send:(op:string,data:object)=>void}){
+  const lens=useDockLens(animate,db.tempo,db.pins26.length+db.tools26.length);
   const [show,reveal]=useState(false), timer=useRef(0);
   // Keep the native page clear of the fading dock. Re-entry cancels the shrink.
   const reserved = useRef(false);

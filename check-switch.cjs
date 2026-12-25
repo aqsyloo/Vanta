@@ -90,7 +90,7 @@ async function measure(size, guards = false) {
   const started = Date.now();
   const app = spawn(
     process.env.LUMEN_EXE || process.env.VANTA_TEST_EXE ||
-      path.join(__dirname, "target", "release", "vanta.exe"),
+      path.resolve(__dirname, process.env.CARGO_TARGET_DIR || "target", "release", "vanta.exe"),
     [],
     {
       windowsHide: true,

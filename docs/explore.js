@@ -124,7 +124,7 @@ const host = $("#space"),
 function describe(i) {
   index = i;
   const f = features[i];
-  $("#where").textContent = i < 0 ? "VANTA　 /　 GLIDE" : name(i);
+  $("#where").textContent = i < 0 ? "VANTA　 /　 LUMEN" : name(i);
   $("#feature h2").textContent = f
     ? f[ru ? 2 : 1]
     : current === atlas
