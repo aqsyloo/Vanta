@@ -1,10 +1,10 @@
-# VANTA Obsidian for iPhone and iPad
+# VANTA Silk for iPhone and iPad
 
 Sign both the Vanta app and the embedded VantaSearch widget with matching provisioning profiles. Use Connect 4 on both devices for a single file up to 100 MiB. Batches share an 8 MiB limit.
 
 The search bar, tab picker and shortcut dock use grouped glass with a solid alternative for Reduce Transparency or Increase Contrast. The address stays left-aligned while editing.
 
-Obsidian 1.12.0 uses SwiftUI and WKWebView on iOS and iPadOS 16 or later. The numbered button opens a searchable tab grid. On iPhone, the page menu opens Settings and tools, where you can choose Compact, Bottom or Top. iPad keeps a horizontal tab strip. Selecting a card expands the page from the card position. Reduce Motion skips the zoom. Tap a card to switch. Swipe it left or right, or use ×, to close it. Normal page snapshots are cached in memory only. Private tabs show a lock. Open the menu for private tabs, groups, history, downloads, search engines, wallpapers and the optional third-party host filter. Normal sessions restore saved URLs on demand. Inactive pages load on selection. Private tabs use nonpersistent data stores. Translation is opt-in and shares the current URL with Google.
+Silk 1.13.0 uses SwiftUI and WKWebView on iOS and iPadOS 16 or later. The numbered button opens a searchable tab grid. On iPhone, the page menu opens Settings and tools, where you can choose Compact, Bottom or Top. iPad keeps a horizontal tab strip. Selecting a card expands the page from the card position. Reduce Motion skips the zoom. Tap a card to switch. Swipe it left or right, or use ×, to close it. Normal page snapshots are cached in memory only. Private tabs show a lock. Open the menu for private tabs, groups, history, downloads, search engines, wallpapers and the optional third-party host filter. Normal sessions restore saved URLs on demand. Inactive pages load on selection. Private tabs use nonpersistent data stores. Translation is opt-in and shares the current URL with Google.
 
 For Connect, scan the one-time Windows QR with Camera or paste the private link. Check that the device code matches before approving on the desktop. Tap Refresh for pending transfers. See [Privacy](../PRIVACY.md).
 

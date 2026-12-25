@@ -18,8 +18,8 @@
        CODE_SIGN_STYLE = Automatic;
        APPLICATION_EXTENSION_API_ONLY = YES;
        SKIP_INSTALL = YES;
-       MARKETING_VERSION = 1.12.0;
-       CURRENT_PROJECT_VERSION = 13;
+       MARKETING_VERSION = 1.13.0;
+       CURRENT_PROJECT_VERSION = 14;
        LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
      }; };
    C00000000000000000000006 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
@@ -32,8 +32,8 @@
        CODE_SIGN_STYLE = Automatic;
        APPLICATION_EXTENSION_API_ONLY = YES;
        SKIP_INSTALL = YES;
-       MARKETING_VERSION = 1.12.0;
-       CURRENT_PROJECT_VERSION = 13;
+       MARKETING_VERSION = 1.13.0;
+       CURRENT_PROJECT_VERSION = 14;
        LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
      }; };
    C00000000000000000000007 = {isa = PBXBuildFile; fileRef = C00000000000000000000008; };
@@ -114,8 +114,8 @@ A00000000000000000000017 = {
        SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
        SUPPORTS_MACCATALYST = NO;
        CODE_SIGN_STYLE = Automatic;
-       MARKETING_VERSION = 1.12.0;
-       CURRENT_PROJECT_VERSION = 13;
+       MARKETING_VERSION = 1.13.0;
+       CURRENT_PROJECT_VERSION = 14;
        ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
        GENERATE_INFOPLIST_FILE = YES;
        INFOPLIST_FILE = Vanta/Pulse.plist;
@@ -137,8 +137,8 @@ A00000000000000000000018 = {
        SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
        SUPPORTS_MACCATALYST = NO;
        CODE_SIGN_STYLE = Automatic;
-       MARKETING_VERSION = 1.12.0;
-       CURRENT_PROJECT_VERSION = 13;
+       MARKETING_VERSION = 1.13.0;
+       CURRENT_PROJECT_VERSION = 14;
        ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
        GENERATE_INFOPLIST_FILE = YES;
        INFOPLIST_FILE = Vanta/Pulse.plist;

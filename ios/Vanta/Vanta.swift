@@ -193,6 +193,7 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         if secret {config.websiteDataStore = .nonPersistent()}
         let web = WKWebView(frame: .zero, configuration: config)
+        web.allowsLinkPreview = !secret
         web.navigationDelegate = self
         web.uiDelegate = self
         if !secret {
@@ -613,6 +614,7 @@ struct TabCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var offset:CGFloat = 0
     @State private var closing=false
+    @AppStorage("tiles") private var tiles23=true
 
     private var host:String { URL(string:page.location)?.host ?? "" }
     private var title:String {
@@ -646,14 +648,27 @@ struct TabCard: View {
             }
         } else {
             PulseBackground(still:true)
-            VStack(spacing:width*0.04) {
-                Image("Mark").resizable().scaledToFit().frame(width:width*0.22,height:width*0.22)
-                Text("VANTA").font(.system(size:width*0.09,weight:.bold)).tracking(3)
-                Text("OBSIDIAN").font(.system(size:width*0.045,weight:.bold)).tracking(2).foregroundStyle(.mint)
+            VStack(alignment:.leading,spacing:width*0.045){
+                HStack(spacing:4){
+                    Image("Mark").resizable().scaledToFit().frame(width:width*0.085,height:width*0.085)
+                    Text("VANTA").font(.system(size:width*0.05,weight:.semibold)).tracking(1)
+                    Spacer()
+                }
+                if tiles23 {
+                    VStack(alignment:.leading,spacing:width*0.045){
+                        Text(ru ? "Избранное":"Favorites").font(.system(size:width*0.068,weight:.bold))
+                        HStack(spacing:width*0.04){
+                            ForEach([Color.blue,Color.red,Color(white:0.21),Color.indigo],id:\.self) {color in
+                                RoundedRectangle(cornerRadius:width*0.04).fill(color.gradient)
+                            }
+                        }.frame(height:width*0.15)
+                    }.padding(width*0.055).background(.white.opacity(0.13),in:RoundedRectangle(cornerRadius:width*0.085))
+                }
+                Spacer()
                 Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
-                    .font(.system(size:width*0.055)).padding(.horizontal,10).padding(.vertical,6)
-                    .background(.white.opacity(0.1),in:Capsule())
-            }.padding(.bottom,width*0.21)
+                    .font(.system(size:width*0.053)).padding(.horizontal,10).padding(.vertical,6)
+                    .background(.black.opacity(0.45),in:Capsule()).frame(maxWidth:.infinity)
+            }.padding(width*0.06).padding(.bottom,width*0.1)
         }
     }
     var body:some View {
@@ -685,7 +700,7 @@ struct TabCard: View {
         .overlay(alignment:.topTrailing) {
             Button(action:close) {
                 Image(systemName:"xmark").font(.system(size:12,weight:.bold))
-                    .frame(width:25,height:25).background(.black.opacity(0.7),in:Circle())
+                    .frame(width:25,height:25).background(.black.opacity(0.67),in:Circle()).overlay(Circle().strokeBorder(.white.opacity(0.23)))
                     .frame(width:44,height:44).contentShape(Rectangle())
             }.accessibilityLabel((ru ? "Закрыть вкладку, ":"Close tab, ")+title)
         }
@@ -726,9 +741,9 @@ struct TabIndex:View {
     }
     private func circle(_ name:String,accent:Bool=false)->some View {
         Image(systemName:name).font(.system(size:19,weight:.semibold))
-            .frame(width:46,height:46).background(accent ? Color.mint:Color.white.opacity(0.09),in:Circle())
+            .frame(width:46,height:46).background(accent ? Color.blue:Color.white.opacity(0.13),in:Circle())
             .overlay(Circle().strokeBorder(.white.opacity(0.14)))
-            .foregroundStyle(accent ? Color.black:Color.white)
+            .foregroundStyle(Color.white)
     }
     private var header:some View {
         HStack {
@@ -812,7 +827,7 @@ struct TabIndex:View {
             }
             dock.padding(.horizontal,12)
         }.padding(.vertical,8).foregroundStyle(.white)
-        .background(LinearGradient(colors:[Color(red:0.15,green:0.21,blue:0.23),Color(white:0.053),Color(red:0.052,green:0.15,blue:0.16)],startPoint:.topLeading,endPoint:.bottomTrailing).opacity(0.86).ignoresSafeArea())
+        .background { ZStack {PulseBackground(still:true);Color.black.opacity(0.52)}.ignoresSafeArea() }
         .confirmationDialog(ru ? "Закрыть все вкладки в этом режиме?":"Close every tab in this mode?",isPresented:$confirmClose,titleVisibility:.visible) {
             Button(ru ? "Закрыть все":"Close all",role:.destructive){session.closeMode();query=""}
         }
@@ -920,7 +935,7 @@ struct Browser: View {
             ZStack(alignment:.topLeading) {
                 content.frame(width:geo.size.width,height:geo.size.height)
                     .modifier(TabReveal(source:folding ? cardBounds:flight,size:geo.size,expanded:folding ? !folded:expanded))
-                    .opacity(folding ? (folded ? 0:1):(flight != nil && !expanded ? 0:1))
+                    .opacity(folding ? (folded ? 0:1):(flight != nil && !expanded ? 0.1:1))
                     .zIndex(flight==nil && !folding ? 0:2)
                     .allowsHitTesting(!session.grid)
                     .accessibilityHidden(session.grid)
@@ -942,8 +957,8 @@ struct Browser: View {
             do {
                 try await Task.sleep(nanoseconds:16_000_000)
                 guard session.grid,flight==from else{return}
-                withAnimation(.timingCurve(0.19,0.82,0.21,1,duration:0.34)){expanded=true}
-                try await Task.sleep(nanoseconds:350_000_000)
+                withAnimation(.timingCurve(0.22,0.76,0.2,1,duration:0.39)){expanded=true}
+                try await Task.sleep(nanoseconds:405_000_000)
                 guard flight==from else{return}
                 var t=Transaction()
                 t.disablesAnimations=true
@@ -1184,7 +1199,7 @@ struct PageView: View {
         Button(action: action) { Image(systemName: icon).frame(width: 44, height: 44) }.accessibilityLabel(label)
     }
     @AppStorage("glass") var glass=0.56
-    @AppStorage("addressTop") private var addressTop=false
+    @AppStorage("addressTop") private var addressTop = UIDevice.current.userInterfaceIdiom == .pad
     @AppStorage("compactPhoneBar") private var compactBar=true
     private var phone:Bool {UIDevice.current.userInterfaceIdiom != .pad}
     private var inline:Bool {phone && compactBar && !addressTop}
@@ -1228,6 +1243,10 @@ struct PageView: View {
         } else if page.location.isEmpty && !page.back {addButton}
         else {backButton}
     }
+    private func seek23(_ delta:Int){
+        let script="(()=>{const v=[...document.querySelectorAll('video')].find(x=>!x.paused)||document.querySelector('video');if(v&&Number.isFinite(v.duration))v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+(\(delta))))})()"
+        page.web.evaluateJavaScript(script,in:nil,in:.defaultClient,completionHandler:nil)
+    }
     private var pageMenu:some View {
         Menu {
             if shortcut != 0 && inline {backButton}
@@ -1235,6 +1254,10 @@ struct PageView: View {
                 Button {
                     page.web.evaluateJavaScript("(()=>{const v=document.querySelector('video');if(v){v.controls=true;if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();else v.requestFullscreen?.()}})()",in:nil,in:.defaultClient,completionHandler:nil)
                 } label:{Label(tr("Видео на весь экран","Full screen video"),systemImage:"arrow.up.left.and.arrow.down.right")}
+            }
+            if !page.location.isEmpty {
+                Button {seek23(-10)} label:{Label(tr("Назад на 10 с","Back 10 seconds"),systemImage:"gobackward.10")}
+                Button {seek23(10)} label:{Label(tr("Вперёд на 10 с","Forward 10 seconds"),systemImage:"goforward.10")}
             }
             Button {showPulse=true} label:{Label(tr("Настройки и инструменты","Settings and tools"),systemImage:"gearshape")}
             Button {showLibrary=true} label:{Label(tr("Закладки","Bookmarks"),systemImage:"book")}.disabled(page.secret)
@@ -1287,10 +1310,18 @@ struct PageView: View {
                 TextField(inline ? tr("Поиск","Search"):tr("Поиск или адрес","Search or enter an address"),text:$address)
                     .keyboardType(.webSearch).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .focused($focus).submitLabel(.go).font(.subheadline)
-                    .multilineTextAlignment(.leading)
+                    .multilineTextAlignment(focus ? .leading:.center)
                     .padding(.leading,inline && !focus && !page.secret && !page.location.isEmpty ? 14:0)
                     .frame(maxWidth:.infinity,minHeight:46)
                     .contentShape(Rectangle())
+                    .foregroundStyle(!focus && !address.isEmpty ? Color.clear : Color.primary)
+                    .overlay {
+                        if !focus && !address.isEmpty {
+                            Text(verbatim:URL(string:page.location)?.host ?? address)
+                              .font(.subheadline.weight(.medium)).lineLimit(1).truncationMode(.middle)
+                              .allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
                     .accessibilityIdentifier("addressField")
                     .onSubmit {
                         if let url=Address.resolve(address){page.visit(url);focus=false}
@@ -1352,6 +1383,8 @@ struct PageView: View {
                 }
             } else {
                 WebSurface(page: page).padding(.bottom,-8)
+                    .offset(x:quietMotion ? 0 : min(42,max(-42,swipe*0.16)))
+                    .animation(quietMotion || swipe != 0 ? nil:.easeOut(duration:0.2),value:swipe)
             }
             if !page.compact || focus || page.location.isEmpty || page.failed {
                 if !addressTop {
@@ -1380,6 +1413,9 @@ struct PageView: View {
                 })
                 .transition(.opacity.combined(with:.move(edge:.bottom)))
             }
+        }
+        .background {
+            if page.location.isEmpty {PulseBackground(still:session.grid || showPulse || showLibrary).ignoresSafeArea()}
         }
         .overlay(alignment:addressTop ? .top:.bottom) {
             if swipe != 0, let next=session.adjacent(swipe<0 ? 1:-1) {
@@ -1511,7 +1547,7 @@ private struct WallpaperGallery: View {
 
 struct PulseBackground: View {
     var still=false
-    @AppStorage("continuum.sky") private var index=25
+    @AppStorage("continuum.sky") private var index=2
     @AppStorage("eco") private var eco=false
     @Environment(\.accessibilityReduceMotion) var reduce
     @Environment(\.scenePhase) var phase
@@ -1544,52 +1580,119 @@ struct PulseBackground: View {
     }
 }
 
+private struct SilkTile:View {
+    let link:String
+    let size:CGFloat
+    private var domain:String {URL(string:link)?.host?.replacingOccurrences(of:"www.",with:"") ?? ""}
+    private var icon:(String,Color,String) {
+        switch domain {
+        case "github.com":return ("chevron.left.forwardslash.chevron.right",Color(white:0.19),"GitHub")
+        case "youtube.com":return ("play.fill",Color(red:0.94,green:0.08,blue:0.19),"YouTube")
+        case "wikipedia.org":return ("book.fill",.indigo,"Wikipedia")
+        case "google.com":return ("magnifyingglass",.blue,"Google")
+        default:return ("",.teal,domain)
+        }
+    }
+    var body:some View {
+        VStack(spacing:7){
+            ZStack{
+                RoundedRectangle(cornerRadius:size*0.25,style:.continuous).fill(icon.1.gradient)
+                if icon.0.isEmpty { Text(String(domain.prefix(1)).uppercased()) }
+                else {Image(systemName:icon.0)}
+            }
+            .font(.system(size:size*0.42,weight:.semibold))
+            .frame(width:size,height:size)
+            .overlay(RoundedRectangle(cornerRadius:size*0.25).strokeBorder(.white.opacity(0.25)))
+            .shadow(color:.black.opacity(0.22),radius:7,y:3)
+            Text(verbatim:icon.2).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.78)
+        }.foregroundStyle(.white).frame(maxWidth:.infinity)
+    }
+}
+private let silkSites=["https://www.google.com","https://www.youtube.com","https://github.com","https://wikipedia.org"]
 struct Launchpad:View {
     @ObservedObject var page:Page
     @ObservedObject var session:Session
     var ru:Bool
     @AppStorage("tiles") private var tiles=true
+    @AppStorage("silkRecent") private var recent=false
+    @AppStorage("continuum.sky") private var sky=2
+    @AppStorage("silkWord") private var brand=true
+    @State private var customize=false
     let search:()->Void
-    @Environment(\.verticalSizeClass) private var vertical
-    var body: some View {
-        ZStack {
-            PulseBackground(still:session.grid)
-            GeometryReader { geo in
+    private var links:[String] {Array((session.bookmarks.isEmpty ? silkSites : session.bookmarks).prefix(12))}
+    private func open(_ link:String){
+        if let url=URL(string:link),Address.valid(url){page.visit(url)}
+    }
+    private func sites(_ columns:Int)->some View {
+        VStack(alignment:.leading,spacing:18){
+            Text(ru ? "Избранное":"Favorites").font(.title2.bold())
+            LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:6),count:columns),spacing:20){
+                ForEach(links,id:\.self){link in
+                    Button {open(link)} label:{SilkTile(link:link,size:columns>4 ? 62:54)}
+                    .contextMenu {
+                        Button {if let url=URL(string:link),Address.valid(url){session.open(url)}} label:{
+                            Label(ru ? "Открыть в новой вкладке":"Open in new tab",systemImage:"plus.square")
+                        }
+                        if session.bookmarks.contains(link){
+                            Button(role:.destructive){session.toggle(link)} label:{Label(ru ? "Удалить":"Remove",systemImage:"trash")}
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal,16).padding(.vertical,19)
+        .glassSurface(RoundedRectangle(cornerRadius:29,style:.continuous),tint:.black.opacity(0.14))
+    }
+    private var history:some View {
+        VStack(alignment:.leading,spacing:12) {
+            Text(ru ? "Недавние":"Recently visited").font(.title3.bold())
+            ForEach(Array(session.history.prefix(3)),id:\.self){link in
+                Button {open(link)} label:{
+                    HStack {Image(systemName:"clock");Text(verbatim:URL(string:link)?.host ?? link).lineLimit(1);Spacer();Image(systemName:"arrow.up.right")}
+                        .frame(minHeight:40)
+                }
+            }
+        }.padding(16).glassSurface(RoundedRectangle(cornerRadius:25),tint:.black.opacity(0.25))
+    }
+    var body:some View {
+        GeometryReader { geo in
+            let wide=geo.size.width>650
             ScrollView {
-                VStack(spacing:10) {
-                    Image("Mark").resizable().scaledToFit().frame(width:62,height:62)
-                    Text("VANTA").font(.system(size:36,weight:.semibold,design:.rounded)).tracking(6)
-                    Text(page.secret ? (ru ? "ПРИВАТНАЯ" : "PRIVATE") : "OBSIDIAN")
-                        .font(.caption.bold()).tracking(5).foregroundStyle(Color(red:0.72,green:0.84,blue:1))
+                VStack(spacing:18) {
+                    if brand || page.secret {
+                        HStack(spacing:10) {
+                            Image("Mark").resizable().scaledToFit().frame(width:31,height:31)
+                            Text(page.secret ? (ru ? "ПРИВАТНАЯ":"PRIVATE") : "VANTA").font(.system(size:20,weight:.semibold,design:.rounded)).tracking(3)
+                            Spacer()
+                            if page.secret {Image(systemName:"lock.fill")}
+                        }.padding(.horizontal,5)
+                    }
+                    if !page.secret && tiles {sites(wide && links.count>4 ? 6:4)}
+                    if recent && !page.secret && !session.history.isEmpty {history}
                     Spacer(minLength:24)
                     Button(action:search) {
-                        HStack(spacing:12) {
-                            Image(systemName:"magnifyingglass")
-                            Text(ru ? "Начать поиск":"Search the web").lineLimit(1)
-                            Spacer()
-                            Image(systemName:"arrow.right").font(.body.bold()).foregroundStyle(.black)
-                                .frame(width:34,height:34).background(.white,in:Circle())
-                        }.padding(.leading,19).padding(.trailing,10).frame(height:54)
-                    }.glassSurface(Capsule()).frame(maxWidth:510).padding(.horizontal,20)
-                    .padding(.bottom,6)
-                    if !page.secret && tiles {
-                        HStack(spacing:16) {
-                            ForEach(Array((session.bookmarks.isEmpty ? ["https://github.com","https://www.youtube.com","https://wikipedia.org"] : session.bookmarks).prefix(geo.size.width>640 ? 5 : 3)),id:\.self) { link in
-                                Button { if let url=URL(string:link){page.visit(url)} } label: {
-                                    let host=URL(string:link)?.host?.replacingOccurrences(of:"www.",with:"") ?? ""
-                                    VStack(spacing:7) {
-                                        Text(String(host.prefix(1)).uppercased()).font(.headline).frame(width:44,height:44)
-                                            .background(.white.opacity(0.10),in:RoundedRectangle(cornerRadius:15))
-                                        Text(host.components(separatedBy:".").first ?? host).font(.caption).lineLimit(1)
-                                    }.frame(width:74)
-                                }.foregroundStyle(.white)
-                            }
-                        }.padding(12).glassSurface(RoundedRectangle(cornerRadius:29,style:.continuous))
-                    }
-                }.frame(maxWidth:.infinity,minHeight:max(240,geo.size.height*0.84))
-                .padding(.top,vertical == .compact ? 12 : geo.size.height*0.065)
-                .padding(.bottom,20)
+                        Label(ru ? "Начать поиск":"Search the web",systemImage:"magnifyingglass")
+                            .font(.subheadline.weight(.medium)).padding(.horizontal,20).frame(minHeight:44)
+                    }.glassSurface(Capsule())
+                    Button {customize=true} label:{
+                        Label(ru ? "Изменить":"Edit",systemImage:"slider.horizontal.3")
+                            .font(.subheadline.weight(.semibold)).padding(.horizontal,18).frame(minHeight:44)
+                    }.glassSurface(Capsule(),tint:.black.opacity(0.2))
+                }.foregroundStyle(.white).frame(maxWidth:700,minHeight:max(240,geo.size.height-74))
+                .padding(.horizontal,16).padding(.top,wide ? 40:24).padding(.bottom,22)
+                .frame(maxWidth:.infinity)
             }
+        }.sheet(isPresented:$customize) {
+            NavigationStack {
+                Form {
+                    Toggle(ru ? "Логотип":"Show logo",isOn:$brand)
+                    if !page.secret {
+                        Toggle(ru ? "Избранное":"Favorites",isOn:$tiles)
+                        Toggle(ru ? "Недавние сайты":"Recently visited",isOn:$recent)
+                    }
+                    NavigationLink(ru ? "Обои":"Wallpaper"){WallpaperGallery(selected:$sky,title:ru ? "Обои":"Wallpaper")}
+                }.navigationTitle(ru ? "Стартовая страница":"Start Page")
+                .toolbar {Button(ru ? "Готово":"Done"){customize=false}}
             }
         }
     }
@@ -1645,7 +1748,7 @@ struct PulseSettings:View {
     @ObservedObject var page:Page
     @ObservedObject var downloads = Downloads.shared
     @Binding var ru:Bool
-    @AppStorage("continuum.sky") private var sky=25
+    @AppStorage("continuum.sky") private var sky=2
     @AppStorage("shield") private var shield=true
     @AppStorage("engine") private var engine=0
     @State private var group=""
@@ -1664,7 +1767,7 @@ struct PulseSettings:View {
         NavigationStack {
             List {
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA  /  OBSIDIAN  1.12.0") {
+                Section("VANTA  /  SILK  1.13.0") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)
@@ -2355,14 +2458,14 @@ private struct EclipsePreferences:View {
     @AppStorage("glass") var glass=0.56
     @AppStorage("oled") var oled=false
     @AppStorage("gameEnd") var end=0.0
-    @AppStorage("addressTop") private var addressTop=false
+    @AppStorage("addressTop") private var addressTop = UIDevice.current.userInterfaceIdiom == .pad
     @AppStorage("compactPhoneBar") private var compactBar=true
     @AppStorage("leftOverview") private var leftTabs=false
     @AppStorage("obsidianShortcut") private var shortcut=0
     @AppStorage("cookies") var cookies=false
     @Environment(\.dismiss) var dismiss
     var body:some View {
-        Section("Obsidian"){
+        Section("Silk"){
             if UIDevice.current.userInterfaceIdiom == .phone && compactBar && !addressTop {
                 Picker(ru ? "Быстрая кнопка":"Quick button", selection:$shortcut) {
                     Text(ru ? "Новая или назад":"New or back").tag(0)
