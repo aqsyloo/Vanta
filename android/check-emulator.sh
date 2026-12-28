@@ -7,17 +7,17 @@ export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
 mkdir -p capture "$ANDROID_AVD_HOME" build/mirage-tests
 javac -encoding UTF-8 -d build/mirage-tests app/src/main/java/io/github/aqsyloo/vanta/Mirage.java app/src/main/java/io/github/aqsyloo/vanta/Relay.java checks/MirageTest.java
 java -cp build/mirage-tests io.github.aqsyloo.vanta.MirageTest
-image="system-images;android-35;google_apis;x86_64"
+image="system-images;android-34;google_apis;x86_64"
 sdkmanager "platform-tools" "emulator" "$image"
 echo no | avdmanager create avd --name phantom --package "$image" --device pixel_6 --path "$ANDROID_AVD_HOME/phantom.avd"
 test -s "$ANDROID_AVD_HOME/phantom.avd/config.ini"
 if [ ! -s "$ANDROID_AVD_HOME/phantom.ini" ]; then
-  printf 'avd.ini.encoding=UTF-8\npath=%s/phantom.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/phantom.ini"
+  printf 'avd.ini.encoding=UTF-8\npath=%s/phantom.avd\ntarget=android-34\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/phantom.ini"
 fi
 "$ANDROID_HOME/emulator/emulator" -list-avds
 if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
-"$ANDROID_HOME/emulator/emulator" -avd phantom -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader -feature -Vulkan -cores 2 -no-metrics > emulator.log 2>&1 &
+"$ANDROID_HOME/emulator/emulator" -avd phantom -no-window -no-snapshot -no-boot-anim -no-audio -gpu off -feature -Vulkan -cores 2 -no-metrics > emulator.log 2>&1 &
 emu=$!
 trap 'timeout 6 adb logcat -b crash -d | tail -n 40 || true; timeout 5 adb emu kill || true; tail -n 22 emulator.log' EXIT
 for i in {1..120}; do

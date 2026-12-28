@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: apple-${{ github.ref }}
+  group: apple-intel-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   apple:
@@ -17,8 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         family: [iPhone, iPad]
-    # Keep one Intel and one Apple Silicon build on independent runner pools.
-    runs-on: ${{ matrix.family == 'iPhone' && 'macos-15-intel' || 'macos-26' }}
+    # Use the same available simulator runtime for both device families.
+    runs-on: macos-15-intel
     timeout-minutes: 54
     steps:
       - uses: actions/checkout@v4
