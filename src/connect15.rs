@@ -57,6 +57,7 @@ fn item(v: &Value, seq: u64) -> Option<Value> {
             data.len()
         }
         "link" if safe_link(data) => data.len(),
+        "prisma" if super::workbench::portable42(data) => data.len(),
         "text" if !data.is_empty() && data.len() <= 262144 => data.len(),
         "trail" if data.len() <= 524288 => {
             let list = serde_json::from_str::<Vec<Value>>(data).ok()?;
@@ -165,7 +166,19 @@ fn category(kind: &Value) -> u8 {
         _ => 8,
     }
 }
+// Receipts contain no URLs. Only the local UI can reveal a pending address.
+// A queue ticket is private to the Rust side and expires with this session.
+#[derive(Default)]
+struct Delivery42 {
+    received:Value,
+    sent:Value,
+    ticket:Option<(String,bool)>,
+}
+fn receipt42(item:&Value,status:&str)->Value{
+    json!({"seq":item["seq"],"kind":item["kind"],"status":status})
+}
 struct Device {
+    delivery:Delivery42,
     blocked: u8,
     local: Listing,
     remote: Listing,
@@ -356,6 +369,7 @@ impl Hub {
             };
             self.seq += 1;
             self.devices.push(Device {
+                delivery:Default::default(),
                 client: client.into(),
                 last: Instant::now(),
                 local: Listing::default(),
@@ -406,12 +420,16 @@ impl Hub {
             if dev.blocked & 8 == 0 { dev.remote.set(&v["tabs"]); }
             res["tabs"] = dev.local.read();
         }
+        if v["op"]=="send" && dev.delivery.ticket.is_some(){
+            return json!({"state":"busy","receipt42":dev.delivery.received});
+        }
         match v["op"].as_str().unwrap_or("") {
             "send" if v["kind"] == "part" && dev.inbox.is_null() => {
                 if let Some(offer) =
                     Parts::append(&mut self.parts, v, dev.number, true, &mut self.seq)
                 {
                     dev.inbox = offer;
+                    dev.delivery.received=Value::Null;
                     res["state"] = json!(if dev.inbox.is_null() {
                         "continue"
                     } else {
@@ -437,15 +455,27 @@ impl Hub {
                 if let Some(mut rows) = queue(v, &mut self.seq) {
                     dev.inbox = rows.pop_front().unwrap_or_default();
                     dev.receiving = rows;
+                    dev.delivery.received=if dev.receiving.is_empty(){receipt42(&dev.inbox,"pending")}else{Value::Null};
                     res["state"] = json!("sent")
                 } else {
                     res["state"] = json!("limit")
                 }
             }
             "send" => res["state"] = json!("busy"),
+            "withdraw42" => {
+                // Both queue42 and withdraw42 mutate the same device under the hub lock.
+                // A late or repeated withdrawal returns the latest receipt unchanged.
+                if dev.inbox["kind"]=="prisma" && v["seq"].as_u64().is_some() &&
+                    dev.inbox["seq"]==v["seq"] && dev.delivery.received["seq"]==v["seq"] &&
+                    matches!(dev.delivery.received["status"].as_str(),Some("pending"|"review")) {
+                    dev.delivery.received=receipt42(&dev.inbox,"cancelled");
+                    dev.inbox=Value::Null;
+                }
+            }
             "take" | "reject" if !dev.outbox.is_null() && dev.outbox["seq"] == v["seq"] => {
                 let packet = dev.outbox.take();
                 dev.outbox = dev.sending.pop_front().unwrap_or_default();
+                dev.delivery.sent=receipt42(&packet,if v["op"]=="take"{"received"}else{"declined"});
                 if v["op"] == "take" {
                     res["payload"] = packet
                 }
@@ -453,8 +483,27 @@ impl Hub {
             "poll" | "take" | "reject" => {}
             _ => return denied,
         }
+        res["prisma42"]=json!(dev.blocked & 8 == 0);
+        res["withdraw42"]=json!(true);
+        res["receipt42"]=dev.delivery.received.clone();
         res["offer"] = brief(&dev.outbox);
         res
+    }
+    fn finish42(&mut self,v:&Value){
+        let Some(id)=v["request"].as_str() else{return};
+        for d in &mut self.devices{
+            let Some((ticket,external))=&d.delivery.ticket else{continue};
+            if id!=ticket || (*external && v["op"]!="prismResult") ||
+                (!*external && (v["op"]!="directState" || v["action"]!="add")){continue}
+            let status=if *external {
+                match v["status"].as_str(){Some("ok")=>"prism",Some("unknown")=>"unknown",_=>"failed"}
+            }else{
+                match v["error"].as_str(){Some("")=>"vanta",Some("duplicate")=>"duplicate",_=>"failed"}
+            };
+            d.delivery.received["status"]=json!(status);
+            d.delivery.ticket=None;
+            break
+        }
     }
     fn desktop(&mut self, v: &Value) -> Value {
         let num = v["device"].as_u64().unwrap_or(0);
@@ -482,6 +531,7 @@ impl Hub {
                             if d.blocked & 8 != 0 { d.remote = Listing(None); }
                             // Batches are homogeneous. Discard pending offers on revocation.
                             if !d.inbox.is_null() && d.blocked & category(&d.inbox["kind"]) != 0 {
+                                d.delivery.received=receipt42(&d.inbox,"declined");
                                 d.inbox = Value::Null;
                                 d.receiving.clear();
                             }
@@ -501,6 +551,7 @@ impl Hub {
                             .flatten()
                         {
                             d.outbox = offer;
+                            d.delivery.sent=Value::Null;
                             result["uploaded"] = v["token"].clone();
                         } else {
                             result["error"] = json!("limit")
@@ -519,10 +570,26 @@ impl Hub {
                             result["device"] = json!(num);
                         }
                     }
-                    "send" if d.outbox.is_null() => {
+                    "review42" if d.inbox["kind"]=="prisma" && d.inbox["seq"]==v["seq"] && d.blocked&8==0 => {
+                        d.delivery.received=receipt42(&d.inbox,"review");
+                    }
+                    "queue42" if d.inbox["kind"]=="prisma" && d.inbox["seq"]==v["seq"] &&
+                        d.delivery.received["status"]=="review" && d.blocked&8==0 &&
+                        matches!(v["target"].as_str(),Some("prism"|"vanta")) => {
+                        if let Some(ticket)=random_key(){
+                            let packet=d.inbox.take();
+                            d.delivery.received=receipt42(&packet,"sending");
+                            let external=v["target"]=="prism";
+                            d.delivery.ticket=Some((ticket.clone(),external));
+                            result["handoff42"]=json!({"target":v["target"],"request":ticket,
+                                "url":packet["data"],"action":"add","later":true,"lanes":4});
+                        }else{result["error"]=json!("limit");}
+                    }
+                    "send" if d.outbox.is_null() && v["kind"]!="prisma" => {
                         if let Some(mut rows) = queue(v, &mut self.seq) {
                             d.outbox = rows.pop_front().unwrap_or_default();
                             d.sending = rows;
+                            d.delivery.sent=if d.sending.is_empty(){receipt42(&d.outbox,"pending")}else{Value::Null};
                         } else {
                             result["error"] = json!("limit")
                         }
@@ -531,10 +598,13 @@ impl Hub {
                         if d.outbox["kind"] == "large" {
                             self.parts = None;
                         }
+                        d.delivery.sent=receipt42(&d.outbox,"cancelled");
                         d.outbox = Value::Null;
                         d.sending.clear();
                     }
-                    "accept" | "reject" if !d.inbox.is_null() && d.inbox["seq"] == v["seq"] => {
+                    "accept" | "reject" if !d.inbox.is_null() && d.inbox["seq"] == v["seq"] &&
+                        (d.inbox["kind"]!="prisma" || v["action"]=="reject") => {
+                        d.delivery.received=receipt42(&d.inbox,if v["action"]=="accept"{"received"}else{"declined"});
                         let packet = d.inbox.take();
                         d.inbox = d.receiving.pop_front().unwrap_or_default();
                         if v["action"] == "accept" {
@@ -548,7 +618,9 @@ impl Hub {
         }
         result["code"] = json!(format!("{}{}", self.prefix, self.key));
         result["ttl"] = json!(LIFETIME.saturating_sub(self.start.elapsed().as_secs()));
-        result["devices"]=Value::Array(self.devices.iter_mut().map(|d|json!({"tabs":d.remote.read(),"blocked":d.blocked,"online":d.last.elapsed().as_secs()<12,"id":d.number,"name":d.name,"recognition":d.recognition,"approved":d.approved,"finger":&d.client[..6],"incoming":brief(&d.inbox),"outgoing":brief(&d.outbox)})).collect());
+        result["devices"]=Value::Array(self.devices.iter_mut().map(|d|json!({"tabs":d.remote.read(),"blocked":d.blocked,"online":d.last.elapsed().as_secs()<12,"id":d.number,"name":d.name,"recognition":d.recognition,"approved":d.approved,"finger":&d.client[..6],"incoming":brief(&d.inbox),"outgoing":brief(&d.outbox),
+            "receipt42":d.delivery.received,"sent42":d.delivery.sent,
+            "review42":if d.inbox["kind"]=="prisma" && d.delivery.received["status"]=="review"{d.inbox["data"].clone()}else{Value::Null}})).collect());
         result
     }
 }
@@ -741,6 +813,12 @@ impl Bridge {
         Some(result)
     }
 }
+pub fn finish42(current:&Option<Bridge>,v:&Value){
+    if !v["request"].is_string(){return}
+    if let Some(bridge)=current {
+        if let Ok(mut hub)=bridge.state.lock(){if hub.live(){hub.finish42(v)}}
+    }
+}
 pub fn handle(current: &mut Option<Bridge>, v: &Value, root:&std::path::Path) -> Value {
     if v["action"] == "stop" {
         *current = None;
@@ -766,6 +844,115 @@ pub fn handle(current: &mut Option<Bridge>, v: &Value, root:&std::path::Path) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn withdrawal_is_bound_to_sender_sequence_and_review_window(){
+        let mut h=Hub{installation:None,parts:None,key:"test".into(),prefix:String::new(),
+            devices:vec![],seq:0,start:Instant::now()};
+        let mut a=json!({"op":"poll","client":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","key":"test"});
+        let mut b=json!({"op":"poll","client":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","key":"test"});
+        assert_eq!(h.mobile(&a)["state"],"pending");
+        b["key"]=json!(h.key);
+        assert_eq!(h.mobile(&b)["state"],"pending");
+        for id in [1,2]{h.desktop(&json!({"action":"approve","device":id}));}
+        assert_eq!(h.mobile(&a)["withdraw42"],true);
+        let mut old=0;
+        for phase in ["pending","review","sending"]{
+            a["op"]=json!("send");a["kind"]=json!("prisma");a["data"]=json!("https://example.org/a.zip");
+            let seq=h.mobile(&a)["receipt42"]["seq"].as_u64().unwrap();
+            let desktop=|action:&str|json!({"action":action,"device":1,"seq":seq,"target":"vanta"});
+            b["seq"]=json!(seq);b["op"]=json!("withdraw42");assert!(h.mobile(&b)["receipt42"].is_null());
+            a["op"]=json!("withdraw42");a["seq"]=json!(old);
+            assert_eq!(h.mobile(&a)["receipt42"]["status"],"pending");
+            a["seq"]=json!(seq);old=seq;
+            if phase!="pending"{h.desktop(&desktop("review42"));}
+            if phase=="sending"{assert!(h.desktop(&desktop("queue42"))["handoff42"].is_object());}
+            for _ in 0..2 {
+                assert_eq!(h.mobile(&a)["receipt42"]["status"],if phase=="sending"{"sending"}else{"cancelled"});
+            }
+            assert!(h.desktop(&desktop("review42"))["devices"][0]["review42"].is_null());
+            assert!(h.desktop(&desktop("queue42"))["handoff42"].is_null());
+        }
+    }
+    #[test]
+    fn prisma42_requires_review_and_one_matching_result(){
+        let mut h=Hub{installation:None,parts:None,key:"test".into(),prefix:String::new(),
+            devices:vec![],seq:0,start:Instant::now()};
+        let mut p=json!({"op":"poll","client":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","key":"test"});
+        assert_eq!(h.mobile(&p)["state"],"pending");
+        let desktop=|action:&str,seq:u64|json!({"action":action,"device":1,"seq":seq,"target":"vanta","url":"https://other.invalid/b"});
+        h.desktop(&desktop("approve",0));
+        assert_eq!(h.mobile(&p)["prisma42"],true);
+        p["op"]=json!("send");p["kind"]=json!("prisma");
+        let url="https://example.invalid/app.zip";
+        p["data"]=json!(url);
+        assert_eq!(h.mobile(&p)["receipt42"]["status"],"pending");
+        let d=h.desktop(&desktop("poll",2));
+        assert!(d["devices"][0]["review42"].is_null() && !d.to_string().contains(url));
+        assert!(h.desktop(&desktop("queue42",2))["handoff42"].is_null());
+        assert!(h.desktop(&desktop("accept",2))["payload"].is_null());
+        assert!(h.desktop(&desktop("review42",3))["devices"][0]["review42"].is_null());
+        assert_eq!(h.desktop(&desktop("review42",2))["devices"][0]["review42"],url);
+        let task=h.desktop(&desktop("queue42",2))["handoff42"].clone();
+        assert_eq!(task["url"],url);assert_eq!(task["later"],true);
+        assert!(h.desktop(&desktop("queue42",2))["handoff42"].is_null());
+        assert_eq!(h.mobile(&p)["state"],"busy");
+        p["op"]=json!("poll");
+        h.finish42(&json!({"op":"directState","action":"add","request":"old","error":""}));
+        assert_eq!(h.mobile(&p)["receipt42"]["status"],"sending");
+        let result=|err:&str|json!({"op":"directState","action":"add","request":task["request"],"error":err});
+        h.finish42(&result(""));h.finish42(&result("disk"));
+        let answer=h.mobile(&p);
+        assert_eq!(answer["receipt42"]["status"],"vanta");
+        assert!(!answer.to_string().contains(url));
+        p["op"]=json!("send");assert_eq!(h.mobile(&p)["state"],"sent");
+        h.desktop(&desktop("review42",3));
+        h.desktop(&json!({"action":"policy","device":1,"blocked":8}));
+        assert_eq!(h.mobile(&p)["state"],"denied");
+        p["op"]=json!("poll");
+        assert_eq!(h.mobile(&p)["receipt42"]["status"],"declined");
+        assert!(h.desktop(&desktop("queue42",3))["handoff42"].is_null());
+    }
+    #[test]
+    fn link42_keeps_receipts_per_device_and_checks_the_destination(){
+        let mut h=Hub{installation:None,parts:None,key:"test".into(),prefix:String::new(),
+            devices:vec![],seq:0,start:Instant::now()};
+        let mut apple=json!({"name":"VANTA · Apple","op":"poll","client":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","key":"test"});
+        assert_eq!(h.mobile(&apple)["state"],"pending");
+        let android=json!({"op":"poll","client":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","key":h.key});
+        assert_eq!(h.mobile(&android)["state"],"pending");
+        for i in [1,2]{h.desktop(&json!({"action":"approve","device":i}));}
+        let mut offer=apple.clone();
+        offer["op"]=json!("send");offer["kind"]=json!("prisma");offer["data"]=json!("https://example.org/font.woff2");
+        assert_eq!(h.mobile(&offer)["state"],"sent");
+        let review=h.desktop(&json!({"action":"review42","device":1,"seq":3}));
+        assert_eq!(review["devices"][0]["name"],"Apple");
+        assert_eq!(h.mobile(&apple)["receipt42"]["status"],"review");
+        assert!(h.mobile(&android)["receipt42"].is_null());
+        let job=h.desktop(&json!({"action":"queue42","device":1,"seq":3,"target":"prism"}))["handoff42"].clone();
+        assert_eq!(job["later"],true);
+        h.finish42(&json!({"op":"directState","action":"add","request":job["request"],"error":""}));
+        assert_eq!(h.mobile(&apple)["receipt42"]["status"],"sending");
+        h.finish42(&json!({"op":"prismResult","request":job["request"],"status":"ok"}));
+        assert_eq!(h.mobile(&apple)["receipt42"]["status"],"prism");
+        assert!(h.mobile(&android)["receipt42"].is_null());
+        h.desktop(&json!({"action":"send","device":1,"kind":"text","data":"test"}));
+        let current=h.mobile(&apple)["offer"]["seq"].clone();
+        apple["op"]=json!("reject");apple["seq"]=current;
+        assert!(h.mobile(&apple)["payload"].is_null());
+        let info=h.desktop(&json!({"action":"poll"}));
+        assert_eq!(info["devices"][0]["sent42"]["status"],"declined");
+        assert!(info["devices"][1]["sent42"].is_null());
+    }
+    #[test]
+    fn portable42_matches_the_mobile_link_subset(){
+        for raw in ["https://example.com/a","https://cdn.example.org/path/App-1.0.zip"]{
+            assert!(super::super::workbench::portable42(raw))
+        }
+        for raw in ["https://site.local/f","http://example.org/a","https://127.0.0.1/p","https://example.org/../a",
+            "https://foo.org/a?auth","https://foo.org/a#token","https://a@b.org/a","https://foo.org/a%20b","https://a.org:443/b","https://foo.org/"]{
+            assert!(!super::super::workbench::portable42(raw),"{raw}")
+        }
+    }
     #[test]
     fn aurora_large_file_boundaries() {
         let mut slot = None;
@@ -942,6 +1129,26 @@ mod tests {
         phone["seq"] = answer["offer"]["seq"].clone();
         assert_eq!(hub.mobile(&phone)["payload"]["data"], "eA==");
         assert!(hub.mobile(&phone)["payload"].is_null());
+        let clip="VANTA:C1:  VANTA · Палитра 🌌\n#A8F4DE\n";
+        hub.desktop(&json!({"action":"send","device":1,"kind":"text","title":"VANTA Clipboard","data":clip}));
+        phone["op"]=json!("poll");
+        let preview=hub.mobile(&phone)["offer"].clone();
+        assert_eq!(preview["title"],"VANTA Clipboard");
+        assert!(preview["data"].is_null());
+        phone["op"]=json!("take");
+        phone["seq"]=preview["seq"].clone();
+        assert_eq!(hub.mobile(&phone)["payload"]["data"],clip);
+        assert!(hub.mobile(&phone)["payload"].is_null());
+        phone["op"]=json!("send");
+        phone["kind"]=json!("text");
+        phone["title"]=json!("VANTA Clipboard");
+        phone["data"]=json!(clip);
+        assert_eq!(hub.mobile(&phone)["state"],"sent");
+        let notice=hub.desktop(&json!({"action":"poll"}))["devices"][0]["incoming"].clone();
+        assert!(notice["data"].is_null());
+        accept["seq"]=notice["seq"].clone();
+        assert_eq!(hub.desktop(&accept)["payload"]["data"],clip);
+        assert!(hub.desktop(&accept)["payload"].is_null());
         // Full group transfer in each direction. Metadata is visible before
         // approval, but the URLs are returned only once, on explicit acceptance.
         let urls = json!(["https://one.example/", "https://two.example/"]).to_string();
@@ -1037,6 +1244,83 @@ mod tests {
     }
 
     #[test]
+    #[ignore="Run with the Android loopback client"]
+    fn link_android_interop() {
+        // Only the local integration runner supplies a private pipe. The test binary
+        // binds to loopback and accepts the synthetic Android client for this run.
+        assert_eq!(std::env::var("VANTA_TEST_ANDROID_PIPE").as_deref(),Ok("1"));
+        let bridge=Bridge::bind(Ipv4Addr::LOCALHOST).unwrap();
+        let desktop=|v:Value|bridge.state.lock().unwrap().desktop(&v);
+        let write=|s:&str|{println!("VANTA_TEST {s}");std::io::stdout().flush().unwrap();};
+        let expect=|s:&str|{
+            let mut line=String::new();
+            std::io::stdin().read_line(&mut line).unwrap();
+            assert_eq!(line.trim(),s);
+        };
+        write(desktop(json!({}))["code"].as_str().unwrap());
+        expect("pending");
+        let d=desktop(json!({"action":"poll"}))["devices"][0].clone();
+        assert_eq!(d["approved"],false);
+        desktop(json!({"action":"approve","device":1}));
+        let project=json!({"format":"vanta.workspace","version":1,"panes":[1],"x":0.5,"y":0.5,"wall":93,
+            "pages":[{"url":"https://example.org/design","id":1,"folder":"Дизайн","pin":true}]});
+        let raw=format!("VANTA:W1:{project}");
+        for (i,text) in [raw.as_str(),"VANTA:C1:Палитра 🌌\n#A8F4DE"].into_iter().enumerate(){
+            desktop(json!({"action":"send","device":1,"kind":"text","title":"VANTA","data":text}));
+            write("offer");
+            expect("returned");
+            let info=desktop(json!({"action":"poll"}))["devices"][0]["incoming"].clone();
+            assert!(info["data"].is_null());
+            let accept=json!({"action":"accept","seq":info["seq"],"device":1});
+            let received=desktop(accept.clone())["payload"]["data"].clone();
+            if i==0{
+                let json=received.as_str().unwrap().strip_prefix("VANTA:W1:").unwrap();
+                assert_eq!(serde_json::from_str::<Value>(json).unwrap(),project);
+            }else{assert_eq!(received,text);}
+            assert!(desktop(accept)["payload"].is_null());
+        }
+        let root=std::path::PathBuf::from(std::env::var_os("VANTA_TEST_QUEUE_ROOT").unwrap()).join(random_key().unwrap());
+        std::fs::create_dir(&root).unwrap();
+        let (tx,rx)=std::sync::mpsc::channel();
+        let manager=super::super::transfer34::Manager::start_with(root.clone(),move|v|tx.send(v).unwrap());
+        for attempt in 0..2{
+            write("prisma");
+            expect("pending42");
+            let info=desktop(json!({"action":"poll"}))["devices"][0]["incoming"].clone();
+            assert!(info["data"].is_null());
+            assert_eq!(info["kind"],"prisma");
+            let review=desktop(json!({"action":"review42","device":1,"seq":info["seq"]}));
+            assert_eq!(review["devices"][0]["review42"],"https://example.org/design/Origin.zip");
+            write("review");
+            expect("route");
+            let route=json!({"action":"queue42","device":1,"target":"vanta","seq":info["seq"]});
+            let job=desktop(route.clone())["handoff42"].clone();
+            assert_eq!(job["later"],true);
+            assert!(desktop(route)["handoff42"].is_null());
+            manager.command(job);
+            let result=rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+            assert_eq!(result["error"],if attempt==0{""}else{"duplicate"});
+            assert_eq!(result["items"].as_array().unwrap().len(),1);
+            assert_eq!(result["items"][0]["state"],"paused");
+            assert_eq!(result["items"][0]["done"],0);
+            bridge.state.lock().unwrap().finish42(&result);
+            write("queued");
+            expect("seen");
+        }
+        write("withdraw");
+        expect("pending-cancel");
+        let seq=desktop(json!({"action":"poll"}))["devices"][0]["incoming"]["seq"].clone();
+        assert_eq!(desktop(json!({"action":"review42","device":1,"seq":seq}))["devices"][0]["review42"],"https://example.org/revoke.zip");
+        write("review-cancel");
+        expect("cancelled");
+        let after=desktop(json!({"action":"queue42","device":1,"target":"vanta","seq":seq}));
+        assert!(after["handoff42"].is_null());
+        assert_eq!(after["devices"][0]["receipt42"]["status"],"cancelled");
+        desktop(json!({"action":"remove","device":1}));
+        write("removed");
+        expect("denied");
+    }
+    #[test]
     fn pulse_tls_on_loopback() {
         let bridge = Bridge::bind(Ipv4Addr::LOCALHOST).unwrap();
         let mut roots = rustls::RootCertStore::empty();
@@ -1125,6 +1409,30 @@ mod tests {
                 ["data"],
             tree
         );
+        // Link 5 workspaces are ordinary text to earlier peers. Only the receiver
+        // interprets the envelope after the existing approval handshake.
+        let workspace = format!("VANTA:W1:{}",json!({
+            "format":"vanta.workspace","version":1,"panes":[1],"x":0.5,"y":0.5,"wall":93,
+            "pages":[{"url":"https://example.org/design","id":1,"folder":"Дизайн","pin":true}]
+        }));
+        desktop(json!({"action":"send","device":1,"kind":"text","title":"VANTA Link 5","data":workspace}));
+        phone["op"]=json!("poll");
+        let project_offer=post(phone.clone())["offer"].clone();
+        assert_eq!(project_offer["kind"],"text");
+        assert!(project_offer["data"].is_null());
+        phone["op"]=json!("take");
+        phone["seq"]=project_offer["seq"].clone();
+        assert_eq!(post(phone.clone())["payload"]["data"],workspace);
+        assert!(post(phone.clone())["payload"].is_null());
+        phone["op"]=json!("send");
+        phone["kind"]=json!("text");
+        phone["data"]=json!(workspace);
+        assert_eq!(post(phone.clone())["state"],"sent");
+        let review=desktop(json!({"action":"poll"}))["devices"][0]["incoming"].clone();
+        assert!(review["data"].is_null());
+        let accept=json!({"action":"accept","device":1,"seq":review["seq"]});
+        assert_eq!(desktop(accept.clone())["payload"]["data"],workspace);
+        assert!(desktop(accept)["payload"].is_null());
         desktop(json!({"action":"remove","device":1}));
         assert_eq!(post(phone)["state"], "denied");
         drop(bridge);

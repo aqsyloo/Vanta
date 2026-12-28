@@ -1,5 +1,5 @@
 export const published = "2.0.0";
-export const build = "2.0.0";
+export const build = "3.1.0-light.1";
 export const site = "https://aqsyloo.github.io/Vanta/";
 export const repository = "https://github.com/aqsyloo/Vanta";
 
@@ -9,7 +9,7 @@ export function releaseTags(value: string) {
     /^v\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(tag) ? tag : "";
   return { latest: previewTag(first) ? first : valid(first), stable: valid(stable) };
 }
-export const previewTag=(tag:string)=>/^v\d{1,5}\.\d{1,5}\.\d{1,5}-(?:rc|beta)\.[1-9]\d{0,3}$/.test(tag);
+export const previewTag=(tag:string)=>/^v\d{1,5}\.\d{1,5}\.\d{1,5}-(?:rc|beta|light)\.[1-9]\d{0,3}$/.test(tag);
 export function releaseNotes(raw:string){
   try{
     const encoded=raw.split("|")[2]||"";

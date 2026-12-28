@@ -39,9 +39,9 @@ if($env:VANTA_CHECK_ONLY -eq 'yes'){
  Write-Output $line
  exit
 }
-$installed='2.0.0'
+$installed='3.1.0-light.1'
 function Get-VantaChannelRank([string]$version) {
- if($version -cmatch '-(rc|beta)\.(\d+)$') {
+ if($version -cmatch '-(rc|beta|light)\.(\d+)$') {
   if($Matches[1] -ceq 'rc'){return (10000+[int]$Matches[2])}
   return [int]$Matches[2]
  }

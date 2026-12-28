@@ -1,0 +1,38 @@
+#root .app.rc29 article.files32 .filesBench32 {
+  --foam39:#9debd9;
+  --ice39:#b0d7ff;
+  &.drop39 {outline:2px solid var(--foam39);outline-offset:-2px}
+  & .modes39 {margin-top:0;padding-bottom:12px;border-bottom:var(--line30)}
+  & .modes39 small,& .top39 button,& .folder39 small,& .review39 small+button{margin-left:auto}
+  & .modes39 button[aria-pressed=true],& .approve39 {background:var(--foam39);color:#132839;font-weight:600}
+  & .top39 b {font-weight:600;font-size:15px}
+  & .top39 {gap:10px}
+  & .pair39 {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+  & .slot39,& .review39 {min-width:0;padding:12px;border-radius:18px;border:1px solid #b1dbff38;box-shadow:inset 0 1px #ffffff12;background:linear-gradient(145deg,#79bbff16,#8bb7fd06)}
+  & .slot39+.slot39 {background:linear-gradient(145deg,#7af6e11c,#79bbff05)}
+  & .slot39.over39 {outline:2px solid var(--foam39);outline-offset:-2px;background:#81f1dc1e}
+  & .folder39 {margin:0;flex-wrap:nowrap}
+  & .folder39 i {flex:none;display:grid;place-items:center;width:32px;height:32px;color:#192838;background:var(--ice39);font:600 14px "Segoe UI";border-radius:11px}
+  & .slot39+.slot39 i {background:var(--foam39)}
+  & .folder39 button {font-size:14px;font-weight:600;min-width:0;max-width:76%;flex-wrap:nowrap}
+  & .void39 {display:grid;justify-items:center;gap:8px;align-content:center;min-height:140px;opacity:.76}
+  & .rows39 {max-height:clamp(132px,23vh,320px);overflow:auto;scrollbar-width:thin}
+  & .rows39>button,& .rows39>div{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;margin:2px 0;padding:7px 9px;border:1px solid transparent;border-radius:10px;overflow-wrap:anywhere;line-height:1.35;background:#08132415;text-align:left}
+  & .rows39 svg,& .folder39 svg {flex:none}
+  & .rows39>button:hover,& .rows39>button[aria-pressed=true]{border-color:#90e6eb4d;background:#80e4ee1e}
+  & .rows39>button small {margin-left:auto;white-space:nowrap;opacity:.75;font-size:11px}
+  & .rows39>button span,& .folder39 button span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  & .rows39>button span {max-width:none}
+  & .focus39 bdi {flex:1;min-width:120px;overflow-wrap:anywhere;font-weight:600}
+  & .review39 {margin:9px 0;padding:10px 14px;overflow-wrap:anywhere}
+  & .review39 .bar30 {margin:4px 0}
+  & .review39 .bar30>button:only-of-type {margin-left:auto}
+  & .names39 .rows39 {max-height:180px;user-select:text;font:12px/1.5 Consolas,monospace}
+  & .names39 .rows39>div {padding:4px 7px}
+  & .names39 .bar30 input {min-width:50px}
+  @media(max-width:700px){& .pair39 {grid-template-columns:minmax(0,1fr)} & .void39 {min-height:64px}}
+}
+#root .app.rc29 article.files32 .slot39 .rows39>button {cursor:grab;user-select:none;touch-action:pan-y}
+#root .app.rc29 article.files32 .slot39 .rows39>button:active{cursor:grabbing}
+#root .app.rc29 article.files32 .slot39 .bar30 input {max-width:none;flex:1}
+#root .app.rc29 article.files32 .names39 .bar30 input {max-width:none;flex:1}

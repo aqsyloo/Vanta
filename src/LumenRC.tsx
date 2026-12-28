@@ -1,17 +1,18 @@
-import {damp,proximity,rest} from "./lumenMotion";
+import {proximity,rest} from "./lumenMotion";
+import {spring} from "./hyperGlass";
 import React,{useEffect,useRef,useState} from "react";
 
 export function ReleaseCard({tr,done}:{tr:(ru:string,en:string)=>string;done:()=>void}) {
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const dialog=ref.current;dialog?.showModal();return ()=>dialog?.close()},[]);
  return <dialog ref={ref} className="release29" onCancel={done} aria-labelledby="rc-heading" onKeyDown={e=>e.stopPropagation()}>
-    <div className="releaseCover29"><small>VANTA　 /　 2.0.0</small>
-    <h2 id="rc-heading">{tr("Новое в Lumen","New in Lumen")}</h2></div>
+    <div className="releaseCover29"><small>VANTA　 /　 Light</small>
+    <h2 id="rc-heading">{tr("Новое в Light","New in Light")}</h2></div>
     <div className="releaseBody29">
-      <b>{tr("104 варианта обоев","104 wallpapers")}</b>
-      <p>{tr("На новой вкладке нажмите название обоев вверху слева. Посмотрите результат перед применением и включите Zen, чтобы оставить только логотип и поиск.","Select the wallpaper name on a new tab to preview a scene. Turn on Zen to keep just the logo and search.")}</p>
-      <b>VANTA Link 4.1</b>
-      <p>{tr("Нажмите правой кнопкой на вкладку HTTPS и выберите «Отправить на устройство». Получатель подтверждает передачу.","Right-click an HTTPS tab and choose Send to device. The recipient confirms the transfer.")}</p>
+      <b>{tr("Больше места для вкладок","More room for tabs")}</b>
+      <p>{tr("Когда вкладок много, в панели остаются значки сайтов и название открытой страницы. Наведите курсор на значок, чтобы увидеть страницу.","When tabs fill the bar, the active title stays visible beside the site icons. Hover over an icon to preview the page.")}</p>
+      <b>{tr("Свет и движение","Light and motion")}</b>
+      <p>{tr("Подсветка следует за выбранной вкладкой. Перетащите вкладку, чтобы поменять порядок.","The highlight follows your selection. Drag a tab to reorder it.")}</p>
       <button type="button" onClick={done} autoFocus>{tr("Продолжить","Continue")}</button>
     </div>
  </dialog>
@@ -44,7 +45,7 @@ export function Dial({date}:{date:Date}){
  </svg>
 }
 // Apply one transform per affected item. Read menu geometry only on entry or resize.
-export function useDockLens(enabled:boolean,tempo:number,count:number){
+export function useDockLens(enabled:boolean,tempo:number,count:number,bounce=0){
  const ref=useRef<HTMLElement>(null);
  React.useLayoutEffect(()=>{
    const root=ref.current;
@@ -66,7 +67,7 @@ export function useDockLens(enabled:boolean,tempo:number,count:number){
      for(const n of nodes){
        const goal=clientX===undefined ? 0 : proximity(clientX-origin-n.center);
        if(n.lift.x===goal && n.lift.v===0)continue;
-       n.lift=damp(n.lift,goal,dt,Math.min(205,tempo*.7));
+       n.lift=spring(n.lift,goal,dt,Math.min(260,tempo*.85),bounce);
        if(Math.abs(n.lift.x-goal)<.001 && Math.abs(n.lift.v)<.0001)n.lift=rest(goal);
        else running=true;
        const next=Math.round(1000*n.lift.x)/1000;
@@ -93,13 +94,13 @@ export function useDockLens(enabled:boolean,tempo:number,count:number){
      window.removeEventListener("resize",resize);
      for(const {el} of nodes)el.style.removeProperty("--lift29");
    };
- },[enabled,tempo,count]);
+ },[enabled,tempo,count,bounce]);
  return ref;
 }
 
 // Attach the sheet to the actual pill, even when the window is moved or scaled.
 // Clip one outline for the rim, backdrop and tint. Labels are never stretched.
-export function useIslandReveal(open:boolean, tempo:number, hide:()=>void) {
+export function useIslandReveal(open:boolean, tempo:number, hide:()=>void, bounce=0) {
  const pill=useRef<HTMLDivElement>(null), sheet=useRef<HTMLDivElement>(null);
  const reveal=useRef<Animation|null>(null);
  const close=React.useCallback(()=>{
@@ -120,7 +121,7 @@ export function useIslandReveal(open:boolean, tempo:number, hide:()=>void) {
    const duration=Math.min(315,Math.round(tempo*1.14));
    const frames=Array.from({length:21},(_,i)=>{
      const t=i/20;
-     const q=1-damp(rest(0),1,t,1).x;
+     const q=1-spring(rest(0),1,t,1,bounce).x;
      const margin=Math.max(0,(t-.48)*115);
      const edge=(side*q-margin)+"px";
      return {
@@ -134,6 +135,6 @@ export function useIslandReveal(open:boolean, tempo:number, hide:()=>void) {
    return ()=>{
      animation.onfinish=null;animation.cancel();reveal.current=null;
    };
- },[open,tempo]);
+ },[open,tempo,bounce]);
  return {pill,sheet,close};
 }

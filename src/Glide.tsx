@@ -26,11 +26,12 @@ export function GlassSettings({db,save,tr,url,unavailable}:{db:Data;save:(v:Part
     <div className="glassSource" role="group" aria-label={tr("Фон окна","Window backdrop")}>
       {([tr("Обои VANTA","VANTA wallpaper"),"Mica","Acrylic"] as const).map((text,index)=>
         <button key={index} type="button" disabled={!db.liquidGlass || (index>0 && fixed)}
-          aria-pressed={index===0 ? !db.desktopGlass || db.glass<2 : db.desktopGlass && db.glass===index+1}
-          onClick={()=>save({desktopGlass:index>0,glass:index+1})}>{text}</button>)}
+          aria-pressed={index===0 ? !db.desktopGlass || db.glass<2 : db.desktopGlass && db.glass===index+1 && !(index===2&&db.clearGlass37&&db.hyperGlass)}
+          onClick={()=>save({desktopGlass:index>0,glass:index+1,clearGlass37:false,aurora36:0})}>{text}</button>)}
     </div>
     {db.liquidGlass && db.desktopGlass && <p className="sourceHint">{unavailable ?
       tr("Сейчас видны обои VANTA. Системное стекло недоступно в этом режиме.","VANTA wallpaper is shown while the system backdrop is unavailable.") :
+      db.glass===3 && db.clearGlass37 && db.hyperGlass && !db.aurora36 ? tr("Включено стекло рабочего стола в HyperGlass.","Desktop glass is enabled in HyperGlass.") :
       db.glass===3 ? tr("Acrylic размывает фон за окном. Эффект зависит от настроек Windows.","Acrylic blurs what is behind the window, subject to Windows settings.") :
       tr("Mica подбирает оттенок по обоям Windows.","Mica takes its color from the Windows wallpaper.")}</p>}
     <label className="transparency">{tr("Прозрачность","Transparency")}
@@ -64,8 +65,8 @@ export function GlassSettings({db,save,tr,url,unavailable}:{db:Data;save:(v:Part
     <label>{tr("Недавние вкладки по Ctrl + Tab","Recent tabs with Ctrl + Tab")}<input type="checkbox" checked={db.mru26} onChange={()=>save({mru26:!db.mru26})}/></label>
   </div>;
 }
-export function Dock({animate,db,open,go,tr,send}:{animate:boolean;db:Settings & Pick<Data,"tempo">;open:(x:string)=>void;go:(x:string)=>void;tr:Tr;send:(op:string,data:object)=>void}){
-  const lens=useDockLens(animate,db.tempo,db.pins26.length+db.tools26.length);
+export function Dock({animate,db,open,go,tr,send,bounce=0}:{bounce?:number;animate:boolean;db:Settings & Pick<Data,"tempo">;open:(x:string)=>void;go:(x:string)=>void;tr:Tr;send:(op:string,data:object)=>void}){
+  const lens=useDockLens(animate,db.tempo,db.pins26.length+db.tools26.length,bounce);
   const [show,reveal]=useState(false), timer=useRef(0);
   // Keep the native page clear of the fading dock. Re-entry cancels the shrink.
   const reserved = useRef(false);

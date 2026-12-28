@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Studio32 } from "./Studio32.tsx";
 import type { Tr } from "./eclipse";
 type Send = (op: string, data?: any) => void;
 export function download(url: string, name: string) {
@@ -15,12 +16,14 @@ export function useCapture(
   pane: (s: string) => void,
   message: (s: string) => void,
   tr: Tr,
+  scope: string,
 ) {
   const [minutes, duration] = useState(2);
   const [image, set] = useState(""),
     [live, status] = useState(false),
     [clip, save] = useState(""),
     [waiting, wait] = useState(false);
+  const local = useRef<HTMLInputElement>(null);
   const job = useRef({
     key: 0,
     id,
@@ -50,7 +53,7 @@ export function useCapture(
     stop(true, live || waiting);
     if (image) set("");
     if (clip) save("");
-  }, [url, id, locked]);
+  }, [url, id, locked, scope]);
   useEffect(
     () => () => {
       if (clip) URL.revokeObjectURL(clip);
@@ -137,12 +140,24 @@ export function useCapture(
     };
     el.src = data;
   }
+  function importImage(file:File){
+    if(locked||live||waiting)return;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>16*1024*1024){
+      message(tr("Выберите PNG, JPEG или WebP до 16 МиБ","Choose PNG, JPEG or WebP up to 16 MiB"));return;
+    }
+    const ticket=++job.current.key;
+    const reader=new FileReader();
+    reader.onload=()=>{if(job.current.key===ticket){set(String(reader.result));pane("capture")}};
+    reader.onerror=()=>{if(job.current.key===ticket)fail()};
+    reader.readAsDataURL(file);
+  }
   return {
+    importImage,
     live,
     waiting,
     stop,
     frame,
-    editor: (
+    editor: image ? <Studio32 {...{image, tr, message, send}} close={()=>set("")}/> : (
       <>
         <label>
           {tr("Лимит записи", "Recording limit")}
@@ -163,6 +178,12 @@ export function useCapture(
             <button onClick={() => stop()}>■ {tr("Стоп", "Stop")}</button>
           ) : (
             <>
+              <input ref={local} type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={e=>{
+                const file=e.target.files?.[0];
+                e.target.value="";
+                if(file)importImage(file);
+              }}/>
+              <button disabled={locked||waiting} onClick={()=>local.current?.click()}>{tr("Открыть снимок","Open image")}</button>
               <button disabled={!url} onClick={() => start(true)}>
                 {tr("Вся страница", "Full page")}
               </button>
@@ -187,194 +208,7 @@ export function useCapture(
             <button onClick={() => download(clip, "Vanta.webm")}>↓ WebM</button>
           </>
         )}
-        {image && <Editor {...{ image, tr, message, send }} />}
       </>
     ),
   };
-}
-function Editor({
-  send,
-  image,
-  tr,
-  message,
-}: {
-  send: Send;
-  image: string;
-  tr: Tr;
-  message: (s: string) => void;
-}) {
-  const [recognized,result]=useState(""), [working,think]=useState(false);
-  const request=useRef("");
-  useEffect(()=>{
-    result("");think(false);
-    const receive=(e:Event)=>{
-      const data=(e as CustomEvent).detail;
-      if(data.request!==request.current)return;
-      think(false);result(data.text||"");
-      if(!data.text)message(data.text==null?tr("Проверьте языки распознавания Windows","Check Windows OCR language packs"):tr("Текст не найден","No text detected"));
-    };
-    window.addEventListener("lens18",receive);
-    return ()=>{request.current="";window.removeEventListener("lens18",receive)};
-  },[image]);
-  function scan(){
-    const c=ref.current;if(!c||!c.width||working)return;
-    const source=c.toDataURL("image/png").split(",")[1];
-    if(!source || source.length>16000000 || Math.max(c.width,c.height)>4096){message(tr("Сначала обрежьте область","Crop a smaller area first"));return}
-    request.current=Date.now().toString();think(true);send("lens18",{request:request.current,image:source});
-  }
-  const ref = useRef<HTMLCanvasElement>(null),
-    from = useRef<number[]>([]),
-    undo = useRef<string[]>([]);
-  const [mode, pick] = useState(0),
-    [label, set] = useState("VANTA"),
-    [color, tint] = useState("#ff655b");
-  function load(src: string) {
-    let i = new Image();
-    i.onload = () => {
-      let c = ref.current;
-      if (c) {
-        c.width = i.width;
-        c.height = i.height;
-        c.getContext("2d")!.drawImage(i, 0, 0);
-      }
-    };
-    i.src = src;
-  }
-  useEffect(() => {
-    load(image);
-  }, [image]);
-  function point(e: React.PointerEvent<HTMLCanvasElement>) {
-    let c = e.currentTarget,
-      r = c.getBoundingClientRect();
-    return [
-      Math.max(
-        0,
-        Math.min(c.width, ((e.clientX - r.left) * c.width) / r.width),
-      ),
-      Math.max(
-        0,
-        Math.min(c.height, ((e.clientY - r.top) * c.height) / r.height),
-      ),
-    ];
-  }
-  return (
-    <>
-      <div className="pgrid">
-        {[
-          tr("Обрезать", "Crop"),
-          tr("Стрелка", "Arrow"),
-          tr("Размыть", "Blur"),
-          tr("Текст", "Text"),
-        ].map((s, i) => (
-          <button
-            key={i}
-            className={mode === i ? "on" : ""}
-            onClick={() => pick(i)}
-          >
-            {s}
-          </button>
-        ))}
-        <input
-          type="color"
-          value={color}
-          onChange={(e) => tint(e.target.value)}
-        />
-        {mode === 3 && (
-          <input value={label} onChange={(e) => set(e.target.value)} />
-        )}
-        <button onClick={() => load(undo.current.pop() || image)}>↶</button>
-        <button
-          onClick={() =>
-            ref.current!.toBlob((b) => {
-              if (b) {
-                const u = URL.createObjectURL(b);
-                download(u, "Vanta.png");
-                setTimeout(() => URL.revokeObjectURL(u), 30000);
-              }
-            })
-          }
-        >
-          ↓ PNG
-        </button>
-        <button
-          onClick={() =>
-            ref.current!.toBlob(
-              (b) =>
-                b &&
-                navigator.clipboard
-                  .write([new ClipboardItem({ "image/png": b })])
-                  .then(() => message("✓"))
-                  .catch(() =>
-                    message(tr("Нет доступа", "Clipboard unavailable")),
-                  ),
-            )
-          }
-        >
-          {tr("Копировать", "Copy")}
-        </button>
-      </div>
-      <div className="tools"><button onClick={scan} disabled={working}>{working?"…":"VANTA Lens"} · {tr("Распознать текст","Read text")}</button>
-      {recognized&&<><button onClick={()=>navigator.clipboard.writeText(recognized).catch(()=>message(tr("Не удалось скопировать","Copy failed")))}>{tr("Копировать","Copy")}</button>
-      <button onClick={()=>window.dispatchEvent(new CustomEvent("translate18",{detail:recognized}))}>{tr("Перевести","Translate")}</button></>}</div>
-      {recognized&&<textarea style={{width:"100%"}} rows={4} value={recognized} onChange={e=>result(e.target.value)}/>}
-      <p>{tr("Сначала выделите область инструментом «Обрезать». Текст распознаётся на ПК.","Crop the area first. Recognition runs on this PC.")}</p>
-      <canvas
-        ref={ref}
-        style={{ width: "100%", cursor: "crosshair", touchAction: "none" }}
-        onPointerDown={(e) => {
-          request.current=""; result(""); think(false);
-          from.current = point(e);
-          e.currentTarget.setPointerCapture(e.pointerId);
-        }}
-        onPointerUp={(e) => {
-          let c = e.currentTarget,
-            g = c.getContext("2d")!,
-            [x, y] = from.current,
-            [a, b] = point(e),
-            w = Math.abs(a - x),
-            h = Math.abs(b - y),
-            l = Math.min(a, x),
-            t = Math.min(b, y),
-            s = Math.max(2, c.width / 320);
-          if (!from.current.length || (mode !== 3 && w + h < 3)) return;
-          undo.current = [...undo.current.slice(-2), c.toDataURL()];
-          g.fillStyle = g.strokeStyle = color;
-          g.lineWidth = s;
-          g.lineCap = "round";
-          if (mode === 3) {
-            g.font = "bold " + s * 7 + "px Segoe UI";
-            g.fillText(label, x, y);
-          } else if (mode === 1) {
-            let z = Math.atan2(b - y, a - x);
-            g.beginPath();
-            g.moveTo(x, y);
-            g.lineTo(a, b);
-            for (let u of [-0.5, 0.5]) {
-              g.moveTo(a, b);
-              g.lineTo(
-                a - s * 6 * Math.cos(z + u),
-                b - s * 6 * Math.sin(z + u),
-              );
-            }
-            g.stroke();
-          } else if (w >= 2 && h >= 2) {
-            if (!mode) {
-              let d = g.getImageData(l, t, w, h);
-              c.width = d.width;
-              c.height = d.height;
-              g.putImageData(d, 0, 0);
-            } else {
-              g.save();
-              g.beginPath();
-              g.rect(l, t, w, h);
-              g.clip();
-              g.filter = "blur(14px)";
-              g.drawImage(c, 0, 0);
-              g.restore();
-            }
-          }
-        }}
-      />
-    </>
-  );
 }

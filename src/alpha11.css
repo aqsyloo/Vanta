@@ -1,0 +1,21 @@
+.rescue40{height:100vh;display:grid;place-items:center;overflow:auto;background:radial-gradient(ellipse at 12% 2%,#23556f,transparent 58%),radial-gradient(ellipse at 96% 95%,#473358,transparent 58%),#0c1323;color:#f6f9ff;font:15px/1.5 "Segoe UI",sans-serif}
+.rescue40 section{width:min(560px,92vw);box-sizing:border-box;padding:clamp(20px,4vw,36px);border:1px solid #e8f9ff40;border-radius:28px;background:linear-gradient(130deg,#d1edff12,#e5ceff08);box-shadow:inset 0 1px #ffffff20,0 30px 90px #050b2133}
+.rescue40 small,.rescue40 div,.rescue40 p,.rescue40 footer,.card40 strong,.card40 button,.clips30 .bridge40{display:flex;align-items:center;gap:10px}
+.rescue40 small{color:#a5f8e4;font-weight:650;letter-spacing:1.6px;font-size:12px}
+.rescue40 h1{font-size:clamp(24px,4vw,32px);line-height:1.12;letter-spacing:-.03em;margin:28px 0 8px}
+.rescue40 p{margin:8px 0 24px;color:#c4cfe4;font-size:14px}
+.rescue40 div{padding:18px;border-radius:16px;background:#0e1a2e66;margin-bottom:16px;align-items:flex-start}
+.rescue40 svg{flex:none;color:#a6f2e3}.rescue40 footer{justify-content:flex-end;flex-wrap:wrap}
+.rescue40 button{padding:12px 16px;font-weight:600;background:#ffffff12;border:1px solid #fff3;border-radius:14px;color:#f3f6ff}
+.rescue40 button+button,.rescue40 button:hover,.clips30 button.bridge40:hover{background:#a3f4df;color:#102637}
+.pair15 .card40,.profiles22 .mirror40,.clips30 button.bridge40{background:linear-gradient(115deg,#89f6df1c,#9ac4ff0b);border:1px solid #96e5ec44;border-radius:16px;padding:14px;margin:10px 0;min-width:0}
+.clips30 button.bridge40,.pair15 .card40 summary{cursor:pointer;color:#a9f5e4;font-weight:600}
+.clips30 button.bridge40{width:100%;text-align:left;white-space:normal;height:auto;justify-content:flex-start}.bridge40 svg{flex:none}
+.pair15 .card40 pre{max-height:160px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#080f2338;border-radius:12px;padding:12px;font:14px/1.5 "Segoe UI",sans-serif;user-select:text}
+.pair15 .card40 select{width:100%;max-width:100%;box-sizing:border-box}.pair15 .card40 button{display:inline-flex;margin:5px 5px 0 0}
+.profiles22 .mirror40{display:grid;gap:8px}.profiles22 .mirror40 label{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:0}.profiles22 .mirror40 p{margin:0;font-size:13px;line-height:1.45;opacity:.82}
+.rescue40 section{position:static;transform:none;display:block;margin:auto;min-width:0;text-shadow:none}
+.rescue40 section>div{width:100%;min-width:0;line-height:1.55}
+.rescue40 div span{display:block;white-space:normal;overflow-wrap:anywhere;overflow:visible;text-overflow:clip;min-width:0;text-align:left}
+.rescue40 footer{margin:0}.rescue40 footer button{white-space:normal;height:auto;cursor:pointer}
+.rescue40 section>h1{text-align:left}.rescue40 section>small{margin:0}.rescue40{padding:18px 0;grid-template-columns:100%}

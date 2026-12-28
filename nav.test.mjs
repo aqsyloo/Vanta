@@ -37,7 +37,10 @@ test("Menu has eight shortcuts and each discoverable action belongs to one categ
   const groups = catalog13(keys, tr);
   assert.equal(groups.length, 7);
   assert.deepEqual(groups.flatMap((g) => g.ids).sort(), keys.slice().sort());
-  assert.equal(keys.length, 52);
+  assert.equal(keys.length, 62);
+  for (const key of ["flow36","tools35","apps35","files32","actions31","universe30","clipboard30","timeline30"]) assert(keys.includes(key));
+  const privateKeys = commands13(names, "", true);
+  for (const key of ["flow36","tools35","apps35","files32","universe30","clipboard30","timeline30"]) assert(!privateKeys.includes(key));
   assert.ok(keys.includes("trails24"));
   for (const key of [
     "phantom",
@@ -69,6 +72,14 @@ test("Search prefers the exact action and retains previous names", () => {
     "VANTA Boost": "gaming",
     "Лаборатория производительности": "performance",
     "studio 3.0": "gallery",
+    "Tab Universe": "universe30",
+    "Машина времени": "timeline30",
+    "Буфер обмена": "clipboard30",
+    "Argus": "performance",
+    "HyperGlass": "configure",
+    "prisma": "downloads",
+    "проводник": "files32",
+    "Screenshot Studio": "capture",
     Ctrl: "",
     "Время на сайтах": "pulse",
     "VANTA Hub": "hub",

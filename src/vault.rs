@@ -5,7 +5,7 @@ use windows::{
 };
 use windows_core::{HSTRING, PCWSTR};
 
-fn crypt(src: &[u8], encrypt: bool) -> windows_core::Result<Vec<u8>> {
+pub(crate) fn crypt(src: &[u8], encrypt: bool) -> windows_core::Result<Vec<u8>> {
     let input = CRYPT_INTEGER_BLOB {
         cbData: src.len() as u32,
         pbData: src.as_ptr() as *mut u8,

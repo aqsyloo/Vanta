@@ -115,9 +115,8 @@ export function strip(rows: Tab[], enabled: boolean) {
   return sorted;
 }
 
-export function pageWindow(rows: Tab[], id: number, at?:number) {
-  const size = 16,
-    active = Math.max(
+export function pageWindow(rows: Tab[], id: number, at?:number, size = 16) {
+  const active = Math.max(
       0,
       at ?? rows.findIndex((x) => x.id === id),
     );

@@ -1,4 +1,23 @@
 import {ReleaseCard,SceneFade,useIslandReveal} from "./LumenRC";
+import {flowLens,hyperDefaults,optics,readHyper,revealFrames} from "./hyperGlass";
+import {HyperInput,HyperOptics,HyperStudio} from "./HyperStudio";
+import {lightStrip,lightTracks,pushMoment,recordPid,readProject,linkProject,matchSnapshot,type Footprint} from "./workspace30.ts";
+import {Motion37} from "./Motion37.tsx";
+import {frames37,motion37,motionDefaults37,type MotionSettings37} from "./motion37.ts";
+import {Flow36,Aurora36,Wallpaper36} from "./Flow36.tsx";
+import {back36,read36,type Ratio36,type Page36} from "./flow36.ts";
+import {Tools35,Apps35} from "./Actions35.tsx";
+import {apps35,grants35,api35,clean35,web35,type Grants35} from "./actions35.ts";
+import {cap41} from "./budget41.ts";
+import {Recovery40} from "./Clip40.tsx";
+import {merge40} from "./clip40.ts";
+import {Actions31,Universe30,Clipboard30,Timeline30,type Clip30} from "./WorkspaceTools.tsx";
+import {Origin38} from "./Origin38.tsx";
+import {Transfer34} from "./Transfer34";
+import {policy34} from "./queue34";
+import {traffic32} from "./downloads32.ts";
+import {Tools30,Argus,Files} from "./Workbench.tsx";
+import {directURL} from "./workbench.ts";
 import {rest,tabLens,type Lens} from "./lumenMotion";
 import {defaults28,clean28,encodeLook,effectiveCap} from "./beta";
 import {MotionControls,Activity28,Engines} from "./BetaView";
@@ -6,7 +25,7 @@ import { topic, byTopic, topicLabels, profileLabels, avatars } from "./silk23";
 import {lumen,recordMoment,normalizeLumen,galleryScene,activityPressure,type Moment} from "./lumen";
 import {Light,Studio as LumenStudio,LumenPreferences,Privacy,GameStatus,Island,SpaceHistory} from "./LumenView";
 import {spectra, FrameMonitor, Gestures} from "./spectra";
-import { scheduledEnd } from "./prism";
+import { focus36 } from "./prism";
 import { studio, cleanStudio, sceneView, colors as sceneColors, scheduled, sceneId } from "./continuum";
 import { TabShelf } from "./TabShelf";
 import { glassDefaults, glassPolicy, normalizeGlass } from "./liquid";
@@ -36,7 +55,7 @@ import {
   catalog13,
   navGroup,
   titles13,
-  toolbar13,
+  toolbar13,suggestions35,
   destinationFor,
   pinned13,
   quick13,
@@ -77,7 +96,7 @@ import { summarize as stats2 } from "./responsiveness";
 import { candidate, cleanTracking, inWindow } from "./candidate";
 import { DownloadRC, Extras, ShieldRC, type Receipt } from "./rcViews";
 import { review22 } from "./clean22";
-import { alpha, canSleep, transferPlan, activityTime } from "./alpha";
+import { alpha, sleepReason35, eco35, ecoDelay35, load35, canSleep, transferPlan, activityTime } from "./alpha";
 import { AlphaHome, PaletteAlpha } from "./alphaHome";
 import { Hosts, PdfReader, Translate99 } from "./ultimateView";
 import {
@@ -290,6 +309,7 @@ export type Entry = {
 export type Tab = Entry & {
   parent24?:number;
   sourceLang?: string;
+  tone36?:string;
   activity?: number;
   theater?: boolean;
   protected?: boolean;
@@ -330,7 +350,12 @@ export type Data = typeof spectra & typeof controls14 &
   typeof horizon &
   typeof phantom &
   typeof eclipse &
-  typeof settings & typeof glassDefaults & typeof defaults28 & typeof lumen & typeof glide26 & {
+  typeof settings & typeof glassDefaults & typeof defaults28 & typeof lumen & typeof glide26 & typeof hyperDefaults & {
+    mirror40:boolean;cpu41:number;gaming41:boolean;
+    launch34:boolean;
+    apps35:string[];grants35:Grants35;axis36:Ratio36;aurora36:number;motion37:MotionSettings37;clearGlass37:boolean;
+    perSpace30:boolean;
+    pulse30:boolean;
     layout: typeof layout;
     glass: number;
     oled16: boolean;
@@ -380,6 +405,8 @@ const defaults: Data = {
   ...glide26,
   ...defaults28,
   ...lumen,
+  ...hyperDefaults,
+  motion37:motionDefaults37,clearGlass37:false,aurora36:0,axis36:{x:50,y:50},apps35:[],grants35:{},launch34:false,perSpace30:false,pulse30:false,
   dock26:true,
   ...glassDefaults,
   remembered15: [],
@@ -387,7 +414,7 @@ const defaults: Data = {
   ...eclipse,
   ...horizon,
   ...ultimate,
-  quietStart: true,
+  quietStart: false,
   ...alpha,
   ...candidate,
   ...nebula,
@@ -424,6 +451,7 @@ const defaults: Data = {
   block: true,
   deny: false,
   clear: false,
+  mirror40:false,cpu41:0,gaming41:false,
   quickRest25:true,
   gameReturn24:false,
   adaptive24:true,
@@ -465,9 +493,11 @@ const mark = "__MARK__",
 const TabContent = React.memo(function TabContent({
   x,
   start,
+  ru,
 }: {
   x: Tab;
   start: string;
+  ru: boolean;
 }) {
   return (
     <>
@@ -489,10 +519,10 @@ const TabContent = React.memo(function TabContent({
       {!x.pin && (
         <>
           <span>
-            {x.folder ? x.folder + " / " : ""}
+            {x.folder && <span className="folder31">{x.folder} / </span>}
             {x.title || start}
           </span>
-          <button data-tab-close aria-label="Close">
+          <button data-tab-close aria-label={ru ? "Закрыть вкладку" : "Close tab"}>
             <X />
           </button>
         </>
@@ -507,6 +537,8 @@ const StripRow26=React.memo(function StripRow26({x,active,start,color,smart,stre
   return (
     <div
       data-id={x.id}
+      aria-current={active ? "page" : undefined}
+      data-loading={active && x.busy || undefined}
       draggable
       title={
         streamer
@@ -533,11 +565,12 @@ const StripRow26=React.memo(function StripRow26({x,active,start,color,smart,stre
       onMouseDown={e=>actions.current(x).onMouseDown(e)}
       onContextMenu={e=>actions.current(x).onContextMenu(e)}
     >
-      <TabContent x={x} start={start} />
+      <TabContent x={x} start={start} ru={ru} />
     </div>
   );
 });
 const icons13: Record<string, React.ReactNode> = {
+  motion37:<Activity/>,aurora36:<PanelsTopLeft/>,flow36:<PanelsTopLeft/>,tools35:<Boxes/>,apps35:<AppWindow/>,files32:<Folder/>,actions31:<Command/>,universe30:<Globe/>,timeline30:<History/>,clipboard30:<Copy/>,
   sidebar: <PanelRight />,
   configure: <House />,
   tools: <Ellipsis />,
@@ -611,6 +644,7 @@ const toolbarIcons = {
 };
 
 function App() {
+  const [damage40,damage]=useState<{available:boolean;slot:number}>();
   const [receipts, received] = useState<Receipt[]>([]),
     [clips, storeClips] = useState<string[]>([]),
     [priority, prioritize] = useState(0);
@@ -631,6 +665,7 @@ function App() {
     return () => document.removeEventListener("visibilitychange", visibility);
   }, []);
   const [release29,showRelease29]=useState(false);
+  const [prismLink,setPrismLink]=useState("");
   const [editingBoard, editBoard] = useState(false),
     [nexus, setNexus] = useState<{
       down: number;
@@ -692,8 +727,10 @@ function App() {
   const [alerts, setAlerts] = useState<string[]>([]);
   const [hover, over] = useState(0),
     [previews, thumb] = useState<Record<number, string>>({}),
-    [progress, transfer] = useState<any>(null),
     [folder, path] = useState("");
+  const traffic=traffic32(transfers);
+  const progress=transfers.length?{...transfers[0],done:traffic.done,total:traffic.total||0,speed:traffic.rate}:undefined;
+  const percent32=traffic.total?Math.min(100,Math.floor(traffic.done/traffic.total*100)):null;
   const sentProfile = useRef(false),
     switchStart = useRef<{ at: number; id: number; space: number } | null>(
       null,
@@ -791,6 +828,7 @@ function App() {
   const accentCache = useRef(
     new Map<string, { icon: string; light: boolean; value: string }>(),
   );
+  const [pageLight,setPageLight]=useState<{id:number,url:string,color:string}>();
   const tint =
     icon && accentSample?.icon === icon && accentSample.light === light
       ? accentSample.value
@@ -911,6 +949,12 @@ function App() {
     tr("Игры", "Gaming"),
     tr("Инкогнито", "Private"),
   ];
+  const beforeFloat36=useRef(new Map<number,number[]>());
+  function window36(t:Page36){
+    if(t.pending||!t.url||!rows.some(x=>x.id===t.id)||barred(t.url))return;
+    if(!t.detached&&multi&&tiles.includes(t.id))beforeFloat36.current.set(t.id,tiles);
+    send(t.detached?"dockTab":"detachTab",{id:t.id,ru});
+  }
   const splits25=useRef(new Map<number,{ids:number[],ratio:number,height:number}>());
   const rows = React.useMemo(
     () =>
@@ -919,6 +963,26 @@ function App() {
         .sort((a, b) => Number(!!b.pin) - Number(!!a.pin)),
     [tabs, space],
   );
+  const unavailable30=privateTab||db.streamer||locked;
+  const noHistory30=unavailable30||db.clear;
+  const [cleanAction35,setCleanAction35]=useState(false);
+  useEffect(()=>{if(panel!=="tools35")setCleanAction35(false)},[panel]);
+  const hold34=policy34(pauseGame,db.hours,inWindow(db.from,db.untilHour,time),db.clear);
+  useEffect(()=>{
+    if(ready&&!locked&&!safe)send("direct34",{action:"policy",hold:hold34});
+  },[hold34,ready,locked,safe]);
+  const [shelf32,setShelf32]=useState<File[]>([]);
+  const [clips30,setClips30]=useState<Clip30[]>([]);
+  const [auto30,toggle30]=useState(false);
+  const [received33,receive33]=useState<Moment|null>(null);
+  React.useLayoutEffect(()=>{if(panel!=="timeline30"||noHistory30)receive33(null)},[panel,noHistory30]);
+  React.useLayoutEffect(()=>{receive33(null)},[space]);
+  const tracks30=useRef(new Map<number,Footprint[]>());
+  const request41=useRef(0);
+  const [transfers41,setTraffic]=useState<Record<number,number>>({});
+  React.useLayoutEffect(()=>{
+    setShelf32([]);setClips30([]);toggle30(false);tracks30.current.clear();
+  },[space,noHistory30]);
   const switch26=useGlideSwitch(id,space,rows,recent,select);
   const showing26=!!switch26.preview;
   useEffect(()=>{
@@ -944,10 +1008,15 @@ function App() {
               x.pin,
           ), [grouped,folded,space,folded.length?id:0]);
   const positions=React.useMemo(()=>stripRows.length>80?new Map(stripRows.map((x,i)=>[x.id,i])):null,[stripRows]);
-  const stripPage25=Math.floor(Math.max(0,positions?.get(id)??stripRows.findIndex(t=>t.id===id))/16);
-  const stripWindow=React.useMemo(()=>pageWindow(stripRows,0,stripPage25*16),[stripRows,stripPage25]);
+  const lastWheel31=useRef(-Infinity);
+  const [stripWidth,setStripWidth]=useState(()=>innerWidth);
+  const {size:stripSize,rail,compact}=lightStrip(stripWidth,stripRows.length,
+    !!(db.hyperGlass && db.liquidGlass && !db.lite26 && !db.streamer && db.material26!=="Obsidian" && !safe));
+  const stripPage25=Math.floor(Math.max(0,positions?.get(id)??stripRows.findIndex(t=>t.id===id))/stripSize);
+  const stripWindow=React.useMemo(()=>pageWindow(stripRows,0,stripPage25*stripSize,stripSize),[stripRows,stripPage25,stripSize]);
   const shown=stripWindow.shown;
-  // A tab change inside the same 16-item window does not change domain colors.
+  const half31=Math.ceil(shown.length/2)||1;
+  // Switching within a page keeps the domain palette stable.
   const colors23=React.useMemo(()=>{
     const visible=stripRows.slice(stripWindow.start,stripWindow.start+16);
     return visible.map((x,index)=>{
@@ -1012,6 +1081,7 @@ function App() {
     save({profiles23:db.profiles23.map((item,k)=>k===n?{...item,...patch}:item)});
   }
   const studio23=()=> <>
+    <HyperStudio db={db} tr={tr} save={save} active={hg.active} native={nativeGlass}/>
     <GlassSettings unavailable={!nativeGlass} db={db} tr={tr} save={save} url={privateTab||db.streamer?"":tab.url}/>
     <MotionControls {...{db,save,tr}}/>
     <LumenPreferences {...{db,save,tr}}/>
@@ -1231,9 +1301,14 @@ function App() {
     sideLast = useRef(""),
     latestTabs = useRef(tabs);
   latestTabs.current = tabs;
-  const saving = db.profile28==="Eco" || (battery && db.batterySaver),
-    focusDeadline = Math.max(db.focusEnd, db.focusDaily && db.focusList.length ? scheduledEnd(db.focusFrom,db.focusTo,time) : 0),
-    focusMode = focusDeadline > moment;
+  const [strained24,strain24]=useState(false);
+  const loadState35=load35(stats.cpu,stats.gpu??0,memoryMode);
+  const energy35=eco35(db.profile28,battery,db.batterySaver,strained24 && db.autoEffects);
+  const saving = energy35==="manual" || energy35==="battery",
+    age35=ecoDelay35(sleepMinutes(db.sleepAfter,memoryMode,saving),!db.sleepAfter&&db.quickRest25&&db.smartRest,fast),
+    base35=restMinutes(fast,background,false,age35,db.quickRest25&&db.smartRest),
+    focusDeadline = focus36(db,new Date(Math.max(+time,moment,Date.now()))).until,
+    focusMode = focusDeadline > 0;
   const barred = (url: string) => focusMode && matchHost(url, db.focusList);
   function queueHit(id: number) {
     const hits = pendingHits.current;
@@ -1309,6 +1384,22 @@ function App() {
     sidebarNav("");
     slide(false);
   }
+  // A session-only opt-in. Keep the timer independent of renderer events.
+  const snapshot30=useRef<()=>void>(()=>{});
+  useEffect(()=>{
+    snapshot30.current=()=>{
+      if(noHistory30||!ready||!auto30||background)return;
+      const m=recordMoment(rows,space,tiles,ratio,height,activeScene,tr("Авто","Auto"));
+      if(!m)return;
+      const moments=pushMoment(db.moments,m);
+      if(moments!==db.moments)save({moments});
+    };
+  });
+  useEffect(()=>{
+    if(!auto30||noHistory30)return;
+    const timer=setInterval(()=>snapshot30.current(),60000);
+    return ()=>clearInterval(timer);
+  },[space,auto30,noHistory30]);
   function captureSpace(label:string){
     if(privateTab||db.streamer||db.clear)return false;
     const m=recordMoment(rows,space,tiles,ratio,height,activeScene,label);
@@ -1316,25 +1407,25 @@ function App() {
     save({moments:[m,...db.moments].slice(0,12)});
     return true;
   }
-  function reopenSpace(m:Moment){
-    if(privateTab||db.streamer||db.clear||m.space!==space)return;
+  function reopenSpace(m:Moment,live=matchSnapshot(m,rows),layout=true){
+    if(noHistory30||m.space!==space||!m.pages.length)return;
     if(m.pages.some(t=>barred(t.url))){message("VANTA Focus");return}
-    const existing=new Map<string,Tab[]>();
-    for(const t of rows)if(!t.detached){
-      if(!existing.has(t.url))existing.set(t.url,[]);
-      existing.get(t.url)!.push(t);
-    }
     const ids=new Map<number,number>(),add:Tab[]=[];
     for(const p of m.pages){
-      const same=existing.get(p.url)?.pop();
-      const k=same?.id??++counter.current;
-      if(!same)add.push({...p,id:k,pending:true});
+      const same=live.get(p.id);
+      const k=same??++counter.current;
+      if(!same)add.push({...blank(k),...p,id:k,pending:true});
       ids.set(p.id,k);
     }
-    const layout=m.panes.map(k=>ids.get(k)!).filter(Boolean);
+    const panes=m.panes.map(k=>ids.get(k)!).filter(Boolean);
     if(add.length)update(previous=>[...previous,...add]);
-    if(m.wall>0)save({spaceWall:db.spaceWall.map((n,i)=>i===space?m.wall:n)});
-    divide(m.x);vertical(m.y);arrange(layout.length?layout:[ids.get(m.pages[0].id)!]);
+    if(layout){
+      if(m.wall>0)save({spaceWall:db.spaceWall.map((n,i)=>i===space?m.wall:n)});
+      divide(m.x);vertical(m.y);arrange(panes.length?panes:[ids.get(m.pages[0].id)!]);
+    }else if(!multi){
+      pick(add[0]?.id??ids.get(m.pages[0].id)!);
+    }else message(tr("Добавлено вкладок","Added tabs")+" · "+add.length);
+    pane("");
   }
   function transferSpace(keys:number[],to:number){
     if(privateTab||db.streamer||to===space||![0,1,2].includes(to))return;
@@ -1404,7 +1495,8 @@ function App() {
   useEffect(() => {
     send("monitorMode", { live: fast || hud || panel === "performance" });
   }, [fast, hud, panel === "performance"]);
-  const activeGuard = db.sleep || (fast && db.gameTrim) ? tiles.join(",") : "";
+  const activeGuard = tiles.join(",");
+  const hardLimit41=safe||privateTab||db.streamer?0:cap41(db.cpu41,fast&&db.gaming41);
   const loadedTabs = React.useMemo(()=>tabs.filter(t=>t.url&&!t.pending),[tabs]);
   const activeRows25=useRef(loadedTabs);
   activeRows25.current=loadedTabs;
@@ -1415,14 +1507,7 @@ function App() {
           (t) =>
             t.url &&
             !t.pending &&
-            (t.activity ||
-              t.busy ||
-              keepTab(t) ||
-              t.protected ||
-              t.detached ||
-              t.pin ||
-              t.playing ||
-              transfers.some((d) => d.id === t.id)),
+            !canSleep(t,[],keep12,transfers),
         )
         .map((t) => t.id)
         .join(","),
@@ -1431,6 +1516,7 @@ function App() {
   useEffect(() => {
     if (ready && !locked)
       send("guardTabs", {
+        cap41:hardLimit41,foreground41:tiles,
         ids: [protectedTabs, activeGuard]
           .filter(Boolean)
           .join(",")
@@ -1444,6 +1530,7 @@ function App() {
     locked,
     protectedTabs,
     activeGuard,
+    hardLimit41,
     db.foregroundMemory,
     saving,
     fast,
@@ -1459,6 +1546,10 @@ function App() {
     vol((old) => ({ ...old, [k]: v }));
     send("media", { id: k, action: "volume", volume: v / 100 });
   }
+  useEffect(()=>{if(panel!=="downloads"||locked||privateTab||db.streamer)setPrismLink("")},[panel,locked,privateTab,db.streamer]);
+  // Only ids and space indices cross IPC. Keep the download policy stable on title updates.
+  const projectIds=db.perSpace30&&!safe&&!db.streamer ?
+    tabs.filter(t=>t.space>=0&&t.space<3).map(t=>t.id+"="+t.space).join(","):"";
   useEffect(() => {
     if (!ready || locked) return;
     send("policy", {
@@ -1478,6 +1569,7 @@ function App() {
         shortCamera:db.shortCamera,
         sortDownloads: db.sortDownloads,
         directories: db.directories,
+        projectIds:projectIds?Object.fromEntries(projectIds.split(",").map(row=>row.split("="))):{},
         receipts: db.keepDownloads && !db.clear,
         holdDownloads:
           pauseGame || (db.hours && !inWindow(db.from, db.untilHour, time)),
@@ -1500,6 +1592,7 @@ function App() {
     fast,
     db.sortDownloads,
     db.directories,
+    projectIds,
     db.keepDownloads,
     db.clear,
     pauseGame,
@@ -1511,6 +1604,7 @@ function App() {
   useEffect(() => {
     if (background || !ready || locked || !(focusMode || (island && fast)))
       return;
+    now(Date.now());
     const t = setInterval(() => now(Date.now()), 1000);
     return () => clearInterval(t);
   }, [background, focusDeadline, focusMode, ready, locked, island, fast]);
@@ -1526,6 +1620,7 @@ function App() {
           ids.includes(x.id)
             ? {
                 ...x,
+                detached:false,
                 pending: true,
                 playing: false,
                 busy: false,
@@ -1555,13 +1650,14 @@ function App() {
   }, [panel, id, locked, context]);
   useEffect(() => {
     if (background || locked || !ready || panel !== "performance") return;
-    send("inspect");
-    let t = setInterval(() => send("inspect"), 2200);
-    return () => clearInterval(t);
-  }, [panel, locked, ready, space, background]);
+    const inspect=()=>send("inspect",noHistory30?{}:{request:++request41.current});
+    inspect();
+    const t=setInterval(inspect,2200);
+    return ()=>{clearInterval(t);request41.current++;setTraffic({})};
+  }, [panel, locked, ready, space, background,noHistory30]);
   useEffect(() => {
     if (!ready || locked) return;
-    const age = db.profile28==="Eco"?Math.min(3,db.sleepAfter||3):sleepMinutes(db.sleepAfter, memoryMode, saving);
+    const age = age35;
     const rest25=db.quickRest25 && db.smartRest && !age;
     function check() {
       const current = Date.now();
@@ -1671,6 +1767,15 @@ function App() {
   const start = tr("Новая вкладка", "New tab"),
     favorite = db.stars.some((x) => x.url === tab.url),
     search = tr("Поиск или адрес сайта", "Search or enter an address");
+  function why35(t:Tab){
+    const reason=sleepReason35(t,tiles,keep12,transfers);
+    return {
+      unloaded:tr("Выгружена","Unloaded"),visible:tr("На экране","Visible"),window:tr("Отдельное окно","Window"),
+      capture:tr("Микрофон или видео","Media capture"),form:tr("Ввод в форму","Form input"),
+      download:tr("Передача файла","Download"),media:tr("Медиа","Media"),loading:tr("Загрузка страницы","Loading"),
+      kept:tr("Защита","Protected"),idle:jobs[t.id]?.sleeping?tr("Спит","Asleep"):slept.current.has(t.id)?tr("Запрошен сон","Sleep requested"):tr("Фон","Background")
+    }[reason];
+  }
   const names: Record<string, string> = {
     ...nav7(tr),
     ...sections(tr),
@@ -1772,6 +1877,7 @@ function App() {
       change = { ...change, dayOrbit: false };
     if (change.streamer || change.clear || change.log?.length === 0) {
       drafts24.current.clear();setUndo24([]);
+      setShelf32([]);setClips30([]);toggle30(false);tracks30.current.clear();
       undo14.current = [];
       undoChanged(0);
       games13.current = [];store26([]);setPeers27(0);setLinkNotice("");
@@ -1799,6 +1905,7 @@ function App() {
       forgetReceipts();
       change = { ...change, files: [] };
     }
+    if(change.clear)change={...change,mirror40:false};
     if (change.restore === true) change = { ...change, clear: false };
     persist(change);
     set(last.current);
@@ -1971,7 +2078,7 @@ function App() {
       return;
     }
     if (!fast) chime(db.pack, db.alerts[1], 1);
-    if (!reduced && !economy27 && db.tempo) {
+    if (!reduced && !economy27 && db.tempo && (!db.hyperGlass||hg.motion)) {
       const el = document.querySelector<HTMLElement>(
         '.row[data-id="' + k + '"]',
       );
@@ -1991,13 +2098,14 @@ function App() {
           zIndex: "25",
         });
         document.body.append(copy);
-        const closing=copy.animate(
-          [
-            { opacity: 1, transform: "scale(1)" },
-            { opacity: 0, transform: "translateY(3px) scale(.74,.87)" },
-          ],
-          { duration: Math.min(175,db.tempo * 0.8), easing: "cubic-bezier(.28,0,.32,1)" },
-        );
+        const closing=copy.animate(hg.motion ? [
+            {opacity:1,transform:"scale(1)"},
+            {opacity:.82,transform:"scale(.92,.98)",offset:.25},
+            {opacity:0,transform:"scale(.08,.58)",borderRadius:"22px"}
+          ] : [
+            {opacity:1,transform:"scale(1)"},
+            {opacity:0,transform:"translateY(3px) scale(.74,.87)"}
+          ],{duration:Math.min(hg.motion?240:175,db.tempo),easing:"cubic-bezier(.28,0,.32,1)"});
         closing.oncancel = closing.onfinish = () => copy.remove();
       }
     }
@@ -2269,7 +2377,7 @@ function App() {
         <b>{meter25.percent}%</b> · {(meter25.speed/1048576).toFixed(2)} MiB/s · {meter25.left} {tr("с","s")}
       </div>}
       {notes25&&<details><summary>{tr("Что нового","What's new")} · {version}</summary><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{notes25}</p></details>}
-      <button onClick={()=>{pane("");if(tab.url)create();showRelease29(true)}}>{tr("Новое в Lumen","New in Lumen")}</button>
+      <button onClick={()=>{pane("");if(tab.url)create();showRelease29(true)}}>{tr("Новое в Origin","New in Origin")}</button>
       {newer(version)&&<div className="actions25">
         {install24==="staged"&&<button onClick={()=>send("exit",{restart:true})}>{tr("Обновить и перезапустить","Update and restart")}</button>}
         <button onClick={()=>{
@@ -2429,7 +2537,7 @@ function App() {
     let sample: ((time:number)=>Lens) | undefined;
     if (animate && line.style.width) strip.classList.add("moving13");
     let visibility: IntersectionObserver | undefined;
-    function observe(){
+    const observe=()=>{
       visibility = new IntersectionObserver(
       ([entry]) => {
         visibility?.disconnect();
@@ -2459,7 +2567,8 @@ function App() {
         const distance = Math.abs(next.x-from.left.x);
         const frame = Math.max(5,Math.min(frame25.current || 16.67,25));
         const duration = Math.max(80,Math.round(Math.min(db.tempo,168+distance*.09)/frame)*frame);
-        sample = time => tabLens(from,next.x,next.width,time,duration);
+        sample = hg.motion ? time=>flowLens(from,next.x,next.width,time,duration,db.hgSpring) :
+          time => tabLens(from,next.x,next.width,time,duration);
         const steps=Math.max(12,Math.ceil(duration/8));
         const frames=Array.from({length:steps+1},(_,i)=>{
           const current=sample!(i*duration/steps);
@@ -2493,7 +2602,7 @@ function App() {
       }
       strip.classList.remove("moving13");
     };
-  }, [id, locked, ready, !!recover]);
+  }, [id, locked, ready, !!recover, stripWidth, shown.length, shown.findIndex(x=>x.id===id)]);
 
   const [contrastQuery]=useState(()=>matchMedia("(forced-colors: active), (prefers-contrast: more), (prefers-reduced-transparency: reduce)"));
   const [solidUI,setSolidUI]=useState(contrastQuery.matches);
@@ -2505,9 +2614,10 @@ function App() {
   },[contrastQuery]);
   const glass=glassPolicy(db,safe || locked || privateTab,solidUI);
   const nativeGlass=glass.native && appliedBackdrop===glass.mode;
+  const clearGlass37=glass.native && db.hyperGlass && db.clearGlass37 && glass.mode===3 && !db.aurora36;
   useEffect(() => {
-    if (ready) send("glass", { mode: glass.mode });
-  }, [ready, glass.mode]);
+    if (ready) send("glass", { mode: glass.mode,clear:clearGlass37 });
+  }, [ready,glass.mode,clearGlass37]);
   useEffect(() => {
     if (!ready) return;
     const refresh = () => send("filters", { update: db.filters && db.block });
@@ -2551,11 +2661,13 @@ function App() {
     else if (!gesturePages.current.delete(id)) return;
     send("gestures18",{id,actions:enabled?db.directions18:[]})
   },[id,locked,ready,tab.url,tab.busy,tab.pending,safe,db.gestures18,db.directions18]);
-  const [strained24,strain24]=useState(false);
   useEffect(()=>{
-    if(stats.cpu>85||(stats.gpu??0)>88||memoryMode>0)strain24(true);
-    else if(strained24 && stats.cpu<67 && (stats.gpu??0)<70){const timer=setTimeout(()=>strain24(false),4500);return ()=>clearTimeout(timer)}
-  },[stats.cpu>85,(stats.gpu??0)>88,stats.cpu<67,(stats.gpu??0)<70,memoryMode,strained24]);
+    if(loadState35==="high")strain24(true);
+    else if(strained24 && loadState35==="low"){
+      const timer=setTimeout(()=>strain24(false),4500);
+      return ()=>clearTimeout(timer);
+    }
+  },[loadState35,strained24]);
   useEffect(()=>{if(panel!=="settings"&&indexSettings)setIndexSettings(false)},[panel,indexSettings]);
   const [motion26]=useState(()=>matchMedia("(prefers-reduced-motion: reduce)"));
   const [reduce26,setReduce26]=useState(motion26.matches);
@@ -2571,9 +2683,16 @@ function App() {
     background || (db.autoEffects && strained24) ||
     reduce26;
   const economy27=db.spareGlass && activityPressure(fast,saving,pressure,strained24);
+  const allowGlass=glass.enabled && !db.lite26 && !db.streamer && db.material26!=="Obsidian";
+  const hg=optics(db,allowGlass,
+    reduced || economy27 || (db.adaptive24 && strained24) || !!pressure,db.tempo);
+  React.useLayoutEffect(()=>{
+    if(ready&&!locked)send("motion37",{...db.motion37,ms:hg.motion&&!privateTab?db.motion37.ms:0,bounce:db.hgSpring});
+  },[ready,locked,hg.motion,privateTab,db.motion37,db.hgSpring]);
+  const useLens=hg.active && db.depthPrism && hg.bend>0;
   const islandFX=useIslandReveal(island && !panel && !locked,
     reduced || economy27 || db.lite26 || hidden || background ? 0 : db.tempo,
-    ()=>inflate(false));
+    ()=>inflate(false),hg.motion?db.hgSpring:0);
   const frame25=useRef(1000/60);
   useEffect(()=>{
     if(!ready||reduced||background)return;
@@ -2599,12 +2718,17 @@ function App() {
     const dy=Math.max(-22,Math.min(22,(a.y-rect.top-rect.height/2)*.07));
     const x=Math.max(0,Math.min(rect.width,a.x-rect.left));
     const y=Math.max(0,Math.min(rect.height,a.y-rect.top));
+    if(hg.motion){
+      const animation=node.animate(revealFrames(x,y,rect.width,rect.height,db.hgSpring,true),
+        {duration:Math.round(db.tempo*1.22),easing:"linear"});
+      return ()=>animation.cancel();
+    }
     const motion=node.animate([
       {opacity:.15,translate:dx+"px "+dy+"px",scale:panel?".966":".91",transformOrigin:x+"px "+y+"px"},
       {opacity:1,translate:"0px 0px",scale:"1",transformOrigin:x+"px "+y+"px"}
     ],{duration:Math.min(db.tempo,220),easing:"cubic-bezier(.15,.83,.2,1)"});
     return ()=>motion.cancel();
-  },[panel,context,!!web,reduced,background,db.tempo]);
+  },[panel,context,!!web,reduced,background,db.tempo,hg.motion]);
   const order = React.useMemo(()=>shown.map((x) => x.id).join(","),[shown]);
   React.useLayoutEffect(() => {
     if (reduced || economy27 || !db.tempo) {
@@ -2636,7 +2760,8 @@ function App() {
           },
         );
       } else if(prev==null && coords.current.size && k===String(counter.current) && !reduced) {
-        el.animate([{opacity:0,transform:"translateY(3px) scale(.98)"},{opacity:1,transform:"none"}],
+        if(hg.motion)el.animate(frames37(db.hgSpring),{duration:Math.min(430,db.motion37.ms*1.35),easing:"linear"});
+        else if(!db.hyperGlass)el.animate([{opacity:0,transform:"translateY(3px) scale(.98)"},{opacity:1,transform:"none"}],
           {duration:Math.min(190,db.tempo),easing:"cubic-bezier(.2,.8,.2,1)"});
       }
     });
@@ -2647,10 +2772,9 @@ function App() {
     const prior=previous25.current;
     previous25.current=space;
     if(prior===space||reduced||!db.tempo)return;
-    const el=document.querySelector<HTMLElement>(".tabs");
-    const tween=el?.animate([{opacity:.42,translate:(space>prior?10:-10)+"px 0"},{opacity:1,translate:"0 0"}],
-      {duration:Math.min(db.tempo,215),easing:"cubic-bezier(.22,.74,.18,1)"});
-    return ()=>tween?.cancel();
+    const tweens=Array.from(document.querySelectorAll<HTMLElement>(".tabs .row"),el=>el.animate([{opacity:.42,translate:(space>prior?10:-10)+"px 0"},{opacity:1,translate:"0 0"}],
+      {duration:Math.min(db.tempo,215),easing:"cubic-bezier(.22,.74,.18,1)"}));
+    return ()=>tweens.forEach(t=>t.cancel());
   },[space,reduced,db.tempo]);
   useEffect(() => {
     const living = new Set(tabs.map((x) => x.id));
@@ -2809,7 +2933,7 @@ function App() {
     window.addEventListener("translate18",translateCapture);
     return ()=>window.removeEventListener("translate18",translateCapture)
   },[locked,space,db.streamer])
-  const capture = useCapture(id, tab.url, locked, send, pane, message, tr);
+  const capture = useCapture(id, tab.url, locked, send, pane, message, tr, space + "/" + noHistory30);
   useAmbience(fast || locked ? 0 : noise, db.noiseVolume);
   const lastPoint = useRef(Date.now()),
     queued = useRef(new Set<number>());
@@ -3114,6 +3238,22 @@ function App() {
     }
   }, [ready, time, locked, db.events]);
   (window as any).receive = (m: any) => {
+    if(m.op==="files39Result"){
+      if(!noHistory30&&!safe&&!locked)window.dispatchEvent(new CustomEvent("files39Result",{detail:m}));
+      return;
+    }
+    if(m.op==="file38Result"){
+      if(!noHistory30&&!safe&&!locked)window.dispatchEvent(new CustomEvent("file38Result",{detail:m}));
+      return;
+    }
+    if(m.op==="directState"){
+      if(!noHistory30&&!safe)window.dispatchEvent(new CustomEvent("direct34",{detail:m}));
+      return;
+    }
+    if(m.op==="prismResult"){
+      if(!locked&&!privateTab&&!db.streamer)window.dispatchEvent(new CustomEvent("vanta-prism",{detail:m}));
+      return;
+    }
     if (m.op === "receipt" && !locked && db.keepDownloads && !db.clear) {
       received((old) => [{ ...m, at: Date.now() }, ...old].slice(0, 50));
       return;
@@ -3136,15 +3276,29 @@ function App() {
       return;
     }
     if (m.op === "tabDetached") {
-      if (id === m.id) create();
-      else if (tiles.includes(m.id)) pair(0);
+      if(multi&&tiles.includes(m.id))arrange(tiles.filter(k=>k!==m.id));
+      else if(id===m.id){
+        const next=rows.find(t=>t.id!==id&&!t.detached);
+        if(next)select(next.id);
+        else {
+          create();
+          // Leave keyboard focus on the newly detached page.
+          addressFor.current=null;
+        }
+      }
+      pane("");
       patch(m.id, { detached: true });
       menu(0);
       return;
     }
     if (m.op === "tabDocked") {
       patch(m.id, { detached: false });
-      if (!m.quiet && tabs.some((t) => t.id === m.id)) select(m.id);
+      const prior=beforeFloat36.current.get(m.id)||[];
+      beforeFloat36.current.delete(m.id);
+      if(!m.quiet&&tabs.some(t=>t.id===m.id)){
+        const restore=back36(prior,m.id,tiles,rows.filter(t=>!barred(t.url)));
+        if(restore.length)arrange(restore);else select(m.id);
+      }
       return;
     }
     if (m.op === "hudMedia") {
@@ -3205,6 +3359,7 @@ function App() {
     if (m.op === "sourceResult" && m.id === id && panel === "bench" && !locked)
       sourceSet(m.text);
 
+    if(m.op==="damaged40"){damage({available:m.available===true,slot:m.slot||0});return}
     if (m.op === "backupError") {
       window.alert(
         m.ru
@@ -3220,6 +3375,7 @@ function App() {
       return;
     }
     if (m.op === "init") {
+      damage(undefined);
       setInstalled24(m.installed24===true);
       setProfile22(m.slot22 || 0);
       sentRecovery.current = null;
@@ -3229,14 +3385,28 @@ function App() {
         ...normalize26(m.data||{}),
         ...normalizeGlass(m.data),
         ...normalizeLumen(m.data),
+        ...readHyper(m.data),
+        cpu41:cap41(m.data?.cpu41,false),gaming41:m.data?.gaming41===true,
+        mirror40:m.data?.mirror40===true&&!m.data?.clear&&!m.safe,
+        pulse30:m.data?.pulse30===true,perSpace30:m.data?.perSpace30===true,
         ...clean28(m.data),
         ...(!m.data?.material26 ? {material26:"Diamond",glassAlpha:37}:{}),
         ...(!m.data ? {scene:93,dock26:true,...(m.lumenPreview?{lang:"ru" as const}:{})} : {}),
-        updates: !m.lumenPreview && (!m.data || m.data.updates===true),
+        updates: !m.hyperPreview && !m.lumenPreview && (!m.data || m.data.updates===true),
         beta25:!m.lumenPreview&&m.data?.beta25===true,
         later25:Number.isFinite(m.data?.later25)?m.data.later25:0,
-        autoInstall: !m.lumenPreview && m.data?.autoInstall === true && m.data?.beta25!==true,
+        autoInstall: !m.hyperPreview && !m.lumenPreview && m.data?.autoInstall === true && m.data?.beta25!==true,
       };
+      d.apps35=apps35(m.data?.apps35);
+      d.axis36=read36(m.data?.axis36);
+      d.motion37=motion37(m.data?.motion37);
+      d.clearGlass37=m.data?.clearGlass37===true || (m.hyperPreview===true && m.data?.clearGlass37===undefined);
+      d.aurora36=[1,2].includes(m.data?.aurora36)?m.data.aurora36:0;
+      d.grants35=grants35(m.data?.grants35);
+      // Each alpha uses its own profile. Keep explicit choices after this first run.
+      if(m.hyperPreview && !m.data?.launch34){
+        Object.assign(d,{launch34:true,quietStart:false,desktopGlass:true,glass:3,glassAlpha:28});
+      }
       d.profiles23=profileLabels(d.profiles23);
       if(m.slot22) rename23((avatars[+m.avatar23]||"")+" "+String(m.name23||"").slice(0,24));
       d.hover23=d.hover23===true;
@@ -3429,6 +3599,8 @@ function App() {
     }
     if (m.op === "level") {
       level7.current = Math.sqrt(m.level || 0);
+      if(hg.motion&&db.pulse30)
+        document.querySelector<HTMLElement>(".pulse30 .chromeSheet")?.style.setProperty("--peak30",String(Math.min(1,level7.current)));
       if (island)
         document
           .querySelector<HTMLElement>(".barsA")
@@ -3479,6 +3651,11 @@ function App() {
         ...old,
         [m.id]: { ...old[m.id], sleeping: m.sleeping },
       }));
+    if(m.op==="timing41"&&panel==="performance"&&!noHistory30&&m.request===request41.current&&rows.some(t=>t.id===m.id&&!t.pending)){
+      setTraffic(old=>{const next={...old};if(m.bytes==null)delete next[m.id];else next[m.id]=m.bytes;return next});
+    }
+    if(m.op==="renderer"&&panel==="performance"&&!noHistory30&&m.ids?.some((k:number)=>rows.some(t=>t.id===k)))
+      recordPid(tracks30.current,m.pid,m.mb,Date.now());
     if (m.op === "renderer")
       job((old) => {
         let next = { ...old };
@@ -3489,6 +3666,7 @@ function App() {
             cpu: m.cpu,
             pid: m.pid,
             shared: m.ids.length > 1,
+            limit41:m.limit41,
           };
         return next;
       });
@@ -3535,6 +3713,9 @@ function App() {
               "No compatible video or audio found",
             ),
       );
+    if(m.op==="tone36"&&typeof m.color==="string"&&!db.streamer&&!db.clear&&
+       tabs.some(x=>x.id===m.id&&x.space!==3)&&/^(?:[a-f0-9]{6})?$/i.test(m.color))
+      patch(m.id,{tone36:m.color?"#"+m.color:undefined});
     if (m.op === "language13" && /^[a-z]{2,3}$/.test(m.lang))
       patch(m.id, { sourceLang: m.lang });
     if (m.id===id && db.cinema23 && !db.autoHide && !immersed && !locked) {
@@ -3687,6 +3868,17 @@ function App() {
           Math.min(300, Math.round((400 * image.height) / image.width)),
         );
         c.getContext("2d")!.drawImage(image, 0, 0, c.width, c.height);
+        if (m.id===id && hg.active && db.hgReflection && !db.clear && !privateTab && db.tabPeek) {
+          const swatch=document.createElement("canvas");
+          swatch.width=8;swatch.height=1;
+          const paint=swatch.getContext("2d");
+          if(paint){
+            paint.drawImage(c,0,0,c.width,Math.max(1,c.height*.23),0,0,8,1);
+            const px=paint.getImageData(0,0,8,1).data;
+            const rgb=[0,1,2].map(n=>Math.round(Array.from({length:8},(_,i)=>px[4*i+n]).reduce((a,b)=>a+b)/8));
+            setPageLight({id,url:tab.url,color:"rgb("+rgb.join(",")+")"});
+          }
+        }
         const data = c.toDataURL("image/jpeg", 0.78);
         const captured = tabs.find((x) => x.id === m.id);
         if (captured?.space !== 3 && captured?.url && !db.clear)
@@ -3715,7 +3907,6 @@ function App() {
         !transfers.some((t) => t.key === m.key)
       )
         message(tr("Загрузка началась", "Download started"));
-      transfer(m);
       files((prev) => [
         {
           ...m,
@@ -3733,7 +3924,6 @@ function App() {
         message(tr("Загрузка отменена", "Download cancelled"));
       files((t) => t.filter((x) => x.key !== m.key));
       queued.current.delete(m.key);
-      transfer(transfers.find((t) => t.key !== m.key) || null);
     }
     if (m.op === "paused")
       files((t) =>
@@ -3877,6 +4067,7 @@ function App() {
         job((old) => ({ ...old, [m.id]: {} }));
       }
       if (m.busy === true) {
+        if(m.id===id)setPageLight(undefined);
         thumb((cache) => {
           if (!cache[m.id]) return cache;
           const next = { ...cache };
@@ -3890,6 +4081,7 @@ function App() {
               playing: false,
               activity: 0,
               sourceLang: undefined,
+              tone36: undefined,
               track: undefined,
               hits: 0,
               theater: false,
@@ -3997,8 +4189,7 @@ function App() {
               info:
                 category(t.name, tr) +
                 " · " +
-                (t.speed / 1048576).toFixed(2) +
-                " MB/s",
+                (t.paused ? tr("Пауза","Paused") : (t.speed / 1048576).toFixed(2) + " MiB/s"),
             })),
             ...db.files.map((name) => ({ name, info: category(name, tr) })),
           ],
@@ -4016,7 +4207,7 @@ function App() {
       value:
         !locked &&
         !background &&
-        ((island && !!current && !reduced) ||
+        ((hg.motion && db.pulse30) || (island && !!current && !reduced) ||
           float === "music" ||
           panel === "media" ||
           panel === "studioAudio" ||
@@ -4028,6 +4219,7 @@ function App() {
     float,
     !!tab.url,
     sceneData.reactive,
+    hg.motion,db.pulse30,
     activeScene,
     db.scene,
     reduced,
@@ -4040,9 +4232,13 @@ function App() {
   }, [panel]);
   useEffect(() => {
     if (!ready || locked) return;
-    const t = setTimeout(() => intro(false), reduced ? 0 : 510);
-    return () => clearTimeout(t);
-  }, [ready, locked]);
+    if(!splash)return;
+    const dismiss=()=>intro(false);
+    if(db.quietStart||!db.tempo||reduce26||safe||saving){dismiss();return}
+    const t=setTimeout(dismiss,3500);
+    window.addEventListener("keydown",dismiss,true);
+    return ()=>{clearTimeout(t);window.removeEventListener("keydown",dismiss,true)};
+  }, [ready,locked,splash,db.quietStart,db.tempo,reduce26,safe,saving]);
   useEffect(() => {
     lastSpace.current[space] = id;
   }, [id]);
@@ -4265,7 +4461,7 @@ function App() {
     else go(x.url);
   }
   const menuKeys =
-    panel === "command" ? commands13(names, cmd, privateTab) : [];
+    panel === "command" ? commands13(names, cmd, privateTab).filter(k=>!(unavailable30&&["flow36","universe30"].includes(k))&&!(noHistory30&&["apps35","tools35","files32","clipboard30","timeline30"].includes(k))) : [];
   const commands =
     panel !== "command"
       ? []
@@ -4287,9 +4483,11 @@ function App() {
     </div>
   );
   const group = navGroup(panel, privateTab);
+  const logo31=useRef<HTMLButtonElement>(null);
   const surface = useRef<HTMLElement>(null);
   React.useLayoutEffect(() => {
     if (surface.current) surface.current.scrollTop = 0;
+    if(panel==="actions31")surface.current?.querySelector<HTMLButtonElement>(".quick31")?.focus({preventScroll:true});
   }, [panel]);
   const pin13 = (k: string) => {
     const has = db.pinned.includes(k);
@@ -4314,19 +4512,21 @@ function App() {
     db.pinned.filter(
       (k) =>
         Object.hasOwn(names, k) &&
+        !(unavailable30&&k==="flow36")&&!(noHistory30&&["tools35","apps35"].includes(k)) &&
         (!privateTab || !["log", "offline", "pulse", "rewind"].includes(k)),
     ),
     [...db.hidden, ...db.mutedActions],
     db.lang,
     tab.sourceLang,
     !!current,
-  ),[db.pinned,db.hidden,db.mutedActions,privateTab,db.lang,tab.sourceLang,!!current]);
+  ),[db.pinned,db.hidden,db.mutedActions,privateTab,noHistory30,unavailable30,db.lang,tab.sourceLang,!!current]);
 
   const resizeFrame = useRef(0),
     dragPoint = useRef({ x: 0, y: 0 });
   useEffect(() => {
     let timer = 0;
     function lightResize() {
+      setStripWidth(innerWidth);
       const node = document.querySelector(".app");
       node?.classList.add("fastDrag13");
       clearTimeout(timer);
@@ -4410,12 +4610,12 @@ function App() {
             e.clientY > innerHeight ||
             e.clientX > innerWidth)
         )
-          send("detachTab", { id: x.id, ru });
+          window36(x);
         place(false);
         drag.current = 0;
         document
           .querySelectorAll<HTMLElement>(".row")
-          .forEach((el) => el.style.removeProperty("translate"));
+          .forEach((el) => {el.style.removeProperty("translate");el.removeAttribute("data-magnet")});
     },
     onClick: (e: React.MouseEvent) => {
         if ((e.target as Element).closest("[data-tab-close]")) {
@@ -4444,6 +4644,7 @@ function App() {
   });
   const stripActions26=useRef(handlers26);
   React.useLayoutEffect(()=>{stripActions26.current=handlers26});
+  if(damage40)return <Recovery40 key={String(damage40.available)} {...damage40} accept={()=>send("restore40")} quit={()=>send("exit")}/>;
   if (!ready) return <div style={{ height: "100vh", background: "#0d0e11" }} />;
   if (locked)
     return (
@@ -4491,7 +4692,10 @@ function App() {
       />
     );
   // Paint a single scene behind both rows of controls. Never duplicate a live canvas.
-  const backdrop = !tab.url && !nativeGlass && !!startup && (
+  const aurora36=!safe&&!privateTab&&!solidUI&&db.aurora36!==0;
+  const quiet36=!!(reduced||economy27||db.lite26||!db.tempo||pressure||background||hidden);
+  const backdrop = !tab.url && (!nativeGlass||aurora36) && !!startup && (
+    aurora36?<Aurora36 live={db.aurora36===1&&!quiet36} paused={!!panel}/>:
     <>
       <div
         key={[activeScene, wall, db.tone, video].join("-")}
@@ -4544,6 +4748,8 @@ function App() {
   );
   return (
     <div
+      data-light={allowGlass && db.hyperGlass ? (hg.motion ? "motion" : "still") : undefined}
+      data-light-load={db.loading || undefined}
       onPointerDownCapture={e=>{anchor23.current={x:e.clientX,y:e.clientY,at:performance.now()}}}
       onMouseMove={(e) => {
         if (
@@ -4559,6 +4765,10 @@ function App() {
             ? "panelGame13 "
             : "") +
         "lumen27 rc29 " + (db.zen29&&!editingBoard&&!studio&&!tab.url&&!privateTab&&!db.streamer?"zen29 ":"") + (economy27 ?"lean24 eco27 ":"") + (db.lumenClean&&!privateTab&&!editingBoard&&!studio?"clean27 ":"") +
+        (hg.active ? "hyper30 "+(!tab.url?"home34 ":"")+(useLens?"lens30 ":"")+(hg.motion?"spring30 ":"")+
+          (db.hgBorderless?"edge30 ":"")+(db.hgBloom?"bloom30 ":"") : "")+
+        (clearGlass37&&nativeGlass?"clearGlass37 ":"")+
+        (hg.motion&&db.pulse30?"pulse30 ":"")+(tab.busy?"loading30 ":"")+
         (showing26 ? "showSwitch " : "") +
         (glass.enabled ? "liquidWindow " + (nativeGlass ? "nativeGlass " : tab.url ? "pageGlass " : "sceneGlass ") : "") +
         (solidUI || !db.liquidGlass ? "solidWindow " : "") +
@@ -4571,7 +4781,7 @@ function App() {
         (db.liquidGlass && !safe && !reduced ? "liquid110 " : "") +
         (tint ? "smart110 " : "") +
         (tab.theater && !panel && !focus ? "theater110 " : "") +
-        (db.depthPrism && !background && !tab.url && !pressure ? "optics21 " : "") +
+        (!hg.active && db.depthPrism && !background && !tab.url && !pressure ? "optics21 " : "") +
         (bright22 && !tab.url ? "bright22 " : "") +
         (panel?"overContent23 ":"")+"silk23 layout23-"+db.layout23+(db.adaptive?" adaptive23 ":" ")+"obsidian22 finish22-"+db.finish22+" prism21 glass20 aurora19 spectra18 app skin" +
         db.skin +
@@ -4592,6 +4802,12 @@ function App() {
           "--customBase": db.customBase,
           "--customPanel": db.customPanel,
           "--timing28": (reduced?0:Math.min(db.tempo,295))+"ms",
+          "--hgGlow":hg.glow,
+          "--hgDepth":db.hgDepth/100,
+          "--hgReflect":!hg.active||!db.hgReflection ? "transparent" :
+            (!privateTab&&!db.streamer&&!db.clear&&!!tab.url&&tab.tone36) ||
+            (!privateTab&&!db.streamer&&db.tabPeek&&!db.clear&&!!tab.url&&pageLight?.id===id&&pageLight.url===tab.url&&pageLight.color) ||
+            tint || (!tab.url&&tint14) || "var(--accent)",
           "--speed": (reduced ? 0 : db.tempo) + "ms",
           "--curve": [
             "cubic-bezier(.2,.7,.25,1)",
@@ -4619,6 +4835,7 @@ function App() {
       }
       onKeyDown={(e) => {
         if (e.key === "Escape") {
+          if(panel==="actions31")logo31.current?.focus({preventScroll:true});
           if (immersed && !panel && !focus && !context) {
             imm(false);
             send("full");
@@ -4636,13 +4853,16 @@ function App() {
       }}
     >
       {release29&&!privateTab&&!db.streamer&&!tab.url&&!panel&&<ReleaseCard tr={tr} done={()=>showRelease29(false)}/>}
-      <Light enabled={db.traceLight&&glass.enabled&&!db.lite26&&!reduced&&!economy27&&!!db.tempo&&!panel&&!hidden&&!db.streamer}/>
+      <Light enabled={!db.hyperGlass&&db.traceLight&&glass.enabled&&!db.lite26&&!reduced&&!economy27&&!!db.tempo&&!panel&&!hidden&&!db.streamer}/>
+      {hg.motion&&<HyperInput glint={db.traceLight} ripple={db.hgWave} bounce={db.hgSpring} tempo={db.tempo}/>}
+      {useLens&&<HyperOptics edge={db.hgEdge} bend={hg.bend}/>}
+      {nativeGlass && !clearGlass37 && hg.active && !tab.url && <div className="aero34" aria-hidden="true"/>}
       {glass.enabled && backdrop && <div className="windowScene" aria-hidden="true">{backdrop}</div>}
       {glass.enabled && !hidden && <div className="chromeSheet" aria-hidden="true"/>}
       {switch26.preview&&!locked&&!panel&&<Switcher cycle={switch26.preview} rows={rows} tr={tr} previews={previews} hide={db.streamer||privateTab||db.clear} finish={switch26.finish}/>}
       {db.dock26&&(!db.zen29||!!tab.url)&&!showing26&&!locked&&!privateTab&&!db.streamer&&!hidden&&!immersed&&!background&&!context&&!web&&!panel&&!island&&!studio&&!tab.theater&&!fast&&
-        <Dock animate={!reduced && !economy27 && !db.lite26 && !!db.tempo} db={db} send={send} tr={tr} open={openPanel} go={url=>{const t=rows.find(t=>t.url===url);if(t)select(t.id);else create(url)}}/>}
-      {!tab.url && !solidUI && !economy27 && !db.lite26 && db.depthPrism && db.liquidGlass && !reduced && !(db.adaptive24&&strained24) && !pressure && (
+        <Dock bounce={hg.motion?db.hgSpring:0} animate={!reduced && !economy27 && !db.lite26 && !!db.tempo} db={db} send={send} tr={tr} open={openPanel} go={url=>{const t=rows.find(t=>t.url===url);if(t)select(t.id);else create(url)}}/>}
+      {!hg.active && !tab.url && !solidUI && !economy27 && !db.lite26 && db.depthPrism && db.liquidGlass && !reduced && !(db.adaptive24&&strained24) && !pressure && (
         <svg width="0" height="0" aria-hidden="true" style={{position:"absolute",pointerEvents:"none"}}>
           <defs><filter id="lens21" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
             <feImage preserveAspectRatio="none" href={lensMap()} result="map"/>
@@ -4672,139 +4892,32 @@ function App() {
             ◎ <span>{names.solar}</span>
           </button>
         )}
-      {splash && ready && !db.quietStart && !reduced && (
-        <div className="splash">
-          <img src={mark} />
-          <img src={word} />
-          <span>GLIDE</span>
+      {splash && ready && !locked && !safe && !db.quietStart && !!db.tempo && !reduce26 && !saving && (
+        <div className="launch34" role="button" tabIndex={0} aria-label={tr("Пропустить заставку","Skip intro")}
+          onClick={()=>intro(false)}>
+          <div className="aura34"/>
+          <div className="mark34">
+            <img className="left34" src={mark} alt="" draggable={false}/>
+            <img className="right34" src={mark} alt="" draggable={false}/>
+            <img className="tail34" src={mark} alt="" draggable={false}/>
+            <i style={{maskImage:"url("+mark+")"}}/>
+          </div>
+          <div className="name34">VANTA</div>
         </div>
       )}
-      <aside
-        onMouseDown={(e) => {
-          if (e.target === e.currentTarget && e.button === 0) send("drag");
+      <aside className="center31" style={{"--rail31":rail+"px","--max31":(48+half31*444)+"px"} as React.CSSProperties}
+        data-origin-tabs={allowGlass && db.hyperGlass ? (hg.active ? "glass" : "still") : undefined}
+        onMouseDown={e=>{
+          if(e.button===0&&(e.target as Element).matches("aside,.side31,.tabs"))send("drag");
         }}
-        onDoubleClick={(e) => {
-          if (e.target === e.currentTarget) send("max");
+        onDoubleClick={e=>{
+          if((e.target as Element).matches("aside,.side31,.tabs"))send("max");
         }}
       >
-        <button
-          className="brand"
-          title={spaces[space]}
-          onClick={() => openPanel("tabs")}
-        >
-          <img width={29} src={mark} />
-          {privateTab ? <EyeOff /> : <ChevronDown />}
-        </button>
-        {stripWindow.previous != null && (
-          <button
-            className="pager99"
-            title={tr("Предыдущие вкладки", "Previous tabs")}
-            onClick={() => select(stripWindow.previous!)}
-          >
-            <ChevronLeft />
-          </button>
-        )}
-        <div
-          className="tabs"
-          onDragOver={(e) => {
-            const start = shown.findIndex((y) => y.id === drag.current);
-            if (start < 0) return;
-            e.preventDefault();
-            const strip = e.currentTarget,
-              items = Array.from(strip.querySelectorAll<HTMLElement>(".row")),
-              pos =
-                e.clientX -
-                strip.getBoundingClientRect().left +
-                strip.scrollLeft;
-            const end = items.findIndex(
-              (el) => pos <= el.offsetLeft + el.offsetWidth + 2,
-            );
-            if (!items[start]) return;
-            const destination = end < 0 ? items.length - 1 : end;
-            const w = items[start].offsetWidth + 4;
-            items.forEach((el, i) => {
-              let move =
-                i > start && i <= destination
-                  ? -w
-                  : i < start && i >= destination
-                    ? w
-                    : 0;
-              if (el.style.translate !== move + "px")
-                el.style.translate = move + "px";
-            });
-          }}
-          onDrop={(e) => {
-            e.preventDefault();
-            let v = rows.find((y) => y.id === drag.current);
-            if (!v) return;
-            const strip = e.currentTarget,
-              items = Array.from(strip.querySelectorAll<HTMLElement>(".row")),
-              pos =
-                e.clientX -
-                strip.getBoundingClientRect().left +
-                strip.scrollLeft;
-            const x =
-              shown[
-                items.findIndex(
-                  (el) => pos <= el.offsetLeft + el.offsetWidth + 2,
-                )
-              ] || shown.at(-1)!;
-            // Read the displaced positions once, before clearing the drag preview.
-            if (!reduced && db.tempo) {
-              coords.current = new Map(
-                items.map((el) => [
-                  el.dataset.id!,
-                  el.offsetLeft +
-                    (parseFloat(getComputedStyle(el).translate) || 0),
-                ]),
-              );
-            }
-            items.forEach((el) => {
-              el.style.transition = "none";
-              el.style.removeProperty("translate");
-              requestAnimationFrame(() =>
-                el.style.removeProperty("transition"),
-              );
-            });
-            if (v === x) return;
-            const ts = tabs.filter((y) => y !== v);
-            ts.splice(tabs.indexOf(x), 0, { ...v, pin: x.pin });
-            update(ts);
-          }}
-          onWheel={(e) => (e.currentTarget.scrollLeft += e.deltaY)}
-        >
-          <span ref={marker} className="indicator13" aria-hidden="true" />
-          {shown.map((x,index)=><StripRow26 key={x.id} x={x} active={x.id===id} start={start} color={colors23[index]}
-            smart={db.smart23} streamer={db.streamer} ru={ru} actions={stripActions26}/>)}
-        </div>
-        {stripWindow.next != null && (
-          <button
-            className="pager99"
-            title={tr("Следующие вкладки", "Next tabs")}
-            onClick={() => select(stripWindow.next!)}
-          >
-            <ChevronRight />
-          </button>
-        )}
-        {stripWindow.total > 16 && (
-          <button
-            className="pager99"
-            title={tr("Все вкладки", "All tabs")}
-            onClick={() => openPanel("infinity")}
-          >
-            {stripWindow.start + 1}–{stripWindow.start + shown.length} /{" "}
-            {stripWindow.total}
-          </button>
-        )}
-        <button
-          className="new"
-          title={start + " Ctrl+T"}
-          onClick={() => create()}
-        >
-          <Plus />
-        </button>
+        <div className="side31 left31">
         <div
           ref={islandFX.pill}
+          data-ram={!warning && !(linkNotice && !db.streamer && !privateTab) && !progress && !fast && !end && !current ? "" : undefined}
           className={
             "island " +
             (current?.playing ? "live " : "") +
@@ -4819,9 +4932,7 @@ function App() {
           }
           style={
             {
-              "--done": progress?.total
-                ? Math.round((progress.done / progress.total) * 100) + "%"
-                : "0%",
+              "--done": (percent32??0)+"%",
             } as React.CSSProperties
           }
         >
@@ -4854,12 +4965,10 @@ function App() {
             ) : progress ? (
               <>
                 <Download />
-                {progress.total > 0
-                  ? Math.round((progress.done / progress.total) * 100) + "%"
-                  : "…"}
+                {traffic.active===0?<Pause/>:percent32===null?"…":percent32+"%"}
                 {progress.speed > 0 && (
                   <small className="speed15">
-                    {(progress.speed / 1048576).toFixed(1)} MB/s
+                    {(progress.speed / 1048576).toFixed(progress.speed>=10485760?0:1)} MiB/s
                   </small>
                 )}
               </>
@@ -4926,7 +5035,7 @@ function App() {
         </div>
         <footer>
           {releaseButton24(true)}
-          {!!((tab.activity||0)&2)&&<button className="stream28" onClick={()=>openPanel("privacy")} title={tr("Страница использует мультимедиа","Page media capture")}>{!!(tab.activity&8)&&<Camera size={16}/>} {!!(tab.activity&4)&&<AudioLines size={16}/>} <span>LIVE</span></button>}
+          {!!((tab.activity||0)&2)&&<button className="stream28" onClick={()=>openPanel("privacy")} title={tr("Страница использует мультимедиа","Page media capture")}>{!!((tab.activity||0)&8)&&<Camera size={16}/>} {!!((tab.activity||0)&4)&&<AudioLines size={16}/>} <span>LIVE</span></button>}
           {capture.live && (
             <button className="rec" onClick={() => capture.stop()}>
               ● REC
@@ -4936,6 +5045,134 @@ function App() {
           {action("log", toolbarIcons.log)}
           {action("settings", toolbarIcons.settings)}
         </footer>
+        {stripWindow.total > stripSize && (
+          <button
+            className="pager99 total31"
+            title={tr("Все вкладки", "All tabs")}
+            onClick={() => openPanel("infinity")}
+          >
+            {stripWindow.start + 1}–{stripWindow.start + shown.length} /{" "}
+            {stripWindow.total}
+          </button>
+        )}
+        {stripWindow.previous != null && (
+          <button
+            className="pager99"
+            title={tr("Предыдущие вкладки", "Previous tabs")}
+            onClick={() => select(stripWindow.previous!)}
+          >
+            <ChevronLeft />
+          </button>
+        )}
+        </div>
+        <div
+          className="tabs"
+          role="group" aria-label={tr("Вкладки","Tabs")}
+          data-compact-light={compact && shown.length>=5 || undefined}
+          style={{gridTemplateColumns:lightTracks(half31,shown.findIndex(t=>t.id===id),compact && shown.length>=5)}}
+          onDragOver={(e) => {
+            const start = shown.findIndex((y) => y.id === drag.current);
+            if (start < 0) return;
+            e.preventDefault();
+            const strip = e.currentTarget,
+              items = Array.from(strip.querySelectorAll<HTMLElement>(".row")),
+              pos =
+                e.clientX -
+                strip.getBoundingClientRect().left +
+                strip.scrollLeft;
+            const end = items.findIndex(
+              (el) => pos <= el.offsetLeft + el.offsetWidth + 2,
+            );
+            if (!items[start]) return;
+            const destination = end < 0 ? items.length - 1 : end;
+            const overButton=(e.target as Element).closest(".brand");
+            items.forEach((el, i) => {
+              let move = overButton ? 0 :
+                i > start && i <= destination
+                  ? items[i-1].offsetLeft - el.offsetLeft
+                  : i < start && i >= destination
+                    ? items[i+1].offsetLeft - el.offsetLeft
+                    : 0;
+              el.toggleAttribute("data-magnet",!overButton && destination!==start && i===destination);
+              if (el.style.translate !== move + "px")
+                el.style.translate = move + "px";
+            });
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            let v = rows.find((y) => y.id === drag.current);
+            if (!v) return;
+            const strip = e.currentTarget,
+              items = Array.from(strip.querySelectorAll<HTMLElement>(".row")),
+              pos =
+                e.clientX -
+                strip.getBoundingClientRect().left +
+                strip.scrollLeft;
+            const x =
+              shown[
+                items.findIndex(
+                  (el) => pos <= el.offsetLeft + el.offsetWidth + 2,
+                )
+              ] || shown.at(-1)!;
+            // Read the displaced positions once, before clearing the drag preview.
+            if (!reduced && db.tempo) {
+              coords.current = new Map(
+                items.map((el) => [
+                  el.dataset.id!,
+                  el.offsetLeft +
+                    (parseFloat(getComputedStyle(el).translate) || 0),
+                ]),
+              );
+            }
+            items.forEach((el) => {
+              el.style.transition = "none";
+              el.removeAttribute("data-magnet");
+              el.style.removeProperty("translate");
+              requestAnimationFrame(() =>
+                el.style.removeProperty("transition"),
+              );
+            });
+            if (v === x || (e.target as Element).closest(".brand")) return;
+            const ts = tabs.filter((y) => y !== v);
+            ts.splice(tabs.indexOf(x), 0, { ...v, pin: x.pin });
+            update(ts);
+          }}
+          onWheel={e=>{
+            const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+            if(e.ctrlKey||Math.abs(delta)<(e.deltaMode===0?18:1)||performance.now()-lastWheel31.current<240)return;
+            const target=delta>0?stripWindow.next:stripWindow.previous;
+            if(target!=null){lastWheel31.current=performance.now();select(target)}
+          }}
+        >
+          <button className="brand" type="button" aria-expanded={panel==="actions31"}
+            ref={logo31} aria-controls={panel==="actions31"?"actions31":undefined} aria-haspopup="dialog"
+            aria-label={names.actions31} title={names.actions31}
+            style={{gridColumn:half31+1,gridRow:1}}
+            onClick={()=>openPanel("actions31")}>
+            <img width={30} height={30} alt="" draggable={false} src={mark}/>
+            {privateTab&&<EyeOff size={12}/>}
+          </button>
+          <span ref={marker} className="indicator13" aria-hidden="true" />
+          {shown.map((x,index)=><StripRow26 key={x.id} x={x} active={x.id===id} start={start} color={colors23[index]}
+            smart={db.smart23} streamer={db.streamer} ru={ru} actions={stripActions26}/>)}
+        </div>
+        <div className="side31 right31">
+        {stripWindow.next != null && (
+          <button
+            className="pager99"
+            title={tr("Следующие вкладки", "Next tabs")}
+            onClick={() => select(stripWindow.next!)}
+          >
+            <ChevronRight />
+          </button>
+        )}
+        <button
+          className="new"
+          title={start + " Ctrl+T"}
+          onClick={() => create()}
+        >
+          <Plus />
+        </button>
         <div className="win">
           <button aria-label={tr("Свернуть","Minimize")} onClick={() => send("min")}>
             <Minus />
@@ -4943,9 +5180,10 @@ function App() {
           <button aria-label={tr("Развернуть или восстановить","Maximize or restore")} onClick={() => send("max")}>
             <Square />
           </button>
-          <button onClick={() => send("exit")}>
+          <button aria-label={tr("Закрыть окно","Close window")} onClick={() => send("exit")}>
             <X />
           </button>
+        </div>
         </div>
       </aside>
       <header>
@@ -5217,6 +5455,8 @@ function App() {
                   <Globe/>Quick Peek
                 </button>
               )}
+              {web.id===id && !safe && !privateTab && !db.streamer && web.link && directURL(web.link)&&!barred(web.link)&&
+                <button onClick={()=>{setPrismLink(web.link!);openPanel("downloads")}}><Download/>Prisma</button>}
               {web.link && (
                 <button
                   onClick={() => {
@@ -5294,7 +5534,7 @@ function App() {
               onMouseLeave={islandLeave}
             >
               <div className="tools">
-                <b>VANTA Island</b>
+                <b>VANTA Island 7</b>
                 <small>{fast ? "GAMING" : "LUMEN"}</small>
                 <button aria-label={tr("Закрыть остров","Close Island")} onClick={islandFX.close}>
                   <X />
@@ -5339,6 +5579,10 @@ function App() {
                   </button>
                 ))}
               </div>
+              {!db.streamer&&!privateTab&&<div className="quick30">
+                <button onClick={()=>openPanel("performance")}><Activity size={15}/>Argus · {stats.mb??"—"} MiB</button>
+                <button onClick={()=>openPanel("downloads")}><Download size={15}/>{tr("Загрузки","Downloads")} · {transfers.length}</button>
+              </div>}
               {fast && (
                 <button className="gameA" onClick={() => openPanel("gaming")}>
                   <Gamepad2 />
@@ -5458,9 +5702,9 @@ function App() {
                     >
                       <Download />
                       <span>
-                        {t.name} · {((t.speed || 0) / 1048576).toFixed(1)} MB/s
+                        {t.name} · {t.paused ? tr("Пауза","Paused") : ((t.speed || 0) / 1048576).toFixed(1) + " MiB/s"}
                       </span>
-                      <progress max={Math.max(t.total, 1)} value={t.done} />
+                      <progress max={Math.max(t.total, 1)} value={t.total>0?t.done:undefined} />
                     </button>
                     <button
                       title={
@@ -5547,7 +5791,7 @@ function App() {
           <>
             {!glass.enabled && backdrop}
             {boardEnabled&&!db.cleanPrism&&!privateTab&&!db.streamer&&!editingBoard&&!panel&&!studio&&!showing26&&!island&&!focus&&
-              <LumenStudio {...{db,save,tr,space,spaces}} scene={activeScene} open={openPanel} choose={chooseSpace}/>}
+              <LumenStudio {...{db,save,tr,space,spaces}} native={nativeGlass} scene={activeScene} open={openPanel} choose={chooseSpace}/>}
             {(!db.cleanPrism || editingBoard || studio || privateTab) && <>
             {!boardEnabled && db.portal && !studio && !privateTab && (
               <div className="portalstrip">
@@ -5600,6 +5844,7 @@ function App() {
             )}
             {boardEnabled ? (
               <AlphaHome
+                shortcutsEnabled={!noHistory30&&!editingBoard&&!studio&&!db.cleanPrism}
                 incoming={privateTab||db.streamer?[]:validInbox(inbox26,Date.now())}
                 key={id}
                 {...{
@@ -5919,10 +6164,7 @@ function App() {
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    send(ctx.detached ? "dockTab" : "detachTab", {
-                      id: ctx.id,
-                      ru,
-                    });
+                    window36(ctx);
                   }}
                 >
                   <PanelsTopLeft />
@@ -5993,7 +6235,20 @@ function App() {
         {panel && (
           <article
             ref={surface}
+            id={panel==="actions31"?"actions31":undefined}
+            role={panel==="actions31"?"dialog":undefined}
+            aria-label={names[panel]}
             className={
+              panel === "actions31" ? "actions31" :
+              panel === "motion37" ? "center35 flowPanel36 motionPanel37" :
+              panel === "focusMode" ? "center35 flowPanel36 focusPanel36" :
+              ["flow36","aurora36"].includes(panel) ? "center35 flowPanel36" :
+              ["tools35","apps35"].includes(panel) ? "center35" :
+              panel === "capture" ? "capture32" :
+              panel === "files32" ? "files32" :
+              panel === "downloads" ? "downloads32" :
+              panel === "connect" ? "link33" :
+              ["universe30","clipboard30","timeline30"].includes(panel) ? "workspace31" :
               panel === "settings"
                 ? "settings7"
                 : panel === "solar"
@@ -6042,10 +6297,42 @@ function App() {
                 </div></div>)}
             <div className="head">
               <h1>{panel === "command" ? "VANTA Spotlight" : names[panel]}</h1>
-              <button aria-label={tr("Закрыть","Close")} onClick={() => pane("")}>
+              <button aria-label={tr("Закрыть","Close")} onClick={() => {
+                if(panel==="actions31")logo31.current?.focus({preventScroll:true});
+                pane("");
+              }}>
                 <X />
               </button>
             </div>
+            {panel==="actions31"&&<Actions31 tr={tr} names={names} open={openPanel}
+              create={()=>create()} restricted={unavailable30} noHistory={noHistory30} count={rows.length}
+              context={suggestions35(db.lang,tab.sourceLang,!!current,[...db.hidden,...db.mutedActions])}
+              clean={!noHistory30&&db.grants35.clean===api35&&web35(tab.url)&&clean35(tab.url)!==tab.url?
+                ()=>{setCleanAction35(true);openPanel("tools35")}:undefined}/>}
+            {panel==="motion37"&&!noHistory30&&<Motion37 {...{tr,db,save}} quiet={!hg.motion}/>}
+            {panel==="aurora36"&&!noHistory30&&<Wallpaper36 tr={tr} mode={db.aurora36} change={aurora36=>save({aurora36})} quiet={quiet36}/>}
+            {panel==="flow36"&&!unavailable30&&<Flow36 key={space} tr={tr} rows={rows.filter(t=>!barred(t.url))} tiles={tiles}
+              initial={multi?read36({x:ratio*100,y:height*100}):db.axis36}
+              config={db.motion37} set={p=>save({motion37:{...db.motion37,...p}})}
+              place={k=>{if(rows.some(t=>t.id===k&&t.detached)){send("place37",{id:k});pane("")}}}
+              apply={(ids,dims)=>{
+                if(ids.some(k=>!rows.some(t=>t.id===k&&!t.detached&&!barred(t.url))))return;
+                if(!noHistory30)save({axis36:dims});
+                if(sidebar)dismissSide();
+                divide(dims.x/100);vertical(dims.y/100);arrange(ids);
+              }} float={window36} advanced={()=>openPanel("split")}/>}
+            {panel==="tools35"&&!noHistory30&&<Tools35 key={id+tab.url} {...{tr,db,save,message}} url={tab.url} title={tab.title} initial={cleanAction35?"clean":undefined}/>}
+            {panel==="apps35"&&!noHistory30&&<Apps35 key={id+tab.url} {...{tr,db,save,message}} url={tab.url} title={tab.title}
+              split={multi} launch={site=>{if(!barred(site)){pane("");slide(true);sidebarNav(site)}else message("VANTA Focus")}}/>}
+            {panel==="universe30"&&!unavailable30&&<Universe30 key={space} {...{rows,space,select,tr}} active={id}/>}
+            {panel==="files32"&&!noHistory30&&<Files key={space} send={send} tr={tr} shelf={shelf32} hold={setShelf32}
+              edit={capture.live||capture.waiting?undefined:capture.importImage}/>}
+            {panel==="clipboard30"&&!noHistory30&&<Clipboard30 key={space} link={()=>openPanel("connect")} tr={tr} items={clips30} set={setClips30}/>}
+            {panel==="timeline30"&&!noHistory30&&<Timeline30 key={space} tr={tr} space={space} moments={db.moments} rows={rows} incoming={received33?.space===space?received33:null}
+              auto={auto30} toggle={toggle30} capture={captureSpace} restore={reopenSpace}
+              remove={m=>save({moments:db.moments.filter(v=>v!==m)})}/>}
+            {((["flow36","universe30"].includes(panel)&&unavailable30)||(["apps35","tools35","files32","clipboard30","timeline30","aurora36","motion37"].includes(panel)&&noHistory30))&&
+              <p>{tr("Недоступно в текущем режиме конфиденциальности","Unavailable in this privacy mode")}</p>}
             {group.length > 0 && (
               <nav className="sub13">
                 {(group.includes("tabs") ? group.filter(k=>(k!=="trails24"||!db.streamer)&&["tabs","trails24","replay","rewind"].includes(k)) : group).map((k) => (
@@ -6071,7 +6358,18 @@ function App() {
               undo={undo24[0]?.space===space?()=>{recoverTrail24(undo24);setUndo24([])}:undefined}/>}
             {panel === "connect" &&
               (!privateTab && !db.streamer && !locked ? (
-                <Connect15
+                <Connect15 key={space+"-"+noHistory30} canQueue42={!noHistory30&&!safe}
+                  clips={noHistory30?[]:clips30.filter(x=>!x.image).map(x=>x.text)}
+                  keepClip={noHistory30?undefined:value=>{
+                    setClips30(prev=>merge40(prev,value));
+                    message(tr("Добавлено в буфер VANTA","Added to VANTA clipboard"));
+                  }}
+                  project={noHistory30?null:linkProject(recordMoment(rows,space,tiles,ratio,height,activeScene,"VANTA"))}
+                  reviewProject={noHistory30?undefined:raw=>{
+                    const next=readProject(raw,space);
+                    if(!next){message(tr("Некорректный проект VANTA","Invalid VANTA project"));return}
+                    receive33(next);openPanel("timeline30");
+                  }}
                   look={encodeLook(activeScene,db.material26)} spaceName={spaces[space]}
                   applyLook={look=>{if(look&&!locked&&!privateTab&&!db.streamer)save({liquidGlass:true,material26:look.material26,spaceWall:db.spaceWall.map((w,i)=>space===i?look.scene:w)})}}
                   tabId={id}
@@ -6460,29 +6758,46 @@ function App() {
             )}
             {panel === "performance" && (
               <>
+                {!unavailable30&&<div className="power35">
+                  <div><b>Eco</b><span>{{
+                    manual:tr("Профиль Eco","Eco profile"),battery:tr("Работа от батареи","On battery"),
+                    load:tr("Высокая нагрузка","Heavy load"),normal:tr("Обычный режим","Normal mode")
+                  }[energy35]}</span>
+                  <button aria-pressed={db.batterySaver} onClick={()=>save({batterySaver:!db.batterySaver})}>
+                    {tr("Авто от батареи","Auto on battery")} · {db.batterySaver?tr("Вкл","On"):tr("Выкл","Off")}
+                  </button></div>
+                  <details>
+                    <summary>Smart Sleep · {tr("Под защитой","Protected")} {rows.filter(t=>t.url&&!t.pending&&!tiles.includes(t.id)&&!canSleep(t,tiles,keep12,transfers)).length}
+                      {base35>0?" · "+tr("Базовый таймер","Base timer")+" "+Math.round(base35*60)+tr(" с"," s"):""}</summary>
+                    {rows.filter(t=>t.url).map(t=><div key={t.id}><span>{t.title||hostname(t.url)}</span><b>{why35(t)}</b></div>)}
+                  </details>
+                </div>}
+                {!unavailable30&&<div className="budget41">
+                  <div><b><Activity size={17}/>{tr("CPU фоновых процессов","Background CPU")}</b>
+                    <strong>{hardLimit41?hardLimit41+"%":tr("Без лимита","Off")}</strong></div>
+                  <div role="group" aria-label="CPU">{[0,10,20,35,50].map(n=><button key={n} aria-pressed={db.cpu41===n} onClick={()=>save({cpu41:n})}>{n?n+"%":tr("Выкл","Off")}</button>)}</div>
+                  <label>Gaming Boost · {tr("10% во время игры","10% in game")}
+                    <input type="checkbox" checked={db.gaming41} onChange={e=>save({gaming41:e.target.checked})}/></label>
+                  <p>{tr("Лимит на каждый фоновый процесс WebView2. Общие с активной вкладкой и защищённые процессы исключены. Статус применения — рядом с PID.","Per background WebView2 process. Active, shared with active and protected processes are excluded. Check each PID below.")}</p>
+                </div>}
+                {!privateTab&&!db.streamer&&<Argus traffic={transfers41} targetCap={hardLimit41} tracks={tracks30.current} history={history13.current} network={stats.network} {...{tr,rows,jobs,select}}/>}
                 <FrameMonitor {...{db,save,tr}} />
                 <label>Memory Engine 4.0 · {tr("Приостанавливать неактивные страницы через 90 с, недавние через 3 мин, в фоне через 1 мин, в игре через 15 с, если таймер не задан","Rest idle pages after 90 s, recent tabs after 3 min, 1 min in background or 15 s in games when no timer is set")}<input type="checkbox" checked={db.quickRest25&&db.smartRest} onChange={e=>save({quickRest25:e.target.checked,smartRest:e.target.checked||db.smartRest})}/></label>
                 <label>{tr("Дольше сохранять активность недавних вкладок","Keep recently used tabs awake longer")}<input type="checkbox" checked={db.smartRest} onChange={e=>save({smartRest:e.target.checked})}/></label>
-                <details className="rest26"><summary>{tr("Что удерживает вкладки в памяти","What keeps tabs in memory")}</summary>
-                  {rows.filter(x=>x.url).slice(0,100).map(t=><div key={t.id}><span>{db.streamer||privateTab?"•••":t.title||hostname(t.url)}</span><b>{
-                    t.pending?tr("Выгружена","Unloaded"):tiles.includes(t.id)?tr("На экране","Visible"):t.detached?tr("Окно","Window"):
-                    t.playing?tr("Медиа","Media"):t.activity?tr("Ввод или звонок","Form or call"):t.busy?tr("Загрузка","Loading"):
-                    transfers.some(d=>d.id===t.id)?tr("Передача","Download"):t.pin||t.protected||keepTab(t)?tr("Защита","Protected"):
-                    slept.current.has(t.id)?tr("Запрошен сон","Sleep requested"):tr("Фон","Background")
-                  }</b></div>)}
-                </details>
+
                 <PerformanceLab
                   db={db}
                   save={save}
                   tr={tr}
                   history={history13.current}
                   pressure={memoryMode}
-                  battery={battery}
+                  baseMinutes={base35}
                   startup={startup}
                   frames={frame13.current[space]}
                   rows={rows}
                   reset={() => {
                     history13.current = [];
+                    tracks30.current.clear();
                     frame13.current[space] = [];
                     samples.current[space] = [];
                     refreshSamples((n) => n + 1);
@@ -7146,6 +7461,12 @@ function App() {
                   {!privateTab && !safe && <div className="profiles22">
                     <h2>{tr("Профили","Profiles")}　/　{profile22 ? profileName23+" · 0"+profile22 : db.profiles23[0]?.name||tr("Основной","Main")}</h2>
                     <p>{tr("У каждого профиля свои вкладки, настройки, закладки и входы на сайты.","Each profile has its own tabs, settings, bookmarks and site logins.")}</p>
+                    <div className="mirror40">
+                      <label>{tr("Защищённая копия профиля","Protected profile copy")}
+                        <input type="checkbox" checked={!!db.mirror40&&!db.clear} disabled={db.clear} onChange={e=>save({mirror40:e.target.checked})}/>
+                      </label>
+                      <p>{db.clear?tr("Недоступно при очистке истории на выходе.","Unavailable while clearing history on exit."):tr("Windows хранит последнюю копию настроек, закладок и истории в этом профиле. Если файл повреждён, VANTA предложит восстановление. Отключение удалит копию.","Windows protects the latest settings, bookmarks and history in this profile. VANTA offers recovery if settings are damaged. Turning this off removes the copy.")}</p>
+                    </div>
                     {profile22===0 && <div className="profiles23">{db.profiles23.map((item,n)=>
                       <div key={n}>
                         <select aria-label={tr("Аватар ","Avatar ")+n} value={item.avatar} onChange={e=>updateLabel23(n,{avatar:+e.target.value})}>
@@ -7858,21 +8179,25 @@ function App() {
             )}
             {panel === "downloads" && (
               <>
-                <div className="tools">
-                  <button onClick={() => openPanel("pdf")}>
-                    <BookOpen /> PDF
-                  </button>
-                  <button
-                    onClick={() => {
-                      categoryPick(5);
-                      openPanel("settings");
-                    }}
-                  >
-                    <SlidersHorizontal />
-                    {tr("Настроить", "Customize")}
-                  </button>
-                </div>
-                <Transfers
+                {!privateTab&&!db.streamer&&!safe&&<>
+                  <div className="bench30 routes32">
+                    <div className="bar30">
+                      {!noHistory30&&<button onClick={()=>openPanel("files32")}><Folder size={16}/>VANTA Files {shelf32.length||""}</button>}
+                      <button aria-pressed={db.queue} onClick={()=>save({queue:!db.queue})}>{tr("По очереди","Queue")}</button>
+                      <button aria-pressed={db.perSpace30} onClick={()=>save({perSpace30:!db.perSpace30})}>{tr("По пространствам","By space")}</button>
+                      <button aria-pressed={db.sortDownloads} onClick={()=>save({sortDownloads:!db.sortDownloads})}>{tr("По типу файла","By type")}</button>
+                    </div>
+                    {(db.sortDownloads||db.perSpace30)&&<small>{tr("Новые загрузки","New downloads")} → {db.perSpace30?"VANTA / "+(space+1)+" / ":""}
+                      {db.sortDownloads?db.directories.join(" · "):tr("файл","file")}</small>}
+                  </div>
+                  {!noHistory30&&<Origin38 files={db.files} tr={tr} send={send}/>}
+                  <Tools30 key={space+"-"+noHistory30+"-"+prismLink} {...{tr,send}} url={tab.url} initial={prismLink}
+                    local={!noHistory30} onLink={()=>openPanel("connect")}/>
+                  {!noHistory30&&<Transfer34 tr={tr} send={send}/>}
+                </>}
+
+                {!noHistory30&&<h3 className="nativeDownloadsB">{tr("Загрузки со страниц","Page downloads")}</h3>}
+                <Transfers key={space+"-"+noHistory30}
                   priority={priority}
                   items={transfers}
                   files={privateTab || db.streamer ? [] : db.files}
@@ -7943,6 +8268,20 @@ function App() {
                     onClick={() => send("folder", { id, path: folder })}
                   >
                     {tr("Выбрать папку", "Use folder")}
+                  </button>
+                </div>
+                <div className="tools">
+                  <button onClick={() => openPanel("pdf")}>
+                    <BookOpen /> PDF
+                  </button>
+                  <button
+                    onClick={() => {
+                      categoryPick(5);
+                      openPanel("settings");
+                    }}
+                  >
+                    <SlidersHorizontal />
+                    {tr("Настроить", "Customize")}
                   </button>
                 </div>
                 <button
@@ -8277,7 +8616,7 @@ function App() {
                 )}
                 {panel === "split" && (
                   <>
-                    <h2>VANTA Flow · {tiles.length} / 4</h2>
+                    {!unavailable30&&<button onClick={()=>openPanel("flow36")}><PanelsTopLeft/>VANTA Flow · {tiles.length} / 4</button>}
                     <div className="flowGrid">
                       {tiles.map((k, i) => (
                         <button
@@ -8315,7 +8654,7 @@ function App() {
                         "Drag tiles to swap. Drag a divider on the page to resize.",
                       )}
                     </p>
-                    {multi && !privateTab && (
+                    {multi && !noHistory30 && tiles.every(k=>allowed25(tabs.find(t=>t.id===k)?.url)) && (
                       <button
                         onClick={() =>
                           save({
@@ -8463,7 +8802,7 @@ function App() {
                   <TabShelf items={matches17} active={id} selected={picked} mark={markTabs}
                     select={select} tr={tr} start={start}/>
                 ) : rows.filter(x=>panel==="split"
-                    ? !tiles.includes(x.id) && tiles.length<4 && x.url && tab.url
+                    ? !tiles.includes(x.id) && !x.detached && !barred(x.url) && tiles.length<4 && x.url && tab.url
                     : x.url && !x.pending)
                   .map((x) => (
                     <div className="entry" key={x.id}>

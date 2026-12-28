@@ -45,6 +45,7 @@ type Props = { db: Data; save: (d: Partial<Data>) => void; tr: Tr };
 type Nav = { go: (url: string) => void };
 type Bridge = (op: string, data?: any) => void;
 export type Job = {
+  limit41?:number;
   cpu?: number;
   pid?: number;
   mb?: number;

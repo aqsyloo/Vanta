@@ -376,7 +376,7 @@ export function DownloadRC({
       <div className="rcIntro">
         <FileDown />
         <div>
-          <b>Downloads 2.0</b>
+          <b>VANTA Downloads</b>
           <p>
             {db.hours
               ? db.from +

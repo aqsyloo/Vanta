@@ -1,0 +1,7 @@
+[
+  ["png","jpeg","jpg","webp","gif","bmp","heic","avif","tif","tiff"],
+  ["mp3","mp4","webm","m4a","wav","ogg","ogv","opus","flac","mov","mkv","avi","aac"],
+  ["zip","7z","rar","gz","tar","bz2","xz","tgz","zst"],
+  ["pdf","docx","doc","txt","xlsx","xls","pptx","ppt","md","csv","odt","rtf","epub"],
+  ["exe","msi","msix","msixbundle","appx","appxbundle","apk","ipa"]
+]

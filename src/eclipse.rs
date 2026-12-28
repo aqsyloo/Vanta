@@ -136,7 +136,7 @@ pub fn events(c: &ICoreWebView2, id: u64, p: Proxy, rules: evolution::Rules) {
         }
     }
 }
-pub fn inspect(tabs: &HashMap<u64, WebView>, p: Proxy) {
+pub fn inspect(tabs: &HashMap<u64, WebView>, p: Proxy, sample:budget41::Sample) {
     let mut groups = HashMap::<u32, (ICoreWebView2Environment13, HashMap<u32, u64>)>::new();
     unsafe {
         for (&id, v) in tabs {
@@ -167,6 +167,7 @@ pub fn inspect(tabs: &HashMap<u64, WebView>, p: Proxy) {
             );
         }
         for (_, (env, frames)) in groups {
+            let sample=sample.clone();
             let q = p.clone();
             let _=env.GetProcessExtendedInfos(&GetProcessExtendedInfosCompletedHandler::create(Box::new(move|hr,items|{
  hr?;if let Some(list)=items{let mut n=0;list.Count(&mut n)?;
@@ -175,7 +176,7 @@ pub fn inspect(tabs: &HashMap<u64, WebView>, p: Proxy) {
  let mut has=windows_core::BOOL(0);it.HasCurrent(&mut has)?;let mut ids=Vec::new();
  while has.as_bool(){let mut f=0;if it.GetCurrent()?.cast::<ICoreWebView2FrameInfo2>()?.FrameId(&mut f).is_ok(){if let Some(id)=frames.get(&f){ids.push(*id)}}
  it.MoveNext(&mut has)?;}
- if !ids.is_empty(){send(&q,json!({"op":"renderer","ids":ids,"pid":pid,"mb":monitor::process_mb(pid as u32),"cpu":monitor::process_cpu(pid as u32)}))}
+ if !ids.is_empty(){let limit=sample.renderer(pid as u32,&ids);send(&q,json!({"op":"renderer","limit41":limit,"ids":ids,"pid":pid,"mb":monitor::process_mb(pid as u32),"cpu":monitor::process_cpu(pid as u32)}))}
  }}Ok(())
  })));
         }

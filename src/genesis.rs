@@ -78,7 +78,7 @@ impl Pending {
     fn persist(&mut self, profile: &Path, session: &Path) -> bool {
         if self.dirty {
             if let Some(data) = &self.profile {
-                self.dirty = replace_file(profile, data).is_err();
+                self.dirty = super::recovery40::persist(profile, data).is_err();
             }
         }
         if self.recovery_dirty {

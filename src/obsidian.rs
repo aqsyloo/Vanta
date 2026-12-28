@@ -53,6 +53,44 @@ impl Float {
         })
     }
 }
+fn pane36(n:usize,i:usize,w:f64,h:f64,rx:f64,ry:f64)->[f64;4] {
+    let right = i % 2 == 1;
+    let split = n == 4 || n == 3 && !right;
+    let x = if right { w * rx + 4. } else { 0. };
+    let y = if i >= 2 { h * ry + 4. } else { 0. };
+    let width = if n == 1 {
+        w
+    } else if right {
+        w - x
+    } else {
+        w * rx - 4.
+    };
+    let height = if !split {
+        h
+    } else if i < 2 {
+        h * ry - 4.
+    } else {
+        h - y
+    };
+    [x,y,width,height]
+}
+#[test]
+fn grid_dimensions_36() {
+    for n in 2..=4 {
+        for (x,y) in [(0.28,0.72),(0.5,0.5),(0.63,0.41)] {
+            let cells: Vec<_>=(0..n).map(|i|pane36(n,i,1000.,800.,x,y)).collect();
+            for (j,&[left,top,w,h]) in cells.iter().enumerate() {
+                assert!(w>0. && h>0. && left+w<=1000.01 && top+h<=800.01);
+                for &[l,t,width,height] in &cells[..j] {
+                    assert!(left>=l+width+7.99||top>=t+height+7.99||l>=left+w+7.99||t>=top+h+7.99);
+                }
+            }
+            assert_eq!(cells[0][2],1000.*x-4.);
+            if n==3 {assert_eq!(cells[1][3],800.);}
+            if n==4 {assert_eq!(cells[3][1],800.*y+4.);}
+        }
+    }
+}
 #[derive(Default)]
 pub struct Grid {
     placed: HashMap<u64, [f64; 5]>,
@@ -108,24 +146,7 @@ impl Grid {
                     });
                     continue;
                 }
-                let right = i % 2 == 1;
-                let split = n == 4 || n == 3 && !right;
-                let x = if right { w * self.x + 4. } else { 0. };
-                let y = if i >= 2 { h * self.y + 4. } else { 0. };
-                let width = if n == 1 {
-                    w
-                } else if right {
-                    w - x
-                } else {
-                    w * self.x - 4.
-                };
-                let height = if !split {
-                    h
-                } else if i < 2 {
-                    h * self.y - 4.
-                } else {
-                    h - y
-                };
+                let [x,y,width,height] = pane36(n,i,w,h,self.x,self.y);
                 let bounds = [x + 4., self.top + y, width.max(1.), height.max(1.), scale];
                 if self.placed.get(k) == Some(&bounds) {
                     continue;
