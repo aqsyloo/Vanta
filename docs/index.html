@@ -1,17 +1,18 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>VANTA 3.0 · Origin</title>
-<meta name="description" content="Explore VANTA Origin, HyperGlass, Prisma and Link in an interactive tour of the solar system.">
+<title>VANTA 3.0 · Origin — Beyond Glass</title>
+<meta name="description" content="Fly through the VANTA HyperGlass logo and discover seven features of VANTA Origin.">
 <meta name="theme-color" content="#050714"><meta property="og:title" content="VANTA 3.0 · Origin">
 <meta property="og:image" content="https://aqsyloo.github.io/Vanta/origin-home.jpg">
 <link rel="canonical" href="https://aqsyloo.github.io/Vanta/">
 <link rel="alternate" hreflang="ru" href="https://aqsyloo.github.io/Vanta/?lang=ru">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="spectra-fonts.css">
-<link rel="stylesheet" href="origin.css"><link rel="stylesheet" href="solar.css?v=flight1">
 <script>if(location.protocol==="file:")document.write('<script src="offline-worlds.js"><\/script>')</script>
-<script defer src="orbit.js"></script><script defer src="origin-orbit.js?v=flight1"></script>
-<script defer src="origin.js?v=flight1"></script>
+<link rel="stylesheet" href="beyond.css">
+<script defer src="prism-geometry.js"></script><script defer src="prism-light.js"></script>
+<script defer src="beyond.js"></script><script defer src="worlds.js"></script><script defer src="orbit.js?v=aea205158789"></script><script defer src="origin-orbit.js?v=a69942a69c3b"></script>
+<script defer src="origin.js?v=0735313fb7f7"></script>
 </head><body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
@@ -19,62 +20,92 @@
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
   <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
 </svg>
+  <header class="frame glass">
+    <a class="brand" href="#home" aria-label="VANTA Origin"><img src="mark.svg" alt=""><b>VANTA</b></a>
+    <nav aria-label="VANTA">
+      <a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10Q4 9 5 8L11 3.5Q12 2.8 13 3.5L19 8Q20 9 20 10V18Q20 21 17 21H7Q4 21 4 18Z M9.5 16.5h5"/></svg><span data-ru="Главная">Home</span></a>
+      <a href="#studio"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M5 13C-5 24 14 15 19 10C24 5 22 4 18 5.7"/></svg><span data-ru="Полёт">Flight</span></a>
+      <a class="overview" href="#tour"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="4"/><path d="M3 9h18M6 6.5h.2M9 6.5h.2"/></svg><span data-ru="Браузер">Browser</span></a>
+    </nav>
+    <div class="links">
+      <a id="lang" href="?lang=ru" aria-label="Русский"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 12h18"/></svg><span>RU</span></a>
+      <a class="download" href="#download" aria-label="Download"><svg aria-hidden="true"><use href="#down"/></svg><span data-ru="Скачать">Download</span></a>
+    </div>
+  </header>
 <main>
 <div id="flight">
-<section id="home" class="cosmic">
-  <div class="space" aria-hidden="true"><canvas id="stars"></canvas><canvas id="nearStars"></canvas><div class="bloom"></div>
-    <canvas id="cosmos"></canvas><canvas id="stillWorld" hidden></canvas>
+<section id="home" class="cosmic" data-chapter="home">
+  <div class="space" aria-hidden="true"><div id="limb"></div><div id="mist"></div><canvas id="stars"></canvas><canvas id="nearStars"></canvas><div class="bloom"></div><div class="aura"></div>
+    <canvas id="cosmos"></canvas><canvas id="stillWorld" hidden></canvas><canvas id="traces"></canvas>
+    <div id="exhibit">
+      <div class="exposure argus"><span>ARGUS <small>CPU</small></span><svg viewBox="0 0 220 54"><path id="signal"></path></svg></div>
+      <div class="exposure panes"><i></i><i></i><img src="origin-home.jpg" alt=""></div>
+      <div class="exposure phones"><img src="lumen-tabs.png" alt=""><img src="origin-android.png" alt=""></div>
+      <div class="exposure vault"><span></span><i></i><div><svg><use href="#down"/></svg><strong>Prisma</strong><b></b></div></div>
+    </div>
   </div>
-  <header class="frame"><a class="brand" href="#home" aria-label="VANTA Origin"><img src="mark.svg" alt="">VANTA</a>
 
-    <div class="links"><a class="overview" href="#tour" data-ru="Обзор">Overview</a><a id="lang" href="?lang=ru" aria-label="Русский"><svg><use href="#globe"/></svg><span>RU</span></a>
-      <a class="download glass" href="#download" aria-label="Download"><svg><use href="#down"/></svg><span data-ru="Скачать">Download</span></a></div>
-  </header>
   <div class="stage frame">
+    <button class="shuttle glass back" aria-label="Previous"><svg><use href="#arrow"/></svg></button>
+    <button class="shuttle glass forward" aria-label="Next"><svg><use href="#arrow"/></svg></button>
     <article aria-live="polite">
       <div class="eyebrow"><i></i><span id="overline">VANTA 3.0</span><em>Beta 3</em></div>
       <h1>Origin</h1><h2 id="feature" hidden></h2>
       <p id="lead">A browser in HyperGlass. Keep your tabs, downloads and devices within reach.</p>
       <div class="actions">
-        <a class="primary" id="explore" href="#link"><span data-ru="Дальше">Next</span><svg><use href="#arrow"/></svg></a>
+        <a class="primary" id="explore" href="#studio"><span data-ru="Дальше">Next</span><svg><use href="#arrow"/></svg></a>
         <a class="more" href="#tour"><span data-ru="Обзор браузера">See the browser</span><svg><use href="#arrow"/></svg></a>
       </div>
     </article>
-    <div class="navigationHint"><i></i><span data-ru="Прокручивайте, чтобы лететь">Scroll to fly</span></div>
+    <a class="navigationHint" href="#studio"><span data-ru="Прокрутите вниз">Scroll to fly</span><svg viewBox="0 0 24 24"><path d="m6 8 6 6 6-6"/></svg></a>
     <div id="light" class="glass" role="group" aria-label="Planet controls">
       <button id="autoplay" aria-label="Play" aria-pressed="false">▶</button>
       <button id="freeze" aria-label="Pause rotation" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M20 11a8 8 0 1 0-2 6"/></svg></button>
       <button id="approach" aria-label="Zoom" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg></button>
     </div>
-    <div id="waypoint"><span></span><b></b></div>
+    <div id="waypoint"><svg><use href="#orb"/></svg><div><span></span><b></b></div></div><div id="pathline"></div>
   </div>
 </section>
 </div>
 
-<section class="frame tour" id="tour">
-  <div class="info"><div class="eyebrow">VANTA　 /　 ORIGIN</div>
-    <h2 data-ru="Внутри браузера">Inside VANTA</h2>
-    <div class="tabs" role="group" aria-label="Preview">
-      <button data-shot="home" aria-pressed="true">HyperGlass</button><button data-shot="prisma" aria-pressed="false">Prisma</button>
-      <button data-shot="android" aria-pressed="false">Android</button>
-    </div>
-    <p id="caption" aria-live="polite"></p>
-    <a class="more" href="#home"><span data-ru="В начало">Back to Origin</span><svg><use href="#arrow"/></svg></a>
+<section class="frame tour" id="tour" data-view="home">
+  <div class="eyebrow"><i></i>VANTA ORIGIN　 /　 BETA 3</div>
+  <h2 data-ru="Внутри VANTA">Inside VANTA</h2>
+  <div class="tabs glass" role="tablist" aria-label="Preview">
+    <button id="tab-home" role="tab" data-shot="home" aria-controls="preview"><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>HyperGlass</button>
+    <button id="tab-prisma" role="tab" data-shot="prisma" aria-controls="preview"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 3l2 11-12 6m12-6 8 6"/></svg>Prisma</button>
+    <button id="tab-android" role="tab" data-shot="android" aria-controls="preview"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18.5h2"/></svg>Android</button>
   </div>
-  <figure class="glass"><img id="shot" src="origin-home.jpg" alt="VANTA Origin on Windows"></figure>
+  <div id="preview" role="tabpanel" tabindex="0">
+    <figure data-preview="home">
+      <button class="zoom-shot glass" aria-label="Enlarge screenshot" aria-haspopup="dialog"><img id="shot" src="origin-home.jpg" alt="VANTA Origin on Windows"><svg viewBox="0 0 24 24"><path d="M5 10V5h5m4 0h5v5M5 14v5h5m4 0h5v-5"/></svg></button>
+    </figure>
+    <p id="caption" aria-live="polite"></p>
+  </div>
+  <a class="more" href="#home"><span data-ru="В начало">Back to Origin</span><svg><use href="#arrow"/></svg></a>
+</section>
+<section class="platform frame" id="platform">
+ <div><div class="eyebrow"><i></i><span data-ru="Стабильная версия">Stable release</span></div><h2>VANTA 2.0.0 <span>Lumen</span></h2></div>
+ <div class="platforms"><a href="#download" data-os="win">Windows <svg><use href="#down"/></svg></a><a href="#download" data-os="android">Android <svg><use href="#down"/></svg></a><a href="#download" data-os="ios">iOS <svg><use href="#down"/></svg></a></div>
 </section>
 </main>
 <footer class="frame"><b>VANTA</b><a href="origin-photos.md" data-ru="Текстуры">Textures</a><a href="https://github.com/aqsyloo/Vanta">GitHub ↗</a><a href="https://t.me/nexusaq">Telegram ↗</a><a href="#download" data-ru="Скачать 2.0.0">Download 2.0.0</a></footer>
-<dialog class="glass" aria-labelledby="stable">
+<dialog class="glass get" aria-labelledby="stable">
   <button class="close" aria-label="Close">×</button><div class="eyebrow" data-ru="Стабильная версия">Stable release</div>
-  <h2 id="stable">VANTA 2.0.0</h2>
+  <h2 id="stable">VANTA 2.0.0 <span>Lumen</span></h2>
   <p data-ru="Origin 3.0 проходит тестирование. Ниже доступны файлы Lumen 2.0.0.">Origin 3.0 is in testing. These files are for Lumen 2.0.0.</p>
-  <div class="files"><a data-file="Vanta-Setup-x64.exe" href="https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-Setup-x64.exe">Windows <b>EXE ↗</b></a>
-<a data-file="Vanta-Windows-x64.zip" href="https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-Windows-x64.zip">Portable <b>ZIP ↗</b></a>
-<a data-file="Vanta-Lumen-2.0.0-Android.apk" href="https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-Lumen-2.0.0-Android.apk">Android <b>APK ↗</b></a>
+  <div class="systems glass" role="tablist" aria-label="Platform">
+    <button id="os-win" data-system="win" role="tab" aria-controls="packages">Windows</button>
+    <button id="os-android" data-system="android" role="tab" aria-controls="packages">Android</button>
+    <button id="os-ios" data-system="ios" role="tab" aria-controls="packages">iOS</button>
+  </div>
+  <div class="files" role="tabpanel" id="packages"><a data-file="Vanta-Setup-x64.exe" href="https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-Setup-x64.exe"><span data-ru="Установщик x64">Installer x64</span> <b>EXE ↗</b></a>
+<a data-file="Vanta-Windows-x64.zip" href="https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-Windows-x64.zip"><span data-ru="Без установки">Portable</span> <b>ZIP ↗</b></a>
+<a data-file="Vanta-Lumen-2.0.0-Android.apk" href="https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-Lumen-2.0.0-Android.apk"><span data-ru="Для Android">Android app</span> <b>APK ↗</b></a>
 <a data-file="Vanta-AppOnly-unsigned.ipa" href="https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-AppOnly-unsigned.ipa">iPhone &amp; iPad <b>AppOnly IPA ↗</b></a>
-<a data-file="Vanta-unsigned.ipa" href="https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-unsigned.ipa">iOS + Widget <b>IPA ↗</b></a></div>
-  <p data-ru="IPA требует подписи. Сборки Windows не подписаны.">The IPA requires signing. Windows builds are unsigned.</p>
-  <a href="https://github.com/aqsyloo/Vanta/releases/tag/v2.0.0" data-ru="Открыть релиз на GitHub ↗">View release on GitHub ↗</a>
+<a data-file="Vanta-unsigned.ipa" href="https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-unsigned.ipa"><span data-ru="С виджетом">With widget</span> <b>IPA ↗</b></a></div>
+  <p id="file-note"></p>
+  <a class="release-link" href="https://github.com/aqsyloo/Vanta/releases/tag/v2.0.0" data-ru="Открыть релиз на GitHub ↗">View release on GitHub ↗</a>
 </dialog>
+<dialog class="viewer" aria-label="Screenshot"><button class="close glass" aria-label="Close">×</button><img alt=""></dialog>
 </body></html>

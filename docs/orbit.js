@@ -55,7 +55,7 @@ const smallWorlds = [
 function initGPU() {
   gl = space.getContext("webgl", {
     alpha: true,
-    antialias: false,
+    antialias: true,
     premultipliedAlpha: true,
     powerPreference: "low-power",
     preserveDrawingBuffer: false,
@@ -103,21 +103,24 @@ void main(){
  vec2 d=(gl_FragCoord.xy-center)/radius;
  float px=1./radius;
  bool hero=body==8; bool saturn=body==3||hero,earth=body==4,rock=body==2||body==5,ice=body==7;
- float tilt=body==1?.36:body==2?-.31:hero?.405:saturn?.50:earth?-.265:ice?1.02:.12;
+ float tilt=body==1?.36:body==2?-.31:hero?.318:saturn?.50:earth?-.265:ice?.85:body==6?-.24:.12;
  mat2 rot=rotate(tilt);
  vec2 p=rot*d;
  float squash=saturn?.915:ice?.98:body==1?.985:1.;
  vec2 uvDisc=p/vec2(1.,squash);
  float r=length(uvDisc);
  if(r>1.17&&!saturn&&!ice)discard;
- float incl=hero?.255:saturn?.365:ice?.25:earth?.14:body==1?.18:.08;
+ float incl=hero?.274:saturn?.365:ice?.33:earth?.14:body==1?.18:.08;
  incl+=orbit.y*.082;
  float si=sin(incl),co=cos(incl);
  // Only shade the atmosphere or the projected ring ellipse.
  if(r>1.45 && length(vec2(p.x,p.y/si))>2.27)discard;
  vec3 pole=vec3(0.,co,si);
  vec3 sun=normalize(vec3(rot*vec2(mod(float(body),2.)<.5?.86:-.86,earth?.27:.52),earth?.11:body==5?.18:saturn?.58:.39));
- if(hero)sun=normalize(vec3(rot*vec2(-.88,.77),-.045));
+ if(hero)sun=normalize(vec3(rot*vec2(-.83,.80),.015));
+ if(body==2)sun=normalize(vec3(rot*vec2(.71,.74),.16));
+ if(body==6)sun=normalize(vec3(rot*vec2(-.83,.53),.20));
+ if(body==1)sun=normalize(vec3(rot*vec2(.73,.68),.34));
  float z=sqrt(max(0.,1.-r*r));
  vec3 pt=vec3(p,z);
  vec3 norm=normalize(vec3(uvDisc.x,uvDisc.y/squash,z));
@@ -129,7 +132,10 @@ void main(){
  float alpha=coverage;
  vec3 rgb=vec3(0.);
  vec3 air=body==1?vec3(.27,.58,1.):body==2?vec3(.92,.44,.22):hero?vec3(.39,.73,1.):saturn?vec3(1.,.82,.57):earth?vec3(.18,.49,1.):body==6?vec3(1.,.79,.43):vec3(.44,.9,1.);
- float atmosphere=body==5?0.:earth?.9:body==2?.31:hero?.91:saturn?.41:.57;
+ if(body==6)air=vec3(1.,.51,.18);
+ if(ice)air=vec3(.29,1.,.85);
+ if(hero)air=vec3(.75,.74,1.);
+ float atmosphere=body==5?.13:earth?.93:body==2?.53:hero?.83:saturn?.41:ice?.88:.76;
  if(r<=1.+px){
    float lon=body==1?.595:body==2?.414:earth?.752:body==5?.66:body==6?.64:.42;
    vec2 uv=coord(local,lon+orbit.x*.087+clock*(body==6?-.0017:ice?-.0021:rock?.0019:.003));
@@ -151,7 +157,10 @@ void main(){
        float k=clamp(vein*.36+weather*.68+luma(base)*.78-.04,0.,1.);
        base=mix(vec3(.035,.095,.20),vec3(.30,.58,.84),smoothstep(.15,.83,k));
        base=mix(base,vec3(.86,.95,1.),smoothstep(.60,1.,k));
-       base*=.98+weather*.65;
+       base*=.94+weather*.72;
+       float storm=.5+.5*cos(uv.y*152.+3.1*field.r+weather);
+       base=mix(base,vec3(.97,.63,.36)*(.53+.71*k),(.18+.41*storm)*smoothstep(.42,.82,uv.y));
+       base+=vec3(.09,.065,.13)*pow(abs(local.y),3.);
      }
    }
    vec3 night=vec3(0.);
@@ -160,8 +169,18 @@ void main(){
      float h=luma(base);
      vec2 slope=h-vec2(luma(texture2D(surfaceMap,uv+vec2(stepUV.x,0.)).rgb),luma(texture2D(surfaceMap,uv+vec2(0.,stepUV.y)).rgb));
      incidence=clamp(nd+dot(slope,sun.xy)*1.15*smoothstep(-.07,.23,nd),0.,1.);
-     if(body==2)base=mix(base,vec3(h),.21)*vec3(1.09,1.14,1.15);
-     else base=mix(base,vec3(h),.42)*vec3(1.12,1.1,1.08);
+     if(body==2){
+       vec2 dust=uv*vec2(4.,7.)+vec2(.001*clock,0.);
+       float wind=at(dust+vec2(0.,.062*at(dust*2.).g)).b;
+       base=mix(base,vec3(h),.16)*vec3(1.19,1.07,.95);
+       base+=vec3(.32,.095,.023)*smoothstep(.44,.8,wind)*(.3+.7*lit);
+       base=mix(base,vec3(1.,.91,.81),smoothstep(.943,.999,abs(local.y)+.034*(wind-.5))*.86);
+     }else{
+       vec3 metal=mix(vec3(.15,.16,.29),vec3(.88,.97,1.),smoothstep(.18,.67,h));
+       base=mix(base,metal,.77);
+       base+=vec3(.28,.11,.04)*smoothstep(.3,.56,h)*at(uv*5.).r;
+       base*=1.+clamp((slope.x-slope.y)*2.,-.27,.27);
+     }
    }
    if(earth){
      float ocean=smoothstep(.04,.18,base.b-base.r)*smoothstep(.02,.12,base.b-base.g);
@@ -173,20 +192,36 @@ void main(){
      float halfway=max(0.,dot(norm,normalize(sun+vec3(0.,0.,1.))));
      gloss=(pow(halfway,136.)*.78+pow(halfway,32.)*.09)*ocean*(1.-cloud);
      vec3 towns=texture2D(nightMap,uv).rgb;
-     night=max(vec3(0.),towns-vec3(.046,.053,.106))*vec3(2.1,1.55,1.08)*(1.-cloud*.73)*(1.-smoothstep(-.32,.02,nd));
+     night=max(vec3(0.),towns-vec3(.046,.053,.106))*vec3(2.4,1.74,1.04)*(1.-cloud*.73)*(1.-smoothstep(-.32,.02,nd));
    }
    if(body==1){
-     base*=vec3(.85,1.16,1.18);
+     base*=vec3(.65,.94,1.38);
      float band=at(vec2(uv.x*2.,uv.y*2.8)).b;
      base*=.91+.165*band;
      float cloudTop=at(vec2(uv.x*2.,uv.y*2.85+band*.062+at(uv*2.).g*.026)).g;
      float streak=smoothstep(.55,.875,cloudTop)*smoothstep(.45,.88,band);
-     base+=vec3(.18,.22,.27)*streak;
+     base+=vec3(.21,.32,.49)*streak;
+     vec2 eddy=vec2(fract(uv.x+.35)-.5,uv.y-.60)*vec2(19.,34.);
+     float rr=length(eddy);
+     vec2 curl=rotate(3.6*exp(-rr*.94)+clock*.018)*eddy;
+     base*=1.-.52*exp(-rr*rr);
+     base+=vec3(.23,.41,.69)*smoothstep(.42,.64,at(curl*.095).g)*exp(-rr*.65);
+     night+=vec3(.04,.21,.65)*pow(1.-z,2.);
    }
-   if(body==6)base=mix(base,vec3(luma(base)),.17);
+   if(body==6){
+     float density=at(uv*vec2(4.,8.)+vec2(.002*clock,.05*sin(uv.x*43.))).b;
+     float cloudWash=at(uv*vec2(2.,5.)+density*.105).r;
+     float k=clamp(luma(base)*.78+.63*cloudWash+.37*density-.36,0.,1.);
+     base=mix(vec3(.42,.116,.065),vec3(1.26,.73,.28),smoothstep(.0,.63,k));
+     base=mix(base,vec3(1.35,1.12,.8),smoothstep(.51,.91,k));
+     night+=vec3(.44,.13,.025)*exp(-abs(nd)*7.);
+   }
    if(ice){
      float band=at(vec2(uv.x*2.,uv.y*2.7)).b;
-     base*=vec3(.75,.955,1.)*(.96+.076*band);
+     float stripe=sin(uv.y*110.+band)*.025;
+     base*=vec3(.48,1.,.94)*(.93+.19*band+stripe);
+     float aurora=exp(-abs(abs(local.y)-.82-.064*(at(uv*5.).r-.5))*36.);
+     night+=vec3(.08,.81,.65)*aurora*(.33+.36*sin(uv.x*64.+clock*.56));
    }
    if(saturn){
      float t=-dot(pt,pole)/max(.001,dot(sun,pole));
@@ -241,7 +276,10 @@ void main(){
      float gaps=.9175+(.053*cos(q*310.)+.029*cos(q*716.+sin(q*48.))+.058*(grain-.5))*smoothstep(330.,920.,radius);
      if(hero){
        ring.rgb=mix(vec3(.13,.25,.49),vec3(.89,.94,1.),pow(luma(ring.rgb),.88));
-       ring.rgb*=1.24;
+       ring.rgb*=1.12;
+       ring.rgb=mix(ring.rgb,vec3(1.,.76,.56)*luma(ring.rgb),.58*smoothstep(1.58,2.,q));
+       amount*=.17+.83*smoothstep(.014,.038,abs(q-1.955));
+       amount*=.45+.55*smoothstep(.001,.008,abs(q-2.164));
      }
      vec3 grains=gaps*ring.rgb*(.92+.06*cos(q*202.)*smoothstep(110.,330.,radius))*(1.-shadow*.91)*1.12;
      rgb=mix(rgb,grains,amount);
@@ -280,7 +318,7 @@ void main(){
   rings.height = 16;
   rings.getContext("2d").drawImage(maps[10], 0, 0, rings.width, rings.height);
   const cache = new Map();
-  const maxTextures = 7;
+  const maxTextures = 11; // All seven worlds are visible inside the glass.
   function bind(slot, index) {
     gl.activeTexture(gl.TEXTURE0 + slot);
     let tex = cache.get(index);
