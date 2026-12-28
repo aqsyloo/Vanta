@@ -17,7 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         family: [iPhone, iPad]
-    runs-on: macos-15
+    # Keep one Intel and one Apple Silicon build on independent runner pools.
+    runs-on: ${{ matrix.family == 'iPhone' && 'macos-15-intel' || 'macos-26' }}
     timeout-minutes: 54
     steps:
       - uses: actions/checkout@v4
@@ -27,9 +28,8 @@ jobs:
         env:
           DEVICE_ONLY: 'false'
       - uses: actions/upload-artifact@v4
-        if: matrix.family == 'iPhone'
         with:
-          name: Vanta-Light-iOS-unsigned
+          name: Vanta-Light-iOS-unsigned-${{ matrix.family }}
           path: |
             ios/build/Vanta-unsigned.ipa
             ios/build/Vanta-AppOnly-unsigned.ipa
