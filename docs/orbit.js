@@ -211,10 +211,11 @@ void main(){
    if(hero)rgb+=vec3(.17,.30,.58)*(.024+.14*rim*rim);
    rgb*=coverage;
  }
- float haze=atmosphere*(.04+.96*lit)*(.78*exp(-max(0.,r-1.)*94.)+.22*exp(-max(0.,r-1.)*18.))*(1.-coverage);
+ float falloff=1.-smoothstep(1.07,1.17,r);
+ float haze=falloff*atmosphere*(.04+.96*lit)*(.78*exp(-max(0.,r-1.)*94.)+.22*exp(-max(0.,r-1.)*18.))*(1.-coverage);
  rgb+=air*haze*.8;alpha+=haze*.8;
  if(r>1.){
-   float scatter=atmosphere*exp(-(r-1.)*7.)*(.021+.28*pow(sat(nd),2.));
+   float scatter=falloff*atmosphere*exp(-(r-1.)*7.)*(.021+.28*pow(sat(nd),2.));
    rgb+=air*scatter;alpha=sat(alpha+scatter);
  }
  if(saturn||ice){
