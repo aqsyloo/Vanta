@@ -16,9 +16,11 @@ function worlds(t) {
 
 const catalog=worlds(t),planets=[2,3,1,5,4,6,0].map(i=>catalog[i]),reduce=matchMedia("(prefers-reduced-motion: reduce)");
 const home=$("#home"),dlg=$("dialog");
-let selected=0,lastSection="",previous="",activeShot="home";
-const play=$("#autoplay"),orbit=orbitCamera(reduce);
-let timer=0,scrollAt=0,wheelDelta=0,wheelAt=0,dir=1;
+const flight=$("#flight"),article=$("article"),last=planets.length-1;
+const bodies=planets.map(item=>item.i+1);
+bodies[0]=8; // Blue Saturn for the Origin cover, classic Saturn for #studio.
+let selected=-1,activeShot="home",section="",timer=0,leg=0,position=0;
+const play=$("#autoplay"),orbit=orbitCamera(reduce,bodies,frame);
 function playback(enable){
  clearInterval(timer);timer=0;
  if(enable)timer=setInterval(()=>move(1),6400);
@@ -47,11 +49,6 @@ function shot(key){
 }
 all("[data-shot]").forEach(el=>el.onclick=()=>shot(el.dataset.shot));
 shot("home");
-function stars(){
- const canvas=$("#stars"),c=canvas.getContext("2d");canvas.width=home.clientWidth;canvas.height=home.clientHeight;
- let seed=99;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- for(let i=0;i<720;i++){c.fillStyle="rgba(220,241,255,"+rnd()*.85+")";c.beginPath();c.arc(rnd()*canvas.width,rnd()*canvas.height,.18+rnd(),0,Math.PI*2);c.fill()}
-}
 const freeze=$("#freeze"),approach=$("#approach");
 function controlLabels(){
  freeze.ariaLabel=freeze.title=freeze.ariaPressed==="true"?t("Resume rotation","Продолжить вращение"):t("Pause rotation","Остановить вращение");
@@ -60,75 +57,20 @@ function controlLabels(){
 controlLabels();
 freeze.onclick=()=>{
  const stop=freeze.ariaPressed!=="true";freeze.ariaPressed=String(stop);
-orbit.stop(stop);controlLabels();
+ orbit.stop(stop);controlLabels();
 };
 approach.onclick=()=>{
  const zoom=approach.ariaPressed!=="true";approach.ariaPressed=String(zoom);
  orbit.zoom(zoom?1.32:1);controlLabels();
 };
-function move(n){
- const idx=(selected+n+planets.length)%planets.length;
- dir=Math.sign(n);history.replaceState(null,"","#"+planets[idx].id);routeChange();
-}
-let start;
-const allowTravel=()=>!dlg.open&&window.scrollY<=1;
-function travel(n){
- if(!allowTravel())return false;
- if(n>0&&selected===planets.length-1){location.hash="tour";return true}
- if(n<0&&selected===0)return false;
- playback(false);move(n);return true
-}
-home.addEventListener("wheel",e=>{
- if(e.ctrlKey||e.altKey||!allowTravel()||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
- const now=performance.now(),delta=e.deltaY*(e.deltaMode===1?18:e.deltaMode===2?innerHeight:1);
- if(!delta)return;
- if(now-wheelAt>190||wheelDelta*delta<0)wheelDelta=0;
- wheelAt=now;
- if(now<scrollAt){e.preventDefault();return}
- if(delta<0&&selected===0)return;
- e.preventDefault();wheelDelta+=delta;
- if(Math.abs(wheelDelta)>=38){
-  const n=Math.sign(wheelDelta);wheelDelta=0;scrollAt=now+(reduce.matches?250:820);travel(n)
- }
-},{passive:false});
-home.addEventListener("touchstart",e=>{
- start=null;
- if(e.touches.length!==1||!allowTravel()||e.target.closest("header,#light"))return;
- const p=e.touches[0];start={x:p.clientX,y:p.clientY};
-},{passive:true});
-home.addEventListener("touchmove",e=>{
- if(!start||e.touches.length!==1){start=null;return}
- const p=e.touches[0],x=p.clientX-start.x,y=p.clientY-start.y;
- if(Math.abs(x)+Math.abs(y)>6&&e.cancelable)e.preventDefault();
- orbit.pan(x/120,y/120);
-
-},{passive:false});
-home.addEventListener("touchend",e=>{
- if(!start)return;
- const p=e.changedTouches[0],x=p.clientX-start.x,y=p.clientY-start.y;
- start=null;orbit.pan(0,0);
- if(Math.max(Math.abs(x),Math.abs(y))<45)return;
- if(Math.abs(x)>Math.abs(y)){playback(false);move(x<0?1:-1)}
- else travel(y<0?1:-1)
-});
-home.addEventListener("touchcancel",()=>{start=null;orbit.pan(0,0)});
-home.onpointermove=e=>{
- if(reduce.matches||e.pointerType!=="mouse")return;
- const x=e.clientX/home.clientWidth*2-1,y=(e.clientY+scrollY)/home.clientHeight*2-1;
- orbit.pan(x,y);
-};
-home.addEventListener("pointerleave",()=>orbit.pan(0,0));
-function show(id){
- const found=planets.findIndex(p=>p.id===id),landing=found<0,prior=selected;
- selected=landing?0:found;
- const item=planets[selected];
+function show(index){
+ selected=index;
+ const item=planets[index],landing=index===0&&bodies[0]===8;
  home.classList.toggle("detail",!landing);
-   const color=landing?"#87baff":item.color;
-   document.documentElement.style.setProperty("--accent",color);
-   $("#waypoint span").textContent="0"+(selected+1)+"　 /　07";
-   $("#waypoint b").textContent=item.name;
-   approach.ariaPressed="false";controlLabels();
-   orbit.show(item.i,Math.abs(selected-prior)===1?Math.sign(selected-prior):dir,landing);
+ document.documentElement.style.setProperty("--accent",landing?"#87baff":item.color);
+ $("#waypoint span").textContent="0"+(index+1)+"　 /　07";
+ $("#waypoint b").textContent=item.name;
+ approach.ariaPressed="false";orbit.zoom(1);controlLabels();
  $("#overline").textContent=landing?"VANTA 3.0":t("Stop","Станция")+" 0"+(selected+1)+" / 0"+planets.length;
  $("em").hidden=!landing;
  $("h1").textContent=landing?"Origin":item.name;
@@ -137,37 +79,120 @@ function show(id){
  const next=planets[(selected+1)%planets.length];
  $("#explore").href="#"+next.id;
  $("#explore span").textContent=landing?t("Start flight","Начать полёт"):next.name;
- if(!reduce.matches)$("article").animate([{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"none"}],{duration:420});
 }
+function frame(index,delta){
+ if(selected!==index)show(index);
+ const opacity=1-smoothFlight((Math.abs(delta)-.11)/.34);
+ article.style.opacity=String(opacity);
+ article.style.transform="translateY("+(-delta*68)+"px)";
+ article.inert=opacity<.05
+}
+
+// Scrolling is native. The camera follows the fractional scroll position, even
+// when the user stops between worlds or changes direction during a flight.
+flight.style.setProperty("--flight-length",last*100+(CSS.supports("height","1svh")?"svh":"vh"));
+function measure(){
+ const next=(flight.offsetHeight-home.offsetHeight)/last;
+ if(leg&&next!==leg){
+   const pastEnd=Math.max(0,scrollY-last*leg);
+   window.scrollTo({top:position*next+pastEnd,behavior:"instant"})
+ }
+ leg=next
+}
+measure();
+function address(id){
+ if(section===id)return;
+ section=id;
+ const hash="#"+id;
+ if(!dlg.open&&location.hash!==hash&&(location.hash||id!=="home"))history.replaceState(null,"",hash);
+ $("#lang").href=(ru?"index.html":"?lang=ru")+hash
+}
+function syncScroll(){
+ const value=Math.max(0,Math.min(last,scrollY/leg));
+ const next=Math.abs(value-Math.round(value))*leg<1?Math.round(value):value;
+ if(next!==position){
+   position=next;orbit.seek(position)
+ }
+ if(scrollY>last*leg+1){address("tour");return}
+ const index=Math.round(position);
+ address(index===0&&bodies[0]===8?"home":planets[index].id)
+}
+function visit(id,immediate=false,loop=0){
+ if(id==="tour"){
+   playback(false);address(id);
+   position=last;orbit.seek(last,true);
+   $("#tour").scrollIntoView({behavior:"instant"});return
+ }
+ const index=Math.max(0,planets.findIndex(p=>p.id===id));
+ const cover=index===0?(id==="studio"?3:8):bodies[0];
+ if(bodies[0]!==cover){bodies[0]=cover;if(selected===0)selected=-1}
+ address(index===0&&cover===8?"home":planets[index].id);
+ const jump=immediate||position===index||(!loop&&Math.abs(position-index)>1.01);
+ position=index;
+ window.scrollTo({top:leg*index,behavior:"instant"});
+ orbit.seek(index,jump,loop)
+}
+function move(step,cycle=true){
+ // From a partial flight, the first arrow finishes that leg or retraces it.
+ const next=step>0?Math.floor(position+.001)+1:Math.ceil(position-.001)-1;
+ if(!cycle&&next>last)return visit("tour");
+ if(!cycle&&next<0)return visit("home");
+ const i=(next+planets.length)%planets.length;
+ visit(i===0&&bodies[0]===8?"home":planets[i].id,false,next>last?1:next<0?-1:0)
+}
+const inFlight=()=>!dlg.open&&scrollY<=last*leg+1;
+function manual(){if(timer)playback(false)}
+window.addEventListener("scroll",syncScroll,{passive:true});
+window.addEventListener("resize",()=>{measure();syncScroll()});
+home.addEventListener("wheel",manual,{passive:true});
+let start;
+home.addEventListener("touchstart",e=>{
+ manual();
+ start=e.touches.length===1&&inFlight()&&!e.target.closest("header,#light")?e.touches[0]:null
+},{passive:true});
+home.addEventListener("touchmove",e=>{if(e.touches.length!==1)start=null},{passive:true});
+home.addEventListener("touchend",e=>{
+ if(!start)return;
+ const p=e.changedTouches[0],x=p.clientX-start.clientX,y=p.clientY-start.clientY;
+ start=null;
+ if(Math.abs(x)>45&&Math.abs(x)>Math.abs(y)*1.5)move(x<0?1:-1)
+});
+home.addEventListener("touchcancel",()=>{start=null});
+home.onpointermove=e=>{
+ if(reduce.matches||e.pointerType!=="mouse")return;
+ const box=home.getBoundingClientRect();
+ orbit.pan(e.clientX/box.width*2-1,(e.clientY-box.top)/box.height*2-1)
+};
+home.addEventListener("pointerleave",()=>orbit.pan(0,0));
+
+const aliases={wallpapers:"studio",downloads:"download",install:"download",shield:"privacy",connect:"link",performance:"gaming"};
 function routeChange(){
- const key=location.hash.slice(1)||"home",id=({wallpapers:"studio",downloads:"download",install:"download",shield:"privacy",connect:"link",performance:"gaming"})[key]||key;
- $("#lang").href=(ru?"index.html":"?lang=ru")+location.hash;
+ const key=location.hash.slice(1)||"home",id=aliases[key]||key;
+ manual();
  if(id==="download"){
-  playback(false);
-  if(!lastSection)show("home");
-  if(!dlg.open)dlg.showModal();return
+   if(!section){visit("home",true);history.replaceState(null,"","#download")}
+   if(!dlg.open)dlg.showModal();
+   return
  }
  if(dlg.open)dlg.close();
- if(id==="tour")playback(false);
- const gallery=id==="tour";
- if(!gallery||!lastSection)show(gallery?"home":id);
- lastSection=gallery?"tour":(planets.some(p=>p.id===id)?id:"home");
- if(gallery){if(!previous)shot(activeShot);$("#tour").scrollIntoView()}else window.scrollTo({top:0,behavior:"instant"});
- previous=key;
+ visit(id,!section||section==="tour")
 }
 function dismiss(){dlg.close()}
-dlg.onclose=()=>{if(["download","downloads","install"].includes(location.hash.slice(1)))history.replaceState(null,"","#"+(lastSection||"home"))};
+dlg.onclose=()=>{if(["download","downloads","install"].includes(location.hash.slice(1)))history.replaceState(null,"","#"+section)};
 $(".close").onclick=dismiss;dlg.onclick=e=>{if(e.target===dlg&&e.clientX<dlg.getBoundingClientRect().left)dismiss()};
+all('a[href^="#"]').forEach(link=>link.addEventListener("click",e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+ e.preventDefault();manual();
+ if(location.hash!==link.hash)history.pushState(null,"",link.hash);
+ if(link.id==="explore"&&selected===last)visit("studio",false,1);
+ else routeChange()
+}));
 window.addEventListener("keydown",e=>{
- if(dlg.open)return;
- if(e.target.matches("input,textarea,select")||e.metaKey||e.ctrlKey||e.altKey)return;
- if(allowTravel()&&["ArrowUp","ArrowDown","PageDown","PageUp"].includes(e.key)){
-    e.preventDefault();travel(["ArrowDown","PageDown"].includes(e.key)?1:-1)
- }else if(["ArrowLeft","ArrowRight"].includes(e.key)&&home.getBoundingClientRect().bottom>innerHeight/2){
-    e.preventDefault();playback(false);move(e.key==="ArrowLeft"?-1:1)
- }
+ if(!inFlight()||e.target.matches("input,textarea,select")||e.metaKey||e.ctrlKey||e.altKey)return;
+ const direction={ArrowRight:1,ArrowLeft:-1,ArrowDown:1,ArrowUp:-1,PageDown:1,PageUp:-1}[e.key];
+ if(!direction)return;
+ e.preventDefault();manual();move(direction,e.key==="ArrowRight"||e.key==="ArrowLeft")
 });
-window.addEventListener("resize",stars);stars();
 window.addEventListener("hashchange",routeChange);
 routeChange();
 })();

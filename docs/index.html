@@ -8,10 +8,10 @@
 <link rel="canonical" href="https://aqsyloo.github.io/Vanta/">
 <link rel="alternate" hreflang="ru" href="https://aqsyloo.github.io/Vanta/?lang=ru">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="spectra-fonts.css">
-<link rel="stylesheet" href="origin.css"><link rel="stylesheet" href="solar.css">
+<link rel="stylesheet" href="origin.css"><link rel="stylesheet" href="solar.css?v=flight1">
 <script>if(location.protocol==="file:")document.write('<script src="offline-worlds.js"><\/script>')</script>
-<script defer src="orbit.js"></script><script defer src="origin-orbit.js"></script>
-<script defer src="origin.js"></script>
+<script defer src="orbit.js"></script><script defer src="origin-orbit.js?v=flight1"></script>
+<script defer src="origin.js?v=flight1"></script>
 </head><body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
@@ -20,8 +20,9 @@
   <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
 </svg>
 <main>
+<div id="flight">
 <section id="home" class="cosmic">
-  <div class="space" aria-hidden="true"><canvas id="stars"></canvas><div class="bloom"></div>
+  <div class="space" aria-hidden="true"><canvas id="stars"></canvas><canvas id="nearStars"></canvas><div class="bloom"></div>
     <canvas id="cosmos"></canvas><canvas id="stillWorld" hidden></canvas>
   </div>
   <header class="frame"><a class="brand" href="#home" aria-label="VANTA Origin"><img src="mark.svg" alt="">VANTA</a>
@@ -39,7 +40,7 @@
         <a class="more" href="#tour"><span data-ru="Обзор браузера">See the browser</span><svg><use href="#arrow"/></svg></a>
       </div>
     </article>
-    <div class="navigationHint"><i></i><span data-ru="Листайте, чтобы сменить планету">Scroll to change planet</span></div>
+    <div class="navigationHint"><i></i><span data-ru="Прокручивайте, чтобы лететь">Scroll to fly</span></div>
     <div id="light" class="glass" role="group" aria-label="Planet controls">
       <button id="autoplay" aria-label="Play" aria-pressed="false">▶</button>
       <button id="freeze" aria-label="Pause rotation" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M20 11a8 8 0 1 0-2 6"/></svg></button>
@@ -48,6 +49,7 @@
     <div id="waypoint"><span></span><b></b></div>
   </div>
 </section>
+</div>
 
 <section class="frame tour" id="tour">
   <div class="info"><div class="eyebrow">VANTA　 /　 ORIGIN</div>
