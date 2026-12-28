@@ -380,7 +380,9 @@ adb shell wm density 300
 start
 screen restored
 grep -q 'https://example.org' capture/restored.xml
-tap restored 'Главная'
+tap restored 'Действия VANTA'
+screen tabletActions
+tap tabletActions 'Главная'
 screen tablet
 grep -q 'Начать поиск' capture/tablet.xml
 tap tablet 'Закладки'

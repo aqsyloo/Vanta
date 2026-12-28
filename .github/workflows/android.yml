@@ -10,7 +10,7 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 36
+    timeout-minutes: 44
     defaults:
       run:
         working-directory: android
@@ -59,7 +59,7 @@ jobs:
             android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
       - name: Run on an Android virtual device
-        timeout-minutes: 26
+        timeout-minutes: 34
         run: bash check-emulator.sh
       - uses: actions/upload-artifact@v4
         if: always()
