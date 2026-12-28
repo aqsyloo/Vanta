@@ -29,7 +29,9 @@ public final class BrowserActivity extends Activity {
         int draftStart,draftEnd;
         String url="", title="";
         WebView page;
-        boolean failed, loading, secret, pinned;
+        boolean failed, loading, secret, pinned, compactLight;
+        String language35="";
+        boolean media35;
         int scrollY,accent=MINT; volatile boolean except;
         long idleSince,lastPreview;
         String group="";
@@ -41,12 +43,12 @@ public final class BrowserActivity extends Activity {
     private Tab active;
     private boolean ru, wide;
     private SharedPreferences prefs;
-    private LinearLayout root, strip;
+    private LinearLayout root, strip, rightStrip, tabHeader;
     private FrameLayout content;
     private EditText address;
     private ImageButton back, next, refresh, star;
     private ProgressBar progress;
-    private HorizontalScrollView rail;
+    private HorizontalScrollView rail, rightRail;
 
     private String tr(String en,String russian) { return ru ? russian : en; }
     private int dp(int value) { return Math.round(value*getResources().getDisplayMetrics().density); }
@@ -71,7 +73,7 @@ public final class BrowserActivity extends Activity {
         surface.setCornerRadius(dp(radius));
         surface.setOrientation(GradientDrawable.Orientation.TL_BR);
         tintLens(surface,tint,opacity);
-        surface.setStroke(dp(1),0x51ffffff);
+        surface.setStroke(dp(1),prefs!=null&&finishIndex()==3?0x77e8faff:0x51ffffff);
         return surface;
     }
     private static final String[] FINISHES={"Crystal","Frost","Obsidian","Diamond"};
@@ -89,15 +91,37 @@ public final class BrowserActivity extends Activity {
             radio.setTextColor(WHITE);group.addView(radio,FILL,dp(46));
         }
         group.check(finishIndex()+1);view.addView(group,FILL,WRAP);
+        TextView label=text("",14,MINT);view.addView(label,FILL,dp(32));
+        SeekBar veil=new SeekBar(this);
+        veil.setContentDescription(tr("Transparency","Прозрачность"));veil.setMax(95);
+        veil.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar s,int v,boolean user){
+                label.setText(tr("Transparency","Прозрачность")+"  ·  "+v+"%");
+            }
+            public void onStartTrackingTouch(SeekBar s){}
+            public void onStopTrackingTouch(SeekBar s){}
+        });
+        int initial=prefs.getInt("glass",72);
+        label.setText(tr("Transparency","Прозрачность")+"  ·  "+initial+"%");
+        veil.setProgress(initial);view.addView(veil,FILL,dp(40));
+        Runnable refresh=()->{
+            boolean enabled=group.getCheckedRadioButtonId()==4&&!prefs.getBoolean("oled",false);
+            veil.setEnabled(enabled);label.setAlpha(enabled?1f:.5f);
+        };
+        group.setOnCheckedChangeListener((g,id)->refresh.run());refresh.run();
         Spinner motion=new Spinner(this);
         motion.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,
             new String[]{tr("Fast motion","Быстро"),tr("Smooth motion","Плавно"),tr("Gentle motion","Мягко")}));
         motion.setSelection(prefs.getInt("lumen.speed",1));view.addView(motion,FILL,dp(48));
-        showMenu(new AlertDialog.Builder(this).setTitle("Liquid Glass").setView(view)
+        CheckBox launch=new CheckBox(this);
+        launch.setText(tr("Launch animation · 3.5 s","Заставка · 3,5 с"));launch.setTextColor(WHITE);
+        launch.setChecked(prefs.getBoolean("launch34",true));view.addView(launch,FILL,dp(44));
+        ScrollView scroll=new ScrollView(this);scroll.addView(view);
+        showMenu(new AlertDialog.Builder(this).setTitle("HyperGlass").setView(scroll)
             .setNegativeButton(android.R.string.cancel,null)
             .setPositiveButton(tr("Apply","Применить"),(d,n)->{
-                prefs.edit().putInt("lumen.finish",group.getCheckedRadioButtonId()-1)
-                    .putInt("lumen.speed",Math.max(0,motion.getSelectedItemPosition())).apply();
+                prefs.edit().putInt("lumen.finish",group.getCheckedRadioButtonId()-1).putInt("glass",veil.getProgress())
+                    .putBoolean("launch34",launch.isChecked()).putInt("lumen.speed",Math.max(0,motion.getSelectedItemPosition())).apply();
                 layout();feedback();
             }));
     }
@@ -107,9 +131,12 @@ public final class BrowserActivity extends Activity {
         if(mode==2 || (prefs!=null && prefs.getBoolean("oled",false))){surface.setColor(0xff101116);return;}
         if(mode==1){surface.setColors(new int[]{0xfa434956,0xfa252935,0xfa303748});return;}
         if(mode==3){
-            int a=Math.max(138,alpha-20);
+            boolean dense=alpha>=244;
+            int transparency=Math.min(95,Math.max(0,prefs.getInt("glass",72)));
+            if(!dense)alpha=Math.max(65,Math.round(255-(255-alpha*.35f)*transparency/100f));
+            int a=dense?alpha-18:Math.max(40,alpha-Math.round(52*transparency/100f));
             surface.setColors(new int[]{
-                Color.argb(alpha,89+r,98+g,114+b),Color.argb(a,29+r,36+g,48+b),
+                Color.argb(alpha,113+r,120+g,146+b),Color.argb(a,29+r,36+g,48+b),
                 Color.argb(a,15+r,17+g,24+b),Color.argb(a,25+r,30+g,45+b),
                 Color.argb(alpha,47+r,72+g,91+b)});
             return;
@@ -171,6 +198,10 @@ public final class BrowserActivity extends Activity {
         if(Build.VERSION.SDK_INT>=30) getWindow().setDecorFitsSystemWindows(false);
         layout();
         handleLink(getIntent());
+        if(saved==null&&motionEnabled()&&prefs.getBoolean("launch34",true)&&getIntent().getData()==null&&
+           !Intent.ACTION_SEND.equals(getIntent().getAction())){
+            Launch34 launch=new Launch34();stage34.addView(launch,FILL,FILL);launch.play();
+        }
         if((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0
                 && getIntent().getBooleanExtra("VantaPhotoQA",false)){
             open();
@@ -192,9 +223,9 @@ public final class BrowserActivity extends Activity {
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         if(overviewWindow!=null)overviewWindow.dismiss();
-        if(wide!=(c.screenWidthDp>=600)) layout();
+        if(wide!=(c.screenWidthDp>=600)) layout(); else tabsView();
     }
-    private void layout() {clearMini();
+    private void layout() {leave36();clearMini();
         if(address!=null && address.hasFocus())unfocus();
         if(content!=null) content.removeAllViews();
         lastDownload=prefs.getLong("activeDownload",0);
@@ -207,13 +238,47 @@ public final class BrowserActivity extends Activity {
             v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
             return WindowInsets.CONSUMED;
         });
-        LinearLayout top=row(false);
-        top.addView(button(R.drawable.mark,tr("Home","Главная"),this::home));
+        LinearLayout top=new LightBar();
+        tabHeader=top;
+        top.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        top.setPadding(dp(4),dp(2),dp(4),dp(2));
         rail=new HorizontalScrollView(this);
-        rail.setHorizontalScrollBarEnabled(false);
-        strip=row(false);
-        rail.addView(strip,WRAP,FILL);
+        rightRail=new HorizontalScrollView(this);
+        strip=row(false);rightStrip=row(false);
+        strip.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+        rightStrip.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        for(HorizontalScrollView side:new HorizontalScrollView[]{rail,rightRail}){
+            side.setFillViewport(true);
+            side.setHorizontalScrollBarEnabled(false);
+            side.addView(side==rail?strip:rightStrip,WRAP,FILL);
+        }
         top.addView(rail,flex());
+        ImageButton mark=button(R.drawable.mark,tr("VANTA actions","Действия VANTA"),this::vantaActions);
+        GradientDrawable crystal=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{0xfff8fdff,0xffc7e6ff,0xffb3bdff});
+        crystal.setCornerRadius(dp(13));
+        crystal.setStroke(dp(1),0xbcf3faff);
+        mark.setBackground(new android.graphics.drawable.InsetDrawable(crystal,dp(3),dp(4),dp(3),dp(4)));
+        mark.setColorFilter(0xff14223d);
+        mark.setOnTouchListener((v,e)->{
+            if(!motionEnabled())return false;
+            boolean down=e.getActionMasked()==MotionEvent.ACTION_DOWN;
+            if(down||e.getActionMasked()==MotionEvent.ACTION_CANCEL||e.getActionMasked()==MotionEvent.ACTION_UP)
+                v.animate().rotationY(down?-24:0).scaleX(down?.89f:1).scaleY(down?.89f:1)
+                    .setDuration(duration(down?105:185)).setInterpolator(GLIDE).start();
+            return false;
+        });
+        mark.setOnHoverListener((v,e)->{
+            if(motionEnabled())v.animate().rotationY(e.getActionMasked()==MotionEvent.ACTION_HOVER_EXIT?0:15)
+                .setDuration(duration(170)).start();
+            return false;
+        });
+        mark.setPadding(dp(11),dp(11),dp(11),dp(11));
+        mark.setOnLongClickListener(v->{home();return true;});
+        LinearLayout.LayoutParams slotLogo=new LinearLayout.LayoutParams(dp(48),dp(48));
+        slotLogo.setMargins(dp(6),0,dp(6),0);
+        top.addView(mark,slotLogo);
+        top.addView(rightRail,flex());
         counter=new FrameLayout(this);
         tally=text("1",13,MINT);
         tally.setTypeface(Typeface.DEFAULT_BOLD);
@@ -227,13 +292,12 @@ public final class BrowserActivity extends Activity {
         counter.setOnClickListener(v->overview());
         counter.setOnLongClickListener(v->{feedback();switchMode();return true;});
         boolean left=prefs.getBoolean("leftTabs",false);
-        top.addView(counter,left?0:top.getChildCount(),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        if(wide)top.addView(counter,0,new LinearLayout.LayoutParams(dp(48),dp(48)));
         ImageButton plus=button(R.drawable.add,tr("New tab","Новая вкладка"),this::open);
         plus.setColorFilter(MINT);
-        top.addView(plus);
+        if(wide)top.addView(plus);
         top.setOnClickListener(v->compact(false));
-        if(wide)root.addView(top,FILL,dp(52));
-        else { top.removeView(counter);top.removeView(plus); }
+        root.addView(top,FILL,dp(52));
 
         LinearLayout bar=row(false), nav=row(false), field=row(false);
         addressBar=bar;addressLens=field;tools=nav;chromeHidden=false;scrollTravel=0;
@@ -276,7 +340,7 @@ public final class BrowserActivity extends Activity {
             for(int j=0;j<nav.getChildCount();j++)nav.getChildAt(j).setLayoutParams(flex());
             nav.setPadding(dp(5),0,dp(5),0);
         }
-        GradientDrawable glass=addressGlass=lens(26,MINT,218);
+        GradientDrawable glass=addressGlass=lens(17,MINT,218);
         field.setBackground(glass);field.setElevation(dp(6));
         ImageButton find=button(R.drawable.find,tr("Search","Поиск"),this::focusAddress);
         find.setColorFilter(FAINT);
@@ -426,7 +490,8 @@ public final class BrowserActivity extends Activity {
             LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(FILL,dp(52));
             slot.setMargins(dp(8),dp(2),dp(8),dp(6));root.addView(nav,slot);
         }
-        setContentView(root);
+        stage34=new FrameLayout(this);wallpaper34=null;
+        stage34.addView(root,FILL,FILL);setContentView(stage34);
         root.requestFocus();
         display();
     }
@@ -464,6 +529,12 @@ public final class BrowserActivity extends Activity {
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(root.getWindowToken(),0);
     }
     private String caption(Tab tab) {
+        if(tab.compactLight){
+            String name=tabTitle(tab);
+            if(tab.secret)return "◈";
+            if(tab.pinned)return "◆";
+            return name==null||name.isEmpty()||tab.url.isEmpty()?"＋":name.substring(0,name.offsetByCodePoints(0,1)).toUpperCase(Locale.ROOT);
+        }
         return (tab.pinned?"◆  ":"")+(tab.secret?"◈  ":"")+(tab.group.isEmpty()?"":tab.group+"  /  ")+tabTitle(tab);
     }
     private String tabTitle(Tab tab){
@@ -519,6 +590,13 @@ public final class BrowserActivity extends Activity {
     private LinearLayout addressBar,tools,addressLens;
     private Dialog overviewWindow;
     private volatile String[] extraHosts=new String[0];
+    private final BroadcastReceiver power35=new BroadcastReceiver(){
+        @Override public void onReceive(Context context,Intent intent){
+            if(!PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(intent.getAction()))return;
+            rate();for(Sky sky:skyViews)sky.invalidate();
+            restartIsland();
+        }
+    };
     private boolean eco(){
         return prefs.getBoolean("eco",false) || getSystemService(PowerManager.class).isPowerSaveMode();
     }
@@ -529,7 +607,7 @@ public final class BrowserActivity extends Activity {
         if(Build.VERSION.SDK_INT<30)return;
         WindowManager.LayoutParams params=getWindow().getAttributes();
         float fps=0;
-        Display display=getDisplay();
+        Display display=getWindow().getDecorView().getDisplay();
         if(display!=null){
             for(float speed:display.getSupportedRefreshRates())
                 if(speed<=(eco()?60.1f:144.1f))fps=Math.max(fps,speed);
@@ -540,7 +618,7 @@ public final class BrowserActivity extends Activity {
     private boolean chromeHidden;
     private int scrollTravel;
     private boolean motionEnabled(){
-        return !eco() && android.animation.ValueAnimator.areAnimatorsEnabled();
+        return prefs.getBoolean("motion37",true) && !eco() && android.animation.ValueAnimator.areAnimatorsEnabled();
     }
     private static final android.view.animation.PathInterpolator GLIDE=
         new android.view.animation.PathInterpolator(.22f,.80f,.24f,1f);
@@ -554,6 +632,7 @@ public final class BrowserActivity extends Activity {
         float scale=hide && !address.hasFocus() ? (wide?.985f:.96f) : 1f;
         addressLens.animate().scaleX(scale).scaleY(scale).setDuration(ms).setInterpolator(GLIDE).start();
         if(wide)return;
+        tabHeader.setVisibility(hide?View.GONE:View.VISIBLE);
         View dock=tools,bar=addressBar;
         float travel=tools.getHeight()>0?tools.getHeight():dp(60);
         boolean bottom=!prefs.getBoolean("addressTop",false);
@@ -601,16 +680,89 @@ public final class BrowserActivity extends Activity {
                     close(active);
                 }).show();
     }
+    private boolean eligible35(Tab t){
+        return t.page!=null&&t!=active&&!flow36.contains(t)&&!t.secret&&!t.pinned&&!t.failed&&!t.loading
+            &&!t.media35&&t.draft==null&&lastDownload==0;
+    }
+    private long idle41(){
+        return prefs.getBoolean("gaming41",false)?30000L:eco()?60000L:300000L;
+    }
+    private int limit41(){
+        int n=prefs.getInt("limit41",0);
+        return (n==2||n==4||n==8)?n:0;
+    }
+    private boolean overflow41(Tab tab){
+        int n=limit41();
+        if(n==0)return false;
+        int newer=0;
+        for(Tab item:tabs)if(eligible35(item)&&item.idleSince>tab.idleSince&&++newer>=n)return true;
+        return false;
+    }
+    private void powerPanel35(){
+        if(active.secret)return;
+        LinearLayout body=row(true);body.setGravity(Gravity.START);
+        body.setPadding(dp(18),dp(8),dp(18),dp(8));
+        boolean manual=prefs.getBoolean("eco",false);
+        boolean system=getSystemService(PowerManager.class).isPowerSaveMode();
+        int loaded=0,held=0;
+        for(Tab tab:tabs)if(!tab.secret&&tab!=active&&tab.page!=null){loaded++;if(!eligible35(tab))held++;}
+        body.addView(timeText(system?tr("Android power saver","Экономия заряда Android"):manual?
+            tr("Eco is on","Eco включён"):tr("Normal mode","Обычный режим"),18,MINT),FILL,WRAP);
+        boolean game=prefs.getBoolean("gaming41",false);
+        body.addView(timeText(tr("Idle check after ","Проверка простоя через ")+(idle41()/1000)+tr(" s"," с"),16,WHITE),FILL,WRAP);
+        body.addView(timeText(tr("Background pages","Фоновые страницы")+"  ·  "+loaded+"\n"+
+            tr("Excluded before page check","Исключены до проверки страницы")+"  ·  "+held,15,WHITE),FILL,WRAP);
+        body.addView(timeText(tr("Keep pinned tabs, drafts and media. Check forms and frames before unloading. Pause unloading during a system download.",
+            "Закреплённые вкладки, черновики и медиа защищены. Перед выгрузкой проверяем формы и фреймы. Во время системной загрузки выгрузка приостанавливается."),14,0xffc7cfdf),FILL,WRAP);
+        ScrollView scroll=new ScrollView(this);scroll.addView(body);
+        AlertDialog dialog=showMenu(new AlertDialog.Builder(this).setTitle("Smart Sleep  ·  Eco").setView(scroll).setNegativeButton(tr("Done","Готово"),null));
+        body.addView(new Space(this),FILL,dp(8));
+        body.addView(chip34("Gaming Boost  ·  "+(game?tr("On","Вкл"):tr("Off","Выкл")),game,()->{
+            if(active.secret)return;
+            prefs.edit().putBoolean("gaming41",!game).apply();
+            dialog.dismiss();powerPanel35();
+        }),FILL,dp(46));
+        body.addView(timeText(tr("Recent background pages","Недавние фоновые страницы"),14,WHITE),FILL,WRAP);
+        LinearLayout limits=row(false);
+        for(int n:new int[]{0,2,4,8}){
+            String value=n==0?tr("Off","Выкл"):""+n;
+            TextView button=chip34(value,limit41()==n,()->{
+                if(active.secret)return;
+                prefs.edit().putInt("limit41",n).apply();dialog.dismiss();powerPanel35();
+            });
+            button.setContentDescription("VANTA · "+value);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(42),1);lp.setMargins(dp(2),0,dp(2),0);limits.addView(button,lp);
+        }
+        body.addView(limits,FILL,WRAP);
+        body.addView(timeText(tr("Older pages are checked after 30 s. Protected pages stay open.","Более старые страницы проверяются через 30 с. Защищённые остаются открытыми."),13,FAINT),FILL,WRAP);
+        TextView net=timeText(tr("Current page · No data","Текущая страница · Нет данных"),14,MINT);
+        body.addView(net,FILL,WRAP);
+        WebView page=active.page;
+        if(page!=null && !active.url.isEmpty())page.evaluateJavascript("(()=>{try{let n=0;for(const k of ['navigation','resource'])for(const x of performance.getEntriesByType(k).slice(-2000))if(Number.isSafeInteger(x.transferSize)&&x.transferSize>0)n+=x.transferSize;return Math.min(n,1099511627776)}catch{return null}})()",raw->{
+            if(!dialog.isShowing()||active.secret||active.page!=page)return;
+            try{
+                long count=Long.parseLong(raw);
+                if(count>=0&&count<=1099511627776L)net.setText(tr("Page · received ≈ ","Страница · получено ≈ ")+android.text.format.Formatter.formatFileSize(this,count));
+            }catch(NumberFormatException ignored){}
+        });
+        body.addView(new Space(this),FILL,dp(8));
+        body.addView(chip34(manual?tr("Use system setting","Как в системе"):tr("Always use Eco","Всегда включать Eco"),true,()->{
+            if(active.secret)return;
+            prefs.edit().putBoolean("eco",!manual).apply();rate();
+            for(Sky sky:skyViews)sky.invalidate();
+            dialog.dismiss();powerPanel35();
+        }),FILL,dp(46));
+    }
     private void trimPages(boolean force){
         if(force)previews.evictAll();
-        long threshold=eco()?60000:300000;
+        long threshold=idle41();
         for(Tab tab:tabs){
             WebView web=tab.page;
-            if(web==null || active==tab || tab.secret || tab.pinned || tab.loading || tab.failed)continue;
-            if(!force && SystemClock.elapsedRealtime()-tab.idleSince<threshold)continue;
+            if(!eligible35(tab))continue;
+            if(!force && SystemClock.elapsedRealtime()-tab.idleSince<(overflow41(tab)?30000L:threshold))continue;
             String before=tab.url;
-            web.evaluateJavascript("document.querySelector('input:not([type=hidden]),textarea,[contenteditable=true],iframe,video,audio')===null",value->{
-                if("true".equals(value) && tab.page==web && tab!=active && !tab.pinned && !tab.loading && before.equals(tab.url)){
+            web.evaluateJavascript("document.designMode!=='on'&&!document.querySelector('input:not([type=hidden]),textarea,select,[contenteditable]:not([contenteditable=false]),iframe,video,audio')",value->{
+                if("true".equals(value)&&tab.page==web&&eligible35(tab)&&before.equals(tab.url)&&tabs.contains(tab)){
                     tab.scrollY=web.getScrollY();
                     dispose(tab);
                 }
@@ -644,7 +796,11 @@ public final class BrowserActivity extends Activity {
     }
     private boolean isStopped;
     @Override protected void onStop(){
+        hideLightPreview();
         isStopped=true;if(vault!=null)vault.lock();
+        timer.removeCallbacks(reflectAfter37);
+        if(tint37!=null)tint37.cancel();
+        content.animate().cancel();content.setAlpha(1);content.setTranslationY(0);
         if(active.secret && movie!=null)movie.dismiss();
         if(active.secret && prefs.getBoolean("bio",false)){
             if(overviewWindow!=null)overviewWindow.dismiss();
@@ -750,14 +906,51 @@ public final class BrowserActivity extends Activity {
         if(!tab.secret)hits.incrementAndGet();
         return new WebResourceResponse("text/plain","utf-8",new java.io.ByteArrayInputStream(new byte[0]));
     }
+    private String reflectionCode37;
+    private final Runnable reflectAfter37=()->{
+        if(active!=null&&active.page!=null&&active.page.isShown()&&!active.loading&&!eco())
+            reflect36(active,active.page,active.url);
+    };
+    private void reflect36(Tab tab,WebView web,String address){
+        if(tab!=active||tab.secret||isStopped||tab.failed||web!=tab.page||!allowed(address)||focusCover36||
+            !prefs.getBoolean("reflect37",true))return;
+        if(reflectionCode37==null){
+            try(java.io.InputStream in=getAssets().open("reflection37.js");java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+                byte[] buf=new byte[4096];
+                for(int n;(n=in.read(buf))!=-1;)out.write(buf,0,n);
+                reflectionCode37=out.toString("UTF-8");
+            }catch(java.io.IOException missing){reflectionCode37="''";}
+        }
+        web.evaluateJavascript(reflectionCode37,raw->{
+            if(isDestroyed()||isStopped||tab!=active||tab.secret||tab.page!=web||!address.equals(tab.url)||
+                !address.equals(web.getUrl())||!prefs.getBoolean("reflect37",true))return;
+            int color=Actions35.accent36(raw,MINT);
+            if(tab.accent==color)return;
+            tab.accent=color;if(active==tab)updateGlass();
+        });
+    }
+    private android.animation.ValueAnimator tint37;
+    private int currentTint37=MINT, targetTint37=MINT;
+    private int accent37(){return active.secret||!prefs.getBoolean("reflect37",true)?MINT:active.accent;}
     private void updateGlass(){
-        int accent=active.accent;
-        int opacity=prefs.getBoolean("oled",false)?255:255-prefs.getInt("glass",44);
+        int accent=accent37();
+        if(tabBeam!=null)paintTabAccent();
+        int opacity=prefs.getBoolean("oled",false)?255:finishIndex()==3?210:255-prefs.getInt("glass",72);
         // Use the luminance already measured while decoding. No per-frame reads.
         if (!prefs.getBoolean("oled",false) && active.url.isEmpty() && wallLoaded >= 0 && finishIndex()==3)
             opacity=Math.min(250,opacity+Math.max(0,wallLight-90)/3);
-        tintLens(addressGlass,accent,opacity);
-        addressGlass.setStroke(dp(1),address.hasFocus()?MINT:finishIndex()==3?0x80e0f2ff:0x51ffffff);
+        if(tint37!=null && (targetTint37!=accent||!motionEnabled()||active.secret))tint37.cancel();
+        if(currentTint37!=accent && motionEnabled() && !active.secret){
+            if(tint37==null||!tint37.isRunning()){
+                targetTint37=accent;
+                int alpha=opacity;
+                tint37=android.animation.ValueAnimator.ofArgb(currentTint37,accent);
+                tint37.addUpdateListener(a->{currentTint37=(int)a.getAnimatedValue();tintLens(addressGlass,currentTint37,alpha);});
+                tint37.setDuration(ms37()).start();
+            }
+        }else tintLens(addressGlass,currentTint37=accent,opacity);
+        addressGlass.setStroke(dp(1),address.hasFocus()?(active.secret?0xffd0acff:accent):finishIndex()==3?0x7dc7e7ff:0x51ffffff);
+        addressLens.setElevation(dp(address.hasFocus()?9:4));
     }
     private void advanced(){
         String site=EclipseVault.site(active.url),key="except:"+site;
@@ -768,9 +961,9 @@ public final class BrowserActivity extends Activity {
         showMenu(new AlertDialog.Builder(this).setTitle("Glass  /  "+hits.get()+tr(" blocked"," заблокировано"))
             .setItems(java.util.Arrays.copyOf(items,active.secret||site.isEmpty()?5:8),(dlg,i)->{
                 if(i==0){
-                    SeekBar slider=new SeekBar(this);slider.setMax(95);slider.setProgress(prefs.getInt("glass",44));
+                    SeekBar slider=new SeekBar(this);slider.setMax(95);slider.setProgress(prefs.getInt("glass",72));
                     new AlertDialog.Builder(this).setTitle(items[0]).setView(slider).setPositiveButton(android.R.string.ok,(d,n)->{
-                        prefs.edit().putInt("glass",slider.getProgress()).apply();updateGlass();
+                        prefs.edit().putInt("glass",slider.getProgress()).apply();layout();
                     }).show();
                 }else if(i==1||i==2||i==7){
                     String k=i==1?"oled":i==2?"cookies":key;
@@ -783,29 +976,364 @@ public final class BrowserActivity extends Activity {
                 else if(i==6)preview(active.url);
             }));
     }
+    // Flow reparents each tab's WebView. A split must not fork a page's history.
+    private final ArrayList<Tab> flow36=new ArrayList<>();
+    private boolean focusCover36;
+    private boolean daily36(){
+        if(!prefs.getBoolean("focusDaily36",false))return false;
+        int now=java.time.LocalTime.now().toSecondOfDay()/60;
+        return Actions35.period36(prefs.getInt("focusFrom36",540),prefs.getInt("focusTo36",600),now);
+    }
+    private boolean barred36(String url){
+        return (prefs.getLong("focusEnd36",0)>System.currentTimeMillis()||daily36())
+            &&Actions35.blocked36(url,prefs.getString("focusSites36",""));
+    }
+    private void end36(){
+        prefs.edit().putLong("focusEnd36",0).putBoolean("focusDaily36",false).apply();
+        tick36.run();
+    }
+    private final Runnable tick36=new Runnable(){
+        public void run(){
+            timer.removeCallbacks(this);
+            if(isStopped||isDestroyed()||active==null)return;
+            boolean changed=focusCover36!=barred36(active.url);
+            for(Tab t:flow36)if(barred36(t.url))changed=true;
+            if(mini!=null&&barred36(mini.getUrl()))clearMini();
+            if(changed)display();
+            long now=System.currentTimeMillis(),ms=prefs.getLong("focusEnd36",0)-now;
+            boolean daily=prefs.getBoolean("focusDaily36",false);
+            if(daily||ms>0)timer.postDelayed(this,Math.max(100,Math.min(ms>0?ms:60000,60000-now%60000)));
+        }
+    };
+    private String stamp36(int minutes){return String.format(Locale.ROOT,"%02d:%02d",minutes/60,minutes%60);}
+    private void focusMenu36(){
+        if(active.secret)return;
+        LinearLayout card=row(true);card.setPadding(dp(20),dp(15),dp(20),dp(10));
+        AlertDialog[] dlg=new AlertDialog[1];
+        long left=prefs.getLong("focusEnd36",0)-System.currentTimeMillis();
+        TextView title=text(tr("Focus","Фокус"),24,WHITE);title.setTypeface(Typeface.DEFAULT_BOLD);
+        card.addView(title,FILL,dp(45));
+        card.addView(text(left>0?tr("Timer · ","Таймер · ")+((left+59999)/60000)+tr(" min"," мин"):
+            daily36()?tr("Scheduled","По расписанию"):tr("Sites and subdomains, separated by spaces","Сайты и поддомены через пробел"),13,MINT),FILL,dp(38));
+        EditText sites=new EditText(this);
+        sites.setContentDescription(tr("Sites","Сайты"));sites.setHint("example.org");sites.setTextSize(15);sites.setTextColor(WHITE);
+        sites.setText(prefs.getString("focusSites36",Actions35.domains36(active.url)));sites.setMaxLines(3);
+        card.addView(sites,FILL,WRAP);
+        CheckBox daily=new CheckBox(this);daily.setText(tr("Every day","Каждый день"));daily.setTextColor(WHITE);
+        daily.setChecked(prefs.getBoolean("focusDaily36",false));card.addView(daily,FILL,dp(44));
+        int[] hours={prefs.getInt("focusFrom36",540),prefs.getInt("focusTo36",600)};
+        LinearLayout times=row(false);
+        for(int i=0;i<2;i++){
+            int ix=i;
+            TextView part=text(stamp36(hours[i]),17,MINT);part.setBackground(pill(0x20bbccff,14));
+            part.setContentDescription(tr(ix==0?"From":"Until",ix==0?"Начало":"Конец"));
+            part.setOnClickListener(v->new TimePickerDialog(this,(view,h,m)->{
+                hours[ix]=60*h+m;part.setText(stamp36(hours[ix]));
+            },hours[ix]/60,hours[ix]%60,true).show());
+            if(i==1)times.addView(text("–",16,MINT),dp(32),FILL);
+            times.addView(part,flex());
+        }
+        card.addView(times,FILL,dp(46));
+        CheckBox cinema=new CheckBox(this);cinema.setText(tr("Cinema · hide controls on scroll","Cinema · скрывать панели"));cinema.setTextColor(WHITE);
+        cinema.setChecked(prefs.getBoolean("cinema36",true));card.addView(cinema,FILL,dp(48));
+        java.util.function.IntConsumer start=minutes->{
+            String names=Actions35.domains36(sites.getText().toString());
+            if(names.isEmpty()&&(daily.isChecked()||minutes>0||left>0)){sites.setError(tr("Enter a domain","Введите домен"));return;}
+            if(daily.isChecked()&&hours[0]==hours[1]){flash(tr("Choose different times","Задайте разные часы"));return;}
+            SharedPreferences.Editor e=prefs.edit().putString("focusSites36",names).putBoolean("focusDaily36",daily.isChecked())
+                .putBoolean("cinema36",cinema.isChecked()).putInt("focusFrom36",hours[0]).putInt("focusTo36",hours[1]);
+            if(minutes>0)e.putLong("focusEnd36",System.currentTimeMillis()+minutes*60000L);
+            e.apply();dlg[0].dismiss();compact(false);tick36.run();
+        };
+        LinearLayout buttons=row(false);
+        for(int n:new int[]{15,25,45}){
+            if(buttons.getChildCount()>0)buttons.addView(new Space(this),dp(6),1);
+            buttons.addView(chip34(n+tr(" min"," мин"),n==25,()->start.accept(n)),flex());
+        }
+        card.addView(buttons,FILL,dp(46));card.addView(new Space(this),1,dp(10));
+        card.addView(chip34(tr("Save settings","Сохранить настройки"),false,()->start.accept(0)),FILL,dp(46));
+        if(left>0||daily36())card.addView(chip34(tr("Stop all","Остановить всё"),false,()->{dlg[0].dismiss();end36();}),FILL,dp(46));
+        ScrollView body=new ScrollView(this);body.addView(card);
+        dlg[0]=showMenu(new AlertDialog.Builder(this).setView(body).setNegativeButton(android.R.string.cancel,null));
+    }
+    private boolean ready36(Tab t){return t!=null&&!t.secret&&!t.failed&&tabs.contains(t)&&allowed(t.url)&&!barred36(t.url);}
+    private void leave36(){
+        if(flow36.isEmpty())return;
+        for(Tab t:flow36)if(t.page!=null){
+            if(t.page.getParent() instanceof ViewGroup)((ViewGroup)t.page.getParent()).removeView(t.page);
+            if(t!=active){t.idleSince=SystemClock.elapsedRealtime();t.page.onPause();}
+        }
+        flow36.clear();
+        content.removeAllViews();
+    }
+    private int ratio36(String key){return Math.max(30,Math.min(70,prefs.getInt(key,50)));}
+    private int ms37(){return Math.max(110,Math.min(560,prefs.getInt("ms37",220)));}
+    private int size37(){return Math.max(0,Math.min(2,prefs.getInt("size37",1)));}
+    private boolean bounce37(){return motionEnabled()&&prefs.getBoolean("spring37",true);}
+    private android.view.animation.Interpolator spring37(){
+        return new android.view.animation.OvershootInterpolator(ms37()<200?.4f:ms37()>300?2.45f:1.28f);
+    }
+    private void pop37(View item){
+        item.animate().cancel();item.setScaleX(1);item.setScaleY(1);
+        if(!bounce37())return;
+        item.setScaleX(.88f);item.setScaleY(.88f);
+        item.animate().scaleX(1).scaleY(1).setInterpolator(spring37()).setDuration(ms37()*3/2).start();
+    }
+    private LinearLayout sizeRow37(){
+        LinearLayout row=row(false);
+        row.addView(text(tr("Window","Окно"),14,MINT),flex());
+        TextView[] buttons=new TextView[3];
+        Runnable select=()->{
+            for(int i=0;i<3;i++){
+                boolean on=size37()==i;
+                buttons[i].setSelected(on);buttons[i].setTextColor(on?INK:WHITE);
+                buttons[i].setBackground(pill(on?0xffa4efda:0x26c7d4ff,13));
+            }
+        };
+        for(int i=0;i<3;i++){
+            int index=i;
+            String value="SML".substring(i,i+1);
+            buttons[i]=chip34(value,false,()->{prefs.edit().putInt("size37",index).apply();select.run();});
+            buttons[i].setContentDescription(tr("Window ","Окно ")+value);
+            row.addView(new Space(this),dp(5),1);row.addView(buttons[i],dp(46),dp(42));
+        }
+        select.run();return row;
+    }
+    private void motionMenu37(){
+        LinearLayout card=row(true),choices=row(false);
+        card.setPadding(dp(18),dp(15),dp(18),dp(8));
+        TextView heading=text("VANTA Motion",23,WHITE);heading.setTypeface(Typeface.DEFAULT_BOLD);
+        card.addView(heading,FILL,dp(45));
+        FrameLayout scene=new FrameLayout(this);
+        TextView sample=text("",16,WHITE);sample.setSingleLine(false);sample.setTypeface(Typeface.DEFAULT_BOLD);
+        sample.setBackground(lens(18,MINT,180));
+        scene.addView(sample,new FrameLayout.LayoutParams(dp(145),dp(74),Gravity.CENTER));
+        card.addView(scene,FILL,dp(116));
+        String[] names={tr("Quick","Быстро"),tr("Smooth","Плавно"),tr("Bouncy","Упруго")};
+        int[] ms={150,220,360};
+        TextView[] presets=new TextView[3];
+        TextView hint=text("",13,FAINT);hint.setSingleLine(false);
+        Runnable refresh=()->{
+            int i=ms37()==150?0:ms37()==360?2:1;
+            sample.setText(names[i]+"\n"+ms[i]+tr(" ms"," мс"));
+            GradientDrawable sky=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{new int[]{0xff197982,0xff4956a8,0xffad547a}[i],0xff172441,0xff111523});
+            sky.setCornerRadius(dp(20));scene.setBackground(sky);
+            for(int n=0;n<3;n++){
+                presets[n].setSelected(n==i);presets[n].setTextColor(n==i?INK:WHITE);
+                presets[n].setBackground(pill(n==i?0xffa4efda:0x26c7d4ff,13));
+            }
+            hint.setText(motionEnabled()?tr("Tap a preset to try it.","Нажмите режим для просмотра."):
+                tr("Motion paused by settings or Eco.","Анимации отключены в настройках или Eco."));
+            pop37(sample);
+        };
+        for(int i=0;i<3;i++){
+            int index=i;
+            presets[i]=chip34(names[i],false,()->{prefs.edit().putInt("ms37",ms[index]).apply();refresh.run();});
+            if(i>0)choices.addView(new Space(this),dp(5),1);
+            choices.addView(presets[i],flex());
+        }
+        choices.setPadding(0,dp(10),0,dp(4));card.addView(choices,FILL,dp(58));
+        card.addView(hint,FILL,dp(42));
+        String[] keys={"motion37","fade37","spring37","reflect37"};
+        String[] labels={tr("Motion","Анимации"),tr("Page transitions","Переходы страниц"),tr("Window spring","Пружина окна"),tr("Reflections","Отражения")};
+        for(int i=0;i<keys.length;i++){
+            String key=keys[i];
+            android.widget.Switch toggle=new android.widget.Switch(this);
+            toggle.setText(labels[i]);toggle.setContentDescription(labels[i]);toggle.setTextSize(15);toggle.setTextColor(WHITE);
+            toggle.setChecked(prefs.getBoolean(key,true));
+            toggle.setOnCheckedChangeListener((btn,on)->{
+                prefs.edit().putBoolean(key,on).apply();
+                if(key.equals("reflect37")){
+                    if(!on)active.accent=MINT;
+                    else if(active.page!=null)reflect36(active,active.page,active.url);
+                }
+                updateGlass();refresh.run();
+            });
+            card.addView(toggle,FILL,dp(46));
+        }
+        card.addView(sizeRow37(),FILL,dp(54));refresh.run();
+        ScrollView body=new ScrollView(this);body.addView(card);
+        showMenu(new AlertDialog.Builder(this).setView(body).setPositiveButton(android.R.string.ok,null));
+    }
+    private void flowMenu36(){
+        if(active.secret)return;
+        LinearLayout card=row(true);card.setPadding(dp(18),dp(16),dp(18),dp(12));
+        AlertDialog[] dlg=new AlertDialog[1];
+        ArrayList<Tab> chosen=new ArrayList<>(),options=new ArrayList<>();
+        if(ready36(active))options.add(active);
+        for(Tab t:tabs)if(t!=active&&ready36(t))options.add(t);
+        if(!flow36.isEmpty())for(Tab t:flow36){if(ready36(t))chosen.add(t);}
+        else chosen.addAll(options.subList(0,Math.min(2,options.size())));
+        TextView title=text("VANTA Flow",23,WHITE);title.setTypeface(Typeface.DEFAULT_BOLD);
+        card.addView(title,FILL,dp(44));
+        TextView help=text(options.size()<2?tr("Open two regular HTTPS pages","Откройте две обычные HTTPS-страницы"):
+            tr("Choose 2–4 tabs. ↗ floats a page.","Выберите 2–4 вкладки. ↗ открывает окно."),13,MINT);
+        help.setSingleLine(false);card.addView(help,FILL,dp(50));
+        final int[] axes={ratio36("flowX36"),ratio36("flowY36")};
+        TextView apply=chip34("",true,()->{
+            if(chosen.size()<2||active.secret)return;
+            prefs.edit().putInt("flowX36",axes[0]).putInt("flowY36",axes[1]).apply();
+            dlg[0].dismiss();mount36(chosen,false);
+        });
+        ArrayList<TextView> labels=new ArrayList<>();
+        Runnable refresh=()->{
+            for(int i=0;i<labels.size();i++){
+                Tab t=options.get(i);int ix=chosen.indexOf(t);
+                TextView v=labels.get(i);v.setText((ix<0?"+":""+(ix+1))+"    "+tabTitle(t));
+                v.setBackground(pill(ix<0?0x16ffffff:0x445d9ee7,14));v.setSelected(ix>=0);
+            }
+            String label=tr("Split","Разделить")+"  ·  "+chosen.size();
+            apply.setText(label);apply.setContentDescription(label);apply.setEnabled(chosen.size()>=2);
+            apply.setAlpha(apply.isEnabled()?1f:.45f);
+        };
+        LinearLayout list=row(true);
+        for(Tab t:options){
+            LinearLayout line=row(false);line.setPadding(0,dp(3),0,dp(3));
+            TextView select=chip34(tabTitle(t),false,()->{
+                if(!chosen.remove(t)&&chosen.size()<4)chosen.add(t);
+                refresh.run();
+            });
+            labels.add(select);select.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);select.setPadding(dp(14),0,0,0);
+            line.addView(select,flex());
+            if(t!=active&&ready36(active)){
+                TextView pop=chip34("↗",false,()->{
+                    dlg[0].dismiss();mount36(java.util.Arrays.asList(active,t),true);
+                });
+                pop.setContentDescription(tr("Float ","В окно ")+tabTitle(t));pop.setTextSize(20);
+                line.addView(new Space(this),dp(6),1);line.addView(pop,dp(48),FILL);
+            }
+            list.addView(line,FILL,dp(52));
+        }
+        ScrollView scroll=new ScrollView(this);scroll.addView(list);
+        card.addView(scroll,FILL,dp(52*Math.min(options.size(),4)));
+        if(options.size()>=2)for(int i=0;i<(options.size()>2?2:1);i++){
+            int k=i;LinearLayout line=row(false);
+            String name=k==0?tr("Width","Ширина"):tr("Height","Высота");
+            TextView ratio=text(name+"  "+axes[k]+"%",13,MINT);
+            SeekBar slider=new SeekBar(this);slider.setContentDescription(name);slider.setMax(40);slider.setProgress(axes[k]-30);
+            slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+                public void onProgressChanged(SeekBar s,int v,boolean user){axes[k]=v+30;ratio.setText(name+"  "+axes[k]+"%");}
+                public void onStartTrackingTouch(SeekBar s){}
+                public void onStopTrackingTouch(SeekBar s){}
+            });
+            line.addView(ratio,dp(104),FILL);line.addView(slider,flex());card.addView(line,FILL,dp(48));
+        }
+        refresh.run();
+        if(options.size()>=2)card.addView(sizeRow37(),FILL,dp(56));
+        if(options.size()>=2)card.addView(apply,FILL,dp(48));
+        if(!flow36.isEmpty())card.addView(chip34(tr("One tab","Одна вкладка"),false,()->{dlg[0].dismiss();display();}),FILL,dp(46));
+        ScrollView body=new ScrollView(this);body.addView(card);
+        dlg[0]=showMenu(new AlertDialog.Builder(this).setView(body).setNegativeButton(android.R.string.cancel,null));
+    }
+    private LinearLayout cell36(Tab t){
+        LinearLayout box=row(true);box.setPadding(dp(2),dp(2),dp(2),dp(2));
+        TextView title=chip34("↗  "+tabTitle(t),false,()->switchTo(t));title.setTextSize(12);
+        title.setContentDescription(tr("Expand ","Развернуть ")+tabTitle(t));
+        box.addView(title,FILL,dp(39));box.addView(t.page,new LinearLayout.LayoutParams(FILL,0,1));
+        return box;
+    }
+    private void mount36(java.util.List<Tab> chosen,boolean floating){
+        if(active.secret||chosen.size()<2||chosen.size()>4||new java.util.HashSet<>(chosen).size()!=chosen.size())return;
+        for(Tab t:chosen)if(!ready36(t))return;
+        switchTo(chosen.get(0));
+        clearMini();content.removeAllViews();
+        flow36.addAll(chosen);
+        for(Tab t:chosen){
+            if(t.page==null){t.page=buildPage(t);t.page.loadUrl(t.url);}
+            if(t.page.getParent() instanceof ViewGroup)((ViewGroup)t.page.getParent()).removeView(t.page);
+            if(!isStopped)t.page.onResume();
+        }
+        if(floating){
+            Tab other=chosen.get(1);
+            content.addView(active.page,FILL,FILL);
+            LinearLayout box=row(true),head=row(false);
+            box.setBackground(lens(20,accent37(),250));box.setClipToOutline(true);box.setElevation(dp(12));
+            TextView grip=text("≡   "+tabTitle(other),14,MINT);
+            drag36(box,grip);
+            head.addView(grip,flex());
+            TextView expand=chip34("↗",false,()->switchTo(other)),close=chip34("×",false,this::display);
+            expand.setContentDescription(tr("Return tab","Вернуть вкладку"));close.setContentDescription(tr("Hide window","Скрыть окно"));
+            TextView resize=chip34("SML".substring(size37(),size37()+1),false,()->{});
+            resize.setContentDescription(tr("Change window size","Изменить размер окна"));
+            resize.setOnClickListener(v->{
+                prefs.edit().putInt("size37",(size37()+1)%3).apply();
+                resize.setText("SML".substring(size37(),size37()+1));
+                fit37(box,box.getX()+box.getWidth()/2f>=content.getWidth()/2f,box.getY());pop37(box);
+            });
+            head.addView(resize,dp(44),FILL);
+            head.addView(expand,dp(44),FILL);head.addView(close,dp(44),FILL);
+            box.addView(head,FILL,dp(46));box.addView(other.page,new LinearLayout.LayoutParams(FILL,0,1));
+            content.addView(box,new FrameLayout.LayoutParams(1,1,Gravity.TOP|Gravity.LEFT));
+            fit37(box,true,dp(10));pop37(box);
+            View.OnLayoutChangeListener refit=(v,l,t,r,b,ol,ot,or,ob)->{
+                if(box.getParent()==content&&(or-ol!=r-l||ob-ot!=b-t))
+                    fit37(box,or<=ol||box.getX()+box.getWidth()/2f>=(or-ol)/2f,box.getY());
+            };
+            content.addOnLayoutChangeListener(refit);
+            box.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                public void onViewAttachedToWindow(View v){}
+                public void onViewDetachedFromWindow(View v){content.removeOnLayoutChangeListener(refit);}
+            });
+            return;
+        }
+        LinearLayout grid=row(false);
+        int x=ratio36("flowX36"),y=ratio36("flowY36");
+        for(int i=0;i<2;i++){
+            LinearLayout col=row(true);boolean pair=chosen.size()>i+2;
+            col.addView(cell36(chosen.get(i)),new LinearLayout.LayoutParams(FILL,0,pair?y:100));
+            if(pair)col.addView(cell36(chosen.get(i+2)),new LinearLayout.LayoutParams(FILL,0,100-y));
+            grid.addView(col,new LinearLayout.LayoutParams(0,FILL,i==0?x:100-x));
+        }
+        content.addView(grid,FILL,FILL);
+    }
+    private void fit37(LinearLayout box,boolean right,float y){
+        int w=content.getWidth(),h=content.getHeight(),s=size37();
+        if(w<=0||h<=0)return;
+        FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)box.getLayoutParams();
+        lp.width=Math.max(1,Math.min(w-dp(16),Math.min(dp(370+140*s),Math.max(dp(214),w*(66+s*14)/100))));
+        lp.height=Math.max(1,Math.min(h-dp(16),Math.min(dp(440+140*s),Math.max(dp(130),h*(42+s*18)/100))));
+        box.setLayoutParams(lp);
+        box.setTranslationX(right?w-lp.width-dp(8):dp(8));
+        box.setTranslationY(Math.max(0,Math.min(h-lp.height,y)));
+    }
+    private void drag36(LinearLayout box,TextView handle){
+        handle.setOnTouchListener(new View.OnTouchListener(){
+            float dx,dy;
+            public boolean onTouch(View v,MotionEvent e){
+                if(e.getActionMasked()==MotionEvent.ACTION_DOWN){
+                    box.animate().cancel();box.setScaleX(1);box.setScaleY(1);
+                    dx=box.getX()-e.getRawX();dy=box.getY()-e.getRawY();
+                }
+                if(e.getActionMasked()==MotionEvent.ACTION_MOVE){
+                    box.setX(Math.max(0,Math.min(content.getWidth()-box.getWidth(),dx+e.getRawX())));
+                    box.setY(Math.max(0,Math.min(content.getHeight()-box.getHeight(),dy+e.getRawY())));
+                }
+                if(e.getActionMasked()==MotionEvent.ACTION_UP && prefs.getBoolean("spring37",true)){
+                    float room=Math.max(0,content.getWidth()-box.getWidth());
+                    float x=box.getX()<room/2?Math.min(dp(8),room):Math.max(0,room-dp(8));
+                    if(bounce37())box.animate().x(x).setInterpolator(spring37()).setDuration(ms37()*3/2)
+                        .setUpdateListener(a->box.setX(Math.max(0,Math.min(room,box.getX())))).start();
+                    else box.setX(x);
+                }
+                return true;
+            }
+        });
+    }
     private void clearMini(){
         if(mini==null)return;
         LinearLayout parent=(LinearLayout)mini.getParent();
         parent.removeView(mini);content.removeView(parent);
         mini.stopLoading();mini.destroy();mini=null;
     }
-    private void preview(String url){
-        if(!allowed(url)||active.secret)return;
+    private void preview(String url){preview(url,false);}
+    private void preview(String url,boolean app){
+        if(!allowed(url)||active.secret||barred36(url))return;
         clearMini();
-        LinearLayout box=row(true);box.setBackground(lens(24,active.accent,248));box.setClipToOutline(true);box.setElevation(dp(14));
+        LinearLayout box=row(true);box.setBackground(lens(24,accent37(),248));box.setClipToOutline(true);box.setElevation(dp(14));
         LinearLayout header=row(false);
         TextView handle=text("≡   "+Uri.parse(url).getHost(),14,MINT);
-        handle.setOnTouchListener(new View.OnTouchListener(){
-            float dx,dy;
-            public boolean onTouch(View v,MotionEvent e){
-                if(e.getActionMasked()==MotionEvent.ACTION_DOWN){dx=box.getX()-e.getRawX();dy=box.getY()-e.getRawY();}
-                if(e.getActionMasked()==MotionEvent.ACTION_MOVE){
-                    box.setX(Math.max(0,Math.min(content.getWidth()-box.getWidth(),dx+e.getRawX())));
-                    box.setY(Math.max(0,Math.min(content.getHeight()-box.getHeight(),dy+e.getRawY())));
-                }
-                return true;
-            }
-        });
+        drag36(box,handle);
         header.addView(handle,flex());
         TextView expand=text("↗",20,WHITE),close=text("×",24,WHITE);
         expand.setContentDescription(tr("Open in new tab","Открыть в новой вкладке"));
@@ -826,12 +1354,13 @@ public final class BrowserActivity extends Activity {
         if(profiles)WebViewCompat.setProfile(mini,"eclipse-preview");
         mini.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         mini.getSettings().setAllowFileAccess(false);mini.getSettings().setAllowContentAccess(false);
+        if(app){mini.getSettings().setJavaScriptEnabled(true);mini.getSettings().setDomStorageEnabled(true);}
         mini.setWebViewClient(new WebViewClient(){
             @Override public boolean onRenderProcessGone(WebView view,android.webkit.RenderProcessGoneDetail detail){
                 if(view==mini){mini=null;content.removeView(box);}
                 box.removeView(view);view.destroy();return true;
             }
-            public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return !allowed(r.getUrl().toString());}
+            public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return !allowed(r.getUrl().toString())||barred36(r.getUrl().toString());}
             public void onPageStarted(WebView w,String target,Bitmap b){handle.setText("≡   "+Uri.parse(target).getHost());}
             public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
                 String h=r.getUrl().getHost();
@@ -856,6 +1385,7 @@ public final class BrowserActivity extends Activity {
         public void run(){
             if(isStopped||isDestroyed()||active==null)return;
             timer.postDelayed(this,gameEnd!=0||lastDownload!=0?900:2600);
+            if(!eco()&&!active.secret&&active.page!=null&&!active.loading&&active.page.isShown()&&!focusCover36&&hasWindowFocus())reflect36(active,active.page,active.url);
             if(lastDownload!=0 && !active.secret){
                 long job=lastDownload;
                 java.util.concurrent.CompletableFuture.supplyAsync(()->{
@@ -873,8 +1403,10 @@ public final class BrowserActivity extends Activity {
                 badge(left==0?tr("Time!   ×","Время!   ×"):String.format(Locale.ROOT,"◷    %02d:%02d    ×",left/60,left%60),()->{gameEnd=0;restartIsland();});
             }else if(active.page!=null&&!active.secret&&!active.loading){
                 Tab tab=active;
-                tab.page.evaluateJavascript("(()=>{const e=document.querySelector('audio,video');return !e||e.ended||(e.paused&&!e.currentTime)?0:e.paused?1:2})()",v->{
-                    if(active!=tab||gameEnd!=0||lastDownload!=0)return;
+                WebView source=tab.page;String address35=tab.url;
+                source.evaluateJavascript("(()=>{const e=document.querySelector('audio,video');return !e||e.ended||(e.paused&&!e.currentTime)?0:e.paused?1:2})()",v->{
+                    if(active!=tab||source!=tab.page||!address35.equals(tab.url)||tab.loading||gameEnd!=0||lastDownload!=0)return;
+                    tab.media35="2".equals(v)||"1".equals(v);
                     if("2".equals(v)||"1".equals(v))badge(("2".equals(v)?"Ⅱ    ":"▶    ")+tab.title,()->{
                         if(tab==active&&tab.page!=null)tab.page.evaluateJavascript("(()=>{const e=document.querySelector('audio,video');if(e)e.paused?e.play():e.pause()})()",null);
                         restartIsland();
@@ -1207,30 +1739,145 @@ public final class BrowserActivity extends Activity {
         window.setLayout(FILL,FILL);
         if(motion){sheet.setAlpha(.45f);sheet.setTranslationY(dp(14));sheet.animate().alpha(1).translationY(0).setDuration(205).setInterpolator(new android.view.animation.PathInterpolator(.22f,.8f,.28f,1)).start();}
     }
+    // Both scrolling halves sit on one stationary sheet. Keep the 48dp touch targets.
+    private final class LightBar extends LinearLayout {
+        private final Paint gleam=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Matrix shineAt=new Matrix();
+        private final Shader shine=new LinearGradient(-dp(65),0,dp(65),0,
+            new int[]{0x00ffffff,0xd4e7faff,0x00ffffff},null,Shader.TileMode.CLAMP);
+        private float lightX=-1;
+        LightBar(){super(BrowserActivity.this);setOrientation(HORIZONTAL);setGravity(Gravity.CENTER);}
+        private void track(MotionEvent e){
+            if(!motionEnabled())return;
+            int action=e.getActionMasked();
+            lightX=action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_HOVER_EXIT?-1:e.getX();
+            invalidate();
+        }
+        @Override public boolean dispatchTouchEvent(MotionEvent e){track(e);return super.dispatchTouchEvent(e);}
+        @Override public boolean dispatchHoverEvent(MotionEvent e){track(e);return super.dispatchHoverEvent(e);}
+        @Override protected void dispatchDraw(Canvas canvas){
+            super.dispatchDraw(canvas);
+            if(lightX<0||!motionEnabled())return;
+            shineAt.setTranslate(lightX,0);shine.setLocalMatrix(shineAt);
+            gleam.setShader(shine);
+            canvas.drawRect(dp(18),dp(2),getWidth()-dp(18),dp(3),gleam);
+        }
+    }
+    private PopupWindow lightPreview;
+    private void hideLightPreview(){
+        if(lightPreview!=null){lightPreview.dismiss();lightPreview=null;}
+    }
+    private LinearLayout previewLight(Tab tab){
+        LinearLayout box=row(true);
+        box.setBackground(lens(17,tab.accent,245));
+        box.setPadding(dp(9),dp(9),dp(9),dp(9));
+        Bitmap image=tab.secret?null:previews.get(tab);
+        if(image!=null&&!image.isRecycled()){
+            ImageView thumbnail=new ImageView(this);
+            thumbnail.setImageBitmap(image);
+            thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            box.addView(thumbnail,FILL,dp(112));
+        }
+        TextView title=text(tab.secret?tr("Private","Приватная вкладка"):tabTitle(tab),13,WHITE);
+        title.setSingleLine();title.setEllipsize(TextUtils.TruncateAt.END);
+        box.addView(title,FILL,dp(32));
+        return box;
+    }
+    private View.DragShadowBuilder lightShadow(Tab tab,View original){
+        if(tab.secret)return new View.DragShadowBuilder(original);
+        LinearLayout card=previewLight(tab);
+        card.measure(View.MeasureSpec.makeMeasureSpec(dp(196),View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(dp(180),View.MeasureSpec.AT_MOST));
+        card.layout(0,0,card.getMeasuredWidth(),card.getMeasuredHeight());
+        return new View.DragShadowBuilder(original){
+            @Override public void onProvideShadowMetrics(Point size,Point touch){
+                size.set(card.getWidth(),card.getHeight());touch.set(card.getWidth()/2,card.getHeight()-dp(8));
+            }
+            @Override public void onDrawShadow(Canvas canvas){card.draw(canvas);}
+        };
+    }
+    private GradientDrawable tabBeam,tabPool;
+    private android.graphics.drawable.ClipDrawable lightFill;
+    private void lightProgress(int n){
+        if(lightFill!=null)lightFill.setLevel(Math.max(600,Math.min(10000,n*100)));
+    }
+    private int beamTint;
+    private void paintTabAccent(){
+        int tint=active.secret?0xffd0acff:accent37();
+        int light=Color.rgb((Color.red(tint)+145)/2,(Color.green(tint)+213)/2,(Color.blue(tint)+255)/2);
+        if(beamTint==light)return;
+        beamTint=light;
+        int clear=light&0xffffff;
+        tabBeam.setColors(new int[]{clear,light,0xfff8feff,light,clear});
+        tabPool.setColors(new int[]{0x09ebf8ff,0x10d2eaff,clear|0x4d000000});
+    }
+    private void tabMaterial(){
+        boolean solid=finishIndex()==2||prefs.getBoolean("oled",false);
+        GradientDrawable bar;
+        if(solid)bar=pill(0xff101116,17);
+        else if(finishIndex()==1)bar=lens(17,MINT,240);
+        else {
+            int veil=255-Math.min(95,Math.max(0,prefs.getInt("glass",72)));
+            bar=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{
+                0xdd3c4c6b,(veil<<24)|0x00162340,(veil<<24)|0x000c132b,0xc9323c61});
+            bar.setCornerRadius(dp(17));
+        }
+        bar.setStroke(Math.max(1,dp(1)),solid?0x28ffffff:0x61dceaff);
+        tabHeader.setBackground(new android.graphics.drawable.InsetDrawable(bar,dp(3),dp(2),dp(3),dp(2)));
+        tabHeader.setPadding(dp(4),dp(2),dp(4),dp(2));
+    }
     private void tabsView() {
-        strip.removeAllViews();
+        hideLightPreview();lightFill=null;
+        boolean switched=active!=null && (active.caption==null||!active.caption.isSelected());
+        tabPool=null;tabBeam=null;
+        tabMaterial();
+        strip.removeAllViews();rightStrip.removeAllViews();
+        for(Tab tab:tabs)tab.caption=null;
         ArrayList<Tab> visible=visibleTabs();
         updateCount(visible.size());
-        if(!wide){
-            for(Tab tab:tabs)tab.caption=null;
-            address.setContentDescription(active.pinned ? "◆ "+tr("Pinned","Закреплено") : null);
-            return;
-        }
+        if(!wide)address.setContentDescription(active.pinned ? "◆ "+tr("Pinned","Закреплено") : null);
+        int split=Mirage.leftCount(visible.size());
+        int usable=(getResources().getConfiguration().screenWidthDp-(wide?164:68))/2;
+        int width=Mirage.chipWidth(usable,visible.size());
+        int position=0;
         for(Tab tab:visible) {
             LinearLayout chip=row(false);
-            tab.caption=text(caption(tab),14,tab==active?WHITE:FAINT);
-            tab.caption.setGravity(Gravity.CENTER_VERTICAL);
-            tab.caption.setPadding(dp(12),0,0,0);
+            tab.compactLight=tab!=active && visible.size()>=5 && split*112>usable;
+            int cardWidth=tab.compactLight?dp(58):dp(width);
+            tab.caption=text(caption(tab),width<150?12:14,tab==active?WHITE:0xffcedbef);
+            tab.caption.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            tab.caption.setSingleLine(true);tab.caption.setEllipsize(TextUtils.TruncateAt.END);
+            tab.caption.setSelected(active==tab);
+            tab.caption.setContentDescription(tabTitle(tab));
+            tab.caption.setGravity(tab.compactLight?Gravity.CENTER:Gravity.CENTER_VERTICAL);
+            tab.caption.setPadding(tab.compactLight?0:dp(12),0,0,0);
+            tab.caption.setOnHoverListener((v,e)->{
+                if(e.getActionMasked()==MotionEvent.ACTION_HOVER_EXIT)hideLightPreview();
+                if(e.getActionMasked()==MotionEvent.ACTION_HOVER_ENTER && !tab.secret && !active.secret && tab!=active && v.isAttachedToWindow()){
+                    hideLightPreview();
+                    lightPreview=new PopupWindow(previewLight(tab),dp(218),WRAP,false);
+                    lightPreview.setTouchable(false);
+                    lightPreview.showAsDropDown(v,0,dp(5));
+                }
+                return false;
+            });
             tab.caption.setOnClickListener(v->{if(active!=tab)switchTo(tab);else compact(false);});
             tab.caption.setOnLongClickListener(v->{
                 feedback();
-                return v.startDragAndDrop(ClipData.newPlainText("VANTA","tab"),new View.DragShadowBuilder(v),tab,0);
+                hideLightPreview();
+                return v.startDragAndDrop(ClipData.newPlainText("VANTA","tab"),lightShadow(tab,v),tab,0);
             });
             chip.setOnDragListener((v,e)->{
                 if(!(e.getLocalState() instanceof Tab from) || from.secret!=tab.secret || from.pinned!=tab.pinned)return false;
                 switch(e.getAction()){
-                    case DragEvent.ACTION_DRAG_ENTERED:v.setAlpha(.48f);break;
-                    case DragEvent.ACTION_DRAG_EXITED:case DragEvent.ACTION_DRAG_ENDED:v.setAlpha(1);break;
+                    case DragEvent.ACTION_DRAG_ENTERED:
+                    case DragEvent.ACTION_DRAG_EXITED:
+                    case DragEvent.ACTION_DRAG_ENDED:
+                        boolean hot=e.getAction()==DragEvent.ACTION_DRAG_ENTERED&&from!=tab;
+                        v.setAlpha(hot?.68f:1);
+                        if(motionEnabled())v.animate().scaleX(hot?.9f:1f).translationY(hot?-dp(2):0)
+                            .setDuration(duration(145)).setInterpolator(GLIDE).start();
+                        break;
                     case DragEvent.ACTION_DROP:
                         int to=tabs.indexOf(tab);
                         if(from!=tab && to>=0 && tabs.remove(from)){tabs.add(to,from);tabsView();save();feedback();}
@@ -1246,25 +1893,56 @@ public final class BrowserActivity extends Activity {
                     return false;
                 }
             });
-            int width=Math.max(142,Math.min(224,
-                (getResources().getConfiguration().screenWidthDp-144)/Math.max(1,visible.size())));
-            chip.addView(tab.caption,dp(width-48),FILL);
-            chip.addView(button(R.drawable.close,tr("Close tab","Закрыть вкладку"),()->close(tab)));
-            LinearLayout wrap=row(true);
-            chip.setBackground(tab==active?lens(22,tab.accent,215):pill(INK,22));
-            wrap.addView(chip,WRAP,dp(46));
-            View indicator=new View(this);
-            indicator.setBackgroundColor(tab==active?MINT:INK);
-            wrap.addView(indicator,dp(width-32),dp(2));
-            strip.addView(wrap,WRAP,FILL);
-        }
-        rail.post(()->{
-            int i=visible.indexOf(active);
-            View chip=strip.getChildAt(i);
-            if(chip!=null){
-                int left=chip.getLeft()+(chip.getWidth()-rail.getWidth())/2;
-                if(motionEnabled())rail.smoothScrollTo(left,0);else rail.scrollTo(left,0);
+            chip.setPadding(0,0,dp(2),0);
+            chip.addView(tab.caption,flex());
+            if(!tab.compactLight){
+                ImageButton closeTab=button(R.drawable.close,tr("Close tab","Закрыть вкладку"),()->{
+                    if(!motionEnabled()){close(tab);return;}
+                    chip.animate().cancel();
+                    chip.animate().scaleX(.62f).scaleY(.75f).alpha(0).setDuration(duration(125))
+                        .setInterpolator(GLIDE).withEndAction(()->close(tab)).start();
+                });
+                closeTab.setPadding(dp(15),dp(15),dp(15),dp(15));
+                closeTab.setColorFilter(tab==active?WHITE:0xffbbc9df);
+                chip.addView(closeTab);
             }
+            LinearLayout wrap=row(true);
+            wrap.addView(chip,FILL,FILL);
+            if(tab==active){
+                tabPool=new GradientDrawable();
+                tabPool.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+                tabPool.setCornerRadius(dp(11));
+                tabBeam=new GradientDrawable();
+                tabBeam.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);
+                beamTint=0;paintTabAccent();
+                lightFill=new android.graphics.drawable.ClipDrawable(tabBeam,Gravity.LEFT,android.graphics.drawable.ClipDrawable.HORIZONTAL);
+                android.graphics.drawable.LayerDrawable activeGlass=new android.graphics.drawable.LayerDrawable(
+                    new android.graphics.drawable.Drawable[]{tabPool,lightFill});
+                lightProgress(tab.loading && tab.page!=null?tab.page.getProgress():100);
+                activeGlass.setLayerInset(0,dp(2),dp(3),dp(2),dp(3));
+                activeGlass.setLayerHeight(1,dp(2));
+                activeGlass.setLayerGravity(1,Gravity.BOTTOM|Gravity.FILL_HORIZONTAL);
+                activeGlass.setLayerInset(1,dp(6),0,dp(6),dp(3));
+                wrap.setBackground(activeGlass);
+                if(switched&&motionEnabled()){
+                    wrap.setAlpha(.68f);wrap.setScaleX(.77f);wrap.setPivotX(position<split?cardWidth:0);
+                    wrap.animate().alpha(1).scaleX(1).setInterpolator(GLIDE).setDuration(duration(205)).start();
+                }
+            }
+            (position++<split?strip:rightStrip).addView(wrap,cardWidth,FILL);
+        }
+        final int index=visible.indexOf(active);
+        final Tab expected=active;
+        tabHeader.addOnLayoutChangeListener(new View.OnLayoutChangeListener(){
+          @Override public void onLayoutChange(View header,int l,int t,int r,int b,int oldL,int oldT,int oldR,int oldB){
+            header.removeOnLayoutChangeListener(this);
+            if(active!=expected||index<0)return;
+            HorizontalScrollView side=index<split?rail:rightRail;
+            View chip=index<split?strip.getChildAt(index):rightStrip.getChildAt(index-split);
+            if(chip==null)return;
+            int x=chip.getLeft()+(chip.getWidth()-side.getWidth())/2;
+            if(motionEnabled())side.smoothScrollTo(x,0);else side.scrollTo(x,0);
+          }
         });
     }
     // Never hold a live page in the undo stack. Only regular, detached tab metadata.
@@ -1374,8 +2052,9 @@ public final class BrowserActivity extends Activity {
         switchTo(tab);
     }
     private void switchTo(Tab tab) {
-        unfocus();
-        if(active!=null && active!=tab){
+        boolean changed=active!=null && active!=tab;
+        leave36();unfocus();
+        if(changed){
             if(active.page!=null){if(overviewWindow==null)capture(active);active.page.onPause();}
             if(active.secret&&!tab.secret)active.draft=null;
             active.idleSince=SystemClock.elapsedRealtime();
@@ -1383,13 +2062,20 @@ public final class BrowserActivity extends Activity {
         }
         active=tab;scrollTravel=0;save();
         if(active.page!=null&&!isStopped) active.page.onResume();
-        // Do not dim and rescale an entire WebView on every tap.
-        content.animate().cancel();
+        content.animate().cancel();content.setAlpha(1);
         content.setTranslationX(0);content.setTranslationY(0);
         content.setScaleX(1);content.setScaleY(1);
         display();
+        if(changed&&tab.page!=null&&!tab.loading)reveal37(tab);
+    }
+    private void reveal37(Tab tab){
+        if(active!=tab||isStopped||!flow36.isEmpty()||!motionEnabled()||!prefs.getBoolean("fade37",true))return;
+        content.animate().cancel();
+        content.setTranslationY(dp(5));content.setAlpha(.38f);
+        content.animate().alpha(1).translationY(0).setDuration(ms37()).setInterpolator(GLIDE).start();
     }
     private void dispose(Tab tab) {
+        if(flow36.contains(tab)){leave36();if(active!=tab&&active.page!=null)content.addView(active.page,FILL,FILL);}
         previews.remove(tab);
         if(tab.page==null) return;
         WebView web=tab.page;
@@ -1426,12 +2112,96 @@ public final class BrowserActivity extends Activity {
         for(Tab t:tabs) if(t.secret==active.secret && t.url.isEmpty()) { switchTo(t);return; }
         open();
     }
-    private void display() {clearMini();updateIndicator();updateGlass();island.setVisibility(View.GONE);
+    private FrameLayout stage34;
+    private Sky wallpaper34;
+    private void underlay34(){
+        if(wallpaper34!=null){stage34.removeView(wallpaper34);wallpaper34=null;}
+        if(active.page==null&&!active.failed&&!active.secret&&finishIndex()!=2&&!prefs.getBoolean("oled",false)){
+            root.setBackgroundColor(Color.TRANSPARENT);
+            wallpaper34=new Sky();stage34.addView(wallpaper34,0,new FrameLayout.LayoutParams(FILL,FILL));
+        }else root.setBackgroundColor(prefs.getBoolean("oled",false)?Color.BLACK:INK);
+    }
+    // Draw the two wings and tail from the actual launcher vector. No video or network asset.
+    final class Launch34 extends View{
+        private final android.graphics.drawable.Drawable v=getDrawable(R.drawable.mark).mutate();
+        private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+        float phase;
+        private android.animation.ValueAnimator anim;
+        private int lastWidth;
+        private Shader glow;
+        Launch34(){
+            super(BrowserActivity.this);
+            setContentDescription(tr("Skip intro","Пропустить заставку"));
+            setClickable(true);setOnClickListener(t->dismiss());
+        }
+        void play(){
+            anim=android.animation.ValueAnimator.ofFloat(0f,1f);
+            anim.setDuration(3500);
+            anim.setInterpolator(new android.view.animation.LinearInterpolator());
+            anim.addUpdateListener(t->{phase=(float)t.getAnimatedValue();invalidate();if(phase>=1)dismiss();});
+            anim.start();
+        }
+        void dismiss(){
+            if(anim!=null){anim.removeAllUpdateListeners();anim.cancel();anim=null;}
+            if(getParent() instanceof ViewGroup parent)parent.removeView(this);
+        }
+        @Override protected void onDetachedFromWindow(){
+            if(anim!=null){anim.removeAllUpdateListeners();anim.cancel();anim=null;}
+            super.onDetachedFromWindow();
+        }
+        private float ease(float start,float end){
+            float f=Math.max(0,Math.min(1,(phase-start)/(end-start)));return f*f*(3-2*f);
+        }
+        @Override protected void onDraw(Canvas c){
+            float x=getWidth()/2f,y=getHeight()*.47f;
+            int side=Math.max(1,Math.min(dp(142),Math.round(getWidth()*.36f)));
+            if(side!=lastWidth){lastWidth=side;glow=new RadialGradient(0,0,side*1.95f,
+                new int[]{0xff484783,0xff1a203e,0xff080a14},null,Shader.TileMode.CLAMP);}
+            setAlpha(1-ease(.84f,1));
+            c.drawColor(0xff080a14);c.translate(x,y);
+            ink.setShader(glow);c.drawRect(-x,-y,x,getHeight()-y,ink);ink.setShader(null);
+            float join=ease(.03f,.38f),flare=ease(.32f,.72f);
+            c.save();float scale=.78f+.22f*join+.06f*flare;c.scale(scale,scale);
+            ink.setStyle(Paint.Style.STROKE);ink.setStrokeWidth(dp(1));
+            ink.setColor(Color.argb((int)(86*join*(1-flare)),186,222,255));
+            c.drawCircle(0,0,side*(.42f+.61f*flare),ink);ink.setStyle(Paint.Style.FILL);
+            v.setBounds(-side/2,-side/2,side/2,side/2);
+            for(int i=-1;i<=1;i++){
+                c.save();
+                float amount=i==0?ease(.18f,.46f):join;
+                c.translate(i*side*.5f*(1-amount),side*(i==0?.4f:-.15f)*(1-amount));
+                if(i==0)c.clipRect(-side,side*.114f,side,side);
+                else c.clipRect(i<0?-side:0,-side,i<0?0:side,side*.114f);
+                v.setAlpha((int)(255*amount));v.draw(c);c.restore();
+            }
+            float glint=(float)Math.sin(Math.PI*flare);
+            ink.setColor(Color.argb((int)(206*glint),210,244,255));
+            float px=side*(flare-.5f);c.drawCircle(px,-side*.1f,dp(2),ink);
+            ink.setAlpha((int)(90*glint));c.drawRect(px-side*.34f,-side*.1f,px+side*.34f,-side*.1f+1,ink);
+            c.restore();
+            ink.setColor(Color.argb((int)(245*ease(.32f,.55f)),242,249,255));
+            ink.setTextAlign(Paint.Align.CENTER);ink.setTypeface(Typeface.DEFAULT_BOLD);
+            ink.setTextSize(dp(21));ink.setLetterSpacing(.24f);
+            c.drawText("VANTA",0,side*.76f+dp(8)*(1-ease(.32f,.55f)),ink);
+        }
+    }
+    private void display() {leave36();underlay34();clearMini();updateIndicator();updateGlass();island.setVisibility(View.GONE);
         compact(false);
         if(active.secret)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         address.setImportantForAutofill(active.secret?View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS:View.IMPORTANT_FOR_AUTOFILL_AUTO);
         address.setImeOptions(EditorInfo.IME_ACTION_GO|EditorInfo.IME_FLAG_NO_EXTRACT_UI|(active.secret?EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING:0));
+        boolean covered=focusCover36;focusCover36=barred36(active.url);
+        if(focusCover36){
+            tabsView();sync();content.removeAllViews();
+            if(active.page!=null)active.page.onPause();
+            LinearLayout paused=row(true);paused.setBackgroundColor(INK);
+            paused.addView(text(tr("Focus","Фокус"),24,MINT),FILL,dp(56));
+            paused.addView(text(tr("Site paused","Доступ приостановлен"),15,WHITE),FILL,dp(48));
+            paused.addView(chip34(tr("Stop all","Остановить всё"),true,this::end36),dp(205),dp(48));
+            content.addView(paused,FILL,FILL);return;
+        }
+        if(covered&&active.page!=null&&!isStopped)active.page.onResume();
         if(active.page==null && !active.failed && allowed(active.url)){visit(active.url);return;}
         tabsView();
         if(!address.hasFocus() && !TextUtils.equals(address.getText(),active.url))
@@ -1446,17 +2216,8 @@ public final class BrowserActivity extends Activity {
             content.addView(active.page,FILL,FILL);
         } else {
             LinearLayout home=row(true);
-            home.setPadding(dp(18),dp(22),dp(18),dp(32));
-            content.addView(new Sky(),FILL,FILL);
-            ImageView mark=new ImageView(this);
-            mark.setImageResource(R.drawable.mark);
-            LinearLayout brand=row(false);
-            brand.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-            brand.addView(mark,dp(32),dp(32));
-            TextView word=text("  VANTA",20,WHITE);
-            word.setTypeface(Typeface.DEFAULT_BOLD);
-            word.setLetterSpacing(.18f);
-            brand.addView(word,flex());
+            home.setPadding(dp(18),dp(3),dp(18),dp(32));
+            LinearLayout brand=row(false);brand.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
             if(!active.secret){
                 if(prefs.contains("glide.inbox")){
                     TextView inbox=text(tr("Inbox","Входящие"),14,MINT);
@@ -1470,11 +2231,26 @@ public final class BrowserActivity extends Activity {
                 homeUpdate.setVisibility(hasUpdate()?View.VISIBLE:View.GONE);
                 brand.addView(homeUpdate,WRAP,dp(44));
             }
-            home.addView(brand,wide?dp(550):FILL,dp(56));
+            home.addView(brand,wide?dp(550):FILL,WRAP);
             TextView subtitle=text(active.failed?tr("Page unavailable","Страница недоступна"):(active.secret?tr("PRIVATE","ПРИВАТНАЯ") :"LUMEN"),12,MINT);
             if(!active.failed)subtitle.setLetterSpacing(.34f);
             if(active.failed || active.secret)home.addView(subtitle,WRAP,dp(28));
-            if(!active.failed && !active.secret && prefs.getBoolean("tiles",true))shortcuts(home);
+            if(!active.failed && !active.secret && prefs.getBoolean("tiles",true)){
+                shortcuts(home);
+                LinearLayout shortcuts=row(false);
+                shortcuts.setPadding(dp(5),dp(4),dp(5),dp(4));
+                shortcuts.setBackground(lens(26,MINT,110));
+                String[] titles={"↓  Prisma","↗  Link",tr("Files","Файлы")};
+                Runnable[] routes={this::direct34,connect::show,this::folders39};
+                for(int i=0;i<titles.length;i++){
+                    int index=i;
+                    TextView item=chip34(titles[i],false,()->{if(!active.secret)routes[index].run();});
+                    item.setBackground(pill(0x04000000,21));
+                    item.setContentDescription(new String[]{"Prisma","Link",tr("Files","Файлы")}[i]);
+                    shortcuts.addView(item,flex());
+                }
+                home.addView(shortcuts,new LinearLayout.LayoutParams(wide?dp(360):FILL,dp(54)));
+            }
             if(!active.failed && !active.secret && prefs.getBoolean("recent23",false)&&!history.isEmpty()){
                 LinearLayout list=row(true);
                 list.setBackground(lens(23,MINT,165));list.setPadding(dp(14),dp(10),dp(14),dp(10));
@@ -1525,6 +2301,7 @@ public final class BrowserActivity extends Activity {
         refresh.setImageResource(address.hasFocus() || active.loading?R.drawable.close:R.drawable.reload);
         progress.setVisibility(active.loading?View.VISIBLE:View.INVISIBLE);
         progress.setProgress(w==null?0:w.getProgress());
+        lightProgress(active.loading && w!=null?w.getProgress():100);
     }
 
     private static boolean allowed(String url) {
@@ -1572,6 +2349,8 @@ public final class BrowserActivity extends Activity {
     }
     private void visit(String url) {
         if(!allowed(url)) return;
+        if(barred36(url)){flash(tr("Focus · site paused","Фокус · сайт на паузе"));return;}
+        leave36();
         boolean submitted=address.hasFocus();
         unfocus();
         Tab tab=active;
@@ -1621,7 +2400,10 @@ public final class BrowserActivity extends Activity {
             preview(value);return true;
         });
         web.setOnScrollChangeListener((v,x,y,oldX,oldY)->{
-            if(tab!=active || !web.isShown())return;
+            if(tab==active&&!tab.secret&&!isStopped&&y!=oldY&&prefs.getBoolean("reflect37",true)){
+                timer.removeCallbacks(reflectAfter37);timer.postDelayed(reflectAfter37,220);
+            }
+            if(tab!=active || !web.isShown()||!prefs.getBoolean("cinema36",true))return;
             int delta=y-oldY;
             if(Integer.signum(scrollTravel)!=Integer.signum(delta))scrollTravel=0;
             scrollTravel+=delta;
@@ -1635,7 +2417,7 @@ public final class BrowserActivity extends Activity {
                     previews.remove(tab);
                     if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);
                     view.destroy();
-                    if(active==tab)content.post(()->{if(active==tab && tab.failed)display();});
+                    if(active==tab||flow36.contains(tab))content.post(()->{if(tab.failed&&(active==tab||flow36.contains(tab)))display();});
                 }
                 return true;
             }
@@ -1650,10 +2432,13 @@ public final class BrowserActivity extends Activity {
                 return null;
             }
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r) {
+                if(r.isForMainFrame()&&barred36(r.getUrl().toString())){flash(tr("Focus · site paused","Фокус · сайт на паузе"));return true;}
                 return r.isForMainFrame() && !allowed(r.getUrl().toString());
             }
             @Override public void onPageStarted(WebView w,String url,Bitmap favicon) {
                 if(w!=tab.page || !allowed(url)) return;
+                if(barred36(url)){w.stopLoading();tab.url=url;tab.loading=false;tick36.run();return;}
+                tab.language35="";tab.media35=false;tab.accent=MINT;if(active==tab)updateGlass();
                 tab.except=!tab.secret&&prefs.getBoolean("except:"+EclipseVault.site(url),false);previews.remove(tab);
                 tab.url=url;
                 tab.failed=false;
@@ -1662,20 +2447,23 @@ public final class BrowserActivity extends Activity {
                 if(tab.caption!=null)tab.caption.setText(caption(tab));
                 if(active==tab) sync();
             }
+            @Override public void onPageCommitVisible(WebView w,String url){
+                if(tab.page==w&&url!=null&&url.equals(w.getUrl())&&!tab.failed)reveal37(tab);
+            }
             @Override public void onPageFinished(WebView w,String url) {
                 if(w!=tab.page) return;
                 tab.loading=false;record(tab,url);
+                if(!tab.secret)w.evaluateJavascript("(document.documentElement.lang||'').slice(0,12)",raw->{
+                    if(tab.page==w&&url.equals(w.getUrl())&&raw!=null&&raw.matches("\"[a-zA-Z]{2,3}([_-][a-zA-Z0-9-]+)?\""))
+                        tab.language35=raw.substring(1,raw.length()-1);
+                });
                 if(!tab.resumeUrl.isEmpty()){
                     boolean matches=tab.resumeUrl.equals(url)&&url.equals(w.getUrl())&&!tab.secret;
                     tab.resumeUrl="";
                     if(matches)w.evaluateJavascript("(()=>{scrollTo(0,Math.max(0,document.documentElement.scrollHeight-innerHeight)*"+tab.resumeRatio+");const v=document.querySelector('video');if(v&&"+tab.resumeTime+">0)v.currentTime="+tab.resumeTime+"})()",null);
                 }
                 if(!tab.secret&&!tab.except&&prefs.getBoolean("cookies",false))w.evaluateJavascript("(()=>{const e=document.querySelector('#onetrust-reject-all-handler,#CybotCookiebotDialogBodyButtonDecline,#didomi-notice-disagree-button');if(e?.tagName==='BUTTON'&&e.offsetWidth&&e.offsetHeight&&!e.disabled&&!e.form)e.click()})()",null);
-                w.evaluateJavascript("document.querySelector('meta[name=theme-color]')?.content",raw->{
-                    if(tab.page!=w||!url.equals(w.getUrl()))return;
-                    tab.accent=raw!=null&&raw.matches(".#[a-fA-F0-9]{6}.")?Color.parseColor(raw.substring(1,8)):MINT;
-                    if(active==tab)updateGlass();
-                });
+                reflect36(tab,w,url);
                 if(tab.scrollY>0){int y=tab.scrollY;tab.scrollY=0;w.post(()->{if(tab.page==w)w.scrollTo(0,y);});}
                 if(active==tab) sync();
             }
@@ -1767,7 +2555,7 @@ public final class BrowserActivity extends Activity {
             }
             @Override public void onHideCustomView(){if(movie!=null&&tab==active)movie.dismiss();}
             @Override public void onProgressChanged(WebView w,int value) {
-                if(active==tab && w==tab.page) progress.setProgress(value);
+                if(active==tab && w==tab.page){progress.setProgress(value);lightProgress(value);}
             }
             @Override public void onReceivedTitle(WebView w,String title) {
                 if(w!=tab.page || title==null) return;
@@ -1792,6 +2580,7 @@ public final class BrowserActivity extends Activity {
         builder.setNegativeButton(tr("Close","Закрыть"),null).show();
     }
     private void goBack() {
+        if(!flow36.isEmpty()){display();return;}
         if(address.hasFocus()) cancelEdit();
         else if(active.page!=null && active.page.canGoBack()) {
             if(active.failed) { active.failed=false;display(); }
@@ -1803,18 +2592,24 @@ public final class BrowserActivity extends Activity {
     private Dialog movie;
     @Override public void onBackPressed() { if(movie!=null)movie.dismiss();else goBack(); }
     @Override protected void onPause() {
-        timer.removeCallbacks(wallClock);
+        unregisterReceiver(power35);
+        for(Tab t:flow36)if(t!=active&&t.page!=null)t.page.onPause();
+        timer.removeCallbacks(wallClock);timer.removeCallbacks(tick36);
         if(active!=null && active.page!=null) active.page.onPause();
         connect.onVisibility(false);
         timer.removeCallbacks(poll);timer.removeCallbacks(cleanup);save();super.onPause();
     }
     @Override protected void onResume() {
-        super.onResume();isStopped=false;connect.onVisibility(true);rate();restartIsland();checkUpdate(false);timer.removeCallbacks(cleanup);timer.postDelayed(cleanup,30000);
+        super.onResume();
+        registerReceiver(power35,new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+        isStopped=false;connect.onVisibility(true);rate();restartIsland();checkUpdate(false);timer.removeCallbacks(cleanup);timer.postDelayed(cleanup,30000);
         scheduleWallpaper();
-        if(active!=null && active.page!=null) active.page.onResume();
+        for(Tab t:flow36)if(t!=active&&t.page!=null)t.page.onResume();
+        tick36.run();
+        if(active!=null && active.page!=null&&!focusCover36) active.page.onResume();
         for(Sky sky:skyViews)sky.invalidate();
     }
-    @Override protected void onDestroy() { connect.reset();if(movie!=null)movie.dismiss();artwork.shutdownNow();clearMini();timer.removeCallbacks(poll);
+    @Override protected void onDestroy() { timer.removeCallbacks(tick36);leave36();connect.reset();if(movie!=null)movie.dismiss();artwork.shutdownNow();clearMini();timer.removeCallbacks(poll);
         timer.removeCallbacks(cleanup);
         if(overviewWindow!=null)overviewWindow.dismiss();
         if(privatePopup!=null)privatePopup.dismiss();
@@ -1961,10 +2756,394 @@ public final class BrowserActivity extends Activity {
         TextView info=text(tr("Checks public releases while using normal tabs. No browsing history is sent. Installation is always manual.",
                 "Проверка идёт в обычных вкладках. История не отправляется. Установка только вручную."),14,0xffc7cfda);
         info.setSingleLine(false);info.setGravity(Gravity.START);body.addView(info,FILL,WRAP);
-        showMenu(new AlertDialog.Builder(this).setTitle( "Lumen  ·  "+buildTag).setView(body)
+        showMenu(new AlertDialog.Builder(this).setTitle( "HyperGlass  ·  "+buildTag).setView(body)
             .setPositiveButton(hasUpdate()?tr("Update","Обновить"):tr("Check now","Проверить"),(d,n)->{
                 if(hasUpdate())openUpdate();else if(checkingUpdate)flash(tr("Checking GitHub…","Проверяем GitHub…"));else checkUpdate(true);
             }).setNegativeButton(tr("Done","Готово"),null));
+    }
+    private byte[] pendingProject;
+    private static final int OPEN_PROJECT=3331, SAVE_PROJECT=3332;
+    private Workspace33 projectNow(){
+        Workspace33 project=new Workspace33();
+        if(!active.secret)for(Tab t:tabs)project.collect(t.url,t.group,t.pinned,t.secret);
+        return project;
+    }
+    private JSONArray timeArchive(){
+        try{return new JSONArray(prefs.getString(Workspace33.KEY,"[]"));}
+        catch(Exception invalid){return new JSONArray();}
+    }
+    private TextView timeText(String value,int sp,int color){
+        TextView label=text(value,sp,color);
+        label.setSingleLine(false);label.setEllipsize(null);
+        label.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        label.setPadding(dp(10),dp(6),dp(10),dp(6));
+        return label;
+    }
+    private void timeMachine(){
+        if(active.secret)return;
+        JSONArray list=timeArchive();
+        Workspace33 current=projectNow();
+        LinearLayout body=row(true);body.setGravity(Gravity.START);body.setPadding(dp(14),dp(8),dp(14),dp(4));
+        body.addView(timeText(tr("CURRENT TABS","ТЕКУЩИЕ ВКЛАДКИ")+"   ·   "+current.pages.size(),12,MINT),FILL,WRAP);
+        EditText name=new EditText(this);
+        name.setHint(tr("Snapshot name","Название снимка"));name.setSingleLine();name.setTextSize(15);
+        name.setTextColor(WHITE);name.setHintTextColor(0xffa5abc0);
+        name.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(44)});
+        name.setPadding(dp(12),0,dp(12),0);name.setBackground(pill(0x24b7ceff,13));
+        body.addView(name,FILL,dp(48));
+        body.addView(timeText(tr("Only HTTPS tabs without queries or fragments. Skipped","Только HTTPS без параметров и фрагментов. Пропущено")+" · "+current.skipped,13,0xffbcc2cf),FILL,WRAP);
+        body.addView(timeText(tr("SAVED","СНИМКИ")+"   ·   "+list.length()+" / 12",12,MINT),FILL,WRAP);
+        LinearLayout historyRows=row(true);historyRows.setGravity(Gravity.START);
+        ScrollView scroll=new ScrollView(this);scroll.addView(historyRows);
+        body.addView(scroll,FILL,Math.min(dp(265),Math.max(dp(72),dp(74)*list.length())));
+        AlertDialog dialog=showMenu(new AlertDialog.Builder(this).setTitle(tr("Time Machine","Машина времени")).setView(body)
+            .setPositiveButton(tr("Save","Сохранить"),null)
+            .setNeutralButton(tr("Import JSON","Импорт JSON"),(d,n)->pickProject(null))
+            .setNegativeButton(tr("Close","Закрыть"),null));
+        if(list.length()==0)historyRows.addView(timeText(tr("Save a snapshot to restore selected tabs later.","Сохраните снимок, чтобы вернуть нужные вкладки позже."),14,WHITE),FILL,WRAP);
+        for(int i=0;i<list.length();i++){
+            final int index=i;
+            JSONObject item=list.optJSONObject(i);if(item==null)continue;
+            String title=item.optString("title");
+            TextView line=timeText(title+"\n"+java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT)
+                .format(new java.util.Date(item.optLong("at")))+"   ·   "+tr("Tabs","Вкладки")+"   "+item.optInt("count"),14,WHITE);
+            line.setBackground(pill(0x1dabc2ef,13));line.setPadding(dp(14),dp(9),dp(12),dp(9));
+            line.setContentDescription(title);line.setFocusable(true);
+            line.setOnClickListener(v->{dialog.dismiss();reviewProject(item.optString("data"),title,index,false);});
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(FILL,WRAP);
+            lp.setMargins(0,0,0,dp(7));historyRows.addView(line,lp);
+        }
+        Button save=dialog.getButton(AlertDialog.BUTTON_POSITIVE);save.setEnabled(!current.pages.isEmpty());
+        save.setOnClickListener(v->{
+            if(active.secret)return;
+            String title=name.getText().toString().trim();
+            if(title.isEmpty())title=tr("Tabs","Вкладки")+" · "+Uri.parse(current.pages.get(0).url).getHost();
+            try{
+                JSONArray next=new JSONArray().put(new JSONObject().put("title",title).put("at",System.currentTimeMillis())
+                    .put("count",current.pages.size()).put("data",current.encode(null,false)));
+                for(int i=0;i<Math.min(11,list.length());i++)next.put(list.get(i));
+                prefs.edit().putString(Workspace33.KEY,next.toString()).apply();
+                dialog.dismiss();timeMachine();
+            }catch(JSONException invalid){projectError();}
+        });
+    }
+    private void projectError(){flash(tr("Invalid or oversized project","Ошибка формата или размера проекта"));}
+    private int[] compareProject(Workspace33 project){
+        ArrayList<String> links=new ArrayList<>();
+        for(Tab t:tabs)links.add(t.secret?"":t.url);
+        return project.matches(links);
+    }
+    private void restoreProject(Workspace33 project,boolean[] checked){
+        if(active.secret)return;
+        int[] match=compareProject(project);
+        Tab first=null,added=null;
+        ArrayList<Tab> incoming=new ArrayList<>();
+        for(int i=0;i<checked.length;i++)if(checked[i]){
+            if(match[i]>=0){if(first==null)first=tabs.get(match[i]);continue;}
+            Workspace33.Entry entry=project.pages.get(i);
+            Tab t=new Tab();t.url=entry.url;t.group=entry.folder;t.pinned=entry.pin;
+            incoming.add(t);if(added==null)added=t;
+        }
+        int index=0;while(index<tabs.size()&&tabs.get(index).pinned)index++;
+        for(Tab t:incoming)if(t.pinned)tabs.add(index++,t);else tabs.add(t);
+        if(added!=null||first!=null)switchTo(added!=null?added:first);
+    }
+    private void reviewProject(String raw,String title,int index,boolean sending){
+        if(active.secret)return;
+        final Workspace33 project;
+        try{project=Workspace33.decode(raw);}catch(Exception bad){projectError();return;}
+        String client=connect.client;
+        int[] match=compareProject(project);int missing=0;for(int n:match)if(n<0)missing++;
+        boolean[] checked=new boolean[match.length];
+        LinearLayout body=row(true);body.setPadding(dp(12),dp(4),dp(12),dp(4));
+        body.addView(timeText(sending?tr("Review URLs and groups before sending","Проверьте адреса и папки перед отправкой"):
+            tr("Already open","Уже открыто")+" · "+(match.length-missing)+"     "+tr("Missing","Отсутствует")+" · "+missing,14,MINT),FILL,WRAP);
+        LinearLayout actions=row(false);
+        TextView all=timeText(tr("Select all","Выбрать все"),13,WHITE),only=timeText(tr("Only missing","Недостающие"),13,WHITE);
+        for(TextView t:new TextView[]{all,only}){t.setGravity(Gravity.CENTER);t.setBackground(pill(0x22b3cbff,16));actions.addView(t,new LinearLayout.LayoutParams(0,dp(42),1f));}
+        if(!sending)body.addView(actions,FILL,WRAP);
+        LinearLayout lines=row(true);ScrollView scroll=new ScrollView(this);scroll.addView(lines);
+        body.addView(scroll,FILL,Math.min(dp(315),Math.max(dp(94),dp(83)*match.length)));
+        CheckBox[] boxes=new CheckBox[match.length];
+        for(int i=0;i<match.length;i++){
+            Workspace33.Entry page=project.pages.get(i);
+            CheckBox box=boxes[i]=new CheckBox(this);
+            String detail=(page.pin?"◆  ":"")+page.folder;
+            String state=sending?"":match[i]<0?tr("+ Add","+ Добавить"):tr("✓ Open","✓ Открыта");
+            box.setText(page.url+"\n"+detail+(detail.isEmpty()?"":"   ")+state);
+            box.setContentDescription(page.url);box.setTextSize(14);box.setTextColor(WHITE);
+            box.setTextDirection(View.TEXT_DIRECTION_LTR);box.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+            box.setMinHeight(dp(68));box.setPadding(dp(9),dp(7),dp(8),dp(7));
+            box.setButtonTintList(android.content.res.ColorStateList.valueOf(MINT));
+            box.setBackground(pill(match[i]<0?0x277f9cff:0x148398be,14));
+            box.setChecked(checked[i]=sending||missing==0||match[i]<0);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(FILL,WRAP);
+            lp.setMargins(0,dp(6),0,0);lines.addView(box,lp);
+        }
+        AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(title).setView(body)
+            .setPositiveButton(sending?tr("Send","Отправить"):tr("Restore","Вернуть"),null)
+            .setNegativeButton(tr("Back","Назад"),(d,n)->{if(!sending)timeMachine();});
+        if(!sending)builder.setNeutralButton(tr("More","Ещё"),(d,n)->{
+            ArrayList<String> options=new ArrayList<>();
+            options.add(tr("Export selection · JSON","Экспорт выбранного · JSON"));
+            if(index>=0)options.add(tr("Delete snapshot","Удалить снимок"));
+            showMenu(new AlertDialog.Builder(this).setTitle(title).setItems(options.toArray(new String[0]),(menu,k)->{
+                if(active.secret)return;
+                if(k==0){
+                    try{pickProject(project.encode(checked,false));}catch(JSONException invalid){projectError();}
+                }else showMenu(new AlertDialog.Builder(this).setTitle(tr("Delete snapshot?","Удалить снимок?")).setMessage(title)
+                    .setPositiveButton(tr("Delete","Удалить"),(confirm,i)->{
+                        JSONArray list=timeArchive();
+                        if(!active.secret&&list.optJSONObject(index)!=null&&raw.equals(list.optJSONObject(index).optString("data"))){
+                            list.remove(index);prefs.edit().putString(Workspace33.KEY,list.toString()).apply();
+                        }
+                        timeMachine();
+                    }).setNegativeButton(android.R.string.cancel,null));
+            }));
+        });
+        AlertDialog dialog=showMenu(builder);
+        Button restore=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        Runnable count=()->{
+            int n=0;for(boolean value:checked)if(value)n++;
+            restore.setText((sending?tr("Send","Отправить"):tr("Restore","Вернуть"))+" · "+n);
+            restore.setEnabled(n>0);
+            all.setText(n==checked.length?tr("Deselect","Снять выбор"):tr("Select all","Выбрать все"));
+        };
+        for(int i=0;i<boxes.length;i++){
+            final int pos=i;boxes[i].setOnCheckedChangeListener((b,on)->{checked[pos]=on;count.run();});
+        }
+        count.run();
+        all.setOnClickListener(v->{
+            boolean any=false;for(boolean b:checked)if(!b)any=true;
+            for(CheckBox box:boxes)box.setChecked(any);
+        });
+        only.setOnClickListener(v->{for(int i=0;i<boxes.length;i++)boxes[i].setChecked(match[i]<0);});
+        restore.setOnClickListener(v->{
+            if(active.secret)return;
+            if(sending){
+                if(!client.equals(connect.client)||!connect.paired())return;
+                try{connect.send("text","VANTA Link 5",project.encode(checked,true));}
+                catch(JSONException invalid){projectError();return;}
+            }else restoreProject(project,checked);
+            dialog.dismiss();
+        });
+    }
+    private void pickProject(String json){
+        if(active.secret)return;
+        boolean writing=json!=null;
+        Intent intent=new Intent(writing?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json");
+        if(writing)intent.putExtra(Intent.EXTRA_TITLE,"VANTA-project.json");
+        pendingProject=writing?json.getBytes(java.nio.charset.StandardCharsets.UTF_8):null;
+        try{startActivityForResult(intent,writing?SAVE_PROJECT:OPEN_PROJECT);}
+        catch(ActivityNotFoundException ex){pendingProject=null;flash(tr("No file picker","Нет выбора файлов"));}
+    }
+    private void projectFile(int request,Uri uri){
+        byte[] bytes=pendingProject;pendingProject=null;
+        if(active.secret||uri==null||!"content".equals(uri.getScheme()))return;
+        new Thread(()->{
+            try{
+                if(request==SAVE_PROJECT){
+                    if(bytes==null)throw new java.io.IOException();
+                    try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){out.write(bytes);}
+                    runOnUiThread(()->{if(!isDestroyed()&&!active.secret)flash(tr("Project saved","Проект сохранён"));});
+                }else{
+                    final String raw;
+                    try(java.io.InputStream in=getContentResolver().openInputStream(uri)){raw=Workspace33.read(in);}
+                    runOnUiThread(()->{if(!isDestroyed()&&!isFinishing()&&!active.secret)reviewProject(raw,tr("Incoming project","Входящий проект"),-1,false);});
+                }
+            }catch(Exception invalid){runOnUiThread(()->{if(!isDestroyed()&&!active.secret)projectError();});}
+        },"vanta-project").start();
+    }
+    private int grant35(Actions35.Tool tool){
+        int value=prefs.getInt(Actions35.key(tool),0);
+        return (value==Actions35.API||value==-Actions35.API)?value:0;
+    }
+    private void updateGrant35(Actions35.Tool tool,int value){
+        if(active.secret)return;
+        SharedPreferences.Editor edit=prefs.edit();
+        if(value==0)edit.remove(Actions35.key(tool));else edit.putInt(Actions35.key(tool),value);
+        edit.apply();tools35(null);
+    }
+    private String toolName35(Actions35.Tool t){
+        if(t==Actions35.Tool.CLEAN)return tr("Clean link","Чистая ссылка");
+        if(t==Actions35.Tool.CITATION)return tr("Markdown link","Ссылка Markdown");
+        return tr("Inspect URL","Разбор адреса");
+    }
+    private void tools35(Actions35.Tool selected){
+        if(active.secret)return;
+        Tab tab=active;
+        String raw=tab.url;
+        LinearLayout body=row(true);
+        body.setPadding(dp(16),dp(4),dp(16),dp(4));
+        body.setGravity(Gravity.START);
+        ScrollView scroll=new ScrollView(this);scroll.addView(body);
+        body.addView(timeText("VANTA API 1    /    "+tr("ON DEMAND","ПО НАЖАТИЮ"),12,MINT),FILL,WRAP);
+        final AlertDialog dialog=showMenu(new AlertDialog.Builder(this).setTitle(tr("Extension Center","Центр расширений"))
+            .setView(scroll).setNegativeButton(tr("Done","Готово"),null));
+        for(Actions35.Tool t:Actions35.Tool.values()){
+            boolean chosen=selected==t;
+            int value=grant35(t);boolean enabled=value==Actions35.API;
+            LinearLayout card=row(true);
+            card.setPadding(dp(6),dp(6),dp(6),dp(8));
+            card.setBackground(pill(chosen?0x305a92c9:0x44060913,17));
+            TextView label=timeText(toolName35(t),17,WHITE);
+            card.addView(label,FILL,WRAP);
+            card.addView(timeText(t==Actions35.Tool.CLEAN?tr("Remove UTM and ad tracking parameters.","Убирает UTM и рекламные метки."):
+                t==Actions35.Tool.CITATION?tr("Format a link for notes.","Ссылка с заголовком для заметок."):
+                tr("Domain, path and parameter names.","Домен, путь и имена параметров."),14,0xffc7cfdf),FILL,WRAP);
+            if(!chosen){
+                TextView action=chip34(enabled?tr("Open","Открыть"):value==0?tr("Review access","Проверить доступ"):tr("Disabled","Выключено"),
+                    enabled,()->{dialog.dismiss();tools35(t);});
+                action.setContentDescription(toolName35(t));card.addView(action,FILL,dp(44));
+            }else{
+                String access=t==Actions35.Tool.CITATION?tr("Tab URL and title","Адрес и заголовок вкладки"):tr("Tab URL","Адрес вкладки");
+                if(t!=Actions35.Tool.INSPECT)access+=tr(" · Clipboard write on request"," · Запись в буфер по нажатию");
+                card.addView(timeText(access,13,MINT),FILL,WRAP);
+                if(enabled){
+                    String result=Actions35.run(t,value,raw,tab.title);
+                    TextView out=timeText(result.isEmpty()?tr("Open a page first","Сначала откройте страницу"):result,14,WHITE);
+                    out.setTextIsSelectable(!result.isEmpty());card.addView(out,FILL,WRAP);
+                    if(!result.isEmpty()&&t!=Actions35.Tool.INSPECT){
+                        card.addView(chip34(tr("Copy","Копировать"),true,()->{
+                            if(active!=tab||active.secret||!raw.equals(active.url)||grant35(t)!=Actions35.API)return;
+                            getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("VANTA",result));
+                            flash(tr("Copied","Скопировано"));
+                        }),FILL,dp(44));
+                        card.addView(new Space(this),FILL,dp(6));
+                    }
+                }
+                if(value==0)card.addView(chip34(tr("Allow and install","Разрешить и установить"),true,()->{
+                    dialog.dismiss();updateGrant35(t,Actions35.API);
+                }),FILL,dp(44));
+                else{
+                    LinearLayout actions=row(false);
+                    actions.addView(chip34(enabled?tr("Disable","Отключить"):tr("Enable","Включить"),false,()->{
+                        dialog.dismiss();updateGrant35(t,-value);
+                    }),flex());
+                    actions.addView(new Space(this),dp(6),1);
+                    actions.addView(chip34(tr("Remove","Удалить"),false,()->{dialog.dismiss();updateGrant35(t,0);}),flex());
+                    card.addView(actions,FILL,dp(44));
+                }
+            }
+            body.addView(card,FILL,WRAP);body.addView(new Space(this),FILL,dp(8));
+        }
+    }
+    private void apps35(){
+        if(active.secret)return;
+        ArrayList<String> pins=Actions35.pins(prefs.getString(Actions35.PINS,""));
+        LinearLayout body=row(true);
+        body.setPadding(dp(16),dp(6),dp(16),dp(4));body.setGravity(Gravity.START);
+        ScrollView scroll=new ScrollView(this);scroll.addView(body);
+        AlertDialog dialog=showMenu(new AlertDialog.Builder(this).setTitle(tr("Mini Apps","Мини-приложения"))
+            .setView(scroll).setNegativeButton(tr("Done","Готово"),null));
+        body.addView(timeText(tr("Only the HTTPS homepage is saved. Tap to open in a mini window.",
+            "Сохраняется только главная страница HTTPS-сайта. Нажмите для открытия в мини-окне."),14,0xffd0dbed),FILL,WRAP);
+        EditText url=new EditText(this);
+        url.setTextColor(WHITE);url.setHintTextColor(0xffbec6d8);url.setHint("https://example.org");
+        url.setContentDescription(tr("App address","Адрес приложения"));
+        url.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
+        url.setSingleLine();url.setTextSize(15);url.setText(Actions35.origin(active.url));
+        body.addView(url,FILL,dp(48));
+        Runnable store=()->prefs.edit().putString(Actions35.PINS,String.join("\n",pins)).apply();
+        TextView pin=chip34(tr("Pin","Закрепить"),true,()->{
+            if(active.secret)return;
+            String site=Actions35.origin(url.getText().toString().trim());
+            if(site.isEmpty()||!allowed(site)){url.setError(tr("Check HTTPS URL","Проверьте HTTPS-адрес"));return;}
+            if(pins.contains(site)){url.setError(tr("Already pinned","Уже закреплено"));return;}
+            if(pins.size()>=8)return;
+            pins.add(site);store.run();dialog.dismiss();apps35();
+        });
+        pin.setEnabled(pins.size()<8);if(!pin.isEnabled())pin.setAlpha(.5f);
+        body.addView(pin,FILL,dp(44));body.addView(new Space(this),FILL,dp(10));
+        body.addView(timeText(tr("PINNED","ЗАКРЕПЛЁННЫЕ")+"    ·    "+pins.size()+" / 8",12,MINT),FILL,WRAP);
+        for(String site:pins){
+            LinearLayout item=row(false);
+            item.addView(chip34(Uri.parse(site).getHost(),false,()->{
+                if(active.secret||!allowed(site))return;
+                pins.remove(site);pins.add(0,site);store.run();dialog.dismiss();preview(site,true);
+            }),flex());
+            item.addView(new Space(this),dp(6),1);
+            TextView remove=chip34("×",false,()->{
+                if(active.secret)return;
+                pins.remove(site);store.run();dialog.dismiss();apps35();
+            });
+            remove.setTextSize(21);remove.setContentDescription(tr("Unpin ","Открепить ")+site);
+            item.addView(remove,dp(46),FILL);body.addView(item,FILL,dp(48));body.addView(new Space(this),FILL,dp(7));
+        }
+    }
+    private void translate35(Tab tab){
+        if(active!=tab||tab.secret||!allowed(tab.url))return;
+        String url=tab.url;
+        showMenu(new AlertDialog.Builder(this).setMessage(tr("Share this URL with Google Translate?","Передать адрес страницы в Google Переводчик?"))
+            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(dlg,n)->{
+                if(active!=tab||active.secret||!url.equals(tab.url))return;
+                open();visit("https://translate.google.com/translate?sl=auto&tl="+(ru?"ru":"en")+"&u="+Uri.encode(url));
+            }));
+    }
+    private void vantaActions(){
+        compact(false);
+        ArrayList<String> labels=new ArrayList<>();
+        ArrayList<Runnable> jobs=new ArrayList<>();
+        java.util.function.BiConsumer<String,Runnable> add=(title,run)->{labels.add(title);jobs.add(run);};
+        Tab page=active;
+        if(!page.secret&&!page.loading&&!page.failed&&Actions35.web(page.url)!=null){
+            if(Actions35.foreign(page.language35,ru))add.accept(tr("Translate page","Перевести страницу"),()->translate35(page));
+            if(page.media35&&page.page!=null)add.accept(tr("Pause / play","Пауза / воспроизведение"),()->{
+                if(active!=page||active.secret||page.page==null)return;
+                page.page.evaluateJavascript("(()=>{const e=document.querySelector('audio,video');if(e)e.paused?e.play():e.pause()})()",null);
+                restartIsland();
+            });
+            Actions35.Tool clean=Actions35.Tool.CLEAN;
+            if(grant35(clean)==Actions35.API&&!page.url.equals(Actions35.run(clean,grant35(clean),page.url,"")))
+                add.accept(toolName35(clean),()->tools35(clean));
+        }
+        add.accept(tr("New tab","Новая вкладка"),this::open);
+        add.accept(tr("Tabs","Вкладки")+"   ·   "+visibleTabs().size(),this::overview);
+        add.accept(tr("Home","Главная"),this::home);
+        add.accept("HyperGlass",this::materials);
+        if(!active.secret){
+            add.accept(tr("Extension Center","Центр расширений"),()->tools35(null));
+            add.accept(tr("Mini Apps","Мини-приложения"),this::apps35);
+            add.accept("VANTA Flow",this::flowMenu36);
+            add.accept("VANTA Motion",this::motionMenu37);
+            add.accept("HyperGlass",this::materials);
+            add.accept(tr("Focus","Фокус"),this::focusMenu36);
+            add.accept(tr("Polar lights","Полярное сияние"),this::auroraMenu36);
+            add.accept("Smart Sleep  ·  Eco",this::powerPanel35);
+            add.accept(tr("Tab map","Карта вкладок"),this::tabMap);
+            add.accept(tr("Time Machine","Машина времени"),this::timeMachine);
+            add.accept(tr("Downloads","Загрузки"),this::downloads);
+            add.accept("VANTA Link",()->connect.show());
+        }
+        add.accept(tr("Settings and tools","Настройки и инструменты"),this::advanced);
+        add.accept(tr("More actions","Все действия"),this::menu);
+        showMenu(new AlertDialog.Builder(this).setTitle("VANTA 3.1  ·  Light")
+            .setItems(labels.toArray(new String[0]),(d,n)->jobs.get(n).run()));
+    }
+    private void tabMap(){
+        if(active.secret)return;
+        java.util.LinkedHashMap<String,ArrayList<Tab>> map=new java.util.LinkedHashMap<>();
+        for(Tab tab:visibleTabs()){
+            String host=Uri.parse(tab.url).getHost();
+            String key=!tab.group.isEmpty()?tab.group:(host!=null?host:tr("Home","Главная"));
+            map.computeIfAbsent(key,k->new ArrayList<>()).add(tab);
+        }
+        String[] names=map.keySet().toArray(new String[0]);
+        String[] labels=new String[names.length];
+        for(int i=0;i<names.length;i++)labels[i]=names[i]+"   ·   "+map.get(names[i]).size();
+        showMenu(new AlertDialog.Builder(this).setTitle(tr("Tab map","Карта вкладок"))
+            .setItems(labels,(d,n)->{
+                if(active.secret)return;
+                ArrayList<Tab> pages=map.get(names[n]);
+                String[] titles=new String[pages.size()];
+                for(int i=0;i<titles.length;i++)titles[i]=(active==pages.get(i)?"●  ":"")+tabTitle(pages.get(i));
+                showMenu(new AlertDialog.Builder(this).setTitle(names[n]).setItems(titles,(dialog,i)->{
+                    Tab selected=pages.get(i);
+                    if(!active.secret&&tabs.contains(selected))switchTo(selected);
+                }).setNegativeButton(tr("Back","Назад"),(dialog,i)->tabMap()));
+            }));
     }
     private void menu(){
         String[] common={active.secret?tr("Normal tabs","Обычные вкладки"):tr("Private tabs","Приватные вкладки"),
@@ -2004,7 +3183,7 @@ public final class BrowserActivity extends Activity {
                     AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(entries.get(i));
                     if(list.length==0)b.setMessage(tr("No history yet","История пуста"));
                     else b.setItems(list,(dlg,n)->visit(list[n]));
-                    b.setNeutralButton(tr("Clear","Очистить"),(dlg,n)->{history.clear();prefs.edit().remove("history").apply();}).show();
+                    b.setNeutralButton(tr("Clear","Очистить"),(dlg,n)->{history.clear();prefs.edit().remove("history").remove(Workspace33.KEY).apply();}).show();
                     break;
                 case 7:
                     downloads();
@@ -2097,6 +3276,437 @@ public final class BrowserActivity extends Activity {
         boolean active(){return state<DownloadManager.STATUS_SUCCESSFUL;}
         int percent(){return total>0?(int)Math.min(100,100d*read/total):0;}
     }
+    private static final int INSPECT38=346;
+    private void pick38(){
+        if(active.secret)return;
+        try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .putExtra(Intent.EXTRA_LOCAL_ONLY,true).setType("*/*"),INSPECT38);}
+        catch(Exception unavailable){flash(tr("No file picker","Нет доступа к файлам"));}
+    }
+    static String platform38(String name){
+        if(name==null || name.matches("(?s).*[\\x00-\\x1f\\u202a-\\u202e\\u2066-\\u2069].*"))return "";
+        int p=name.lastIndexOf('.');
+        if(p<1)return "";
+        return switch(name.substring(p+1).toLowerCase(java.util.Locale.ROOT)){
+            case "exe","msi","msix","msixbundle","appx","appxbundle" -> "Windows";
+            case "apk" -> "Android";case "ipa" -> "iOS";default -> "";
+        };
+    }
+    static final class Report38 {
+        final String name,hash;
+        final long size;
+        Report38(String title,java.io.InputStream input,java.util.concurrent.atomic.AtomicBoolean stop) throws Exception {
+            name=title;
+            java.security.MessageDigest md=java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf=new byte[128*1024];long bytes=0;
+            while(true){
+                if(stop.get())throw new java.io.InterruptedIOException();
+                int n=input.read(buf);if(n<0)break;
+                bytes+=n;md.update(buf,0,n);
+            }
+            size=bytes;StringBuilder hex=new StringBuilder(64);
+            for(byte b:md.digest())hex.append(Integer.toHexString((b&255)|256).substring(1));
+            hash=hex.toString();
+        }
+    }
+    private void inspect38(Uri file){
+        if(active.secret||file==null||!"content".equals(file.getScheme()))return;
+        var stop=new java.util.concurrent.atomic.AtomicBoolean();
+        AlertDialog loading=showMenu(new AlertDialog.Builder(this).setTitle("SHA-256")
+            .setMessage(tr("Reading file…","Чтение файла…")).setNegativeButton(android.R.string.cancel,null));
+        loading.setOnDismissListener(d->stop.set(true));
+        new Thread(()->{
+            try(java.io.InputStream in=getContentResolver().openInputStream(file)){
+                String name=tr("File","Файл");
+                String col=android.provider.OpenableColumns.DISPLAY_NAME;
+                try(android.database.Cursor c=getContentResolver().query(file,new String[]{col},null,null,null)){
+                    if(c!=null&&c.moveToFirst()&&!c.isNull(0))name=c.getString(0);
+                }catch(RuntimeException ignored){}
+                Report38 report=new Report38(name,in,stop);
+                runOnUiThread(()->{
+                    if(isDestroyed()||isFinishing()||!loading.isShowing())return;
+                    loading.dismiss();if(!active.secret)show38(report);
+                });
+            }catch(Exception e){runOnUiThread(()->{
+                if(!isDestroyed()&&!isFinishing()&&loading.isShowing()){
+                    loading.dismiss();if(!active.secret)flash(tr("Cannot read file","Ошибка чтения файла"));
+                }
+            });}
+        },"VANTA SHA-256").start();
+    }
+    void show38(Report38 report){
+        if(active.secret)return;
+        LinearLayout body=row(true);body.setGravity(Gravity.START);
+        body.setPadding(dp(18),dp(8),dp(18),dp(8));
+        ScrollView scroll=new ScrollView(this);scroll.addView(body);
+        String target=platform38(report.name);
+        body.addView(timeText((target.isEmpty()?"":target+"   ·   ")+fileSize(report.size),13,MINT),FILL,WRAP);
+        body.addView(timeText(report.name,18,WHITE),FILL,WRAP);
+        body.addView(timeText("SHA-256",13,MINT),FILL,WRAP);
+        TextView hash=timeText(report.hash,14,WHITE);hash.setTypeface(android.graphics.Typeface.MONOSPACE);
+        hash.setTextIsSelectable(true);hash.setBackground(pill(0x44111c30,12));body.addView(hash,FILL,WRAP);
+        EditText expected=new EditText(this);expected.setHint(tr("Publisher’s SHA-256","SHA-256 от издателя"));
+        expected.setContentDescription("SHA-256");expected.setTextSize(14);expected.setTypeface(android.graphics.Typeface.MONOSPACE);
+        expected.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        expected.setMinLines(2);expected.setMaxLines(4);expected.setHorizontallyScrolling(false);
+        expected.setTextColor(WHITE);expected.setHintTextColor(0xffbcc2d0);
+        body.addView(expected,FILL,WRAP);
+        TextView result=timeText("",14,MINT);
+        body.addView(chip34(tr("Compare","Сравнить"),true,()->{
+            String ref=expected.getText().toString().trim();
+            boolean same=report.hash.equalsIgnoreCase(ref);
+            result.setTextColor(same?MINT:0xffffb69b);
+            result.setText(!ref.matches("[0-9a-fA-F]{64}")?tr("Enter 64 hex digits","Нужны 64 знака 0–9 и A–F"):
+                same?tr("Match","Совпадает"):tr("Mismatch","Не совпадает"));
+        }),FILL,dp(48));
+        expected.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+            public void onTextChanged(CharSequence s,int a,int b,int c){result.setText("");}
+            public void afterTextChanged(android.text.Editable e){}
+        });
+        body.addView(result,FILL,WRAP);
+        body.addView(timeText(tr("The file was not run. Publisher signature not checked.","Файл не запускался. Подпись издателя не проверялась."),13,0xffc7cfdf),FILL,WRAP);
+        showMenu(new AlertDialog.Builder(this).setTitle(tr("File inspector","Проверка файла"))
+            .setView(scroll).setNegativeButton(tr("Close","Закрыть"),null));
+    }
+    private static final int EXPORT34=345;
+    private Transfer34.Job exporting34;
+    private void save34(Transfer34.Job job){
+        if(active.secret)return;
+        exporting34=job;
+        try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,job.name()),EXPORT34);}
+        catch(Exception unavailable){exporting34=null;flash(tr("No file picker","Нет доступа к файлам"));}
+    }
+    private void exported34(Uri target){
+        Transfer34.Job job=exporting34;exporting34=null;
+        if(job==null||target==null||!"content".equals(target.getScheme())||active.secret)return;
+        new Thread(()->{
+            try(java.io.FileInputStream in=new java.io.FileInputStream(job.output());
+                java.io.OutputStream out=getContentResolver().openOutputStream(target,"wt")){
+                byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)out.write(b,0,n);
+                out.flush();
+            }catch(Exception e){runOnUiThread(()->flash(tr("Export failed","Не удалось сохранить")));return;}
+            runOnUiThread(()->flash(tr("Saved","Сохранено")));
+        },"Export VANTA").start();
+    }
+    private TextView chip34(String title,boolean strong,Runnable tap){
+        TextView v=text(title,14,strong?INK:WHITE);
+        v.setContentDescription(title);v.setBackground(pill(strong?0xffa4efda:0x26c7d4ff,13));
+        v.setPadding(dp(6),0,dp(6),0);
+        v.setOnClickListener(view->{feedback();tap.run();});
+        return v;
+    }
+    private void direct34(){
+        if(active.secret)return;
+        final Transfer34 queue=Transfer34.get(getFilesDir());
+        final int[] options={4,0};
+        String[] speeds={tr("Unlimited","Без лимита"),"256 KiB/s","1 MiB/s","4 MiB/s"};
+        int[] values={0,256,1024,4096};
+        LinearLayout body=row(true),choices=row(false),actions=row(false),items=row(true);
+        body.setPadding(dp(15),dp(6),dp(15),dp(4));body.setGravity(Gravity.START);
+        ScrollView scroll=new ScrollView(this);scroll.addView(body);
+        EditText link=new EditText(this);
+        link.setTextColor(WHITE);link.setHintTextColor(0xffbec6d8);link.setHint("https://example.org/file.zip");
+        link.setContentDescription(tr("File URL","Ссылка на файл"));
+        link.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
+        link.setSingleLine();link.setTextSize(15);link.setPadding(dp(12),0,dp(12),0);
+        link.setBackground(pill(0x39091326,15));link.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        body.addView(link,FILL,dp(48));
+        TextView domain=timeText("",14,MINT);
+        body.addView(domain,FILL,WRAP);
+        body.addView(timeText(tr("STREAMS    /    SPEED LIMIT","ПОТОКИ    /    ЛИМИТ СКОРОСТИ"),12,MINT),FILL,WRAP);
+        final TextView[] tabs34=new TextView[3];
+        for(int i=0;i<3;i++){
+            int n=1<<i;
+            tabs34[i]=chip34(n+"×",false,()->{
+                options[0]=n;
+                for(int k=0;k<3;k++)tabs34[k].setBackground(pill((1<<k)==n?0x66adbcff:0x22080b14,13));
+            });
+            if(n==4)tabs34[i].setBackground(pill(0x66adbcff,13));
+            choices.addView(tabs34[i],flex());
+        }
+        TextView speed=chip34(speeds[0],false,()->{});
+        speed.setOnClickListener(v->showMenu(new AlertDialog.Builder(this).setTitle(tr("Speed limit","Лимит скорости"))
+            .setItems(speeds,(d,i)->{options[1]=values[i];speed.setText(speeds[i]);})));
+        choices.addView(speed,dp(129),FILL);body.addView(choices,FILL,dp(46));
+        LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(FILL,dp(46));slot.setMargins(0,dp(8),0,dp(8));
+        body.addView(actions,slot);
+        LinearLayout bulk=row(false);
+        TextView pause=chip34(tr("Pause all","Пауза для всех"),false,()->{}),resume=chip34(tr("Resume all","Продолжить все"),false,()->{});
+        bulk.addView(pause,flex());bulk.addView(resume,flex());
+        body.addView(bulk,FILL,dp(46));body.addView(items,FILL,WRAP);
+        body.addView(timeText(tr("Direct HTTPS links only. Resume reuses complete 4 MiB parts if the server confirms the version. Otherwise the download restarts.",
+            "Только прямые HTTPS-ссылки. Если сервер подтвердит версию, готовые части по 4 МиБ сохранятся. Иначе загрузка начнётся заново."),13,0xffc7cfdf),FILL,WRAP);
+        AlertDialog dialog=showMenu(new AlertDialog.Builder(this).setTitle(tr("Direct download","Прямая загрузка"))
+            .setView(scroll).setNegativeButton(tr("Close","Закрыть"),null));
+        body.addView(chip34(tr("Prisma  ·  Send to PC","Prisma  ·  На компьютер"),false,()->{
+            String value=link.getText().toString().trim();
+            dialog.dismiss();
+            if(connect.paired()&&connect.canQueue42)prisma42(value);
+            else {flash(tr("Connect to Link on Windows first","Сначала подключитесь к Link на ПК"));connect.show();}
+        }),FILL,dp(48));
+        class Feed implements Runnable {
+            String signature="";
+            final java.util.Map<Transfer34.Job,ProgressBar> bars=new java.util.HashMap<>();
+            final java.util.Map<Transfer34.Job,TextView> labels=new java.util.HashMap<>();
+            void add(boolean later){
+                if(active.secret)return;
+                try{queue.add(link.getText().toString().trim(),options[0],options[1],later);link.setText("");run();}
+                catch(Exception e){flash("duplicate".equals(e.getMessage())?tr("Already queued","Уже в очереди"):
+                    "limit".equals(e.getMessage())?tr("16 jobs maximum","До 16 задач"):tr("Check the direct HTTPS link","Проверьте прямую HTTPS-ссылку"));}
+            }
+            void card(Transfer34.Job j){
+                LinearLayout card=row(true),bar=row(false);
+                card.setPadding(dp(10),dp(4),dp(10),dp(10));card.setBackground(pill(0x44060913,17));
+                card.addView(timeText(j.name(),16,WHITE),FILL,WRAP);
+                ProgressBar meter=new ProgressBar(BrowserActivity.this,null,android.R.attr.progressBarStyleHorizontal);
+                meter.setMax(1000);meter.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff98e8d4));
+                card.addView(meter,FILL,dp(10));bars.put(j,meter);
+                TextView label=timeText("",13,MINT);labels.put(j,label);card.addView(label,FILL,WRAP);
+                if(j.state.equals("done")){
+                    TextView hash=timeText("SHA-256\n"+j.hash,12,WHITE);hash.setTextIsSelectable(true);card.addView(hash,FILL,WRAP);
+                    bar.addView(chip34(tr("Save","Сохранить"),true,()->save34(j)),flex());
+                }else if(j.active()||j.state.equals("queued")){
+                    bar.addView(chip34(tr("Pause","Пауза"),false,()->{queue.command(j,"pause");run();}),flex());
+                    if(!j.active())bar.addView(chip34(tr("First","Выше"),false,()->{queue.command(j,"first");run();}),flex());
+                }else if(!j.state.equals("changed"))
+                    bar.addView(chip34(tr("Resume","Продолжить"),true,()->{queue.command(j,"resume");run();}),flex());
+                if(!j.state.equals("done")){
+                    int at=0;while(at<3&&values[at]!=j.rate)at++;
+                    bar.addView(chip34(speeds[at],false,()->showMenu(new AlertDialog.Builder(BrowserActivity.this)
+                        .setTitle(tr("Speed limit","Лимит скорости")).setItems(speeds,(d,i)->{
+                            j.rate=values[i];try{j.save();}catch(Exception e){flash(tr("Storage error","Ошибка записи"));}
+                            run();
+                        }))),flex());
+                }
+                if(!j.active())bar.addView(button(R.drawable.close,tr("Remove","Убрать"),()->showMenu(new AlertDialog.Builder(BrowserActivity.this)
+                    .setTitle(tr("Remove local data?","Удалить данные задачи?")).setMessage(j.name())
+                    .setPositiveButton(android.R.string.ok,(d,i)->{queue.command(j,"remove");run();}).setNegativeButton(android.R.string.cancel,null))),dp(44),FILL);
+                card.addView(bar,FILL,dp(46));LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(FILL,WRAP);
+                layout.setMargins(0,dp(4),0,dp(4));items.addView(card,layout);
+            }
+            public void run(){
+                timer.removeCallbacks(this);
+                if(!dialog.isShowing()||isDestroyed()||active.secret)return;
+                ArrayList<Transfer34.Job> list=queue.list();StringBuilder key=new StringBuilder();boolean live=false;
+                for(Transfer34.Job j:list){key.append(j.dir.getName()).append(j.state).append(j.rate);live|=j.active()||j.state.equals("queued");}
+                if(!signature.equals(key.toString())){
+                    signature=key.toString();items.removeAllViews();bars.clear();labels.clear();
+                    bulk.setVisibility(list.isEmpty()?View.GONE:View.VISIBLE);
+                    boolean canPause=false,canResume=false,stopping=false;
+                    for(Transfer34.Job j:list){
+                        canPause|=j.state.equals("active")||j.state.equals("queued");
+                        canResume|=j.state.equals("paused");stopping|=j.state.equals("stopping");
+                    }
+                    pause.setEnabled(canPause);resume.setEnabled(canResume&&!stopping);
+                    pause.setAlpha(pause.isEnabled()?1f:.45f);resume.setAlpha(resume.isEnabled()?1f:.45f);
+                    for(Transfer34.Job j:list)card(j);
+                }
+                for(Transfer34.Job j:list){
+                    String name=switch(j.state){
+                        case "active"->tr("Active","Загрузка");case "queued"->tr("Queued","В очереди");
+                        case "done"->tr("Saved","Готово");case "paused","stopping"->tr("Paused","Пауза");
+                        case "changed"->tr("File changed. Add again","Файл изменился. Добавьте заново");
+                        default->tr("Interrupted","Обрыв");
+                    };
+                    long done=j.done.get(),total=j.total;
+                    bars.get(j).setProgress(total>0?(int)(1000L*done/total):0);
+                    labels.get(j).setText(name+"  ·  "+(j.workers>0?j.workers:j.lanes)+"×  ·  "+android.text.format.Formatter.formatShortFileSize(BrowserActivity.this,done)+(total>0?" / "+android.text.format.Formatter.formatShortFileSize(BrowserActivity.this,total):""));
+                }
+                if(live)timer.postDelayed(this,650);
+            }
+        }
+        bulk.setVisibility(View.GONE);
+        Feed feed=new Feed();
+        pause.setOnClickListener(v->{if(!active.secret){queue.bulk38(true);timer.removeCallbacks(feed);feed.run();}});
+        resume.setOnClickListener(v->{if(!active.secret){queue.bulk38(false);timer.removeCallbacks(feed);feed.run();}});
+        actions.addView(chip34(tr("Later","Позже"),false,()->feed.add(true)),flex());
+        actions.addView(chip34(tr("Download","Скачать"),true,()->feed.add(false)),flex());
+        link.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable s){
+                String host="";
+                try{host=Transfer34.parse(s.toString().trim()).getHost();}catch(Exception ignored){}
+                boolean valid=!host.isEmpty();
+                domain.setVisibility(s.length()==0?View.GONE:View.VISIBLE);
+                domain.setTextColor(valid?MINT:0xffffb1ac);
+                domain.setText(valid?"HTTPS   ·   "+host:tr("Check the direct HTTPS link","Проверьте прямую HTTPS-ссылку"));
+                for(int i=0;i<actions.getChildCount();i++){
+                    View v=actions.getChildAt(i);v.setEnabled(valid);v.setAlpha(valid?1f:.46f);
+                }
+            }
+        });
+        link.setText("");
+        dialog.setOnDismissListener(d->timer.removeCallbacks(feed));feed.run();
+    }
+    Panels39 files39;
+    private void folders39(){
+        if(active.secret)return;
+        files39=new Panels39();files39.open();
+    }
+    final class Panels39 {
+        final Files39.Folder[] dirs=new Files39.Folder[2];
+        final LinearLayout body=row(true);
+        AlertDialog dialog;
+        Files39.Entry chosen;
+        int source;
+        boolean busy;
+        String note="";
+        void open(){
+            ScrollView scroll=new ScrollView(BrowserActivity.this);
+            scroll.addView(body);body.setPadding(dp(14),dp(6),dp(14),dp(6));
+            dialog=showMenu(new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Files")
+                .setView(scroll).setNegativeButton(tr("Close","Закрыть"),null));
+            dialog.setOnDismissListener(d->{if(files39==this)files39=null;});
+            render();
+        }
+        boolean available(){return files39==this&&!isFinishing()&&!isDestroyed()&&dialog.isShowing()&&!active.secret;}
+        void pick(int side){
+            if(!available()||busy)return;
+            try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION),Files39.PICK+side);}
+            catch(Exception e){flash(tr("No folder picker","Выбор папки недоступен"));}
+        }
+        void load(int side,Uri tree){
+            if(!available()||busy||tree==null)return;
+            busy=true;note="";render();
+            new Thread(()->{
+                try{
+                    Files39.Folder f=Files39.load(getContentResolver(),tree);
+                    runOnUiThread(()->{if(available()){dirs[side]=f;busy=false;chosen=null;render();}});
+                }catch(Exception e){failed(e);}
+            },"VANTA Folders").start();
+        }
+        void failed(Exception e){
+            runOnUiThread(()->{
+                if(!available())return;
+                busy=false;note="collision".equals(e.getMessage())?tr("Name already in use","Имя уже занято"):
+                    "limit".equals(e.getMessage())?tr("Folder or archive too large","Слишком большая папка или архив"):
+                    tr("Check access, format and available space","Проверьте доступ, формат и свободное место");render();
+            });
+        }
+        void transfer(int side,Files39.Entry f,boolean move){
+            if(!available()||busy)return;
+            Files39.Folder a=dirs[side],b=dirs[1-side];
+            if(b==null||a==null||!a.entries.contains(f))return;
+            if(Files39.conflict(b,f)||a.tree.equals(b.tree)){note=tr("Name already in use","Имя уже занято");render();return;}
+            showMenu(new AlertDialog.Builder(BrowserActivity.this).setTitle(move?tr("Move file?","Переместить файл?"):tr("Copy file?","Скопировать файл?"))
+                .setMessage(a.name+" / "+f.name+"  →  "+b.name+"\n\n"+(move?tr("The file leaves the source folder.","Файл уйдёт из исходной папки."):tr("The original stays in place.","Оригинал останется на месте.")))
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(tr("Confirm","Подтвердить"),(d,n)->{
+                    if(!available()||busy||a!=dirs[side]||b!=dirs[1-side])return;
+                    busy=true;note="";render();
+                    new Thread(()->{
+                        try{
+                            Files39.transfer(getContentResolver(),a,f,b,move);
+                            Files39.Folder[] fresh=new Files39.Folder[2];
+                            for(int k=0;k<2;k++)try{fresh[k]=Files39.load(getContentResolver(),k==side?a.tree:b.tree);}catch(Exception ignored){}
+                            runOnUiThread(()->{if(!available())return;
+                                dirs[0]=fresh[0];dirs[1]=fresh[1];busy=false;chosen=null;
+                                note=(move?tr("Moved","Перемещено"):tr("Copied","Скопировано"))+" · "+f.name;render();
+                            });
+                        }catch(Exception e){failed(e);}
+                    },"VANTA Transfer").start();
+                }));
+        }
+        void list(Files39.Entry entry){
+            if(!available()||busy)return;
+            busy=true;render();
+            new Thread(()->{
+                try(java.io.InputStream in=getContentResolver().openInputStream(entry.uri)){
+                    var names=Files39.listZip(in,entry.size,getCacheDir());
+                    runOnUiThread(()->{if(available()){busy=false;render();archive(entry.name,names);}});
+                }catch(Exception e){failed(e);}
+            },"VANTA ZIP").start();
+        }
+        void archive(String title,java.util.List<String> entries){
+            LinearLayout sheet=row(true);sheet.setPadding(dp(18),0,dp(18),0);
+            EditText input=new EditText(BrowserActivity.this);input.setSingleLine(true);input.setTextSize(15);
+            input.setTextColor(WHITE);input.setHintTextColor(0xffcbd3df);input.setHint(tr("Find in archive","Поиск в архиве"));input.setContentDescription(input.getHint());
+            sheet.addView(input,FILL,dp(48));
+            TextView count=timeText("",13,MINT);sheet.addView(count,FILL,WRAP);
+            ListView list=new ListView(BrowserActivity.this);sheet.addView(list,FILL,dp(320));
+            Runnable filter=()->{
+                String q=input.getText().toString().trim().toLowerCase(Locale.ROOT);
+                ArrayList<String> matches=new ArrayList<>();
+                for(String path:entries)if(path.toLowerCase(Locale.ROOT).contains(q))matches.add(path);
+                count.setText(tr("Listing only","Без распаковки")+"   ·   "+matches.size()+" / "+entries.size());
+                list.setAdapter(new ArrayAdapter<String>(BrowserActivity.this,android.R.layout.simple_list_item_1,matches){
+                    @Override public View getView(int i,View old,ViewGroup parent){
+                        TextView v=timeText(getItem(i),14,WHITE);v.setMinHeight(dp(44));return v;
+                    }
+                });
+            };
+            input.addTextChangedListener(new TextWatcher(){
+                public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+                public void onTextChanged(CharSequence s,int a,int b,int c){filter.run();}
+                public void afterTextChanged(Editable s){}
+            });filter.run();
+            showMenu(new AlertDialog.Builder(BrowserActivity.this).setTitle(title).setView(sheet)
+                .setNegativeButton(tr("Close","Закрыть"),null));
+        }
+        final class Drag {
+            final int side;final Files39.Entry item;
+            Drag(int s,Files39.Entry f){side=s;item=f;}
+        }
+        void render(){
+            body.removeAllViews();
+            body.addView(timeText(tr("Hold a file and drag it to the other folder.","Удерживайте файл и перетащите в другую папку."),13,MINT),FILL,WRAP);
+            LinearLayout grid=row(false);grid.setGravity(Gravity.TOP);
+            body.addView(grid,FILL,dp(285));
+            for(int i=0;i<2;i++){
+                final int side=i;Files39.Folder folder=dirs[i];
+                LinearLayout col=row(true);col.setGravity(Gravity.TOP);col.setPadding(dp(5),dp(5),dp(5),dp(5));
+                int tint=i==0?0x4091baff:0x368fe3cd;
+                col.setBackground(pill(tint,15));
+                LinearLayout.LayoutParams slot=flex();slot.setMargins(dp(2),0,dp(2),0);grid.addView(col,slot);
+                TextView pick=chip34((i==0?"A   ":"B   ")+(folder==null?tr("Folder","Папка"):folder.name),false,()->pick(side));
+                pick.setEllipsize(TextUtils.TruncateAt.END);pick.setEnabled(!busy);pick.setTextSize(13);col.addView(pick,FILL,dp(46));
+                if(folder==null)continue;
+                col.addView(timeText((folder.limited?"2000+":String.valueOf(folder.entries.size()))+tr(" files"," файлов"),12,MINT),FILL,WRAP);
+                ListView list=new ListView(BrowserActivity.this);list.setDividerHeight(dp(3));col.addView(list,FILL,FILL);
+                list.setAdapter(new ArrayAdapter<Files39.Entry>(BrowserActivity.this,android.R.layout.simple_list_item_1,folder.entries){
+                    @Override public View getView(int pos,View recycled,ViewGroup parent){
+                        Files39.Entry entry=getItem(pos);
+                        TextView v=timeText(entry.name,13,entry.archive()?0xffa4efda:WHITE);
+                        v.setMinHeight(dp(46));v.setMaxLines(2);v.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                        v.setBackground(pill(chosen==entry?0x7787aeff:0x44132334,10));v.setContentDescription(entry.name);
+                        return v;
+                    }
+                });
+                list.setOnItemClickListener((parent,v,pos,id)->{
+                    if(busy)return;
+                    chosen=folder.entries.get(pos);source=side;note="";render();
+                    if(chosen.archive())list(chosen);
+                });
+                list.setOnItemLongClickListener((parent,v,pos,id)->!busy&&v.startDragAndDrop(ClipData.newPlainText("VANTA","file"),
+                    new View.DragShadowBuilder(v),new Drag(side,folder.entries.get(pos)),0));
+                col.setOnDragListener((v,e)->{
+                    if(!(e.getLocalState() instanceof Drag drag)||drag.side==side||busy)return false;
+                    switch(e.getAction()){
+                        case DragEvent.ACTION_DRAG_ENTERED->col.setBackground(pill(0x7794edcf,15));
+                        case DragEvent.ACTION_DRAG_EXITED,DragEvent.ACTION_DRAG_ENDED->col.setBackground(pill(tint,15));
+                        case DragEvent.ACTION_DROP->transfer(drag.side,drag.item,false);
+                    }
+                    return true;
+                });
+            }
+            if(chosen!=null&&!busy){
+                int side=source;Files39.Entry entry=chosen;
+                body.addView(timeText(entry.name+(entry.size>=0?"  ·  "+fileSize(entry.size):""),14,WHITE),FILL,WRAP);
+                if(dirs[1-side]!=null){
+                    LinearLayout actions=row(false);body.addView(actions,FILL,dp(46));
+                    actions.addView(chip34(tr("Copy","Копировать"),true,()->transfer(side,entry,false)),flex());
+                    if(entry.movable()&&java.util.Objects.equals(dirs[0].tree.getAuthority(),dirs[1].tree.getAuthority()))
+                        actions.addView(chip34(tr("Move","Переместить"),false,()->transfer(side,entry,true)),flex());
+                }
+            }
+            if(busy||!note.isEmpty())body.addView(timeText(busy?tr("Working…","Обработка…"):note,14,MINT),FILL,WRAP);
+            body.addView(timeText(tr("ZIP previews up to 128 MiB. Move requires provider support.","Просмотр ZIP до 128 МиБ. Перемещение зависит от хранилища."),12,0xffcbd2e0),FILL,WRAP);
+        }
+    }
     private void downloads(){
         if(active.secret){flash(tr("Unavailable in private tabs","Недоступно в приватных вкладках"));return;}
         LinearLayout rows=row(true),body=row(true),bar=row(false);
@@ -2104,15 +3714,28 @@ public final class BrowserActivity extends Activity {
         bar.setPadding(dp(6),dp(4),dp(6),dp(4));bar.setBackground(pill(0x44060913,28));
         TextView all=text(tr("All","Все"),14,WHITE),current=text(tr("Active","Активные"),14,WHITE),
             ready=text(tr("Finished","Готовые"),14,WHITE);
-        TextView[] filters={all,current,ready};
+        TextView apps=text(tr("Apps","ПО"),14,WHITE);
+        apps.setContentDescription(tr("Installers","Установщики"));
+        TextView[] filters={all,current,ready,apps};
+        for(TextView view:filters)view.setTextSize(12);
         for(TextView view:filters)bar.addView(view,flex());
         LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(FILL,dp(54));
         slot.setMargins(dp(15),dp(4),dp(15),dp(6));
-        body.addView(bar,slot);body.addView(scroll,FILL,WRAP);
+        body.addView(bar,slot);
+        TextView direct=chip34(tr("Direct download","Прямая загрузка"),false,()->{});
+        LinearLayout.LayoutParams directSlot=new LinearLayout.LayoutParams(FILL,dp(46));directSlot.setMargins(dp(15),0,dp(15),dp(6));
+        TextView inspect=chip34(tr("Check file  ·  SHA-256","Проверить файл  ·  SHA-256"),true,()->{});
+        TextView folders=chip34("VANTA Files",false,()->{});
+        body.addView(folders,directSlot);
+        body.addView(inspect,directSlot);
+        body.addView(direct,directSlot);body.addView(scroll,FILL,WRAP);
         AlertDialog dialog=showMenu(new AlertDialog.Builder(this).setTitle(tr("Downloads","Загрузки")).setView(body)
             .setPositiveButton(tr("All files","Все файлы"),(d,n)->systemDownloads())
             .setNegativeButton(android.R.string.cancel,null));
         DownloadManager dm=getSystemService(DownloadManager.class);
+        folders.setOnClickListener(v->{dialog.dismiss();folders39();});
+        inspect.setOnClickListener(v->{dialog.dismiss();pick38();});
+        direct.setOnClickListener(v->{dialog.dismiss();direct34();});
         // Keep rows and touch targets stable while the Android service reports progress.
         class FileRow {
             final LinearLayout rowView=row(true),line=row(false),file=row(true);
@@ -2182,12 +3805,12 @@ public final class BrowserActivity extends Activity {
                 }
                 int visible=0;
                 for(FileRow entry:entries.values()){
-                    boolean show=selected==0 || (selected==1?entry.job.active():entry.job.state==DownloadManager.STATUS_SUCCESSFUL);
+                    boolean show=selected==0 || (selected==3?!platform38(entry.job.title).isEmpty():selected==1?entry.job.active():entry.job.state==DownloadManager.STATUS_SUCCESSFUL);
                     entry.rowView.setVisibility(show?View.VISIBLE:View.GONE);
                     if(show)visible++;
                 }
                 empty.setText(failed?tr("Downloads unavailable","Загрузки недоступны"):selected==0?
-                    tr("No downloads yet","Нет загрузок"):selected==1?tr("No active downloads","Нет активных загрузок"):tr("No finished downloads","Нет готовых загрузок"));
+                    tr("No downloads yet","Нет загрузок"):selected==1?tr("No active downloads","Нет активных загрузок"):selected==3?tr("No installers","Нет установщиков"):tr("No finished downloads","Нет готовых загрузок"));
                 empty.setVisibility(visible==0 && queried?View.VISIBLE:View.GONE);
             }
             public void run(){
@@ -2269,7 +3892,14 @@ public final class BrowserActivity extends Activity {
                 String host=Uri.parse(url).getHost().replaceFirst("^www\\.","");
                 TextView letter=text(marks.isEmpty()?symbols[i]:host.substring(0,1).toUpperCase(Locale.ROOT),21,WHITE);
                 letter.setTypeface(Typeface.DEFAULT_BOLD);
-                letter.setBackground(pill(colors[i%4],15));
+                GradientDrawable tile=lens(16,colors[i%4],168);
+                if(finishIndex()==3&&!prefs.getBoolean("oled",false)){
+                    int opacity=255-prefs.getInt("glass",72)*2;
+                    tile.setColors(new int[]{(opacity<<24)|0xeffaff,(opacity<<24)|0x142841,
+                        (colors[i%4]&0xffffff)|(Math.min(255,opacity+23)<<24)});
+                    tile.setStroke(dp(1),0x6adff8ff);
+                }
+                letter.setBackground(tile);
                 col.addView(letter,dp(49),dp(49));
                 TextView title=text(marks.isEmpty()?labels[i]:host.split("\\.")[0],12,WHITE);
                 title.setSingleLine(true);title.setEllipsize(TextUtils.TruncateAt.END);
@@ -2372,7 +4002,7 @@ public final class BrowserActivity extends Activity {
             .setPositiveButton("Lumen",null)
             .setNegativeButton(android.R.string.cancel,null).create();
         grid.setOnItemClickListener((parent,view,index,id)->{
-            prefs.edit().putInt("continuum.sky",index).putInt("glide.hours",0).apply();
+            prefs.edit().putInt("continuum.sky",index).putInt("glide.hours",0).putInt("aurora36",0).apply();
             timer.removeCallbacks(wallClock);dialog.dismiss();display();feedback();
         });
         dialog.show();
@@ -2391,7 +4021,67 @@ public final class BrowserActivity extends Activity {
         return (int)(score/6400);
     }
     private final java.util.concurrent.ExecutorService artwork=java.util.concurrent.Executors.newSingleThreadExecutor();
+    private void auroraMenu36(){
+        if(active.secret)return;
+        String[] names={tr("Original","Обычный фон"),tr("Live","Живой"),tr("Still","Статичный")};
+        showMenu(new AlertDialog.Builder(this).setTitle(tr("Polar lights","Полярное сияние"))
+            .setSingleChoiceItems(names,prefs.getInt("aurora36",0),(d,n)->{
+                prefs.edit().putInt("aurora36",n).apply();d.dismiss();
+                if(active.url.isEmpty())display();
+                if(prefs.getBoolean("oled",false)||finishIndex()==2)flash(tr("Turn off opaque mode and OLED to see the background","Для обоев отключите OLED и непрозрачный режим"));
+                else if(!active.url.isEmpty())flash(tr("Saved for new tabs","Сохранено для новых вкладок"));
+            }).setNegativeButton(android.R.string.cancel,null));
+    }
+    private float touchX36,touchY36;
+    @Override public boolean dispatchTouchEvent(MotionEvent event){
+        if(wallpaper34!=null&&wallpaper34.aurora==1){
+            touchX36=event.getX()/Math.max(1,stage34.getWidth())-.5f;
+            touchY36=event.getY()/Math.max(1,stage34.getHeight())-.5f;
+        }
+        return super.dispatchTouchEvent(event);
+    }
     private class Sky extends View{
+        final int aurora=prefs.getInt("aurora36",0);
+        final Path ribbon=new Path();
+        float shiftX,shiftY;
+        final int[] night={0xff6d72ff,0xffbd6eff,0xff3deddb},day={0xff437dff,0xff5ad3ff,0xff7affcf},dusk={0xff7251ff,0xfff494d2,0xff54ddee};
+        private void lights(Canvas c){
+            boolean animate=aurora==1&&motionEnabled()&&!still;
+            boolean live=animate&&!isStopped&&isShown()&&hasWindowFocus()&&!address.hasFocus();
+            long now=SystemClock.uptimeMillis();
+            if(live&&frame>0)phase+=Math.min(70,now-frame)*.001;
+            frame=live?now:0;
+            if(live){shiftX+=(touchX36-shiftX)*.12f;shiftY+=(touchY36-shiftY)*.12f;}
+            float w=getWidth(),h=getHeight();
+            int hour=java.time.LocalTime.now().getHour();
+            int[] colors=hour<6||hour>=20?night:hour<16?day:dusk;
+            double t=animate?phase:0;
+            c.drawColor(0xff0a1024);
+            paint.setStyle(Paint.Style.FILL);
+            for(int j=0;j<90;j++){
+                paint.setColor(Color.argb((int)(86+50*Math.cos(j+t)),204,224,255));
+                c.drawCircle((float)(j*.61803399%1)*w,(float)((j+2)*.713519%1)*h,1.35f,paint);
+            }
+            for(int k=0;k<3;k++){
+                paint.setStyle(Paint.Style.FILL);
+                paint.setShader(new RadialGradient(w*(.18f+.32f*k),h*(.27f+.11f*k),Math.max(w,h)*.55f,colors[k]&0x60ffffff,Color.TRANSPARENT,Shader.TileMode.CLAMP));
+                c.drawRect(0,0,w,h,paint);paint.setShader(null);
+                paint.setStyle(Paint.Style.STROKE);paint.setColor(colors[k]);
+                for(int i=0;i<32;i++){
+                    double a=i/32.;
+                    ribbon.rewind();
+                    for(int j=0;j<=54;j++){
+                        double u=j/54.;
+                        double v=.34+.125*k+.17*Math.sin(6*u+.7*k+t*.42+shiftX)+.085*Math.cos(9*u+t*.29+1.6*k)
+                            +a*a*(.19+.11*Math.sin(8*u+k+t*.55))+.13*shiftY;
+                        if(j==0)ribbon.moveTo(0,(float)v*h);else ribbon.lineTo((float)u*w,(float)v*h);
+                    }
+                    paint.setAlpha((int)(60-55*a));paint.setStrokeWidth(Math.max(1,(float)(h*(.0011+.016*a))));c.drawPath(ribbon,paint);
+                }
+            }
+            paint.setStyle(Paint.Style.FILL);paint.setAlpha(255);
+            if(live&&!scheduled){scheduled=true;postOnAnimationDelayed(redraw,42);}
+        }
         boolean still;
         final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         final RectF rect=new RectF();
@@ -2404,6 +4094,7 @@ public final class BrowserActivity extends Activity {
         double phase;
         Sky(){
             super(BrowserActivity.this);
+            if(aurora>0)return;
             if(wallLoaded==sky){wallRequested=-1;return;}
             if(wallRequested==sky)return;
             wallRequested=sky;
@@ -2429,6 +4120,7 @@ public final class BrowserActivity extends Activity {
         @Override protected void onDetachedFromWindow(){skyViews.remove(this);removeCallbacks(redraw);super.onDetachedFromWindow();}
         @Override protected void onDraw(Canvas c){
             c.drawColor(INK);
+            if(aurora>0){lights(c);return;}
             if(wallBitmap==null)return;
             boolean animated=!still && speed>0 && motionEnabled();
             boolean live=animated && !address.hasFocus() && !isStopped && hasWindowFocus() && isShown();
@@ -2520,6 +4212,12 @@ public final class BrowserActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent i){
         super.onActivityResult(request,result,i);
+        if(request==Files39.PICK||request==Files39.PICK+1){
+            if(result==RESULT_OK&&i!=null&&files39!=null)files39.load(request-Files39.PICK,i.getData());return;
+        }
+        if(request==INSPECT38){if(result==RESULT_OK&&i!=null)inspect38(i.getData());return;}
+        if(request==EXPORT34){exported34(result==RESULT_OK&&i!=null?i.getData():null);return;}
+        if(request==OPEN_PROJECT||request==SAVE_PROJECT){projectFile(request,result==RESULT_OK&&i!=null?i.getData():null);return;}
         if(request==PhotoSave.REQUEST){photos.result(result==RESULT_OK&&i!=null?i.getData():null);return;}
         if(request==19 && result==RESULT_OK && i!=null && i.getData()!=null)connect.largeDestination(i.getData());
         if(request==16){
@@ -2533,9 +4231,93 @@ public final class BrowserActivity extends Activity {
         }
         if(request==15 && result==RESULT_OK && i!=null && !active.secret && connect.client.equals(connect.pickingFor) && connect.paired())connect.upload(i);
     }
+    void prisma42(String value){
+        if(active.secret||!connect.paired()||!connect.canQueue42)return;
+        String id=connect.client,peer=connect.peer;
+        LinearLayout card=row(true);card.setPadding(dp(15),dp(17),dp(15),dp(5));
+        ScrollView scroll=new ScrollView(this);scroll.addView(card);
+        TextView tag=timeText("VANTA LINK   /   WINDOWS",12,MINT);
+        tag.setTypeface(Typeface.DEFAULT_BOLD);card.addView(tag,FILL,WRAP);
+        TextView title=timeText("Prisma",26,WHITE);title.setTypeface(Typeface.DEFAULT_BOLD);card.addView(title,FILL,WRAP);
+        card.addView(timeText(tr("PC","ПК")+"   ·   "+(peer.isEmpty()?id.substring(0,6):peer.substring(0,Math.min(10,peer.length()))),14,FAINT),FILL,WRAP);
+        EditText link=new EditText(this);
+        link.setTextColor(WHITE);link.setHintTextColor(0xffbec6d8);link.setHint("https://example.org/file.zip");
+        link.setContentDescription("Prisma HTTPS");
+        link.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        link.setMaxLines(5);link.setTextSize(15);link.setPadding(dp(12),dp(14),dp(12),dp(14));
+        link.setTextDirection(View.TEXT_DIRECTION_LTR);link.setBackground(lens(16,0xff293949,215));
+        link.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        card.addView(link,FILL,WRAP);
+        TextView destination=timeText("",14,MINT);card.addView(destination,FILL,WRAP);
+        if(!Prisma42.host(active.url).isEmpty())card.addView(chip34(tr("Use current tab","Из текущей вкладки"),false,()->{
+            if(!active.secret)link.setText(active.url);
+        }),FILL,dp(44));
+        card.addView(timeText(tr("Only the address is sent. Review it on Windows and choose VANTA or Prism. Start the download there.",
+            "Отправится только адрес. На ПК проверьте его и выберите VANTA или Prism. Загрузка останется на паузе."),14,FAINT),FILL,WRAP);
+        if(!connect.receipt42.isEmpty()){
+            TextView last=timeText(connect.receipt42,14,MINT);last.setBackground(pill(0x302fe9c8,14));card.addView(last,FILL,WRAP);
+        }
+        AlertDialog box=showMenu(new AlertDialog.Builder(this).setView(scroll).setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(tr("Send to PC","На компьютер"),(d,n)->{
+                String data=link.getText().toString().trim();
+                if(!active.secret&&!Prisma42.host(data).isEmpty()&&id.equals(connect.client)&&peer.equals(connect.peer)
+                    &&connect.canQueue42&&connect.paired()&&!connect.busy)connect.send("prisma","Prisma",data);
+                else flash(tr("Check the link and reconnect","Проверьте ссылку и подключение"));
+            }));
+        box.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        link.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable s){
+                String host=Prisma42.host(s.toString().trim());
+                box.getButton(-1).setEnabled(!host.isEmpty());
+                destination.setText(host.isEmpty()?tr("Direct HTTPS file link without parameters or credentials","Прямая HTTPS-ссылка на файл без параметров и логина"):"HTTPS   ·   "+host);
+                destination.setTextColor(host.isEmpty()?FAINT:MINT);
+            }
+        });
+        link.setText(value);
+    }
+    void reviewClip40(String value,boolean sending){
+        if(active.secret)return;
+        if(!Clip40.allowed(value)){
+            flash(tr("Check the text for codes or secrets. Limit 4,096 characters.","Проверьте текст на коды и секреты. Лимит 4 096 символов."));
+            return;
+        }
+        String id=connect.client,peer=connect.peer;
+        LinearLayout card=row(true);
+        card.setPadding(dp(20),dp(22),dp(20),dp(8));
+        TextView tag=text("VANTA   /   CLIPBOARD",13,MINT);
+        tag.setTypeface(Typeface.DEFAULT_BOLD);card.addView(tag,FILL,dp(34));
+        TextView title=text(sending?tr("Send to Windows?","Отправить на ПК?"):tr("From Windows","С компьютера"),22,WHITE);
+        title.setTypeface(Typeface.DEFAULT_BOLD);card.addView(title,FILL,dp(51));
+        TextView detail=text((peer.isEmpty()?"VANTA Link 5":peer.substring(0,Math.min(10,peer.length())))+"    ·    "+value.length()+" / 4096",13,FAINT);
+        card.addView(detail,FILL,dp(38));
+        ScrollView scroll=new ScrollView(this);
+        TextView copy=text("",16,WHITE);copy.setSingleLine(false);copy.setMaxLines(Integer.MAX_VALUE);
+        copy.setGravity(Gravity.START|Gravity.TOP);copy.setPadding(dp(14),dp(14),dp(14),dp(14));
+        copy.setText(value);copy.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+        scroll.setBackground(lens(16,0xff293949,215));scroll.addView(copy);
+        card.addView(scroll,FILL,dp(128));
+        TextView hint=text(sending?tr("Check the recipient and text. Never send codes.","Проверьте получателя и текст. Не отправляйте коды."):tr("Copy only if you trust the sender.","Копируйте только от знакомого отправителя."),13,FAINT);
+        hint.setSingleLine(false);card.addView(hint,FILL,dp(66));
+        AlertDialog review=showMenu(new AlertDialog.Builder(this).setView(card)
+            .setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(sending?tr("Send","Отправить"):tr("Copy","Копировать"),(d,n)->{
+                if(active.secret||!id.equals(connect.client)||!peer.equals(connect.peer))return;
+                if(sending){
+                    if(connect.paired()&&!connect.busy)connect.send("text","VANTA Clipboard",Clip40.encode(value));
+                    else flash(tr("Reconnect to your PC","Подключитесь к ПК заново"));
+                }else{
+                    getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("VANTA",value));
+                    flash(tr("Copied","Скопировано"));
+                }
+            }));
+        review.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
     private final class Connect{
         String code="",state="";volatile String client=java.util.UUID.randomUUID().toString();
         boolean busy=false;
+        String receipt42="";boolean canQueue42;long withdrawSeq;
         String peer="",pickingFor="";
         private static final String INBOX="glide.inbox",PEERS="glide.peers";
         private static final long KEEP=7L*24*3600*1000;
@@ -2738,12 +4520,12 @@ public final class BrowserActivity extends Activity {
             events.clear();received.clear();stopWatching();
             if(dialog!=null)dialog.dismiss();
             code="";client=java.util.UUID.randomUUID().toString();state="";busy=false;offer=null;
-            peer="";pickingFor="";waitingSeq=0;pending=null;
+            peer="";pickingFor="";waitingSeq=0;pending=null;receipt42="";canQueue42=false;withdrawSeq=0;
         }
         void show(){
             if(isDestroyed() || isFinishing() || active.secret)return;
             if(dialog!=null){AlertDialog old=dialog;dialog=null;old.dismiss();}
-            AlertDialog.Builder b=new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Link 4.1");
+            AlertDialog.Builder b=new AlertDialog.Builder(BrowserActivity.this).setTitle("VANTA Link 5");
             if(state.isEmpty()){
                 EditText key=new EditText(BrowserActivity.this);
                 key.setSingleLine();key.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -2766,6 +4548,18 @@ public final class BrowserActivity extends Activity {
                     default->tr("Check link and Wi-Fi","Проверьте ссылку и Wi-Fi");
                 };
                 items.add(client.substring(0,6).toUpperCase(Locale.ROOT)+"  ·  "+status+"  ·  "+tr("Refresh","Обновить"));tasks.add(this::poll);
+                if(paired()&&!receipt42.isEmpty()){
+                    items.add(receipt42);tasks.add(this::poll);
+                }
+                if(paired()&&withdrawSeq>0){
+                    long id=withdrawSeq;
+                    items.add(tr("Withdraw request","Отозвать запрос")+"  ·  #"+id);
+                    tasks.add(()->{if(withdrawSeq==id)request("withdraw42","","","");});
+                }
+                if(paired()&&canQueue42){
+                    items.add(tr("Prisma  ·  Send a download to PC","Prisma  ·  Загрузка на ПК"));
+                    tasks.add(()->prisma42(Prisma42.host(active.url).isEmpty()?"":active.url));
+                }
                 items.add(tr("Inbox","Входящие")+"  ·  "+queued("").length());tasks.add(this::inbox);
                 if(!peer.isEmpty()&&paired()){
                     items.add((known(peer)?tr("Known PC","Знакомый ПК"):tr("New PC","Новый ПК"))+"  ·  "+peer.substring(0,10));
@@ -2857,6 +4651,14 @@ public final class BrowserActivity extends Activity {
                                 .setPositiveButton(tr("Send","Отправить"),(d,n)->send("group",title,new JSONArray(groupLinks).toString())).show();
                         });
                     }
+                    Workspace33 project=projectNow();
+                    if(!project.pages.isEmpty()){
+                        items.add(tr("Send project","Передать проект")+" · "+project.pages.size());
+                        tasks.add(()->{
+                            try{reviewProject(project.encode(null,false),"VANTA Link 5 · "+peer,-1,true);}
+                            catch(JSONException invalid){projectError();}
+                        });
+                    }
                     items.add(tr("Share appearance","Передать оформление"));
                     tasks.add(()->send("text","Lumen","VANTA:L4:"+(wallIndex()+1)+":"+finishIndex()));
                     items.add(tr("Send text","Отправить текст"));tasks.add(()->{
@@ -2868,9 +4670,7 @@ public final class BrowserActivity extends Activity {
                         ClipData clip=clipboard.getPrimaryClip();
                         if(clip==null || clip.getItemCount()==0 || clip.getItemAt(0).getText()==null){flash(tr("No text","Нет текста"));return;}
                         String text=clip.getItemAt(0).getText().toString();
-                        new AlertDialog.Builder(BrowserActivity.this).setTitle(tr("Send clipboard text?","Отправить текст?"))
-                            .setMessage(text.substring(0,Math.min(320,text.length()))).setNegativeButton(android.R.string.cancel,null)
-                            .setPositiveButton(tr("Send","Отправить"),(d,n)->send("text","Text",text)).show();
+                        reviewClip40(text,true);
                     });
                     items.add(tr("Send bookmarks","Отправить закладки"));tasks.add(()->send("marks","Bookmarks",new JSONArray(marks.subList(0,Math.min(500,marks.size()))).toString()));
                     items.add(tr("File · 100 MiB or batch · 8 MiB","Файл до 100 МиБ или пакет до 8 МиБ"));
@@ -3015,6 +4815,12 @@ public final class BrowserActivity extends Activity {
             String data=p.getString("data");
             switch(p.getString("kind")){
                 case "text":
+                    if(data.startsWith(Clip40.HEADER)){
+                        reviewClip40(Clip40.decode(data),false);break;
+                    }
+                    if(data.startsWith(Workspace33.HEADER)){
+                        reviewProject(data,tr("Incoming project","Входящий проект"),-1,false);break;
+                    }
                     int[] look=Relay.appearance(data);
                     if(look!=null){
                         showMenu(new AlertDialog.Builder(BrowserActivity.this).setTitle("Liquid Glass")
@@ -3105,7 +4911,7 @@ public final class BrowserActivity extends Activity {
             AlertDialog source=dialog;
             JSONArray listed="poll".equals(op)?listing():null;
             String id=client,link=code;
-            long seq=offer==null?0:offer.optLong("seq");
+            long seq="withdraw42".equals(op)?withdrawSeq:offer==null?0:offer.optLong("seq");
             String expected=offer==null?"":offer.optString("kind");
             ProgressBar meter=new ProgressBar(BrowserActivity.this,null,android.R.attr.progressBarStyleHorizontal);
             meter.setMax(100);
@@ -3137,8 +4943,12 @@ public final class BrowserActivity extends Activity {
                     if("poll".equals(op)||"pending".equals(nextState)||"error".equals(nextState))peer=nextPeer;
                     JSONObject nextOffer=result.optJSONObject("offer");
                     ArrayList<String> fresh=offeredTabs(result);
-                    boolean changed=peerChanged || !nextState.equals(state) || !live.equals(fresh)
+                    String last42=Prisma42.receipt(result.optJSONObject("receipt42"),ru);
+                    boolean can42=result.optBoolean("prisma42",false);
+                    long nextWithdraw=Prisma42.withdrawal(result);
+                    boolean changed=withdrawSeq!=nextWithdraw || can42!=canQueue42 || !last42.equals(receipt42) || peerChanged || !nextState.equals(state) || !live.equals(fresh)
                         || (nextOffer==null?0:nextOffer.optLong("seq"))!=seq;
+                    receipt42=last42;canQueue42=can42;withdrawSeq=nextWithdraw;
                     live.clear();live.addAll(fresh);
                     if(automatic && !changed){schedule();return;}
                     if("sent".equals(result.optString("state")))record("↑",kind);

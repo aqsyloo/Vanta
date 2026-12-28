@@ -39,32 +39,30 @@ jobs:
           set -euo pipefail
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"
           gradle --no-daemon :app:assembleDebug :app:assembleRelease
-          apk=Vanta-Lumen-2.0.0-Android.apk
+          apk=Vanta-Light-3.1.0-Android.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/apksigner" verify --verbose --print-certs "$apk"
           "$tools/aapt" dump badging "$apk" > badging.txt
-          grep -F "package: name='io.github.aqsyloo.vanta.preview' versionCode='20003' versionName='2.0.0'" badging.txt
+          grep -F "package: name='io.github.aqsyloo.vanta.hyperglass' versionCode='31001' versionName='3.1.0-light.1'" badging.txt
           grep -F "sdkVersion:'26'" badging.txt
           "$tools/aapt" dump badging app/build/outputs/apk/release/app-release-unsigned.apk > release-badging.txt
-          grep -F "package: name='io.github.aqsyloo.vanta' versionCode='20003' versionName='2.0.0'" release-badging.txt
+          grep -F "package: name='io.github.aqsyloo.vanta' versionCode='31001' versionName='3.1.0-light.1'" release-badging.txt
           sha256sum "$apk" > SHA256SUMS-Android.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Vanta-Lumen-Android
+          name: Vanta-Light-Android
           path: |
-            android/Vanta-Lumen-2.0.0-Android.apk
+            android/Vanta-Light-3.1.0-Android.apk
             android/SHA256SUMS-Android.txt
             android/badging.txt
             android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
-      # RC2 pushes build both APKs. Manual and stable runs include device tests.
       - name: Run on an Android virtual device
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2') }}
         timeout-minutes: 16
         run: bash check-emulator.sh
       - uses: actions/upload-artifact@v4
-        if: always() && !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')
+        if: always()
         with:
           name: Vanta-Android-Screens
           path: android/capture/

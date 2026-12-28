@@ -27,8 +27,8 @@ for i in {1..120}; do
 done
 sleep 12
 adb shell input keyevent 82
-adb install -t Vanta-Lumen-2.0.0-Android.apk
-pkg=io.github.aqsyloo.vanta.preview
+adb install -t Vanta-Light-3.1.0-Android.apk
+pkg=io.github.aqsyloo.vanta.hyperglass
 start() {
   adb shell am start -W -n "$pkg/io.github.aqsyloo.vanta.BrowserActivity"
   sleep 3
@@ -210,7 +210,7 @@ screen menu
 tap menu Updates
 screen updatePanel
 grep -q 'Check GitHub daily' capture/updatePanel.xml
-grep -q 'v2.0.0' capture/updatePanel.xml
+grep -q '3.1.0-light.1' capture/updatePanel.xml
 tap updatePanel Done
 tap phone Menu
 tap menu 'VANTA Link'

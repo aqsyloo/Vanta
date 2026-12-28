@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
-    <application android:allowBackup="false" android:label="VANTA"
+    <application android:allowBackup="false" android:label="VANTA 3 Beta"
         android:icon="@mipmap/vanta" android:theme="@style/Phantom"
         android:usesCleartextTraffic="false" android:supportsRtl="true">
         <receiver android:name=".SearchWidget" android:exported="false">

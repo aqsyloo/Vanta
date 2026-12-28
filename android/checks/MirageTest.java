@@ -8,6 +8,14 @@ public final class MirageTest {
         checked++;
     }
     public static void main(String[] args) {
+        for(int count=0;count<=100;count++){
+            int left=Mirage.leftCount(count),right=count-left;
+            expect(left==right||left==right+1,"symmetric strip");
+            int dp=Mirage.chipWidth(158,count);
+            expect(dp>=108 && dp<=196,"touch width");
+        }
+        expect(Mirage.chipWidth(172,4)==172,"no partial chip on phones");
+        expect(Mirage.leftCount(4)==2&&Mirage.leftCount(3)==2,"logo stays in the middle");
         expect(Mirage.addressStep(-80,8,-1200,2)==1,"short directional swipe");
         expect(Mirage.addressStep(76,0,0,1)==-1,"deliberate horizontal drag");
         expect(Mirage.addressStep(160,6,-520,2)==0,"reversing cancels");
