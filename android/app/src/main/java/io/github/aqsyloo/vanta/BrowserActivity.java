@@ -3108,7 +3108,6 @@ public final class BrowserActivity extends Activity {
             add.accept(tr("Mini Apps","Мини-приложения"),this::apps35);
             add.accept("VANTA Flow",this::flowMenu36);
             add.accept("VANTA Motion",this::motionMenu37);
-            add.accept("HyperGlass",this::materials);
             add.accept(tr("Focus","Фокус"),this::focusMenu36);
             add.accept(tr("Polar lights","Полярное сияние"),this::auroraMenu36);
             add.accept("Smart Sleep  ·  Eco",this::powerPanel35);

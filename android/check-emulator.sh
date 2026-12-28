@@ -382,6 +382,11 @@ screen restored
 grep -q 'https://example.org' capture/restored.xml
 tap restored 'Действия VANTA'
 screen tabletActions
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+menu=ET.parse("capture/tabletActions.xml")
+assert sum(e.get('text')=="HyperGlass" for e in menu.iter('node'))==1
+PY
 tap tabletActions 'Главная'
 screen tablet
 grep -q 'Начать поиск' capture/tablet.xml
