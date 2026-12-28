@@ -4081,6 +4081,12 @@ private struct Dual39:View {
             }
         }
     }
+    private var transferLabel:String {
+        let start = folders[source]?.url.lastPathComponent ?? ""
+        let item = chosen?.name ?? ""
+        let destination = folders[1 - source]?.url.lastPathComponent ?? ""
+        return "\(start) / \(item) → \(destination)"
+    }
     private func transfer(){
         guard !busy,let item=chosen,let a=folders[source],let b=folders[1-source] else{return}
         let move=moving
@@ -4161,7 +4167,7 @@ private struct Dual39:View {
             Button(tr("Confirm","Подтвердить")){transfer()}
             Button(tr("Cancel","Отмена"),role:.cancel){}
         } message:{
-            Text((folders[source]?.url.lastPathComponent ?? "")+" / "+(chosen?.name ?? "")+" → "+(folders[1-source]?.url.lastPathComponent ?? ""))
+            Text(verbatim:transferLabel)
         }
     }
 }
