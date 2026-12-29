@@ -29,7 +29,7 @@ public final class BrowserActivity extends Activity {
         int draftStart,draftEnd;
         String url="", title="";
         WebView page;
-        boolean failed, loading, secret, pinned;
+        boolean failed, loading, secret, pinned, compactLight;
         String language35="";
         boolean media35;
         int scrollY,accent=MINT; volatile boolean except;
@@ -184,6 +184,9 @@ public final class BrowserActivity extends Activity {
         try{buildTag="v"+getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
         catch(android.content.pm.PackageManager.NameNotFoundException ignored){buildTag="";}
         prefs=getSharedPreferences("phantom",MODE_PRIVATE);
+        android.app.ActivityManager am=getSystemService(android.app.ActivityManager.class);
+        lowRamLight=am!=null && am.isLowRamDevice();
+        previews.resize(Mirage.lightCacheKiB(lowRamLight));
         ru=prefs.getBoolean("ru",Locale.getDefault().getLanguage().equals("ru"));
         try {
             JSONArray a=new JSONArray(prefs.getString("marks","[]"));
@@ -238,7 +241,7 @@ public final class BrowserActivity extends Activity {
             v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
             return WindowInsets.CONSUMED;
         });
-        LinearLayout top=row(false);
+        LinearLayout top=new LightBar();
         tabHeader=top;
         top.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         top.setPadding(dp(4),dp(2),dp(4),dp(2));
@@ -260,6 +263,19 @@ public final class BrowserActivity extends Activity {
         crystal.setStroke(dp(1),0xbcf3faff);
         mark.setBackground(new android.graphics.drawable.InsetDrawable(crystal,dp(3),dp(4),dp(3),dp(4)));
         mark.setColorFilter(0xff14223d);
+        mark.setOnTouchListener((v,e)->{
+            if(!motionEnabled())return false;
+            boolean down=e.getActionMasked()==MotionEvent.ACTION_DOWN;
+            if(down||e.getActionMasked()==MotionEvent.ACTION_CANCEL||e.getActionMasked()==MotionEvent.ACTION_UP)
+                v.animate().rotationY(down?-24:0).scaleX(down?.89f:1).scaleY(down?.89f:1)
+                    .setDuration(duration(down?105:185)).setInterpolator(GLIDE).start();
+            return false;
+        });
+        mark.setOnHoverListener((v,e)->{
+            if(motionEnabled())v.animate().rotationY(e.getActionMasked()==MotionEvent.ACTION_HOVER_EXIT?0:15)
+                .setDuration(duration(170)).start();
+            return false;
+        });
         mark.setPadding(dp(11),dp(11),dp(11),dp(11));
         mark.setOnLongClickListener(v->{home();return true;});
         LinearLayout.LayoutParams slotLogo=new LinearLayout.LayoutParams(dp(48),dp(48));
@@ -327,7 +343,7 @@ public final class BrowserActivity extends Activity {
             for(int j=0;j<nav.getChildCount();j++)nav.getChildAt(j).setLayoutParams(flex());
             nav.setPadding(dp(5),0,dp(5),0);
         }
-        GradientDrawable glass=addressGlass=lens(26,MINT,218);
+        GradientDrawable glass=addressGlass=lens(17,MINT,218);
         field.setBackground(glass);field.setElevation(dp(6));
         ImageButton find=button(R.drawable.find,tr("Search","Поиск"),this::focusAddress);
         find.setColorFilter(FAINT);
@@ -516,6 +532,12 @@ public final class BrowserActivity extends Activity {
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(root.getWindowToken(),0);
     }
     private String caption(Tab tab) {
+        if(tab.compactLight){
+            String name=tabTitle(tab);
+            if(tab.secret)return "◈";
+            if(tab.pinned)return "◆";
+            return name==null||name.isEmpty()||tab.url.isEmpty()?"＋":name.substring(0,name.offsetByCodePoints(0,1)).toUpperCase(Locale.ROOT);
+        }
         return (tab.pinned?"◆  ":"")+(tab.secret?"◈  ":"")+(tab.group.isEmpty()?"":tab.group+"  /  ")+tabTitle(tab);
     }
     private String tabTitle(Tab tab){
@@ -543,7 +565,8 @@ public final class BrowserActivity extends Activity {
         counter.setContentDescription(tr("All tabs","Все вкладки")+", "+count+(active.secret?tr(", Private",", Приватные"):""));
     }
     // Only the visible WebView is sampled. Never render private tabs into a bitmap.
-    private final android.util.LruCache<Tab,Bitmap> previews=new android.util.LruCache<Tab,Bitmap>(12*1024){
+    private boolean lowRamLight;
+    private final android.util.LruCache<Tab,Bitmap> previews=new android.util.LruCache<Tab,Bitmap>(Mirage.lightCacheKiB(false)){
         @Override protected int sizeOf(Tab tab,Bitmap bitmap){
             return (bitmap.getAllocationByteCount()+1023)/1024;
         }
@@ -553,7 +576,7 @@ public final class BrowserActivity extends Activity {
         if(tab.secret || tab.failed || web==null || !web.isShown() || web.getWidth()<1 || web.getHeight()<1)return;
         long now=SystemClock.elapsedRealtime();
         if(now-tab.lastPreview<400&&previews.get(tab)!=null)return;
-        float scale=Math.min(1f,(eco()?288f:wide?600f:416f)/web.getWidth());
+        float scale=Math.min(1f,(float)Mirage.lightWidth(lowRamLight||eco(),wide)/web.getWidth());
         int w=Math.round(scale*web.getWidth()),h=Math.min(Math.round(scale*web.getHeight()),Math.round(w*1.4f));
         if(w<1 || h<1)return;
         try{
@@ -777,6 +800,7 @@ public final class BrowserActivity extends Activity {
     }
     private boolean isStopped;
     @Override protected void onStop(){
+        hideLightPreview();
         isStopped=true;if(vault!=null)vault.lock();
         timer.removeCallbacks(reflectAfter37);
         if(tint37!=null)tint37.cancel();
@@ -929,7 +953,8 @@ public final class BrowserActivity extends Activity {
                 tint37.setDuration(ms37()).start();
             }
         }else tintLens(addressGlass,currentTint37=accent,opacity);
-        addressGlass.setStroke(dp(1),address.hasFocus()?MINT:finishIndex()==3?0x80e0f2ff:0x51ffffff);
+        addressGlass.setStroke(dp(1),address.hasFocus()?(active.secret?0xffd0acff:accent):finishIndex()==3?0x7dc7e7ff:0x51ffffff);
+        addressLens.setElevation(dp(address.hasFocus()?9:4));
     }
     private void advanced(){
         String site=EclipseVault.site(active.url),key="except:"+site;
@@ -1719,7 +1744,67 @@ public final class BrowserActivity extends Activity {
         if(motion){sheet.setAlpha(.45f);sheet.setTranslationY(dp(14));sheet.animate().alpha(1).translationY(0).setDuration(205).setInterpolator(new android.view.animation.PathInterpolator(.22f,.8f,.28f,1)).start();}
     }
     // Both scrolling halves sit on one stationary sheet. Keep the 48dp touch targets.
+    private final class LightBar extends LinearLayout {
+        private final Paint gleam=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Matrix shineAt=new Matrix();
+        private final Shader shine=new LinearGradient(-dp(65),0,dp(65),0,
+            new int[]{0x00ffffff,0xd4e7faff,0x00ffffff},null,Shader.TileMode.CLAMP);
+        private float lightX=-1;
+        LightBar(){super(BrowserActivity.this);setOrientation(HORIZONTAL);setGravity(Gravity.CENTER);}
+        private void track(MotionEvent e){
+            if(!motionEnabled())return;
+            int action=e.getActionMasked();
+            lightX=action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_HOVER_EXIT?-1:e.getX();
+            invalidate();
+        }
+        @Override public boolean dispatchTouchEvent(MotionEvent e){track(e);return super.dispatchTouchEvent(e);}
+        @Override public boolean dispatchHoverEvent(MotionEvent e){track(e);return super.dispatchHoverEvent(e);}
+        @Override protected void dispatchDraw(Canvas canvas){
+            super.dispatchDraw(canvas);
+            if(lightX<0||!motionEnabled())return;
+            shineAt.setTranslate(lightX,0);shine.setLocalMatrix(shineAt);
+            gleam.setShader(shine);
+            canvas.drawRect(dp(18),dp(2),getWidth()-dp(18),dp(3),gleam);
+        }
+    }
+    private PopupWindow lightPreview;
+    private void hideLightPreview(){
+        if(lightPreview!=null){lightPreview.dismiss();lightPreview=null;}
+    }
+    private LinearLayout previewLight(Tab tab){
+        LinearLayout box=row(true);
+        box.setBackground(lens(17,tab.accent,245));
+        box.setPadding(dp(9),dp(9),dp(9),dp(9));
+        Bitmap image=tab.secret?null:previews.get(tab);
+        if(image!=null&&!image.isRecycled()){
+            ImageView thumbnail=new ImageView(this);
+            thumbnail.setImageBitmap(image);
+            thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            box.addView(thumbnail,FILL,dp(112));
+        }
+        TextView title=text(tab.secret?tr("Private","Приватная вкладка"):tabTitle(tab),13,WHITE);
+        title.setSingleLine();title.setEllipsize(TextUtils.TruncateAt.END);
+        box.addView(title,FILL,dp(32));
+        return box;
+    }
+    private View.DragShadowBuilder lightShadow(Tab tab,View original){
+        if(tab.secret)return new View.DragShadowBuilder(original);
+        LinearLayout card=previewLight(tab);
+        card.measure(View.MeasureSpec.makeMeasureSpec(dp(196),View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(dp(180),View.MeasureSpec.AT_MOST));
+        card.layout(0,0,card.getMeasuredWidth(),card.getMeasuredHeight());
+        return new View.DragShadowBuilder(original){
+            @Override public void onProvideShadowMetrics(Point size,Point touch){
+                size.set(card.getWidth(),card.getHeight());touch.set(card.getWidth()/2,card.getHeight()-dp(8));
+            }
+            @Override public void onDrawShadow(Canvas canvas){card.draw(canvas);}
+        };
+    }
     private GradientDrawable tabBeam,tabPool;
+    private android.graphics.drawable.ClipDrawable lightFill;
+    private void lightProgress(int n){
+        if(lightFill!=null)lightFill.setLevel(Math.max(600,Math.min(10000,n*100)));
+    }
     private int beamTint;
     private void paintTabAccent(){
         int tint=active.secret?0xffd0acff:accent37();
@@ -1746,6 +1831,7 @@ public final class BrowserActivity extends Activity {
         tabHeader.setPadding(dp(4),dp(2),dp(4),dp(2));
     }
     private void tabsView() {
+        hideLightPreview();lightFill=null;
         boolean switched=active!=null && (active.caption==null||!active.caption.isSelected());
         tabPool=null;tabBeam=null;
         tabMaterial();
@@ -1760,23 +1846,42 @@ public final class BrowserActivity extends Activity {
         int position=0;
         for(Tab tab:visible) {
             LinearLayout chip=row(false);
+            tab.compactLight=tab!=active && visible.size()>=5 && split*112>usable;
+            int cardWidth=tab.compactLight?dp(58):dp(width);
             tab.caption=text(caption(tab),width<150?12:14,tab==active?WHITE:0xffcedbef);
             tab.caption.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
             tab.caption.setSingleLine(true);tab.caption.setEllipsize(TextUtils.TruncateAt.END);
             tab.caption.setSelected(active==tab);
             tab.caption.setContentDescription(tabTitle(tab));
-            tab.caption.setGravity(Gravity.CENTER_VERTICAL);
-            tab.caption.setPadding(dp(12),0,0,0);
+            tab.caption.setGravity(tab.compactLight?Gravity.CENTER:Gravity.CENTER_VERTICAL);
+            tab.caption.setPadding(tab.compactLight?0:dp(12),0,0,0);
+            tab.caption.setOnHoverListener((v,e)->{
+                if(e.getActionMasked()==MotionEvent.ACTION_HOVER_EXIT)hideLightPreview();
+                if(e.getActionMasked()==MotionEvent.ACTION_HOVER_ENTER && !tab.secret && !active.secret && tab!=active && v.isAttachedToWindow()){
+                    hideLightPreview();
+                    lightPreview=new PopupWindow(previewLight(tab),dp(218),WRAP,false);
+                    lightPreview.setTouchable(false);
+                    lightPreview.showAsDropDown(v,0,dp(5));
+                }
+                return false;
+            });
             tab.caption.setOnClickListener(v->{if(active!=tab)switchTo(tab);else compact(false);});
             tab.caption.setOnLongClickListener(v->{
                 feedback();
-                return v.startDragAndDrop(ClipData.newPlainText("VANTA","tab"),new View.DragShadowBuilder(v),tab,0);
+                hideLightPreview();
+                return v.startDragAndDrop(ClipData.newPlainText("VANTA","tab"),lightShadow(tab,v),tab,0);
             });
             chip.setOnDragListener((v,e)->{
                 if(!(e.getLocalState() instanceof Tab from) || from.secret!=tab.secret || from.pinned!=tab.pinned)return false;
                 switch(e.getAction()){
-                    case DragEvent.ACTION_DRAG_ENTERED:v.setAlpha(.48f);break;
-                    case DragEvent.ACTION_DRAG_EXITED:case DragEvent.ACTION_DRAG_ENDED:v.setAlpha(1);break;
+                    case DragEvent.ACTION_DRAG_ENTERED:
+                    case DragEvent.ACTION_DRAG_EXITED:
+                    case DragEvent.ACTION_DRAG_ENDED:
+                        boolean hot=e.getAction()==DragEvent.ACTION_DRAG_ENTERED&&from!=tab;
+                        v.setAlpha(hot?.68f:1);
+                        if(motionEnabled())v.animate().scaleX(hot?.9f:1f).translationY(hot?-dp(2):0)
+                            .setDuration(duration(145)).setInterpolator(GLIDE).start();
+                        break;
                     case DragEvent.ACTION_DROP:
                         int to=tabs.indexOf(tab);
                         if(from!=tab && to>=0 && tabs.remove(from)){tabs.add(to,from);tabsView();save();feedback();}
@@ -1793,11 +1898,18 @@ public final class BrowserActivity extends Activity {
                 }
             });
             chip.setPadding(0,0,dp(2),0);
-            chip.addView(tab.caption,dp(width-54),FILL);
-            ImageButton closeTab=button(R.drawable.close,tr("Close tab","Закрыть вкладку"),()->close(tab));
-            closeTab.setPadding(dp(15),dp(15),dp(15),dp(15));
-            closeTab.setColorFilter(tab==active?WHITE:0xffbbc9df);
-            chip.addView(closeTab);
+            chip.addView(tab.caption,flex());
+            if(!tab.compactLight){
+                ImageButton closeTab=button(R.drawable.close,tr("Close tab","Закрыть вкладку"),()->{
+                    if(!motionEnabled()){close(tab);return;}
+                    chip.animate().cancel();
+                    chip.animate().scaleX(.62f).scaleY(.75f).alpha(0).setDuration(duration(125))
+                        .setInterpolator(GLIDE).withEndAction(()->close(tab)).start();
+                });
+                closeTab.setPadding(dp(15),dp(15),dp(15),dp(15));
+                closeTab.setColorFilter(tab==active?WHITE:0xffbbc9df);
+                chip.addView(closeTab);
+            }
             LinearLayout wrap=row(true);
             wrap.addView(chip,FILL,FILL);
             if(tab==active){
@@ -1807,19 +1919,21 @@ public final class BrowserActivity extends Activity {
                 tabBeam=new GradientDrawable();
                 tabBeam.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);
                 beamTint=0;paintTabAccent();
+                lightFill=new android.graphics.drawable.ClipDrawable(tabBeam,Gravity.LEFT,android.graphics.drawable.ClipDrawable.HORIZONTAL);
                 android.graphics.drawable.LayerDrawable activeGlass=new android.graphics.drawable.LayerDrawable(
-                    new android.graphics.drawable.Drawable[]{tabPool,tabBeam});
+                    new android.graphics.drawable.Drawable[]{tabPool,lightFill});
+                lightProgress(tab.loading && tab.page!=null?tab.page.getProgress():100);
                 activeGlass.setLayerInset(0,dp(2),dp(3),dp(2),dp(3));
                 activeGlass.setLayerHeight(1,dp(2));
                 activeGlass.setLayerGravity(1,Gravity.BOTTOM|Gravity.FILL_HORIZONTAL);
                 activeGlass.setLayerInset(1,dp(6),0,dp(6),dp(3));
                 wrap.setBackground(activeGlass);
                 if(switched&&motionEnabled()){
-                    wrap.setAlpha(.62f);
-                    wrap.animate().alpha(1).setInterpolator(GLIDE).setDuration(duration(185)).start();
+                    wrap.setAlpha(.68f);wrap.setScaleX(.77f);wrap.setPivotX(position<split?cardWidth:0);
+                    wrap.animate().alpha(1).scaleX(1).setInterpolator(GLIDE).setDuration(duration(205)).start();
                 }
             }
-            (position++<split?strip:rightStrip).addView(wrap,dp(width),FILL);
+            (position++<split?strip:rightStrip).addView(wrap,cardWidth,FILL);
         }
         final int index=visible.indexOf(active);
         final Tab expected=active;
@@ -2026,7 +2140,7 @@ public final class BrowserActivity extends Activity {
         }
         void play(){
             anim=android.animation.ValueAnimator.ofFloat(0f,1f);
-            anim.setDuration(3500);
+            anim.setDuration(Mirage.launchMillis(active!=null && allowed(active.url)));
             anim.setInterpolator(new android.view.animation.LinearInterpolator());
             anim.addUpdateListener(t->{phase=(float)t.getAnimatedValue();invalidate();if(phase>=1)dismiss();});
             anim.start();
@@ -2191,6 +2305,7 @@ public final class BrowserActivity extends Activity {
         refresh.setImageResource(address.hasFocus() || active.loading?R.drawable.close:R.drawable.reload);
         progress.setVisibility(active.loading?View.VISIBLE:View.INVISIBLE);
         progress.setProgress(w==null?0:w.getProgress());
+        lightProgress(active.loading && w!=null?w.getProgress():100);
     }
 
     private static boolean allowed(String url) {
@@ -2444,7 +2559,7 @@ public final class BrowserActivity extends Activity {
             }
             @Override public void onHideCustomView(){if(movie!=null&&tab==active)movie.dismiss();}
             @Override public void onProgressChanged(WebView w,int value) {
-                if(active==tab && w==tab.page) progress.setProgress(value);
+                if(active==tab && w==tab.page){progress.setProgress(value);lightProgress(value);}
             }
             @Override public void onReceivedTitle(WebView w,String title) {
                 if(w!=tab.page || title==null) return;
@@ -3007,7 +3122,7 @@ public final class BrowserActivity extends Activity {
         }
         add.accept(tr("Settings and tools","Настройки и инструменты"),this::advanced);
         add.accept(tr("More actions","Все действия"),this::menu);
-        showMenu(new AlertDialog.Builder(this).setTitle("VANTA 3.0  ·  Origin")
+        showMenu(new AlertDialog.Builder(this).setTitle("VANTA 3.1  ·  Light")
             .setItems(labels.toArray(new String[0]),(d,n)->jobs.get(n).run()));
     }
     private void tabMap(){

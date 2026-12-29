@@ -4,6 +4,9 @@ import java.util.regex.Pattern;
 
 /** Pure decision rules shared by input handlers, the update client and the local JVM smoke test. */
 final class Mirage {
+    static int lightCacheKiB(boolean lowRam) {return (lowRam ? 4 : 8)*1024;}
+    static int lightWidth(boolean eco, boolean wide) {return eco ? 256 : wide ? 512 : 336;}
+    static int launchMillis(boolean restoring) {return restoring ? 650 : 3500;}
     static int leftCount(int count) {return Math.max(0,count)/2 + Math.max(0,count)%2;}
     static int chipWidth(int available, int count) {
         int perSide=Math.min(Math.max(1,leftCount(count)),Math.max(1,available/108));

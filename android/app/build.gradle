@@ -10,8 +10,8 @@ android {
         applicationId 'io.github.aqsyloo.vanta.origin'
         minSdk 26
         targetSdk 35
-        versionCode 30104
-        versionName '3.0.0'
+        versionCode 31002
+        versionName '3.1.0'
     }
 
     buildTypes {

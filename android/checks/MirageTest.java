@@ -8,6 +8,13 @@ public final class MirageTest {
         checked++;
     }
     public static void main(String[] args) {
+        expect(Mirage.lightCacheKiB(true)==4096,"low-memory cache");
+        expect(Mirage.lightCacheKiB(false)==8192,"standard cache");
+        expect(Mirage.lightWidth(false,false)==336,"phone preview");
+        expect(Mirage.lightWidth(false,true)==512,"tablet preview");
+        expect(Mirage.lightWidth(true,true)==256,"eco preview");
+        expect(Mirage.launchMillis(true)==650,"resume animation");
+        expect(Mirage.launchMillis(false)==3500,"first launch animation");
         for(int count=0;count<=100;count++){
             int left=Mirage.leftCount(count),right=count-left;
             expect(left==right||left==right+1,"symmetric strip");

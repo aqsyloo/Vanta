@@ -27,7 +27,7 @@ for i in {1..120}; do
 done
 sleep 12
 adb shell input keyevent 82
-adb install -t Vanta-Origin-3.0.0-Android-QA.apk
+adb install -t Vanta-Light-3.1.0-Android-QA.apk
 pkg=io.github.aqsyloo.vanta.origin.preview
 start() {
   adb shell am start -W -n "$pkg/io.github.aqsyloo.vanta.BrowserActivity"
@@ -100,22 +100,22 @@ start
 screen phone
 grep -q 'Search the web' capture/phone.xml
 grep -q 'content-desc="VANTA actions"' capture/phone.xml
-tap phone 'New tab'
-screen originPair
-grep -q 'content-desc="All tabs, 2"' capture/originPair.xml
+for i in {1..5}; do tap phone 'New tab'; done
+screen lightCompact
+grep -q 'content-desc="All tabs, 6"' capture/lightCompact.xml
 python3 - <<'PY'
 import re,xml.etree.ElementTree as ET
-root=ET.parse("capture/originPair.xml")
+root=ET.parse("capture/lightCompact.xml")
 nodes=list(root.iter("node"))
 center=next(e for e in nodes if e.get("content-desc")=="VANTA actions")
 bounds=lambda e:list(map(int,re.findall(r'\d+',e.get("bounds"))))
 assert abs(sum(bounds(center)[::2])-sum(bounds(nodes[0])[::2]))<=4
-assert sum(e.get('content-desc')=="Close tab" for e in nodes)==2
+assert sum(e.get('content-desc')=="Close tab" for e in nodes)==1
 PY
-tap originPair 'Close tab'
-screen originClosed
-grep -q 'content-desc="All tabs, 1"' capture/originClosed.xml
-echo 'Origin bar alignment, horizontal tabs and closing passed'
+tap lightCompact 'Close tab'
+screen lightClosed
+grep -q 'content-desc="All tabs, 5"' capture/lightClosed.xml
+echo 'Light bar alignment, compact tabs and closing passed'
 adb shell am force-stop "$pkg"
 adb shell pm clear "$pkg"
 start
@@ -233,7 +233,7 @@ screen menu
 tap menu Updates
 screen updatePanel
 grep -q 'Check GitHub daily' capture/updatePanel.xml
-grep -q '3.0.0' capture/updatePanel.xml
+grep -q '3.1.0' capture/updatePanel.xml
 tap updatePanel Done
 tap phone Menu
 tap menu 'VANTA Link'

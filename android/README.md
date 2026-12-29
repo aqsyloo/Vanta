@@ -52,7 +52,7 @@ Choose **Save for later** on a link or resume offer to keep the address and any 
 Use JDK 17, Android SDK 35 and Gradle 8.9. Run `gradle :app:assembleDebug :app:assembleRelease` from this directory. CI verifies the debug signature, exercises the preview on an Android 15 emulator and provides an unsigned release build.
 
 - The preview package `io.github.aqsyloo.vanta.origin.preview` uses a temporary debug signature.
-- Origin uses `io.github.aqsyloo.vanta.origin` and its own signing certificate. It installs alongside Lumen 2.0 and preview builds. It does not migrate those profiles. Keep your previous app installed until you have exported the data you need.
+- Light updates Origin 3.0 in place using `io.github.aqsyloo.vanta.origin` and the Origin signing certificate. It installs alongside Lumen 2.0 and preview builds. It does not migrate those profiles. Keep your previous app installed until you have exported the data you need.
 - The Windows helper `sign-local.ps1` takes the unsigned release APK, a destination, an Android SDK apksigner JAR and an optional Java path. Use `-Initialize` only for the first release of a new identity. Future builds must reuse the same certificate. The helper verifies the signed APK and reports its hash.
 
 ## Protect the release identity
