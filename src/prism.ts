@@ -13,3 +13,8 @@ export function scheduledEnd(from:string,to:string,when:Date) {
   const end=stamp(to,offset+Number(wraps));
   return +when>=stamp(from,offset) && +when<end ? end : 0;
 }
+export function focus36(config:{focusEnd:number;focusDaily:boolean;focusFrom:string;focusTo:string;focusList:string[]},when:Date){
+  const manual=config.focusEnd>+when?config.focusEnd:0;
+  const daily=config.focusDaily?scheduledEnd(config.focusFrom,config.focusTo,when):0;
+  return {manual,daily,until:config.focusList.length?Math.max(manual,daily):0};
+}

@@ -7,10 +7,15 @@ mod horizon;
 mod infinity;
 mod phantom;
 mod ultimate;
+mod motion37;
 use wry::WebViewBuilderExtWindows;
 mod evolution;
 mod features;
 mod monitor;
+mod workbench;
+mod transfer34;
+mod origin38;
+mod files39;
 mod orbit;
 mod obsidian;
 mod popup;
@@ -127,6 +132,19 @@ fn shortcuts(w: &WebView, p: Proxy, page: bool,source:u64) -> windows_core::Resu
     }
     Ok(())
 }
+fn swatch36(signal:&str,private:bool)->Option<&str> {
+    let v=signal.strip_prefix("tone36:")?;
+    (!private && (v.is_empty() || (v.len()==6 && v.bytes().all(|b|b.is_ascii_hexdigit())))).then_some(v)
+}
+#[test]
+fn swatches_are_scoped_and_plain_hex_only() {
+    assert_eq!(swatch36("tone36:afB921",false),Some("afB921"));
+    assert_eq!(swatch36("tone36:",false),Some(""));
+    assert_eq!(swatch36("tone36:afB921",true),None);
+    for value in ["tone36:12","tone36:zzffgg","tone36:#ffee00","tone36:ffffff;","tone36:calc()","other:abc123"] {
+        assert_eq!(swatch36(value,false),None);
+    }
+}
 fn site(
     win: &Window,
     p: Proxy,
@@ -144,12 +162,15 @@ fn site(
     let guard = rules.clone();
     let warn = p.clone();
     let activity = p.clone();
-    // Site messages can only mark the sending tab as busy. Do not forward
+    // Site signals belong only to the sending tab. Do not forward
     // untrusted JSON to the shell's privileged IPC dispatcher.
     let flags = std::rc::Rc::new(std::cell::Cell::new(0u8));
     let nav_flags = flags.clone();
+    let last_tone=std::cell::Cell::new(None::<std::time::Instant>);
     let builder = WebViewBuilder::new_with_web_context(ctx)
-        .with_initialization_script(include_str!("activity.js"))
+        .with_initialization_script(include_str!("activity.js")
+            .replace("/*REFLECT_ENABLED37*/false",if private {"false"} else {"true"})
+            .replace("/*READ_COLOR37*/\"\"",include_str!("reflection37.js")))
         .with_ipc_handler(move |req| {
             let signal=req.body().as_str();
             if matches!(signal, "silk-hover"|"silk-leave"|"silk-down"|"silk-up") {
@@ -158,6 +179,13 @@ fn site(
             }
             if signal=="peek-shift" {
                 send(&activity,json!({"op":"peekStart","id":id}));
+                return;
+            }
+            if let Some(color)=swatch36(signal,private) {
+                if last_tone.get().is_none_or(|t|t.elapsed().as_millis()>=180) {
+                    last_tone.set(Some(std::time::Instant::now()));
+                    send(&activity,json!({"op":"tone36","id":id,"color":color}));
+                }
                 return;
             }
             if let Some(lang)=signal.strip_prefix("lang:") {
@@ -241,6 +269,8 @@ fn finish(file: &PathBuf) {
     }
 }
 mod upgrade;
+mod recovery40;
+mod budget41;
 mod phantom14;
 fn load_profile(settings: &std::path::Path, recovery: &std::path::Path) -> (Option<Value>,Option<Value>) {
     let read = |file: &std::path::Path| fs::read(file).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok());
@@ -268,6 +298,8 @@ fn main() {
     // Local preview builds must never migrate the installed browser's profile.
     let preview = option_env!("VANTA_PREVIEW");
     let profile = match (preview, safe) {
+        (Some("hyperglass"), false) => "VantaBrowser-HyperGlass-Beta",
+        (Some("hyperglass"), true) => "VantaBrowser-HyperGlass-Beta-Safe",
         (Some("lumen"), false) => "VantaBrowser-LumenRC",
         (Some("lumen"), true) => "VantaBrowser-LumenRC-Safe",
         (Some("1"), false) => "VantaBrowser-ContinuumPreview",
@@ -277,21 +309,18 @@ fn main() {
     };
     let slot = profile_slot22(std::env::args_os().nth(1).as_deref().and_then(|v| v.to_str()));
     let base = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap());
-    let profile_dir = move |n: u8| if n == 0 {base.join(profile)} else {base.join(format!("{profile}-Profile-{n}"))};
+    let profile_dir = move |n: u8| recovery40::folder(&base,profile,n);
     let root = profile_dir(slot);
-    // Keep an exclusive handle for the lifetime of a secondary profile.
-    let reserve = move |n| {
-        use std::os::windows::fs::OpenOptionsExt;
-        let dir = profile_dir(n);
-        fs::create_dir_all(&dir)?;
-        fs::OpenOptions::new().create(true).truncate(false).read(true).write(true)
-            .share_mode(0).open(dir.join(".session.lock"))
-    };
+    let reserve = move |n| recovery40::reserve(&profile_dir(n));
     let _reservation = if slot != 0 {
         match reserve(slot) {Ok(file) => Some(file), Err(_) => return}
     } else {None};
     fs::create_dir_all(&root).expect("Vanta profile");
     let settings = root.join("library.json");
+    let direct_dir=root.join("Direct34");
+    let mut inspector38=origin38::Inspector::default();
+    let mut files39=files39::Panels::default();
+    let mut direct=None;
     // Parse the profile while Windows initializes the first WebView.
     let initial_settings = settings.clone();
     let initial_recovery = root.join("recovery.json");
@@ -301,7 +330,7 @@ fn main() {
         if !safe && loaded.0.as_ref().is_some_and(|db| {
             db["clear"] != true && db["seenBuild"].as_str().is_some_and(|v| v != version)
         }) {
-            let prefix = if preview == Some("lumen") {"VantaBackups-LumenRC"} else {"VantaBackups"};
+            let prefix = if preview==Some("hyperglass") {"VantaBackups-HyperGlass-Beta"} else if preview == Some("lumen") {"VantaBackups-LumenRC"} else {"VantaBackups"};
             let folder = if slot == 0 {String::from(prefix)} else {format!("{prefix}-Profile-{slot}")};
             let profile = initial_settings.parent().unwrap();
             let backups = profile.with_file_name(folder);
@@ -312,9 +341,12 @@ fn main() {
     let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA · Safe Mode"}else if preview==Some("lumen") {"VANTA · Lumen 2.0.0 RC"}else{"VANTA · Lumen"})
+        .with_title(if safe {"VANTA · Safe Mode"}else if preview==Some("hyperglass") {"VANTA 3.0 · Origin Preview"}else if preview==Some("lumen") {"VANTA · Lumen 2.0.0 RC"}else{"VANTA 3.0 · Origin"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
+        .with_transparent(matches!(preview,None|Some("hyperglass")) && !safe)
+        // A redirected WebView2 child can composite on white instead of DWM glass.
+        .with_no_redirection_bitmap(matches!(preview,None|Some("hyperglass")) && !safe)
         .with_theme(Some(Theme::Dark))
         .with_inner_size(tao::dpi::LogicalSize::new(1250., 810.))
         .with_min_inner_size(tao::dpi::LogicalSize::new(860., 580.))
@@ -333,10 +365,15 @@ fn main() {
     let rules = evolution::Rules::default();
     let mut full = false;
     let mut detached=HashMap::<u64,Window>::new();
+    let mut motion37=motion37::Motion::default();
+    let mut last_page37=0;
     let mut link_state=None::<bool>;
     let mut hud: Option<ultimate::Hud> = None;
     let mut protected = std::collections::HashSet::<u64>::new();
     let mut low_memory = false;
+    let budget41=budget41::Budget::default();
+    let mut target41=0u32;
+    let mut render_guard41=std::collections::HashSet::<u64>::new();
     let mut mini: Option<phantom::Mini> = None;
     let mut mini_ru = false;
     let mut mini_hide = false;
@@ -354,6 +391,7 @@ fn main() {
     let audio = monitor::audio(p.clone());
     let mut epoch = 0u64;
     let mut preserve_recovery = false;
+    let mut damaged40 = false;
     let mut unlocked = false;
     let mut verifying = false;
     let mut lock = false;
@@ -457,6 +495,7 @@ fn main() {
                 if !matches!(*flow, ControlFlow::WaitUntil(t) if t<soon) { *flow=ControlFlow::WaitUntil(soon); }
             }
         }
+        motion37.tick(&detached,flow);
         match e {
 Event::WindowEvent{window_id,event,..} if detached.values().any(|w|w.id()==window_id)=>{
  if let Some((&id,w))=detached.iter().find(|(_,w)|w.id()==window_id){
@@ -520,11 +559,22 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                 }
                 if closing{return;}
                 if op=="exit"{
+                    budget41.clear();
                     closing=true;
                     updater.on_exit(msg["restart"]==true);
                     if link_state.is_some(){link::stop()}
+                    motion37.clear();
                     for (_,v) in tabs.drain(){retire(v,&rules,&p,&mut retiring);}
                     if retiring.is_empty(){*flow=ControlFlow::Exit;}
+                    return;
+                }
+                if damaged40 {
+                    if op=="restore40" {
+                        if recovery40::restore(&settings).is_ok() {
+                            damaged40=false;
+                            send(&p,json!({"op":"ready"}));
+                        }else{notify(&ui,json!({"op":"damaged40","available":false,"slot":slot}));}
+                    }
                     return;
                 }
                 if lock
@@ -548,6 +598,20 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     return;
                 }
                 match op.as_str() {
+                    "files39" if !safe&&!lock=>files39.command(&win,p.clone(),&msg),
+                    "files39Result" if !safe&&!lock=>notify(&ui,msg),
+                    "file38" if !safe=>inspector38.command(&win,p.clone(),&msg),
+                    "file38Result" if !safe=>notify(&ui,msg),
+                    "direct34" if !safe=>direct.get_or_insert_with(||transfer34::Manager::start(direct_dir.clone(),p.clone())).command(msg),
+                    "directState" if !safe=>{
+                        connect15::finish42(&connect15,&msg);
+                        if !msg["request"].is_string(){notify(&ui,msg)}
+                    }
+                    "prismAdd" if !safe=>workbench::dispatch(p.clone(),msg),
+                    "prismResult"=>{
+                        connect15::finish42(&connect15,&msg);
+                        if !msg["request"].is_string(){notify(&ui,msg)}
+                    }
                     "addressPopup" => {
                         if let Ok(rect) = serde_json::from_value::<[i32;5]>(msg["rect"].take()) {
                             popup.update(&tabs, &grid.ids, rect);
@@ -556,14 +620,15 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                         }
                     }
                     "lock" => {
+                        budget41.clear();target41=0;
                         popup.clear(&tabs);
                         features::clear_finished();
                         epoch += 1;
                         unlocked = false;
                         if link_state.take().is_some(){link::stop()}
                         for (key,w) in &detached{w.set_visible(false);if let Some(v)=tabs.get(key){ultimate::dock(&win,v);}}
-                        detached.clear();
-                        connect15 = None;lock = true;mini_hotkey.change(0,p.clone());mini=None;hud=None;notify(&ui,json!({"op":"hudState","value":false}));
+                        motion37.clear();detached.clear();
+                        connect15 = None;lock = true;inspector38.clear();files39.clear();mini_hotkey.change(0,p.clone());mini=None;hud=None;notify(&ui,json!({"op":"hudState","value":false}));
                         visible.clear();
                         floating = None;
                         peek = None;
@@ -707,18 +772,33 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     "revealRC"=>if !features::reveal(msg["key"].as_u64().unwrap_or(0)){notify(&ui,json!({"op":"error"}))},
                     "retryRC"=>if let Some(row)=features::retry(msg["key"].as_u64().unwrap_or(0)){notify(&ui,row)},
                     "cancelDownload"=>if !features::cancel(msg["key"].as_u64().unwrap_or(0)){notify(&ui,json!({"op":"error"}))},
-                    "detachTab"=>{if !detached.contains_key(&id){
+                    "motion37" if !safe && !lock=>motion37.configure(&msg),
+                    "place37" if !lock=>{
+                        if let Some(w)=detached.get(&id){
+                            if let Some(view)=tabs.get(&id){ultimate::keep_edge37(view);}
+                            w.set_minimized(false);
+                            w.set_maximized(false);
+                            motion37.position(id,w,&win,false);
+                            w.set_focus();
+                        }
+                    }
+                    "detachTab"=>{budget41.clear();if !detached.contains_key(&id){
                         popup.clear(&tabs);
                         if let Some(v)=tabs.get(&id){
                             let _=command(v,"wake",&msg,p.clone());
+                            motion37.forget(id);
                             if let Some(w)=ultimate::detach(target,v,msg["ru"]==true){
+                                motion37.position(id,&w,&win,true);
+                                w.set_visible(true);
+                                w.set_focus();
+                                let _=v.focus();
                                 grid.forget(id);grid.ids.retain(|&k|k!=id);visible.remove(&id);detached.insert(id,w);
                                 notify(&ui,json!({"op":"tabDetached","id":id}));
                             }else{notify(&ui,json!({"op":"error"}))}
                         }
                     }}
                     "dockTab"=>{if detached.contains_key(&id)&&tabs.get(&id).is_some_and(|v|ultimate::dock(&win,v)){
-                        detached.remove(&id);win.set_focus();
+                        motion37.forget(id);detached.remove(&id);win.set_focus();
                         notify(&ui,json!({"op":"tabDocked","id":id}));
                     }}
                     "alphaLink"=>{if msg["enabled"]==true{link_state=Some(msg["boost"]==true)}
@@ -729,6 +809,10 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     notify(&ui,json!({"op":"hudState","value":hud.is_some()}));}
                     "hudDrag"=>if let Some(x)=&hud{let _=x.window.drag_window();},
                     "guardTabs"=>{
+                        let next41=if safe{0}else{msg["cap41"].as_u64().and_then(|n|u32::try_from(n).ok()).unwrap_or_default()};
+                        let foreground=msg["foreground41"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect();
+                        if next41!=target41 || foreground!=render_guard41 {budget41.clear();}
+                        target41=next41;render_guard41=foreground;
                         let next:std::collections::HashSet<u64>=msg["ids"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect();
                         let low=msg["low"]==true;
                         for(k,v)in &tabs{
@@ -739,6 +823,7 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                            else{ultimate::priority(v,low&&!next.contains(k)&&!rules.keep(v));}
                          }
                         }
+                        if protected!=next{budget41.clear();}
                         protected=next;low_memory=low;
                     }
                     "downloadAction" => {
@@ -859,7 +944,11 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                         grid.set(&msg);
                         grid.layout(&win, &tabs);
                     }
-                    "inspect"=>eclipse::inspect(&tabs,p.clone()),
+                    "inspect"=>{
+                        if let Some(request)=msg["request"].as_u64(){budget41::network(&tabs,&p,request);}
+                        eclipse::inspect(&tabs,p.clone(),budget41.sample());
+                    }
+                    "timing41" if tabs.contains_key(&id)=>notify(&ui,msg),
                     "status"|"renderer"|"failed"|"webMenu"|"pdfResult"|"permissionDone"|"focusBlock"=>notify(&ui,msg),
                     "renderPdf"=>eclipse::render(msg,p.clone()),
                     "permission"=>if let Some(v)=tabs.get(&id){if eclipse::permission(v,&msg,p.clone()).is_err(){notify(&ui,json!({"op":"error"}))}},
@@ -873,6 +962,15 @@ Event::WindowEvent{window_id,event,..} if mini.as_ref().is_some_and(|x|x.w.id()=
                     },
                     "stats" => {if let Some(request)=link_state{msg["nexus"]=json!(link::exchange(request));}
                         msg["battery"]=json!(eclipse::battery());
+                        if target41>0 && !lock {
+                            let eligible=tabs.iter().filter_map(|(&k,v)|{
+                                (!visible.contains(&k)&&!render_guard41.contains(&k)&&!protected.contains(&k)
+                                 && !detached.contains_key(&k)&&!features::is_private(v)&&!rules.keep(v))
+                                    .then_some(k)
+                            }).collect();
+                            budget41.update(target41,eligible);
+                            if budget41.target()>0 {eclipse::inspect(&tabs,p.clone(),budget41.sample());}
+                        }
                         use tao::platform::windows::WindowExtWindows;
                         msg["active"] = json!(unsafe { GetForegroundWindow() == win.hwnd() });
                         msg["mb"] = json!(monitor::private_mb(
@@ -898,7 +996,14 @@ notify(&ui, msg)
                         });
                     }
                     "lensResult" if !lock=>notify(&ui,msg),
-                    "connect15" if !lock && !closing => {let status=connect15::handle(&mut connect15,&msg,&root);if !status.is_null(){notify(&ui,status)}}
+                    "connect15" if !lock && !closing && (!safe || msg["action"]!="queue42") => {
+                        let mut status=connect15::handle(&mut connect15,&msg,&root);
+                        if let Some(task)=status.as_object_mut().and_then(|s|s.remove("handoff42")){
+                            if task["target"]=="prism" {workbench::dispatch(p.clone(),task)}
+                            else {direct.get_or_insert_with(||transfer34::Manager::start(direct_dir.clone(),p.clone())).command(task)}
+                        }
+                        if !status.is_null(){notify(&ui,status)}
+                    }
                     "find14" => if let Some(view)=tabs.get(&id){phantom14::find(view,p.clone(),id,&msg)},
                     "found14" | "mediaError14" | "rules" | "answer" | "cookiesDone" => notify(&ui, msg),
                     "sound" => {
@@ -918,7 +1023,7 @@ notify(&ui, msg)
                     "policy"=>{rules.set(msg["sites"].clone());for v in tabs.values(){let _=eclipse::tracking(v,rules.option("strict"));if rules.keep(v){let _=command(v,"wake",&msg,p.clone());}}},
                     "glass" => {
                         let mode = msg["mode"].as_i64().unwrap_or(1).clamp(1, 3) as i32;
-                        let applied = if evolution::glass(&win, mode) { mode } else { 1 };
+                        let applied = if evolution::glass(&win, mode, msg["clear"]==true) { mode } else { 1 };
                         notify(&ui, json!({"op":"windowMaterial","mode":applied}));
                     }
                     "full" => {
@@ -1085,7 +1190,7 @@ notify(&ui, msg)
                         measured=true;
                         notify(&ui,json!({"op":"startup13","ms":launched.elapsed().as_millis()}));
                     }
-                    "language13"|"activity13" => {
+                    "tone36"|"language13"|"activity13" => {
                         if tabs.contains_key(&id) { notify(&ui,msg); }
                     }
                     "profile22" if !safe && !lock && slot == 0 => {
@@ -1114,12 +1219,18 @@ notify(&ui, msg)
                             if !writer.flush(){notify(&ui,json!({"op":"saveError"}));}
                             load_profile(&settings,&recovery)
                         };
+                        if !safe && !data.as_ref().is_some_and(Value::is_object) && recovery40::broken(&settings) {
+                            damaged40 = true;
+                            preserve_recovery = true;
+                            notify(&ui,json!({"op":"damaged40","available":recovery40::available(&settings),"slot":slot}));
+                            return;
+                        }
                         preserve_recovery = recovered.is_some();
                         lock = data.as_ref().is_some_and(|v| v["lockStart"] == true);
                         let arg = std::env::args().nth(1).filter(|s| valid(s));
                         notify(
                             &ui,
-                            json!({"op":"init","lumenPreview":preview==Some("lumen"),"installed24":updater::supported(),"slot22":slot,"name23":std::env::var("VANTA_SILK_NAME").unwrap_or_default(),"avatar23":std::env::var("VANTA_SILK_AVATAR").unwrap_or_default(),"safe":safe,"setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"installFinish":fs::read_to_string(settings.with_file_name("finish.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
+                            json!({"op":"init","lumenPreview":matches!(preview,Some("lumen"|"hyperglass")),"hyperPreview":preview==Some("hyperglass"),"installed24":updater::supported(),"slot22":slot,"name23":std::env::var("VANTA_SILK_NAME").unwrap_or_default(),"avatar23":std::env::var("VANTA_SILK_AVATAR").unwrap_or_default(),"safe":safe,"setupLang":fs::read_to_string(settings.with_file_name("language.txt")).ok(),"installFinish":fs::read_to_string(settings.with_file_name("finish.txt")).ok(),"data":data,"arg":arg,"recovered":recovered,"locked":lock}),
                         );
                     }
                     "save" => {
@@ -1166,9 +1277,10 @@ notify(&ui, msg)
                         seen_link.clear();
                         let before:Vec<_> = visible.iter().copied().collect();
                         grid.set(&msg);
+                        if grid.ids.iter().any(|k|!visible.contains(k)){budget41.clear();}
                         for k in &grid.ids {
                             if detached.contains_key(k)&&tabs.get(k).is_some_and(|v|ultimate::dock(&win,v)){
-                                detached.remove(k);notify(&ui,json!({"op":"tabDocked","id":k,"quiet":true}));
+                                motion37.forget(*k);detached.remove(k);notify(&ui,json!({"op":"tabDocked","id":k,"quiet":true}));
                             }
                         }
                         active = id;
@@ -1193,13 +1305,26 @@ notify(&ui, msg)
                                     && command(v, "wake", &msg, p.clone()).is_ok() {
                                     pending_wake.remove(k);
                                 }
-                                if v.set_visible(!minimized).is_ok(){ visible.insert(*k); }
+                                if v.set_visible(!minimized).is_ok(){
+                                    visible.insert(*k);
+                                    if *k==id && id!=last_page37 && !minimized && !lock && !features::is_private(v) {
+                                        motion37.reveal(v);
+                                    }
+                                }
                             }
                         }
+                        if id!=0 {last_page37=id;}
                         // A pointer press has already focused the shell. Calling MoveFocus
                         // again while the mouse is down blurs the input, which sends a
                         // second show message and returns the keyboard to the page.
                         if minimized || msg["editing"] == true { return; }
+                        // Switching the shell to a replacement tab must not raise it
+                        // over the Flow window the user just opened.
+                        if !detached.is_empty() {
+                            use tao::platform::windows::WindowExtWindows;
+                            let foreground = unsafe { GetForegroundWindow() };
+                            if detached.values().any(|w| w.hwnd()==foreground) { return; }
+                        }
                         if msg["finding"]!=true && (id > 0 || !grid.ids.is_empty()) {
                             let _ = tabs.get(&id).unwrap_or(&ui).focus();
                         } else {
@@ -1287,7 +1412,7 @@ notify(&ui, msg)
                     "max" => win.set_maximized(!win.is_maximized()),
 
                     "drop" => {
-                        visible.remove(&id);
+                        motion37.forget(id);visible.remove(&id);
                         protected.remove(&id);
                         grid.forget(id);
                         pending_wake.remove(&id);
@@ -1308,6 +1433,9 @@ notify(&ui, msg)
                     }
                     "location" => {
                         if let Some(v) = tabs.get(&id) {
+                            if msg["busy"]==false && !minimized && !lock && (visible.contains(&id)||detached.contains_key(&id)) && !features::is_private(v){
+                                motion37.reveal(v);
+                            }
                             let mut back = windows_core::BOOL(0);
                             let mut next = back;
                             unsafe {
@@ -1339,7 +1467,7 @@ notify(&ui, msg)
                 }
             }
             Event::LoopDestroyed => {
-                if writer.flush(){
+                if !damaged40 && writer.flush(){
                     if !preserve_recovery {let _=fs::remove_file(&recovery);}
                     finish(&settings)
                 }

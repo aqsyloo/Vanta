@@ -34,6 +34,7 @@ import {
   matchHost,
 } from "./eclipse";
 import { bookmarks } from "./studio";
+import {focus36} from "./prism";
 type Base = {
   db: Data;
   tr: Tr;
@@ -547,98 +548,53 @@ export function Focus({ db, save, tr }: Pick<Base, "db" | "save" | "tr">) {
     let t = setInterval(() => time(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-  const seconds = Math.max(0, Math.ceil((db.focusEnd - now) / 1000)),
-    d = host(normalize(input));
+  const {manual,daily,until}=focus36(db,new Date(now));
+  const seconds=Math.max(0,Math.ceil((until-now)/1000)),d=host(normalize(input)).replace(/\.$/,"");
+  function add(){if(d&&!db.focusList.includes(d)){save({focusList:[...db.focusList,d]});type("")}}
   return (
-    <>
-      <div className="safe">
-        <Clock />
-        <h1>
-          {seconds
-            ? Math.floor(seconds / 60) +
-              ":" +
-              String(seconds % 60).padStart(2, "0")
-            : "Focus"}
-        </h1>
-        <p>
-          {tr(
-            "Приостановит доступ к выбранным доменам и поддоменам. Сохраните изменения перед запуском.",
-            "Blocks selected domains and subdomains. Save edits before starting.",
-          )}
-        </p>
-        {!seconds && (
-          <label>
-            {tr("Минуты", "Minutes")}
-            <input
-              type="number"
-              min="1"
-              max="240"
-              value={minutes}
-              onChange={(e) => set(+e.target.value)}
-            />
-          </label>
-        )}
-        <button
-          className="primary"
-          disabled={
-            !db.focusList.length || (!seconds && (minutes < 1 || minutes > 240))
-          }
-          onClick={() =>
-            save({ focusEnd: seconds ? 0 : Date.now() + minutes * 60000 })
-          }
-        >
-          {seconds ? tr("Завершить", "End focus") : tr("Начать", "Start focus")}
-        </button>
-      </div>
-      <div className="daily21">
-        <label>{tr("Каждый день","Every day")}
-          <input type="checkbox" checked={db.focusDaily}
-            disabled={!db.focusDaily && (!db.focusList.length || db.focusFrom===db.focusTo)}
-            onChange={()=>save({focusDaily:!db.focusDaily})}/>
-        </label>
-        <div className="tools">
-          <input type="time" aria-label={tr("Начало","Start")} value={db.focusFrom}
-            onChange={e=>e.target.value && save({focusFrom:e.target.value})}/>
-          <span>–</span>
-          <input type="time" aria-label={tr("Конец","End")} value={db.focusTo}
-            onChange={e=>e.target.value && save({focusTo:e.target.value})}/>
+    <div className="flow36">
+      <div className="focusClock36">
+        <div className="bar36">
+          <Clock/><strong>{seconds ? Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"):"Focus"}</strong>
+          <small>{daily&&manual?tr("Таймер и расписание","Timer and schedule"):daily?tr("По расписанию","Scheduled"):tr("Таймер","Timer")}</small>
         </div>
-        <small>{db.focusFrom===db.focusTo ? tr("Задайте разные часы","Choose different times") :
-          tr("По местному времени. Таймер работает независимо.","Local time. The timer runs independently.")}</small>
-      </div>
-      {!seconds && (
-        <div className="tools">
-          <input
-            placeholder="example.com"
-            value={input}
-            onChange={(e) => type(e.target.value)}
-          />
-          <button
-            disabled={!d || db.focusList.includes(d)}
-            onClick={() => {
-              save({ focusList: [...db.focusList, d] });
-              type("");
-            }}
-          >
-            <Plus />
+        <small>{tr("Сохраните изменения. Вкладки выбранных сайтов и поддоменов будут выгружены.","Save edits first. Tabs for selected sites and subdomains will unload.")}</small>
+        <div className="bar36">
+          {[15,25,45].map(n=><button key={n} aria-pressed={minutes===n} onClick={()=>set(n)}>{n}</button>)}
+          <input type="number" aria-label={tr("Минуты","Minutes")} min={1} max={240} value={minutes} onChange={e=>set(+e.target.value)}/>
+          <small>{tr("мин","min")}</small>
+          <button className="run36" disabled={!manual&&(!db.focusList.length||!Number.isInteger(minutes)||minutes<1||minutes>240)}
+            onClick={()=>save({focusEnd:manual?0:Date.now()+minutes*60000})}>
+            {manual?tr("Стоп","Stop"):tr("Начать","Start")}
           </button>
         </div>
-      )}
-      {db.focusList.map((h) => (
-        <label key={h}>
-          {h}
-          {!seconds && (
-            <button
-              onClick={() =>
-                save({ focusList: db.focusList.filter((x) => x !== h) })
-              }
-            >
-              <X />
-            </button>
-          )}
-        </label>
-      ))}
-    </>
+        {!!daily&&<button onClick={()=>save({focusEnd:0,focusDaily:false})}>{tr("Остановить и отключить расписание","Stop and turn off schedule")}</button>}
+      </div>
+      <label className="cinema36">Cinema · {tr("Скрывать панели при прокрутке","Hide controls on scroll")}
+        <input type="checkbox" checked={db.cinema23} onChange={()=>save({cinema23:!db.cinema23,autoHide:false})}/>
+      </label>
+      <div className="cycle36">
+        <div className="bar36">
+          <label>{tr("Каждый день","Every day")}
+            <input type="checkbox" checked={db.focusDaily} disabled={!db.focusDaily&&(!db.focusList.length||db.focusFrom===db.focusTo)}
+              onChange={()=>save({focusDaily:!db.focusDaily})}/>
+          </label>
+          <input type="time" aria-label={tr("Начало","Start")} value={db.focusFrom} onChange={e=>e.target.value&&save({focusFrom:e.target.value})}/>
+          <span>–</span>
+          <input type="time" aria-label={tr("Конец","End")} value={db.focusTo} onChange={e=>e.target.value&&save({focusTo:e.target.value})}/>
+        </div>
+        <small>{db.focusFrom===db.focusTo?tr("Задайте разные часы","Choose different times"):tr("По местному времени. Таймер работает независимо.","Local time. The timer runs independently.")}</small>
+      </div>
+      {!seconds&&<div className="bar36">
+        <input className="domain36" placeholder="example.com" aria-label={tr("Сайт для паузы","Site to pause")} value={input}
+          onChange={e=>type(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();add()}}}/>
+        <button aria-label={tr("Добавить сайт","Add site")} disabled={!d||db.focusList.includes(d)} onClick={add}><Plus/>{tr("Добавить","Add")}</button>
+      </div>}
+      {!db.focusList.length&&<small>{tr("Добавьте сайт, чтобы включить таймер или расписание.","Add a site to enable a timer or schedule.")}</small>}
+      {db.focusList.map(h=><div key={h} className="bar36"><b>{h}</b>
+        {!seconds&&<button aria-label={tr("Убрать ","Remove ")+h} onClick={()=>save({focusList:db.focusList.filter(x=>x!==h),focusDaily:db.focusDaily&&db.focusList.length>1})}><X/></button>}
+      </div>)}
+    </div>
   );
 }
 export function Hub({

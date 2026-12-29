@@ -1,0 +1,95 @@
+#root .app.rc29 article.capture32:has(.studio32),#root .app.rc29 article.files32 {
+  inset:8px auto auto 50%;translate:-50% 0;margin:0;width:min(940px,96vw);max-height:calc(100vh - 130px);
+  height:auto;border-radius:22px;padding:14px 18px;
+  & .sub13 {display:none}
+  & .head {position:static;background:none;border:0;padding:0 0 4px;margin:0;min-height:0}
+  & .bench30 {border:0;margin:0;background:none;padding:0}
+}
+#root .app.rc29 article.capture32:has(.studio32) .head {display:none}
+#root .app article .studio32.bench30 {
+  & .bar30:first-child {margin:0 0 10px}
+  & .bar30:first-child small {margin-right:auto}
+  & .bar30 svg {width:16px;height:16px}
+  & .bar30 button.color32 {border-radius:50%;width:21px;height:21px;padding:0;min-height:0;margin:3px}
+  & .bar30 button.color32[aria-pressed=true] {outline:1.5px solid currentColor;outline-offset:3px}
+  & .bar30 input[type=color] {flex:none;min-width:28px;width:30px;height:28px;padding:1px 3px;cursor:pointer}
+  & .bar30 select {width:auto;padding:5px 8px}
+  & .bar30:nth-child(3) small {margin-left:auto}
+  & .art32 {position:relative;width:fit-content;max-width:100%;margin:12px auto 0}
+  & canvas {display:block;width:auto;max-width:100%;height:auto;max-height:max(170px,calc(100vh - 336px));touch-action:none;cursor:crosshair}
+  & .art32 svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  & p {margin:4px 0}
+}
+#root .app.rc29 article.actions31 .actionGrid31 .full32 {grid-column:1/-1;min-height:36px;padding:7px}
+#root .app.rc29 article.files32 {
+  & .head h1 {font-size:21px;letter-spacing:-.03em}
+  & .filesBench32 .bar30 select {width:auto;max-width:100%;padding:7px;font-size:12px}
+  & .filesBench32 .usage30 {flex:1}
+  & .filesBench32 .folders32 {gap:10px}
+  & .filesBench32 .bar30 .bar30 {flex-wrap:nowrap;max-width:100%;min-width:0}
+  & .filesBench32 .bar30 button span {text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:170px}
+  & .filesBench32 .shelf32 {padding:8px;border:var(--line30);border-radius:16px;background:#a5c9ff0e}
+  & .filesBench32 .empty32 {display:grid;justify-items:center;gap:12px;padding:48px 0}
+  & .filesBench32 .empty32 svg {color:var(--accent)}
+  & .filesBench32 .pane30 {container-type:inline-size}
+  & .filesBench32 .view32 {display:grid;grid-template-columns: minmax(0,1fr);align-items:start;gap:10px}
+  & .filesBench32 .peek30 {margin:0}
+  & .filesBench32 .peek30 :is(img,video,audio) {display:block;max-height:clamp(120px,24vh,280px);width:100%;margin:8px auto;object-fit:contain}
+  & .filesBench32 .list30 {max-height:clamp(154px,35vh,410px)}
+  @container (min-width:580px){
+    & .view32:has(.peek30) {grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
+  }
+}
+@media(max-height:820px) {
+  #root .app.rc29 article.files32 {
+    padding:10px 16px;
+    & .head {padding:0}
+    & .filesBench32 .bar30 {margin:5px 0}
+    & .filesBench32 .bar30 .bar30 {margin:0}
+    & .filesBench32 .shelf32 {padding:4px 6px}
+    & .filesBench32 .peek30 {padding:7px 10px}
+    & .filesBench32 .peek30 :is(img,video) {max-height:clamp(100px,calc(100vh - 551px),220px);margin:4px auto}
+    & .filesBench32 .peek30 button {min-height:26px;padding:4px 8px}
+    & .filesBench32 .list30 {max-height:clamp(150px,calc(100vh - 436px),360px)}
+  }
+}
+@media(max-height:760px) {
+  #root .app.rc29 article.actions31 {
+    padding:14px;
+    & .actionGrid31 .tiles31 button {min-height:58px;padding:6px;gap:6px}
+    & .actionGrid31 button {min-height:36px}
+  }
+}
+#root .app.rc29 article.downloads32 {
+  inset:8px auto auto 50%;translate:-50% 0;margin:0;width:min(760px,96vw);height:auto;max-height:calc(100vh - 130px);
+  border-radius:24px;padding:14px 20px;
+  & .head {position:static;background:none;border:0;padding:0 0 4px;margin:0;min-height:0}
+  & .head h1 {font-size:21px}
+  & .bench30:is(.activity32,.routes32,.filter32) {background:none;border:0;padding:0;margin:4px 0}
+  & .activity32 .meters30>div {background:linear-gradient(125deg,#92bcfe1a,#b1a1ff12);border:var(--line30);color:inherit}
+  & .activity32 .meters30 b {font-weight:550;color:inherit}
+  & .activity32 progress {flex:1;accent-color:var(--accent)}
+  & .routes32 small {display:block;margin-bottom:10px;overflow-wrap:anywhere}
+  & .routes32 button[aria-pressed=true]:before {content:"✓"}
+  & .transfer {padding:8px 12px;border:1px solid #aebfe02b;border-radius:16px}
+  & .transfer .tools span {flex:1;min-width:0;overflow-wrap:anywhere}
+  & .transfer .tools span small {display:block;margin-top:3px}
+  & .transfer>svg {height:28px;width:100%}
+}
+#root .app.rc29 article.downloads32 {
+  & .details17 {margin:8px 0;padding:4px 0}
+  & .details17 summary {padding:8px 0}
+  & .controls32 {display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+  & .controls32 input {width:160px;flex:1}
+  & .controls32 button {width:auto;margin:0;padding:7px 10px;display:inline-flex;font-size:12px}
+  & .transfer .tools {margin:0}
+  & .transfer>progress {height:6px}
+}
+#root .app.rc29 > aside.center31 .island.fetching {
+  container-type:inline-size;
+  & > button:first-child {gap:4px;padding-inline:5px;font-variant-numeric:tabular-nums}
+  & .speed15 {font-size:9px;min-width:0;max-width:none;letter-spacing:-.02em}
+}
+@container(max-width:101px){
+  #root .app.rc29 > aside.center31 .island.fetching .speed15 {display:none}
+}

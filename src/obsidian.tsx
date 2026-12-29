@@ -482,17 +482,10 @@ export type Transfer = {
   paused: boolean;
   graph: number[];
 };
+import {group32,label32,traffic32} from "./downloads32.ts";
+import {size} from "./workbench.ts";
 export function category(s: string, tr: Tr) {
-  let ext = s.split(".").pop()?.toLowerCase() || "";
-  return ["zip", "7z", "rar", "tar", "gz"].includes(ext)
-    ? tr("Архивы", "Archives")
-    : ["exe", "msi", "msix"].includes(ext)
-      ? tr("Программы", "Apps")
-      : ["mp4", "wav", "mp3", "webm", "gif", "png", "jpg", "webp"].includes(ext)
-        ? tr("Медиа", "Media")
-        : ["pdf", "docx", "xlsx", "txt", "md"].includes(ext)
-          ? tr("Документы", "Documents")
-          : tr("Прочее", "Other");
+  return label32(group32(s),tr);
 }
 export function Transfers({
   priority,
@@ -507,17 +500,31 @@ export function Transfers({
   send: (op: string, data?: any) => void;
   tr: Tr;
 }) {
-  const [kind, pick] = useState(""),
-    [query, filter] = useState("");
+  const [kind,pick]=useState(-1),[query,filter]=useState("");
+  const traffic=traffic32(items);
+  const groups=Array.from(new Set([...items.map(t=>t.name),...files].map(group32))).sort();
+  const selected=groups.includes(kind)?kind:-1;
   const matches = (name: string) =>
-    name.toLowerCase().includes(query.trim().toLowerCase());
+    (selected<0||group32(name)===selected)&&name.toLowerCase().includes(query.trim().toLowerCase());
   return (
     <>
+      <div className="bench30 activity32">
+        <div className="meters30">
+          {[[tr("Загружается","Active"),traffic.active],[tr("На паузе","Paused"),traffic.paused],
+            [tr("Скорость","Speed"),size(traffic.rate)+tr("/с","/s")],[tr("Получено","Received"),size(traffic.done)]].map(([label,value])=>
+            <div key={label}><small>{label}</small><b>{value}</b></div>)}
+        </div>
+        {!!items.length&&<div className="bar30">
+          <progress aria-label={tr("Общий прогресс","Overall progress")} value={traffic.total?traffic.done:undefined} max={traffic.total||1}/>
+          <small>{traffic.total?Math.min(100,Math.floor(100*traffic.done/traffic.total))+"% · "+size(traffic.total):
+            tr("Неизвестный размер у файлов","Unknown sizes")+" · "+traffic.unknown}</small>
+        </div>}
+      </div>
+      <div className="tools controls32">
       <button className="primary" onClick={() => send("pop")}>
         <SquareArrowOutUpRight />
         {tr("Отдельное окно", "Open window")}
       </button>
-      <div className="tools">
         <input
           type="search"
           placeholder={tr("Поиск по загрузкам", "Search downloads")}
@@ -540,6 +547,12 @@ export function Transfers({
           </button>
         ))}
       </div>
+      {!!groups.length&&<div className="bench30 filter32"><div className="bar30">
+        {[-1,...groups].map(n=><button key={n} aria-pressed={n===selected} onClick={()=>pick(n)}>
+          {n===-1?tr("Все","All"):label32(n,tr)}
+        </button>)}
+      </div></div>}
+      {(query||selected>=0)&&!items.some(t=>matches(t.name))&&!files.some(matches)&&<p>{tr("Совпадений нет","No matches")}</p>}
       {items
         .slice()
         .sort(
@@ -554,8 +567,8 @@ export function Transfers({
               <span>
                 {x.name}
                 <small>
-                  {category(x.name, tr)} · {(x.speed / 1048576).toFixed(2)} MB/s
-                  · {(x.done / 1048576).toFixed(1)} MB　
+                  {category(x.name,tr)} · {x.paused?tr("Пауза","Paused"):size(x.speed)+tr("/с","/s")} · {size(x.done)}
+                  {x.total>0?" / "+size(x.total)+"  ":"  "}
                   {!x.paused && eta(x.total, x.done, x.speed)}
                 </small>
               </span>
@@ -607,21 +620,7 @@ export function Transfers({
             />
           </div>
         ))}
-      <div className="chips">
-        {Array.from(new Set(["", ...files.map((x) => category(x, tr))])).map(
-          (k) => (
-            <button
-              key={k}
-              className={k === kind ? "on" : ""}
-              onClick={() => pick(k)}
-            >
-              {k || tr("Все", "All")}
-            </button>
-          ),
-        )}
-      </div>
-      {files
-        .filter((x) => matches(x) && (!kind || category(x, tr) === kind))
+      {files.filter(matches)
         .map((x, i) => (
           <label key={i}>
             <span>

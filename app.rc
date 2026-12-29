@@ -1,1 +1,22 @@
 1 ICON "vanta.ico"
+1 VERSIONINFO
+FILEVERSION 3,0,0,0
+PRODUCTVERSION 3,0,0,0
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "FileDescription", "VANTA 3.0 Origin\0"
+   VALUE "FileVersion", "3.0.0\0"
+   VALUE "ProductName", "VANTA\0"
+   VALUE "ProductVersion", "3.0.0\0"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END

@@ -1,4 +1,4 @@
-// The site may only request protection for its own tab. Never send text,
+// Only narrow signals from the top frame are accepted. Never send text,
 // field names, media data, URLs or browser commands across this boundary.
 (() => {
   if (window !== window.top) return;
@@ -54,6 +54,81 @@
   addEventListener(
     "DOMContentLoaded",
     () => {
+      // Only pin a page that was already at its bottom when Flow resized it.
+      // No DOM paths, scroll positions or document dimensions leave this view.
+      let pinnedUntil=0, edge=false, height=window.innerHeight, lastResize=-Infinity;
+      let hiddenEdge=false;
+      const atEnd=()=>{
+        const root=document.scrollingElement;
+        return !!root && root.scrollHeight>innerHeight+2 &&
+          Math.abs(root.scrollHeight-innerHeight-root.scrollTop)<=2;
+      };
+      const restoreEdge=()=>{
+        const root=document.scrollingElement;
+        if(performance.now()<pinnedUntil && root && root.scrollHeight>innerHeight && !atEnd())
+          root.scrollTo({top:root.scrollHeight,behavior:"instant"});
+      };
+      const settle=()=>{
+        restoreEdge();
+        // Chromium can apply scroll anchoring after the resize callback.
+        requestAnimationFrame(restoreEdge);
+        clearTimeout(settle.timer);
+        settle.timer=setTimeout(restoreEdge,90);
+      };
+      addEventListener("scroll",()=>{
+        const now=performance.now();
+        if(innerHeight===height && now>pinnedUntil && now-lastResize>200)edge=atEnd();
+      },{passive:true});
+      addEventListener("resize",()=>{
+        if(innerHeight===height)return;
+        height=innerHeight;
+        lastResize=performance.now();
+        if(lastResize<pinnedUntil)settle();
+      });
+      document.addEventListener?.("visibilitychange",()=>{
+        if(document.hidden)hiddenEdge=edge || atEnd();
+      });
+      addEventListener("vanta-flow37",()=>{
+        const now=performance.now();
+        if(hiddenEdge || atEnd() || now<pinnedUntil || (edge && (now-lastResize<240 || height!==innerHeight))){
+          pinnedUntil=now+1200;
+          edge=true;
+          settle();
+        }
+      });
+      for(const type of ["wheel","touchstart","pointerdown","keydown","pagehide"]){
+        addEventListener(type,()=>{pinnedUntil=0;edge=false;hiddenEdge=false},{capture:true,passive:true});
+      }
+      // Wait until scrolling settles. Recheck animated and single-page sites
+      // at a low rate. Background and private surfaces do not sample.
+      if (/*REFLECT_ENABLED37*/false && document.head) {
+        let queued, prior, watch;
+        const read = () => {
+          queued = undefined;
+          if (document.hidden) return;
+          const hex = /*READ_COLOR37*/"";
+          const color = /^#[a-f0-9]{6}$/i.test(hex) ? hex.slice(1).toLowerCase() : "";
+          if (color !== prior) {
+            window.ipc?.postMessage("tone36:" + color);
+            prior=color;
+          }
+        };
+        const queue = () => {if (!queued && !document.hidden) queued=setTimeout(read,260)};
+        const visibility = () => {
+          clearInterval(watch);clearTimeout(queued);queued=undefined;
+          if(!document.hidden){prior=undefined;queue();watch=setInterval(queue,1700)}
+        };
+        const observer=new MutationObserver(queue);
+        observer.observe(document.head,{subtree:true,childList:true,attributes:true,attributeFilter:["content","name","media"]});
+        for(const node of [document.body,document.documentElement]){
+          if(node)observer.observe(node,{attributeFilter:["class","style","data-theme"]});
+        }
+        document.addEventListener("scroll",queue,{capture:true,passive:true});
+        document.addEventListener("visibilitychange",visibility);
+        addEventListener("pageshow",visibility);
+        addEventListener("pagehide",()=>{clearInterval(watch);clearTimeout(queued)});
+        visibility();
+      }
       const lang = document.documentElement.lang.split("-")[0].toLowerCase();
       if (/^[a-z]{2,3}$/.test(lang)) window.ipc?.postMessage("lang:" + lang);
     },

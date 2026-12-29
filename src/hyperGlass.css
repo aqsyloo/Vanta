@@ -1,0 +1,105 @@
+/* VANTA HyperGlass • style the shell only. Never filter the editor or web content. */
+#root .app .hgShare {font-size:13px;margin:12px 0}
+#root .app .hgShare summary {cursor:pointer;padding:8px 0}
+#root .app .hgShare input {width:100%;margin:4px 0;padding:8px 12px;border-radius:12px}
+#root .app.pulse30 .chromeSheet {box-shadow:inset 0 -12px 42px color-mix(in srgb,var(--accent) calc(var(--peak30,0)*45%),transparent)}
+#root .app.spring30.loading30 header .address {animation:nav30 1.16s ease-in-out infinite alternate}
+@keyframes nav30 {to{box-shadow:inset 0 -2px 0 var(--accent),0 0 24px color-mix(in srgb,var(--accent) 26%,transparent)}}
+#root .app .quick30 {display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+#root .app .quick30 button {border-radius:16px;background:#8194bf20;display:flex;gap:6px;align-items:center;font-size:12px;padding:8px}
+#root .app > aside .tabs {flex-flow:row nowrap;overflow:auto hidden;scrollbar-width:none}
+#root .app.hyper30.rc29.liquidWindow {
+  --hgBase:color-mix(in srgb,#090f20 clamp(29%,calc(var(--surface-opacity) + 10%),96%),transparent);
+  --hgRim:rgb(233 247 255 / calc(.18 + .36 * var(--hgGlow)));
+  --hgPool:color-mix(in srgb,var(--hgReflect) 21%,transparent);
+  --hgShadow:0 calc(3px + 12px * var(--hgDepth)) calc(10px + 36px * var(--hgDepth)) rgb(3 6 22 / calc(.15 + var(--hgDepth)*.32));
+  --hgHalo:0 0 0 transparent;
+  &.bloom30 {--hgHalo:0 3px 25px color-mix(in srgb,var(--hgReflect) 19%,transparent)}
+  &.light {--hgBase:rgb(240 247 255 / .79);--hgRim:#fff9}
+  &.bright22:not(.light) {--hgBase:rgb(7 13 29 / .76)}
+  & .chromeSheet {background-image:linear-gradient(112deg,var(--hgPool),transparent 58%,var(--hgPool))}
+  & :is(.minimalA .homeCore .searchA,.rail27,.timeA,.dock26,header .address,.tabs .row.on,
+        .tabs .indicator13,.island>button,.hgSample) {
+    --hgSpec:radial-gradient(ellipse 142px 78px at var(--hgX,21%) var(--hgY,-34px),rgb(255 255 255 / calc(.36 * var(--hgGlow))),transparent);
+    background:var(--hgSpec),linear-gradient(124deg,var(--hgPool),transparent 46%,#edf6ff0b 82%,var(--hgPool)),var(--hgBase);
+    border-color:color-mix(in srgb,var(--hgRim) 62%,transparent);
+    box-shadow:inset 0 1px 0 var(--hgRim),inset 0 -1px 1px #e0f0ff52,inset 1px 0 3px #def8ff27,
+      inset 0 -4px 12px #9accff18,var(--hgShadow),var(--hgHalo);
+  }
+  & :is(.tabs .row.on,.tabs .indicator13,header .address) {
+    --hgShadow:0 4px 10px #0001;
+    --hgPool:color-mix(in srgb,var(--hgReflect) 26%,transparent);
+  }
+  & :is(.searchA,.rail27,.timeA,.dock26,.hgSample) {
+    backdrop-filter:blur(min(12px,var(--blur))) saturate(1.42);
+  }
+  @supports (backdrop-filter:url("#hgLong")) {
+    &.lens30 :is(.minimalA .homeCore .searchA,.dock26) {
+      backdrop-filter:url("#hgLong") blur(min(5px,var(--blur))) saturate(1.52);
+    }
+    &.lens30 :is(.timeA,.rail27,.hgSample) {
+      backdrop-filter:url("#hgShort") blur(min(3px,var(--blur))) saturate(1.46);
+    }
+  }
+  & :is(.minimalA .homeCore .searchA,header .address):focus-within {
+    background-color:color-mix(in srgb,var(--panel) 90%,var(--hgBase));
+    outline:2px solid color-mix(in srgb,var(--accent) 78%,transparent);
+    outline-offset:2px;
+  }
+  &.edge30 :is(.tabs,.tabs .row,.chromeSheet,header,.address,.aLinks,.searchA,.dock26,.rail27,.islandBody) {border-color:transparent!important}
+  & :is(.islandBody,.context,.siteMenu,.glassSuggestions,.cmd13) {
+    box-shadow:inset 0 1px var(--hgRim),inset 0 -1px #dce5ff3a,var(--hgShadow),var(--hgHalo);
+  }
+  & .hgSample {background-color:#0a132643;color:white}
+}
+#root .app.oled16:not(.light) :is(.tabs,.chromeSheet,header,article,.islandBody,.hgStudio) {
+  background:#000;border-color:#32343c;box-shadow:none;
+}
+#root .app.oled16:not(.light) :is(.address,.tabs .row.on,.dock26,.searchA){
+  background:#000;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 55%,black)
+}
+#root .app .hgStudio {
+  display:block;position:relative;padding:16px;border:1px solid #97a8c333;
+  border-radius:22px;background:linear-gradient(140deg,#8abaec0e,transparent 58%),#889bc00a;
+  color:inherit;margin:10px 0 18px;font-size:13px;
+  & .hgHead {display:flex;align-items:center;gap:9px;font-size:15px;letter-spacing:-.02em}
+  & .hgHead small {font-size:11px;letter-spacing:.04em;border:1px solid #98a9c34d;border-radius:20px;padding:2px 6px}
+  & .hgMotionHead {margin:14px 0 6px;padding-top:14px;border-top:1px solid #879abc33;font-weight:600}
+  & button {color:inherit;min-width:0;border-radius:12px;border:0;background:transparent;box-shadow:none;
+    padding:6px;min-height:32px;display:flex;align-items:center;justify-content:center;gap:6px}
+  & button:hover {background:#9cbeee1c}
+  & button:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+  & button.hgReset {margin-left:auto}
+  & .hgSwatch {isolation:isolate;position:relative;display:grid;place-items:center;overflow:hidden;height:118px;
+    background:radial-gradient(ellipse at 68% 126%,#f7b685 3%,#cb7893 31%,transparent 60%),
+      linear-gradient(126deg,#122053 3%,#397abb 27%,#9ec3e0 47%,#6b5095 64%,#211635);border-radius:16px;margin:12px 0}
+  & .hgBall {position:absolute;width:136px;height:136px;top:-50px;left:18%;border-radius:50%;
+    background:radial-gradient(circle at 32% 28%,#ffffff,#d8dffe 24%,#83a3e4 52%,#434791 70%,#181331);
+    box-shadow:inset -2px -2px 5px #e2d0ff,0 16px 21px #1f133955}
+  & .hgSwatch:before {content:"";position:absolute;inset:30% -25% -25% 48%;border-radius:56% 0 0;
+    background:linear-gradient(175deg,#ffe4c5,#f18570 30%,#843362 70%);transform:rotate(-25deg)}
+  & .hgSample {position:relative;width:min(78%,208px);height:52px;border-radius:32px;border:1px solid #fff6;
+    display:flex;gap:14px;align-items:center;justify-content:center;color:white;background-color:#131c32a8}
+  & .hgSample span {letter-spacing:.28em;font-size:13px;font-weight:600;text-shadow:0 1px 4px #0005}
+  & .hgPresets {display:flex;gap:4px;padding:4px;border-radius:16px;background:#889bc01a;margin:0 0 10px}
+  & .hgPresets button {flex:1;font-size:13px}
+  & .hgPresets button[aria-pressed=true] {background:color-mix(in srgb,var(--accent) 24%,#99b2ce1a);box-shadow:inset 0 1px #edfcff4a}
+  & label.hgRange {display:grid;grid-template-columns:minmax(90px,1fr) minmax(60px,1.3fr) 40px;align-items:center;
+    padding:2px 0;gap:10px;font-size:13px;min-height:34px;background:none;border:0;margin:0}
+  & .hgRange input[type=range] {width:100%;margin:0;min-width:0;accent-color:var(--accent)}
+  & output {font-size:12px;opacity:.82;font-variant-numeric:tabular-nums;text-align:right}
+  & .hgOptions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));gap:4px 12px;margin-top:8px}
+  & .hgToggle {justify-content:space-between;font-size:12px;text-align:left;padding:4px 2px}
+  & .hgToggle i {display:block;position:relative;width:32px;height:19px;border-radius:12px;background:#8293ac4a;flex:none}
+  & .hgToggle i:after {content:"";position:absolute;left:3px;top:3px;background:#fafafa;width:13px;height:13px;border-radius:50%}
+  & .hgToggle[aria-checked=true] i {background:var(--accent)}
+  & .hgToggle[aria-checked=true] i:after {left:16px;background:#101524}
+}
+.hgWave {pointer-events:none;position:fixed;overflow:hidden;z-index:2147483600}
+.hgWave i {position:absolute;border-radius:50%;background:radial-gradient(circle,transparent 40%,#fdffff28 65%,#def5ff8c 69%,transparent 73%)}
+@media (prefers-reduced-motion:no-preference) {
+  #root .app.spring30 .hgToggle i:after {transition:left 140ms var(--lumenEase)}
+  #root .app.spring30 :is(.hgStudio,.rail27,.aLinks,.islandBody) button:active {scale:.962}
+  #root .app.spring30 :is(.hgStudio,.rail27,.aLinks,.islandBody) button {transition:scale var(--timing28) var(--lumenEase),background-color .15s}
+}
+@media (forced-colors:active) {#root .app .hgToggle[aria-checked=true] i {outline:2px solid Highlight}}

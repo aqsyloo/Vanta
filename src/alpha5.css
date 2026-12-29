@@ -1,0 +1,105 @@
+.direct34{background:linear-gradient(120deg,#7885db21,transparent 58%),#0a142334;border:1px solid #ffffff24;border-radius:20px;padding:16px;margin:12px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;font-size:13px;color:inherit}
+.direct34 .row34,.direct34 .head34 span,.direct34 .lanes34,.direct34 button,.direct34 summary{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.direct34 .row34{justify-content:space-between}
+.direct34 .head34 span{font-size:16px;font-weight:600;letter-spacing:-.3px}
+.direct34 .head34 svg,.direct34 .item34.active span,.direct34 .item34.done span{color:#86e9d2}
+.direct34 .row34 input,.direct34 .row34 select,.direct34 .row34 button{border-radius:11px;border:1px solid #ffffff18;background:#ffffff0b;padding:7px 10px;font-size:12px;color:inherit;min-height:33px;width:auto;line-height:1.3}
+.direct34 .row34 input{flex:1;min-width:0;background:#0b0e1e4a;padding:11px 12px;font-size:14px}
+.direct34 .row34 select option{background:#1e2030;color:white}
+.direct34 .row34 button svg{width:14px;height:14px}
+.direct34 .row34 button:disabled{opacity:.52}
+.direct34 .row34 button:hover:not(:disabled){background-color:#ffffff20}
+.direct34 .row34 button.start34,.direct34 button.start34:hover:not(:disabled){background:#a5ecda;color:#0a2728;font-weight:600}
+.direct34 .lanes34{gap:1px;background:#02091e33;padding:3px;border-radius:13px}
+.direct34 .lanes34 button{min-height:28px;background:transparent;border-color:transparent;padding:4px 9px}
+.direct34 .lanes34 [aria-pressed=true]{background:#c2caff32;border-color:#cdd9ff38}
+.direct34 .row34 .later34,.direct34 .row34 .remove34{margin-left:auto}
+.direct34 small,.direct34 summary{font-size:12px;line-height:1.5;opacity:.78;overflow-wrap:anywhere}
+.direct34 summary{cursor:pointer;width:fit-content}
+.direct34>details>summary::before{content:"›";font-size:18px}
+.direct34>details[open]>summary::before{transform:rotate(90deg)}
+.direct34 .item34{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:13px;border:1px solid #ffffff18;border-radius:16px;background:#a4bcff09}
+.direct34 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.direct34 .item34 .row34:last-child{justify-content:flex-start}
+.direct34 .item34 span{font-size:12px}
+.direct34 .item34.changed span,.direct34 [role=alert],.direct34 .network span{color:#ffc792}
+.direct34 .rail34{display:flex;gap:4px}.direct34 .rail34 i{width:100%;height:5px;border-radius:4px;overflow:hidden;background:#d3d9ff29}
+.direct34 .rail34 u{height:100%;display:block;background:linear-gradient(90deg,#acafff,#79ecd4);border-radius:4px;transition:width .34s}
+.direct34 .paused .rail34 u{background:#aaaad7}
+.direct34 .row34 code{display:block;white-space:normal;overflow-wrap:anywhere;user-select:text;font-size:12px;max-width:100%}
+.direct34 details{min-width:0;max-width:100%}
+@media(prefers-reduced-motion:reduce){.direct34 .rail34 u{transition:none}}
+/* Continuous glass, including the space behind horizontal tabs. */
+#root .app.rc29.hyper30.liquidWindow:not(.oled16,.solidWindow){
+ --tint34:color-mix(in srgb,var(--ink-glass) clamp(17%,var(--surface-opacity),98%),transparent);
+ --pane34:linear-gradient(123deg,#f3fbff24,transparent 30%,#bbd4ff08 69%,#a8cdff22),var(--tint34);
+ --rim34:inset 0 1px 0 #f5fdff7a,inset 0 -1px 1px #bde8ff45,inset 1px 1px 5px #edf5ff1c,0 6px 21px #060e222d;
+ --wash34:radial-gradient(ellipse at 75% -5%,#689eef38,transparent 56%),radial-gradient(ellipse at 7% 97%,#d89cff27,transparent 55%);
+ &.home34.nativeGlass{background:var(--wash34),var(--tint34)}
+ & .aero34{position:absolute;inset:0;pointer-events:none;z-index:-1;background:var(--scene-art) center/cover;opacity:.34}
+ &.home34 .windowScene:after{content:"";position:absolute;inset:0;pointer-events:none;background:var(--wash34)}
+ &.home34 .chromeSheet{background:linear-gradient(102deg,#dff7ff0f,transparent 34%,#ffffff0d),color-mix(in srgb,var(--ink-glass) 14%,transparent);box-shadow:inset 0 -1px #e3f1ff27;border:none}
+ &.home34 :is(header .nav27,header .address,.tabs .row:not(.on),.center31 .brand,.dock26,.rail27,.actionsA button,.timeA,.planet12,.island>button,.minimalA .homeCore .searchA){
+   background:var(--hgSpec,linear-gradient(transparent,transparent)),var(--pane34);
+   box-shadow:var(--rim34);border:1px solid #d5faff30;
+ }
+ &.home34 .center31 .brand{background:linear-gradient(135deg,#dcf2ff66,#99a4ff47 55%,#c6faff52);box-shadow:var(--rim34),0 0 17px #9cacff42}
+ &.home34 .tabs .row.on{background:linear-gradient(132deg,#def7ff40,#879fea35),var(--tint34);box-shadow:var(--rim34)}
+ &.home34 .minimalA .homeCore .searchA{border-radius:34px;background:var(--hgSpec),linear-gradient(132deg,#d8f6ff33,transparent 41%,#c5bfff11 72%,#d9fbff3d),var(--tint34);box-shadow:var(--rim34),inset 0 -4px 12px #b8c2ff25,0 12px 44px #05093252}
+ &.home34 .minimalA .aLinks:not(.folder21){background:none;border:none;box-shadow:none}
+ &.home34 .minimalA .aLinks button i{border-radius:17px;background:var(--pane34);box-shadow:var(--rim34);border:1px solid #ddfaff45}
+ &.home34:not(.lean24,.lite26,.fastDrag13) .minimalA .aLinks button i{backdrop-filter:blur(min(12px,var(--frost))) saturate(1.6)}
+ &.home34:not(.light) .minimalA :is(.timeA,.aLinks,.favorites23,.wordA,.actionsA){text-shadow:0 2px 6px #030816b0}
+ &.home34 .minimalA .wordA{filter:drop-shadow(0 3px 14px #b1dbff4a)}
+ &.home34 .minimalA .aLinks button:hover i{background:linear-gradient(130deg,#d0ecff70,#ced9ff19);box-shadow:var(--rim34),0 0 20px #9aabff42}
+ &.home34.bright22:not(.light){--tint34:rgb(9 15 34/.54)}
+ &.home34 :is(.searchA,header .address):focus-within{background-color:color-mix(in srgb,var(--ink-glass) 72%,transparent)}
+ & :is(article,.islandBody,.context,.siteMenu,.glassSuggestions,.cmd13,.editor27,.settingsRail25){
+   background:linear-gradient(134deg,#ddf3ff18,transparent 45%,#bedcff0d),color-mix(in srgb,var(--ink-glass) calc(42% + .55 * var(--surface-opacity)),transparent);
+   border-color:#effaff49;box-shadow:var(--rim34),0 28px 85px #03091e61;
+ }
+ &:not(.lean24,.lite26,.fastDrag13) :is(article,.islandBody,.siteMenu,.context,.cmd13){backdrop-filter:blur(min(28px,var(--blur))) saturate(1.46)}
+ & .actionGrid31 button{background:linear-gradient(128deg,#fbffff1c,#bdc3ff0b);box-shadow:inset 0 1px #ebfaff2f}
+ & .actionGrid31 button:hover{background:#aabfff30}
+ & .direct34 .entry34 input{max-width:none;width:100%}
+}
+#root .app .launch34,.launchPreview34 .launch34{
+ position:fixed;inset:0;z-index:2147483640;isolation:isolate;display:grid;place-items:center;
+ overflow:hidden;color:white;cursor:pointer;background:radial-gradient(ellipse 52% 84% at 50% 46%,#21264c88,#070b19ed 64%,#050712f7);
+ backdrop-filter:blur(31px) saturate(1.6);user-select:none;--unit34:clamp(110px,21vmin,192px);
+ animation:end34 3500ms cubic-bezier(.36,0,.2,1) both;
+}
+.launch34 .aura34,.launch34 .aura34:after,.launch34 .aura34:before{
+ position:absolute;width:calc(var(--unit34)*2.1);aspect-ratio:1;border-radius:50%;pointer-events:none;
+ background:conic-gradient(from 220deg,#a79cff07,#99e4ff26,transparent 34%,#9f86ff18,transparent);
+ box-shadow:inset 1px 0 1px #c5f5ff66,inset -1px 0 2px #b5c4ff40,0 0 95px #8e97ff1c;
+}
+.launch34 .aura34{animation:halo34 3500ms both}
+.launch34 .aura34:before,.launch34 .aura34:after{content:"";inset:0;transform:scale(1.22) rotate(51deg);opacity:.68}
+.launch34 .aura34:after{transform:scale(1.59) rotate(142deg);opacity:.3}
+.launch34 .mark34{position:relative;width:var(--unit34);aspect-ratio:1;transform:translateY(-13%);filter:drop-shadow(0 0 23px #9dcaff80);perspective:480px}
+.launch34 .mark34 img,.launch34 .mark34 i{position:absolute;inset:0;height:100%;width:100%;animation:facet34 3500ms cubic-bezier(.21,.76,.25,1) both}
+.launch34 .left34{clip-path:polygon(0 0,50% 0,50% 62%,0 62%);--x:-48%;--turn:-72deg}
+.launch34 .right34{clip-path:polygon(50% 0,100% 0,100% 62%,50% 62%);--x:48%;--turn:72deg}
+.launch34 .tail34{clip-path:inset(62% 0 0);--x:0%;--turn:0deg;--y:56%}
+.launch34 .mark34 i{mask-size:contain;background:linear-gradient(116deg,transparent 39%,#acb8ff 46%,white 50%,#acf6ff 54%,transparent 61%) 100% 0/320% 100% no-repeat;animation:flash34 3500ms ease-in-out both}
+.launch34 .name34{position:absolute;text-align:center;transform:translateY(calc(var(--unit34)*.57));font:600 calc(var(--unit34)*.148)/1 "Segoe UI",sans-serif;letter-spacing:.31em;padding-left:.31em;animation:letters34 3500ms both}
+@keyframes facet34{
+ 0%,3%{opacity:0;filter:blur(10px);transform:translate(var(--x),var(--y,-14%)) rotateY(var(--turn)) scale(.72)}
+ 36%{opacity:1;filter:blur(0);transform:translate(0) rotateY(0) scale(1)}
+ 75%,100%{opacity:1;transform:scale(1.045)}
+}
+@keyframes halo34{0%{opacity:0;transform:scale(.62) rotate(-52deg)}38%{opacity:1}85%,100%{opacity:0;transform:scale(1.3) rotate(26deg)}}
+@keyframes letters34{0%,24%{opacity:0;letter-spacing:.04em;filter:blur(7px)}49%,100%{opacity:1;letter-spacing:.31em;filter:blur(0)}}
+@keyframes flash34{0%,30%{opacity:0;background-position:100% 0}42%,64%{opacity:1}73%,100%{opacity:0;background-position:0 0}}
+@keyframes end34{0%,79%{opacity:1}100%{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.launch34{display:none!important}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+ #root .app.rc29.liquidWindow.hyper30 .aero34{display:none}
+ #root .app.rc29.liquidWindow.hyper30:not(.oled16){--tint34:var(--ink-glass);background-color:var(--ink-glass)}
+}
+/* One persistent brand button, on the tab strip. */
+#root .app.rc29 .minimalA .homeCore :is(.wordA,.emblemA){display:none!important}
+#root .app.rc29.hyper30.home34:not(.light) .minimalA .aLinks button i{color:#f3f7ff!important}
+#root .app.rc29.hyper30.home34 .minimalA .aLinks:not(.folder21){backdrop-filter:none}
+#root .app .direct34 .entry34 input{max-width:none;width:100%}

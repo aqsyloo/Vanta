@@ -1,0 +1,55 @@
+/* The settings preview is independent from the active page. */
+@property --hgReflect { syntax:"<color>"; inherits:true; initial-value: transparent; }
+#root .app.rc29.hyper30.spring30 {transition:--hgReflect 300ms cubic-bezier(.2,.8,.25,1)}
+#root .app.rc29.hyper30:not(.home34) header .address {
+  box-shadow:inset 0 1px 0 var(--hgRim),inset 0 -2px 6px var(--hgPool),0 4px 18px var(--hgPool);
+}
+#root .actions31 .skyButton36{grid-column:auto}
+#root .app.rc29 article.flowPanel36 {
+  & .placement37,& .placement37>div{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  & .placement37{justify-content:space-between}
+  & .placement37 button{font-size:12px;padding:6px 11px;min-height:31px}
+  & .motion37 label input{width:100%;min-width:0}
+  & .reposition37{width:auto}
+}
+#root .app.rc29 article.motionPanel37 {
+  width:min(558px,96vw);
+  & .stage37{position:relative;overflow:hidden;border:1px solid #fff3;border-radius:20px;height:clamp(140px,25vh,214px);background:#0b1528;color:white}
+  & .stage37>div:first-child,& .stage37>div:first-child svg{width:100%;height:100%;display:block}
+  & .stage37>div:first-child svg{stroke:none}
+  & .mini37{position:absolute;display:grid;align-content:center;left:6%;top:12%;width:43%;height:52%;border-radius:18px;border:1px solid #e6ffff80;padding:3%;
+    background:linear-gradient(124deg,#efffff26,#97d0ff08 42%,#9effff36),#0b142a70;backdrop-filter:blur(8px) saturate(1.45);box-shadow:inset 0 1px 0 #fff7,0 8px 18px #0915313d}
+  & .mini37 b{font-size:clamp(24px,4.4vh,41px);letter-spacing:-.04em;font-weight:450;line-height:1.26}
+  & .mini37 span{font-size:12px;display:flex;align-items:center;gap:4px}
+  & .mini37 i{display:block;width:6px;height:6px;border-radius:50%;background:#abfbf1}
+  & .sun37 .mini37 i{background:#ffcfb1}
+  & .pop37{left:59%;top:9%;height:49%;width:35%;border-color:#fff9}
+  & .play37{display:flex;gap:8px;position:absolute;bottom:10px;left:12px}
+  & .play37 button{background:#071225ab;border:1px solid #c5ebff4a;backdrop-filter:blur(14px);border-radius:24px;padding:6px 11px;min-height:32px}
+  & .play37 button:hover{background:#263f68}
+  & .presets37 button:not(:last-child){flex:1}
+  & .motion37 label{display:grid;grid-template-columns:100px 1fr 70px;gap:10px;align-items:center;margin:0;padding:4px 0;border:none;font-weight:480;min-height:30px}
+  & .motion37 label input[type=range]{width:100%!important;max-width:none;accent-color:#b3d5ff}
+  & .motion37 output{color:#bcdeff;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+  & .options37{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .options37 button{justify-content:space-between}
+  & .options37 i{display:flex;align-items:center;padding:3px;border-radius:22px;width:32px;height:19px;background:#8195b34a;flex:none}
+  & .options37 i:before{content:"";border-radius:50%;background:#fff;width:13px;height:13px}
+  & .options37 [aria-checked=true] i {background:#9cd8f7;justify-content:flex-end}
+  & .options37 [aria-checked=true] i:before{background:#122444}
+}
+@media (prefers-reduced-motion:reduce){#root .app.rc29.hyper30{transition:none!important}}
+/* DWM blurs behind the shell. Only the material tint is translucent. */
+#root .app.rc29.liquidWindow.nativeGlass.clearGlass37:not(.solidWindow,.oled16,.stream7) {
+  --clear37:color-mix(in srgb,var(--ink-glass) var(--surface-opacity),transparent);
+  background:linear-gradient(130deg,#d9f9ff0e,transparent 36%,#849ffd0d 62%,#d1f6ff16),var(--clear37);
+  box-shadow:inset 0 1px 0 #f1fbff61,inset 0 -1px 1px #bfdfff29,inset 1px 0 0 #effaff32,inset -1px 0 0 #effaff29;
+  & .chromeSheet{background:linear-gradient(113deg,#ebf6ff12,transparent 58%,#d1e2ff0f),color-mix(in srgb,var(--ink-glass) 18%,transparent);border:0;box-shadow:inset 0 -1px 0 #e7f2ff2b}
+  &.home34 {--tint34:color-mix(in srgb,var(--ink-glass) min(100%,calc(var(--surface-opacity) + 10%)),transparent)}
+  &.home34:not(.light) :is(.minimalA,.rail27,.tabs,.address,.timeA,.planet12){text-shadow:0 1px 5px #020712de,0 1px 16px #02081990}
+  &.home34 .minimalA .homeCore .searchA{border-color:#e9ffff59;box-shadow:inset 0 1px 1px #f4ffff94,inset 0 -2px 6px #b4e8ff40,inset 1px 0 16px #d1f1ff36,0 10px 38px #09132845}
+  &.home34 .aLinks button i{border-radius:18px}
+  &.home34:not(.light) .aLinks button{color:#fff}
+}
+#root .app .hgStudio .clearTools37{margin:8px 0;padding:8px 12px;border-radius:16px;border:1px solid #d5faff33;background:#8cb5ff12}
+#root .app .hgStudio .clearTools37 p{margin:6px 0;font-size:12px;line-height:1.45;opacity:.86}

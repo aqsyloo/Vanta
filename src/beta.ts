@@ -3,11 +3,12 @@ export type Profile = typeof profiles[number];
 export const materials = ["Crystal","Frost","Obsidian","Diamond"] as const;
 export const defaults28 = {profile28:"Balanced" as Profile,clock28:0,zen29:false,guard28:0};
 export function clean28(raw:Partial<typeof defaults28>|null) {
+  const guard=raw?.guard28??0, clock=raw?.clock28??0;
   return {
     profile28:profiles.find(x=>x===raw?.profile28)??"Balanced" as Profile,
-    guard28:Number.isInteger(raw?.guard28) && raw!.guard28>=0 && raw!.guard28<=15 ? raw!.guard28 : 0,
+    guard28:Number.isInteger(guard) && guard>=0 && guard<=15 ? guard : 0,
     zen29:raw?.zen29===true,
-    clock28:[0,1,2,3].includes(raw?.clock28)?raw.clock28:0,
+    clock28:[0,1,2,3].includes(clock)?clock:0,
   }
 }
 export function parseLook(raw:string){

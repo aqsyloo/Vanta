@@ -1,0 +1,47 @@
+#root .app .prisma42,.app .pair15 .link42{
+  display:grid;gap:12px;min-width:0;margin:14px 0;padding:18px;border-radius:22px;border:1px solid #bcfff033;
+  background:radial-gradient(ellipse at 2% -15%,#87fff422,transparent 58%),linear-gradient(120deg,#192b3bd6,#22243ebd);
+  box-shadow:inset 0 1px #fff1,0 8px 26px #05081316;color:#f5fbff;text-align:left;
+}
+#root .app .prisma42{
+  & .cap42,& .row42,& .routes42,& .state42,& label,& button,& .tag42{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  & .cap42{gap:12px;margin:0 0 3px}
+  & .cap42 strong{display:block;font:650 21px/1.2 "Segoe UI",sans-serif;letter-spacing:-.03em}
+  & .cap42 small{display:block;color:#bbcddb;font-size:12px;letter-spacing:0;margin-top:3px}
+  & .mark42{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#b6ffec,#84c9ff);color:#16334b}
+  & .mark42 svg{transform:rotate(180deg);stroke-width:2.5}
+  & .tag42{margin-left:auto;font-size:12px;color:#c0cfed;background:#b3caee11;border:1px solid #b1cff026;padding:6px 10px;border-radius:18px}
+  & button{cursor:pointer;min-height:38px;justify-content:center;line-height:1.35;font-size:13px;font-weight:600;background:#b2d8ff11;color:#e3effd;border-radius:12px;padding:9px 13px;border:1px solid #cfe2ff21;margin:0;width:auto;height:auto}
+  & .routes42{background:#050e1d66;border:1px solid #e1fbff13;padding:4px;gap:3px;border-radius:16px}
+  & .routes42 button{flex:1;background:none;border-color:transparent;color:#becbdf;white-space:nowrap;min-width:120px}
+  & button:is(:hover,[aria-pressed=true]){background:#b4d2ff18;color:white;border-color:#cfe2ff2e}
+  & button[aria-pressed=true]{color:#a7f9e3;background:#86f7d814;border-color:#94efd347}
+  & button.go42{background:#a3f2dc;color:#0a272c;border:0}
+  & button:disabled{opacity:.5;cursor:default}
+  & button:focus-visible,& input:focus-visible{outline:2px solid #88dbff;outline-offset:2px}
+  & input[type=url]{flex:1;min-width:128px;width:100%;max-width:none;box-sizing:border-box;border-radius:13px;border:1px solid #aec1da40;background:#09132585;color:white;padding:11px 13px;font:14px "Segoe UI",sans-serif}
+  & button svg,& .tag42 svg,& .state42 svg{width:16px;height:16px}
+  & .path42{display:grid;gap:6px;min-width:0;padding:10px 12px;border-left:2px solid #9de8db;background:#09132566;border-radius:0 10px 10px 0}
+  & .path42 bdi{color:#abf2e7;font-weight:600;display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+  & .path42 code{white-space:normal;overflow-wrap:anywhere;color:#cbd9ee;font-size:12px;max-height:106px;overflow:auto}
+  & p,& label{font-size:13px;color:#c1d2e8;line-height:1.5;margin:0}
+  & .state42{color:#aaeddc;font-size:14px;line-height:1.45}
+}
+.app .link42 strong,.app .deliver42>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#a6f1dc}
+.app .pair15 .link42 p{margin:0;font-size:13px;line-height:1.5}
+.app .pair15 .deliver42>div{justify-content:space-between;font-size:13px;margin:9px 0;padding:10px 13px;background:#aee6f50e;border-radius:13px}
+.app .pair15 .deliver42 span{color:#c3d1e6}
+.prisma42 .settingsB{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}
+.settingsB>span{opacity:.8;margin-right:5px}
+.prisma42 .settingsB button{padding:5px 10px;min-height:31px}
+.prisma42 .settingsB button[aria-pressed=true]{border-color:#93e5d9;color:#b5fff1;background:#59daca2b}
+.settingsB select{margin-left:auto;border:1px solid #ffffff2b;border-radius:10px;padding:7px 10px;background:#ffffff0b;color:inherit}
+.settingsB option{background:#192335;color:white}
+.quickOrigin{position:relative;display:flex;align-items:center;justify-content:center;max-width:100%;width:fit-content;margin:21px auto 0;padding:4px;border-radius:26px;color:white;
+ background:linear-gradient(112deg,#ddffff24,#b7b9ff0a 40%,#8496ed1c),#0a0c1a4d;backdrop-filter:blur(19px) saturate(1.35);box-shadow:0 12px 26px #0002,inset 0 1px 1px #fff4,inset 0 0 0 1px #e6f4ff35}
+.quickOrigin button{display:inline-flex;align-items:center;gap:8px;min-height:36px;border-radius:22px;padding:0 clamp(10px,1.35vw,22px);color:inherit;font-weight:500;line-height:1;font-size:13px;transition:background .18s ease}
+.quickOrigin button:hover,.quickOrigin button:focus-visible{background:#e2efff28}
+.quickOrigin button svg{width:16px;height:16px;color:#c5efff}
+.nativeDownloadsB{font-size:14px;font-weight:600;margin:22px 0 8px}
+@media(max-height:580px){.quickOrigin{margin-top:5px}}
+@media(prefers-reduced-motion:reduce){.quickOrigin button{transition:none}}

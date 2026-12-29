@@ -19,7 +19,7 @@ const js = output
     "data:image/svg+xml;base64," +
       fs.readFileSync("wordmark.svg").toString("base64"),
   )
-  .replace(
+  .replaceAll(
     "__MARK__",
     "data:image/svg+xml;base64," +
       fs.readFileSync("mark.svg").toString("base64"),
@@ -59,6 +59,20 @@ fs.writeFileSync(
     fs.readFileSync("src/lumen.css","utf8") +
     fs.readFileSync("src/beta.css","utf8") +
     fs.readFileSync("src/lumenRC.css","utf8") +
+    fs.readFileSync("src/hyperGlass.css","utf8") +
+    fs.readFileSync("src/workbench.css","utf8") +
+    fs.readFileSync("src/workspace30.css","utf8") +
+    fs.readFileSync("src/alpha3.css","utf8") +
+    fs.readFileSync("src/alpha4.css","utf8") +
+    fs.readFileSync("src/alpha5.css","utf8") +
+    fs.readFileSync("src/alpha6.css","utf8") +
+    fs.readFileSync("src/alpha7.css","utf8") +
+    fs.readFileSync("src/alpha8.css","utf8") +
+    fs.readFileSync("src/alpha9.css","utf8") +
+    fs.readFileSync("src/alpha10.css","utf8") +
+    fs.readFileSync("src/alpha11.css","utf8") +
+    fs.readFileSync("src/alpha12.css","utf8") +
+    fs.readFileSync("src/alpha13.css","utf8") +
     '</style><div id="root"></div><script>' +
     js.replaceAll("</script", "<\\/script") +
     "</script>",

@@ -69,16 +69,35 @@ export const titles13 = (tr: Tr) => ({
   control: tr("Главное меню", "Main menu"),
   command: "VANTA Command",
   vault: tr("Хранилище", "Vault"),
+  files32:"VANTA Files",
+  universe30:tr("Карта вкладок","Tab map"),
+  clipboard30:tr("Буфер обмена","Clipboard"),
+  timeline30:tr("Машина времени","Time Machine"),
+  tools35:tr("Центр расширений","Extension Center"),
+  motion37:"VANTA Motion",
+  aurora36:tr("Полярное сияние","Polar lights"),flow36:"VANTA Flow",
+  apps35:tr("Мини-приложения","Mini Apps"),
+  actions31:tr("Действия VANTA","VANTA actions"),
   configure: "VANTA Studio",
 });
 const aliases: Record<string, string> = {
+  tools35:"addons расширения разрешения чистая ссылка markdown",
+  motion37:"анимации эффекты пружина окна переходы цвет motion spring windows fade",
+  flow36:"окна вкладки разделить раскладка плавающие окна split panels floating tabs",
+  apps35:"mini apps мини приложения закрепить сайты",
+  actions31:"логотип быстрые действия logo actions",
+  universe30:"tab universe группы вкладок карта",
+  clipboard30:"universal clipboard текст ссылка png",
+  timeline30:"снимки проект JSON восстановить time machine snapshots",
+  downloads:"prisma prism",
+  files32:"rustyfiles файлы проводник папки полка quick look preview",
   command:
     "control center центр управления horizon phantom spectre phantom · spectre",
   settings: "vanta profiles профили ultimate vanta ultimate яркость настройки settings",
   library: "clean очистка дубликаты объединить",
   gaming: "gaming 6.0 vanta boost игровые профили hud nexus link",
   performance:
-    "лаборатория производительности performance lab память ram cpu gpu",
+    "argus лаборатория производительности performance lab память ram cpu gpu",
   engine: "wallpaper engine 5.0 фон обои",
   custom: "customize персонализация значки порядок кнопок",
   gallery: "studio 3.0 студия",
@@ -98,11 +117,11 @@ const aliases: Record<string, string> = {
   sound: "split audio vanta audio",
   drop: "drop quick look",
   infinity: "vanta infinity",
-  capture: "vanta lens ocr распознать скриншот webm",
+  capture: "vanta lens ocr распознать скриншот webm screenshot studio редактор маска",
   quotes19: "clips выделение цитаты фрагменты заметки",
   replay: "vanta rewind replay контрольные точки",
   searchPlus: "vanta search конвертер валют",
-  configure: "studio new tab layout новая вкладка домашняя страница home оформление стартовая",
+  configure: "hyperglass studio new tab layout новая вкладка домашняя страница home оформление стартовая",
 };
 export const quick13 = [
   "tabs",
@@ -122,7 +141,7 @@ export function commands13(
   const q = query.trim().toLowerCase();
   const accessible = (key: string) =>
     !privateTab ||
-    !["quotes19","connect", "log", "offline", "rewind", "pulse"].includes(key);
+    !["motion37","aurora36","flow36","tools35","apps35","files32","universe30","clipboard30","timeline30","quotes19","connect", "log", "offline", "rewind", "pulse"].includes(key);
   const list = Object.keys(names).filter(
     (k) => !Object.hasOwn(redirects, k) && k !== "reader" && accessible(k),
   );
@@ -163,12 +182,12 @@ export function catalog13(keys: string[], tr: Tr) {
   const groups: [string, string[]][] = [
     [
       tr("Вкладки и сеансы", "Tabs and sessions"),
-      [...sections13[0], "split", "sidebar"],
+      [...sections13[0], "universe30","timeline30","flow36","split", "sidebar"],
     ],
     [
       tr("Библиотека и файлы", "Library and files"),
       [
-        ...sections13[1],
+        ...sections13[1], "files32",
         "downloads",
         "pdf",
         "drop",
@@ -182,14 +201,14 @@ export function catalog13(keys: string[], tr: Tr) {
       tr("Игры и медиа", "Gaming and media"),
       [...sections13[3], ...sections13[2]],
     ],
-    [tr("Оформление", "Appearance"), ["configure", ...sections13[4], "solar"]],
+    [tr("Оформление", "Appearance"), ["configure","aurora36","motion37", ...sections13[4], "solar"]],
     [
       tr("Конфиденциальность", "Privacy"),
       [...sections13[6], "pulse", "focusMode"],
     ],
     [
       tr("Инструменты", "Tools"),
-      ["tools", "searchPlus", "capture", "bench", "link", "translate", "mini"],
+      ["actions31","tools","tools35","apps35", "clipboard30", "searchPlus", "capture", "bench", "link", "translate", "mini"],
     ],
     [
       tr("Настройки и справка", "Settings and help"),
@@ -262,6 +281,11 @@ export function pinned13(raw: any) {
     ),
   ].slice(0, 7);
 }
+export function suggestions35(lang:string,source:string|undefined,media:boolean,muted:string[]){
+  const code=source?.split(/[-_]/)[0].toLowerCase();
+  return [...(code&&/^[a-z]{2,3}$/.test(code)&&code!=="und"&&code!==lang.split(/[-_]/)[0].toLowerCase()?["translate"]:[]),
+    ...(media?["media"]:[])].filter(k=>!muted.includes(k));
+}
 export function toolbar13(
   pins: string[],
   muted: string[],
@@ -270,11 +294,8 @@ export function toolbar13(
   playing: boolean,
 ) {
   const visible = [...pins];
-  for (const k of [
-    ...(source && source !== lang ? ["translate"] : []),
-    ...(playing ? ["media"] : []),
-  ])
-    if (!visible.includes(k) && !muted.includes(k) && visible.length < 7)
+  for (const k of suggestions35(lang,source,playing,muted))
+    if (!visible.includes(k) && visible.length < 7)
       visible.push(k);
   return [...visible, "command"];
 }

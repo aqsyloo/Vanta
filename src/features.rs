@@ -317,6 +317,54 @@ fn category_names_are_single_components() {
     }
     assert!(folder_name("Игры 2"));
 }
+fn space_folder(map:&Value, id:u64)->Option<&'static str>{
+    match map.get(id.to_string())?.as_str()? {
+        "0"=>Some("1"),"1"=>Some("2"),"2"=>Some("3"),_=>None,
+    }
+}
+#[test]
+fn download_space_is_a_fixed_folder(){
+    let m=json!({"1":"0","2":"2","3":"3","4":"../outside"});
+    assert_eq!(space_folder(&m,1),Some("1"));
+    assert_eq!(space_folder(&m,2),Some("3"));
+    for id in [3,4,5] {assert_eq!(space_folder(&m,id),None)}
+}
+const DEFAULT_FOLDERS: [&str; 6] = ["Images","Media","Archives","Documents","Apps","Other"];
+fn download_group(path: &std::path::Path) -> usize {
+    static TYPES: std::sync::OnceLock<Vec<Vec<String>>> = std::sync::OnceLock::new();
+    let groups = TYPES.get_or_init(|| serde_json::from_str(include_str!("folders32.json")).expect("download groups"));
+    let ext = path.extension().and_then(|v| v.to_str()).unwrap_or_default();
+    groups.iter().position(|items| items.iter().any(|e| ext.eq_ignore_ascii_case(e))).unwrap_or(5)
+}
+fn destination32(path:&std::path::Path, project:Option<&str>, category:Option<&str>)->Option<PathBuf>{
+    let mut parent=path.parent().filter(|p|p.is_absolute())?.to_path_buf();
+    if let Some(slot)=project {
+        if !matches!(slot,"1"|"2"|"3"){return None}
+        parent=parent.join("VANTA").join(slot);
+    }
+    if let Some(dir)=category {
+        if !folder_name(dir){return None}
+        parent=parent.join(dir);
+    }
+    Some(parent.join(path.file_name()?))
+}
+#[test]
+fn smart_folders_and_projects_compose(){
+    let root=std::env::temp_dir();
+    let file=root.join("Alpha.APK");
+    assert_eq!(download_group(&file),4);
+    for (n,index) in [("a.TIFF",0),("b.M4A",1),("demo.tar.gz",2),("user.CSV",3),("app.ipa",4),(".exe",5),("x.abc",5)]{
+        assert_eq!(download_group(&root.join(n)),index);
+    }
+    let path=|slot,group|destination32(&file,slot,group);
+    assert_eq!(path(Some("2"),Some("Бета")),Some(root.join("VANTA/2/Бета/Alpha.APK")));
+    assert_eq!(path(None,Some("Apps")),Some(root.join("Apps/Alpha.APK")));
+    assert_eq!(path(Some("3"),None),Some(root.join("VANTA/3/Alpha.APK")));
+    assert_eq!(path(None,None),Some(file.clone()));
+    assert_eq!(path(Some("../"),None),None);
+    assert_eq!(path(None,Some("../bad")),None);
+    assert_eq!(path(None,Some("NUL")),None);
+}
 fn downloads(c: &ICoreWebView2, p: Proxy, id: u64, rules: evolution::Rules, private: bool) {
     unsafe {
         if let Ok(c) = c.cast::<ICoreWebView2_4>() {
@@ -328,14 +376,16 @@ let key=NEXT.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
 let mut total=0;item.TotalBytesToReceive(&mut total)?;
 let mut path=PWSTR::null();a.ResultFilePath(&mut path)?;
 let original=PathBuf::from(take_pwstr(path));
-if rules.option("sortDownloads"){
- if let(Some(folder),Some(name))=(original.parent().filter(|x|x.is_absolute()),original.file_name()){
- let category=match original.extension().unwrap_or_default().to_string_lossy().to_ascii_lowercase().as_str(){
- "png"|"jpeg"|"jpg"|"webp"|"gif"=>"Images","mp3"|"mp4"|"webm"|"m4a"|"wav"=>"Media","zip"|"7z"|"rar"|"gz"|"tar"=>"Archives","exe"|"msi"|"msix"=>"Apps","pdf"|"docx"|"txt"|"xlsx"=>"Documents",_=>"Other"};
- let idx=match category{"Images"=>0,"Media"=>1,"Archives"=>2,"Documents"=>3,"Apps"=>4,_=>5};
- let parent=folder.join(rules.directory(idx).unwrap_or_else(||category.to_string()));let dest=parent.join(name);
- if !dest.exists()&&fs::create_dir_all(&parent).is_ok(){let _=a.SetResultFilePath(&windows_core::HSTRING::from(dest.as_os_str()));}
- }}
+let project=if !private {space_folder(&rules.sites.borrow()["projectIds"],id)}else{None};
+if rules.option("sortDownloads") || project.is_some() {
+ let slot=download_group(&original);
+ let category=rules.option("sortDownloads").then(||rules.directory(slot).unwrap_or_else(||DEFAULT_FOLDERS[slot].to_string()));
+ if let Some(dest)=destination32(&original,project,category.as_deref()) {
+   if !dest.exists() && dest.parent().is_some_and(|parent|fs::create_dir_all(parent).is_ok()) {
+     let _=a.SetResultFilePath(&windows_core::HSTRING::from(dest.as_os_str()));
+   }
+ }
+}
 let name=original.file_name().unwrap_or_default().to_string_lossy().to_string();
 let started=std::time::Instant::now();
 let q=p.clone();let last=Cell::new((0u128,0i64));

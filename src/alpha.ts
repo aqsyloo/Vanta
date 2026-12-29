@@ -95,7 +95,7 @@ export function transferPlan(
   });
   return { actions, next };
 }
-export function canSleep(
+export function sleepReason35(
   t: {
     id: number;
     url: string;
@@ -111,22 +111,35 @@ export function canSleep(
   awake: string[],
   downloads: { id: number }[],
 ) {
-  if (
-    !t.url ||
-    t.pending ||
-    t.busy ||
-    t.activity ||
-    t.pin ||
-    t.playing ||
-    t.protected ||
-    t.detached ||
-    visible.includes(t.id) ||
-    downloads.some((d) => d.id === t.id)
-  )
-    return false;
+  if(!t.url||t.pending)return "unloaded";
+  if(visible.includes(t.id))return "visible";
+  if(t.detached)return "window";
+  if((t.activity||0)&2)return "capture";
+  if(t.activity)return "form";
+  if(downloads.some(d=>d.id===t.id))return "download";
+  if(t.playing)return "media";
+  if(t.busy)return "loading";
+  if(t.pin||t.protected)return "kept";
   try {
-    return !awake.includes(new URL(t.url).origin);
-  } catch {
-    return false;
-  }
+    const u=new URL(t.url);
+    return !["https:","http:"].includes(u.protocol)||awake.includes(u.origin)?"kept":"idle";
+  }catch{return "kept"}
+}
+export function canSleep(...args:Parameters<typeof sleepReason35>){
+  return sleepReason35(...args)==="idle";
+}
+export function load35(cpu:number,gpu:number,pressure:number){
+  if(cpu>85 || gpu>88 || pressure>0)return "high";
+  if(cpu>=0 && cpu<67 && gpu<70)return "low";
+  return "steady";
+}
+export function eco35(profile:string,battery:boolean,automatic:boolean,load:boolean){
+  if(profile==="Eco")return "manual";
+  if(battery&&automatic)return "battery";
+  return load?"load":"normal";
+}
+// Smart Sleep normally starts after 90 seconds. Power saving must not lengthen this delay.
+export function ecoDelay35(minutes:number,automatic:boolean,fast:boolean){
+  if(!automatic||!minutes)return minutes;
+  return Math.min(minutes,fast ? .25 : 1);
 }

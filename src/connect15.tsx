@@ -1,3 +1,7 @@
+import {Delivery42,Review42} from "./Prisma42.tsx";
+import type {Receipt42} from "./prisma42.ts";
+import {clipHeader40} from "./clip40.ts";
+import {Send40,Receive40} from "./Clip40.tsx";
 import {LookCard} from "./BetaView";
 import {parseLook} from "./beta";
 import React, { useEffect, useRef, useState } from "react";
@@ -34,6 +38,7 @@ type Device = {
   tabs?: string[];
   incoming?: Item;
   outgoing?: Item;
+  receipt42?:Receipt42;sent42?:Receipt42;review42?:string;
 };
 type State = {
   state: string;
@@ -56,7 +61,9 @@ const safe = (s: string) => {
   }
 };
 const PairQR = React.memo(QR);
+import {projectHeader,saveDownload,type linkProject} from "./workspace30.ts";
 export function Connect15({
+  canQueue42,clips,keepClip,project,reviewProject,
   look,applyLook,spaceName,
   inbox, queueLink, removeLink,
   tabId,
@@ -72,6 +79,9 @@ export function Connect15({
   add,
   open,
 }: {
+  canQueue42:boolean;
+  clips:string[];keepClip?:(text:string)=>void;
+  project:ReturnType<typeof linkProject>;reviewProject?:(raw:string)=>void;
   look:string; applyLook:(value:ReturnType<typeof parseLook>)=>void;spaceName:string;
   inbox:{url:string;at:number}[];queueLink:(url:string)=>void;removeLink:(url:string)=>void;
   tabId: number;
@@ -143,6 +153,7 @@ export function Connect15({
   const post = (action: string, device = 0, params = {}) =>
     send("connect15", { action, device, ...params });
   const names: Record<string, string> = {
+    prisma:"Prisma",
     link: tr("Вкладка", "Tab"),
     resume: tr("Продолжить на устройстве", "Continue on device"),
     text: tr("Текст", "Text"),
@@ -315,7 +326,7 @@ export function Connect15({
         retry.current.delete(prev);
       lastFiles.current = d.id;
     }
-    if (["text", "link"].includes(kind) && data.length <= 4096) {
+    if (!data.startsWith(clipHeader40) && ["text", "link"].includes(kind) && data.length <= 4096) {
       const past = recent19.current.get(d.id) || [];
       recent19.current.set(
         d.id,
@@ -441,6 +452,9 @@ export function Connect15({
       progress(undefined);
     }
   }
+  const projectFile=useRef<HTMLInputElement>(null);
+  const loadToken=useRef(0);
+  useEffect(()=>()=>{loadToken.current++},[]);
   const pages = group.links.filter(safe);
   const links = stars
     .map((s) => s.url)
@@ -455,14 +469,15 @@ export function Connect15({
           <button onClick={()=>removeLink(item.url)}>{tr("Удалить","Remove")}</button></div>)}
       </div>}
       {!active ? (
+        <div className="linkStart33">
         <div className="linkHero15">
           <div className="pairArt15">
             <Monitor />
             <ArrowLeftRight />
             <Smartphone />
           </div>
-          <small>VANTA LINK 4.1</small>
-          <h2>{tr("С компьютера на телефон", "From desktop to mobile")}</h2>
+          <small>VANTA LINK 5</small>
+          <h2>{tr("По Wi-Fi", "Over Wi-Fi")}</h2>
           <p>
             {tr(
               "Продолжите чтение на другом устройстве или передайте целую ветку вкладок. Подключитесь по QR-коду в одной сети Wi-Fi и сверьте код устройства.",
@@ -492,6 +507,34 @@ export function Connect15({
               "Closing the panel ends the 15-minute session. Approve each device and each incoming transfer.",
             )}
           </p>
+        </div>
+        {reviewProject&&<div className="portable33">
+          {clips.length>0&&<div className="card40"><strong>VANTA Clipboard</strong>
+            <p>{tr("После подключения выберите одну запись для отправки. Содержимое буфера не передаётся автоматически.","After pairing, choose one item to send. Clipboard contents are never sent automatically.")}</p></div>}
+          {canQueue42&&<div className="link42">
+            <strong><Smartphone size={17}/> Prisma <ArrowLeftRight size={16}/> <Monitor size={17}/> Windows</strong>
+            <p>{tr("На телефоне откройте Link → Prisma. Проверьте адрес на ПК и выберите очередь. Загрузка останется на паузе.","Open Link → Prisma on your phone. Review the URL on this PC and choose a queue. The download stays paused.")}</p>
+          </div>}
+          <small>VANTA　/　JSON</small>
+          <h2>{tr("Через файл проекта","Project file")}</h2>
+          <p>{tr("Откройте проект с Windows, Android или iOS. Адреса появятся в Машине времени для проверки.","Review a project from Windows, Android or iOS in Time Machine before restoring tabs.")}</p>
+          <input hidden ref={projectFile} type="file" accept=".json,application/json" onChange={async e=>{
+            const file=e.target.files?.[0];e.target.value="";
+            if(!file)return;
+            const key=++loadToken.current;
+            try{
+              const raw=file.size<=524288?await file.text():"";
+              if(key===loadToken.current)reviewProject(raw)
+            }catch{if(key===loadToken.current)reviewProject("")}
+          }}/>
+          <button onClick={()=>projectFile.current?.click()}>{tr("Открыть JSON","Open JSON")}</button>
+          {project&&<details className="project33">
+            <summary>{tr("Экспорт вкладок","Export tabs")} · {project.pages.length}</summary>
+            <p>{tr("Проверьте пути и папки. Пропущено","Review paths and groups. Skipped")} · {project.skipped}</p>
+            <div className="linkURLs33">{project.pages.map(p=><div key={p.id}><bdi>{p.folder}</bdi> <bdi dir="ltr">{p.url}</bdi></div>)}</div>
+            <button onClick={()=>saveDownload(project.data,"VANTA-project.json","application/json")}>{tr("Сохранить JSON","Save JSON")}</button>
+          </details>}
+        </div>}
         </div>
       ) : (
         <>
@@ -605,10 +648,13 @@ export function Connect15({
                         : tr("Запомнить устройство", "Remember device")}
                     </button>
                   )}
+                  <Delivery42 tr={tr} last={d.receipt42} sent={d.sent42}/>
+                  {d.incoming?.kind==="prisma"&&<Review42 key={d.incoming.seq} tr={tr} peer={d.name+" · "+d.finger.toUpperCase()}
+                    address={d.review42} allowed={canQueue42} act={(action,target)=>post(action,d.id,{seq:d.incoming!.seq,target})}/>}
                   <div className="peer25">
                     <details className="details17">
                       <summary>{tr("Что можно принимать в этом сеансе","Allow this session")}</summary>
-                      {[tr("Файлы","Files"),tr("Текст и оформление","Text and appearance"),tr("Закладки","Bookmarks"),tr("Вкладки и группы","Tabs and groups")].map((name,i)=>
+                      {[tr("Файлы","Files"),tr("Текст и оформление","Text and appearance"),tr("Закладки","Bookmarks"),tr("Вкладки, группы и Prisma","Tabs, groups and Prisma")].map((name,i)=>
                         <label key={i}><input type="checkbox" checked={!((d.blocked??0)&(1<<i))}
                           onChange={()=>post("policy",d.id,{blocked:(d.blocked??0)^(1<<i)})}/>{name}</label>)}
                       <p>{tr("Отключение удалит ожидающие элементы этой категории.","Turning a category off discards pending items in it.")}</p>
@@ -643,7 +689,7 @@ export function Connect15({
                       <button disabled={!!d.outgoing} onClick={()=>deliver(d,"trail",JSON.stringify(trail),names.trail+" · "+trail.length)}>{tr("Передать ветку","Send trail")}</button>
                     </details>}
                   </div>
-                  {d.incoming && (
+                  {d.incoming && d.incoming.kind!=="prisma" && (
                     <div className="in15">
                       <p>
                         {names[d.incoming.kind]} · {d.incoming.title} ·{" "}
@@ -704,6 +750,7 @@ export function Connect15({
                     </div>
                   ) : (
                     <>
+                      {keepClip&&<Send40 tr={tr} items={clips} name={d.name+" · "+d.finger} send={raw=>{if(raw)deliver(d,"text",raw,"VANTA Clipboard")}}/>}
                       {look&&<button onClick={()=>deliver(d,"text",look,"Lumen")}>{tr("Передать оформление","Share appearance")}</button>}
                       {pages25.length>0&&<details className="details17"><summary>{tr("Отправить пространство","Send space")} · {spaceName} · {pages25.length}</summary>{pages25.map((url,i)=><p key={i}>{url}</p>)}<button onClick={()=>deliver(d,"group",JSON.stringify(pages25),spaceName)}>{tr("Передать как группу HTTPS-вкладок","Send as HTTPS tab group")}</button></details>}
                       {pages.length > 0 && (
@@ -735,6 +782,15 @@ export function Connect15({
                           </button>
                         </details>
                       )}
+                      {project&&<details className="project33">
+                        <summary>{tr("Проект вкладок","Workspace project")} · {project.pages.length}</summary>
+                        <p>{tr("Проверьте пути и папки. Пропущено","Review paths and groups. Skipped")} · {project.skipped}</p>
+                        {project.pages.map(p=><div key={p.id}><bdi>{p.folder}</bdi> <bdi dir="ltr">{p.url}</bdi></div>)}
+                        {project.canSend?<button disabled={!!d.outgoing||!d.approved} onClick={()=>{
+                          if(confirm(tr("Передать проект на ","Send project to ")+d.name+" · "+d.finger+"?"))
+                            deliver(d,"text",project.text,"VANTA Link 5");
+                        }}>{tr("Передать проект","Send project")}</button>:<p>{tr("Экспортируйте JSON через Машину времени","Export JSON via Time Machine")}</p>}
+                      </details>}
                       <div className="target22"
                         onDragOver={e=>{e.preventDefault(); e.stopPropagation();e.dataTransfer.dropEffect="copy";e.currentTarget.classList.add("over")}}
                         onDragLeave={e=>e.currentTarget.classList.remove("over")}
@@ -868,7 +924,11 @@ export function Connect15({
               )}
             </div>
           ))}
-          {parseLook(received)?<LookCard value={received} tr={tr} cancel={()=>output("")} apply={applyLook}/>:received && (
+          {received.startsWith(clipHeader40)?<Receive40 raw={received} tr={tr} keep={keepClip} close={()=>output("")}/>:received.startsWith(projectHeader)&&reviewProject?<div className="project33">
+            <p>{tr("Проект VANTA. Просмотр завершит сеанс Link. Вкладки откроются только после подтверждения.","VANTA project. Review ends this Link session. Tabs open only after confirmation.")}</p>
+            <button onClick={()=>reviewProject(received)}>{tr("Проверить вкладки","Review tabs")}</button>
+            <button onClick={()=>output("")}>{tr("Отклонить","Dismiss")}</button>
+          </div>:parseLook(received)?<LookCard value={received} tr={tr} cancel={()=>output("")} apply={applyLook}/>:received && (
             <>
               <button
                 onClick={async () => {

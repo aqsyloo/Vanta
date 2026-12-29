@@ -1,0 +1,23 @@
+#root .app.rc29 .downloads32 {
+ & .origin38 {color:inherit;border:1px solid #c8dffc42;border-radius:20px;margin:12px 0;padding:16px;background:radial-gradient(ellipse at 18% 0%,#6dcad42c,transparent 58%),linear-gradient(125deg,#b6ceff11,#baa6ff0b);box-shadow:inset 0 1px #fff2}
+ & .origin38 :is(.title38,.line38,.sign38), & .bulk38 {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+ & .origin38 .title38>i {display:grid;place-items:center;width:44px;height:44px;background:linear-gradient(155deg,#b9fff73d,#6ea2ff29);border-radius:14px;box-shadow:inset 0 1px #fff5}
+ & .origin38 h3 {margin:0 0 3px;font-size:17px;font-weight:600;letter-spacing:-.3px}
+ & .origin38 small {color:inherit;opacity:.76;font-size:12px}
+ & .origin38 button,& .bulk38 button {display:inline-flex;gap:7px;align-items:center;justify-content:center;min-height:34px;border-radius:12px;background:#a4bcf51a;border:1px solid #d5eeff2a;width:auto;padding:7px 12px;color:inherit;margin:0;font:inherit;font-size:13px}
+ & .origin38 .primary38, & .origin38 button[aria-pressed=true] {margin-left:auto;background:#bef2e7;color:#102138;font-weight:600}
+ & .origin38 button[aria-pressed=true]{margin-left:0}
+ & .origin38 button:hover,& .bulk38 button:hover {box-shadow:inset 0 0 0 1px #7bbfea}
+ & .origin38 .line38,& .bulk38 {margin-top:9px}
+ & .origin38 .line38>:is(b,bdi,progress,code,input){min-width:0;flex:1;overflow-wrap:anywhere}
+ & .origin38 .line38 input{color:inherit;background:#05112726;border:1px solid #b0cdf24d;padding:10px;border-radius:10px}
+ & .origin38 .line38 code{user-select:text;font:12px/1.5 Consolas,monospace}
+ & .origin38 :is(.result38,.history38){margin-top:13px;border-top:1px solid #b7cfee2b;padding-top:7px}
+ & .origin38 summary{cursor:pointer;font-size:13px;padding:5px 0}
+ & .origin38 .sign38{font-size:13px;overflow-wrap:anywhere;margin:6px 0}
+ & .origin38 :is(.unsigned,.unverified,.invalid,.mismatch){color:#ffb19b}
+ & .origin38 :is(.match,.verified){color:#a7f8dc}
+ & .bulk38 button:disabled{opacity:.5}
+}
+#root .app.light .downloads32 .origin38 :is(.match,.verified){color:#105445}
+#root .app.light .downloads32 .origin38 :is(.unsigned,.unverified,.invalid,.mismatch){color:#912c13}

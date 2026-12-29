@@ -105,7 +105,8 @@ export function Studio({
   space,
   spaces,
   choose,
-}: Base & { scene: number; open: Action; space: number; spaces: string[]; choose: (n: number) => void }) {
+  native,
+}: Base & { native:boolean; scene: number; open: Action; space: number; spaces: string[]; choose: (n: number) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [group, pick] = useState(scene >= 63 ? Math.floor((scene - 63) / 6) : 0);
   const [page, show] = useState(0);
@@ -137,9 +138,9 @@ export function Studio({
         <i />
         <button className="open27" onClick={() => present(0)}>
           <Aperture />
-          {db.desktopGlass
+          {db.desktopGlass && native && !db.aurora36
             ? db.glass === 3
-              ? "Acrylic"
+              ? db.clearGlass37&&db.hyperGlass?"HyperGlass":"Acrylic"
               : "Mica"
             : scenes[scene - 1] || tr("Обои", "Wallpaper")}
         </button>
@@ -155,7 +156,7 @@ export function Studio({
       >
         <div className="inset27" onClick={(e) => e.stopPropagation()}>
           <div className="eyebrow27">
-            <Sparkles /> LUMEN　/　2.0 RC{" "}
+            <Sparkles /> VANTA　/　3.0{" "}
             <button onClick={hide} aria-label={tr("Закрыть", "Close")}>
               <X />
             </button>
@@ -234,6 +235,11 @@ export function Studio({
                 />
                 <output>{Math.min(db.homeSize, shortcutLimit)}</output>
               </label>
+              <Toggle value={!!(db.desktopGlass&&db.glass===3&&db.clearGlass37&&db.hyperGlass&&!db.aurora36)}
+                change={()=>save(db.desktopGlass&&db.glass===3&&db.clearGlass37&&db.hyperGlass&&!db.aurora36?
+                  {desktopGlass:false}:{desktopGlass:true,glass:3,hyperGlass:true,liquidGlass:true,clearGlass37:true,aurora36:0})}>
+                {tr("Стекло рабочего стола","Desktop glass")}
+              </Toggle>
               <label className="r27">
                 {tr("Прозрачность", "Transparency")}
                 <input

@@ -229,17 +229,47 @@ extern "system" {
     fn DwmSetWindowAttribute(hwnd: isize, a: u32, val: *const i32, size: u32) -> i32;
     fn DwmExtendFrameIntoClientArea(hwnd: isize, m: *const i32) -> i32;
 }
-pub fn glass(win: &Window, mode: i32) -> bool {
-    use tao::platform::windows::WindowExtWindows;
-    unsafe {
-        let h = win.hwnd();
-        // DWMWA_SYSTEMBACKDROP_TYPE. Unsupported Windows builds use the app wallpaper.
-        if DwmSetWindowAttribute(h, 38, &mode, 4) < 0 {
-            return false;
-        }
-        let margins = if mode == 1 { [0; 4] } else { [-1; 4] };
-        DwmExtendFrameIntoClientArea(h, margins.as_ptr()) >= 0
+// DWM system backdrops require a recent Windows 11 build. Use the window
+// compositor's blur on Windows 10 without capturing pixels of other windows.
+#[repr(C)]
+struct Accent37 { state:u32, flags:u32, tint:u32, animation:u32 }
+#[repr(C)]
+struct Attribute37 { key:u32, value:*mut Accent37, size:usize }
+fn accent37(window:isize,state:u32)->bool {
+    #[link(name="kernel32")]
+    extern "system" {
+        fn GetModuleHandleA(name:*const u8)->isize;
+        fn GetProcAddress(module:isize,name:*const u8)->*const std::ffi::c_void;
     }
+    unsafe {
+        let module=GetModuleHandleA(c"user32.dll".as_ptr().cast());
+        if module==0{return false;}
+        let address=GetProcAddress(module,c"SetWindowCompositionAttribute".as_ptr().cast());
+        if address.is_null(){return false;}
+        let set:unsafe extern "system" fn(isize,*mut Attribute37)->i32=std::mem::transmute(address);
+        let mut policy=Accent37{state,flags:if state==4 {2}else{0},tint:if state==4 {0x4821110a}else{0},animation:0};
+        let mut attr=Attribute37{key:19,value:&mut policy,size:std::mem::size_of::<Accent37>()};
+        set(window,&mut attr)!=0
+    }
+}
+pub fn glass(win:&Window,mode:i32,clear:bool)->bool {
+    use tao::platform::windows::WindowExtWindows;
+    let h=win.hwnd();
+    let system=|value:i32| unsafe{DwmSetWindowAttribute(h,38,&value,4)>=0};
+    let frame=|margin:i32|unsafe{DwmExtendFrameIntoClientArea(h,[margin;4].as_ptr())>=0};
+    // Drop a previous accent when switching to wallpaper, privacy or Mica.
+    accent37(h,0);
+    system(1);
+    frame(0);
+    if mode==1{return true}
+    if mode!=2 && mode!=3{return false}
+    if mode==3 && clear && accent37(h,3){return true}
+    if system(mode) && frame(-1){return true}
+    system(1);
+    frame(0);
+    if mode==3 && (accent37(h,4)||accent37(h,3)){return true}
+    accent37(h,0);
+    false
 }
 #[link(name = "kernel32")]
 extern "system" {

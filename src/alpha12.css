@@ -1,0 +1,5 @@
+.budget41{display:grid;gap:12px;padding:17px 19px;margin:12px 0;background:linear-gradient(122deg,#81ceff16,#8fead009);border:1px solid #a8cbe737;border-radius:20px}
+.budget41>div,.budget41>div b,.budget41 label{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.budget41>div:first-child,.budget41 label{justify-content:space-between;margin:0}
+.budget41 strong{color:#a7f7e1;font-size:16px}.budget41 button{min-width:60px;flex:1;background:#ffffff0b;border:1px solid #ffffff20;border-radius:12px;padding:8px 14px}
+.budget41 button[aria-pressed=true]{background:#aff2e0;color:#14282c}.budget41 p{font-size:13px;line-height:1.55;color:#bbcadc;margin:0}

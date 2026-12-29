@@ -14,7 +14,7 @@ import type { Data, Tab } from "./ui";
 import type { Tr } from "./eclipse";
 import {
   graph,
-  sleepMinutes,
+
   type Sample,
   type Pressure,
   type GameSession,
@@ -90,7 +90,7 @@ export function PerformanceLab({
   startup,
   frames,
   rows,
-  battery,
+  baseMinutes,
   reset,
 }: Props & {
   history: Sample[];
@@ -98,7 +98,7 @@ export function PerformanceLab({
   startup: number;
   frames: number[];
   rows: Tab[];
-  battery: boolean;
+  baseMinutes:number;
   reset: () => void;
 }) {
   const [range, zoom] = useState(1),
@@ -115,7 +115,7 @@ export function PerformanceLab({
     ? active.reduce((a, b) => a + b, 0) / active.length
     : undefined;
   const unit = key === "mb" ? " MiB" : "%";
-  const age = sleepMinutes(db.sleepAfter, pressure, battery && db.batterySaver);
+  const age = baseMinutes;
   const sorted = frames.slice().sort((a, b) => a - b);
   const labels = [
     "VANTA",
@@ -133,7 +133,7 @@ export function PerformanceLab({
     >
       <div className="mast13">
         <span>
-          <Activity size={15} /> LUMEN　/　2.0.0 RC
+          <Activity size={15} /> VANTA　/　3.0
         </span>
         <button onClick={reset}>
           {tr("Сбросить замеры", "Clear samples")}
@@ -256,7 +256,7 @@ export function PerformanceLab({
           />
         </label>
         <p>
-          {tr("Сон после простоя", "Idle sleep")} ·{" "}
+          {tr("Базовый таймер сна", "Base sleep timer")} ·{" "}
           {age ? age + " " + min : tr("Выкл.", "Off")}
           {"　·　"}
           {tr("Защита ввода и звонков", "Form and call protection")} ·{" "}

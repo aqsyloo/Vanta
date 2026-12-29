@@ -26,23 +26,30 @@ test("Release checks distinguish latest and stable versions", () => {
   });
   assert.equal(newer("v" + build), false);
   assert.equal(newer("v1.0.0"), false);
-  assert.equal(newer("v2.0.1", build), true);
+  assert.equal(newer("v2.0.1", build), false);
+  assert.equal(newer("v3.0.1", build), true);
   assert.equal(newer("v1.2.1", preview), false);
   assert.equal(newer("v1.16.0", preview), false);
   assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
   assert.equal(newer("v2.0.0-rc.1","2.0.0-beta.1"),true);
   assert.equal(newer("v2.0.0","2.0.0-rc.1"),true);
+  assert.equal(newer("v3.0.0",preview),false);
+  assert.equal(newer("v3.1.0-light.2",preview),false);
+  assert.equal(newer("v3.1.0-light.1",preview),false);
+  assert.equal(newer("v3.1.0",preview),true);
+  assert.equal(build,"3.0.0");
+  assert.equal(preview,build);
   assert.equal(newer("v2.0.0-beta.2","2.0.0-rc.1"),false);
   assert.equal(newer("v2.0.0-rc.1","2.0.0"),false);
   assert.equal(newer("v0.10.0", "0.9.9"), true);
   assert.equal(newer("v0.9.5", "1.0.0"), false);
   assert.equal(newer("v1.0.0-beta"), false);
 });
-test("Windows installer follows the build while download links and updater remain stable", () => {
+test("Origin installer, updater and public downloads share the stable version", () => {
   assert.ok(text("Cargo.toml").includes('version = "' + preview + '"'));
   assert.ok(
     text("Setup.cs").includes(
-      'AssemblyInformationalVersion("' + preview + '")',
+      'AssemblyInformationalVersion("' + build + '")',
     ),
   );
   assert.ok(
@@ -55,7 +62,7 @@ test("Windows installer follows the build while download links and updater remai
   for (const file of [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Lumen-" + mobile + "-Android.apk",
+    "Vanta-Origin-" + mobile + "-Android.apk",
     "Vanta-unsigned.ipa",
     "Vanta-AppOnly-unsigned.ipa",
   ]) {
@@ -73,7 +80,7 @@ test("Windows installer follows the build while download links and updater remai
   assert.deepEqual(files, [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Lumen-" + mobile + "-Android.apk",
+    "Vanta-Origin-" + mobile + "-Android.apk",
     "Vanta-unsigned.ipa",
     "Vanta-AppOnly-unsigned.ipa",
   ]);
@@ -83,7 +90,10 @@ test("Windows installer follows the build while download links and updater remai
     text("SHA256SUMS.txt").match(/[A-F0-9]{64}/g),
   );
   assert.ok(existsSync("docs/lumen-film.mp4"));
-  assert.equal(text("docs/index.html"), text("docs/lumen.html"));
+  assert.match(text("docs/lumen.html"), /location\.replace\("index\.html"/);
+  assert.ok(text("src/main.rs").includes('(_, false) => "VantaBrowser"'));
+  assert.ok(text("src/main.rs").includes('env!("CARGO_PKG_VERSION")'));
+  assert.ok(text("src/ui.tsx").includes("!m.hyperPreview && !m.lumenPreview"));
   assert(!text("docs/lumen.js").includes("/actions/runs/"));
   assert(!text("docs/index.html").includes("Lumen RC"));
 });
@@ -125,47 +135,32 @@ test("Both languages offer the same release, checksums and roadmap", () => {
 });
 test("The flight embeds fonts and loads local artwork on demand", () => {
   const document = text("docs/index.html");
-  const bundles = [
-    "orbit.js",
-    "lumen.js",
-    "lumen.css",
-    "spectra-fonts.css",
-  ];
-  for (const file of bundles) {
-    assert(document.includes('"' + file + '"'));
-    if (file.endsWith(".js")) new Script(text("docs/" + file));
-  }
+  const scripts = [...document.matchAll(/<script defer src="([\w.-]+\.js)(?:\?[^"]*)?"/g)].map(m=>m[1]);
+  assert.deepEqual(scripts,["prism-geometry.js","prism-light.js","beyond.js","worlds.js","orbit.js","origin-orbit.js","origin.js"]);
+  for(const file of scripts) new Script(text("docs/"+file));
+  const bundles = [...scripts,"beyond.css","spectra-fonts.css"];
+  for(const file of bundles) assert(document.includes('"'+file),file);
   const page = [document, ...bundles.map((file) => text("docs/" + file))].join(
     "\n",
   );
-  assert(Buffer.byteLength(page) < 250000);
+  // Geometry and baked Blender lighting are independent of the page's logic and fonts.
+  const scene = ["prism-geometry.js","prism-light.js"].map(f=>Buffer.byteLength(text("docs/"+f)));
+  assert(scene[0]<80000 && scene[1]<350000);
+  assert(Buffer.byteLength(page)-scene[0]-scene[1] < 250000);
+  assert(Buffer.byteLength(document) < 50000);
   const files = new Set(page.match(/flight\/[\w.-]+/g));
   assert(files.size >= 20);
   for (const file of files) assert(existsSync("docs/" + file), file);
-  assert.equal((document.match(/<script defer src=/g) || []).length, 2);
-  for (const name of [
-    "spaces",
-    "gaming",
-    "studio",
-    "link",
-    "glass",
-    "privacy",
-    "mobile",
-    "lumen-film.mp4",
-    "prefers-reduced-motion",
-    "download-ru.html",
-    "download.html",
-    "data:font/woff2",
-    "lumen/iphone.png",
-    "lumen/android-tabs.png",
-    "webgl",
-  ])
+  for (const name of ["#studio","#tour","#download","smoothFlight","prefers-reduced-motion",
+    "data:font/woff2","origin-home.jpg","origin-prisma.jpg","webgl","stillWorld","VANTA Origin"])
     assert(page.includes(name), name);
 });
 
 test("The interactive preview, downloads and release archive stay connected", () => {
   const page = text("docs/index.html");
-  assert.ok(page.includes("demo.html"));
+  assert.ok(page.includes('id="packages"'));
+  for(const os of ["win","android","ios"])assert.ok(page.includes('data-os="'+os+'"'));
+  assert.ok(page.includes(repository+"/releases/tag/v"+build));
   for (const file of ["demo.html", "history.html"]) {
     const view = text("docs/" + file);
     assert.ok(view.includes("aurora.js") && view.includes("aurora.css"));
@@ -175,7 +170,7 @@ test("The interactive preview, downloads and release archive stay connected", ()
   assert.ok(text("docs/demo.html").includes("lumen-film.mp4"));
   assert.ok(text("docs/demo.html").includes("eclipse.js"));
   new Script(text("docs/eclipse.js"));
-  assert.ok(text("docs/aurora.js").includes(build + " Lumen"));
+  assert.ok(text("docs/aurora.js").includes(build + " Origin"));
   for (let i = 1; i <= 7; i++)
     assert.ok(existsSync("docs/thumb" + i + ".webp"));
 });

@@ -3,7 +3,7 @@ import {Dial} from "./LumenRC";
 import {displayTime} from "./beta";
 import React, { useState, useRef } from "react";
 import {
-  Folder, BookOpen,
+  Folder, BookOpen, Link2, ArrowDownToLine,
   ArrowUpRight,
   ArrowRight,
   GripHorizontal,
@@ -108,6 +108,7 @@ const labels: Record<Tile, [string, string]> = {
   pulse: ["Статистика", "Activity"],
 };
 export function AlphaHome({
+  shortcutsEnabled,
   incoming,
   db,
   tr,
@@ -134,6 +135,7 @@ export function AlphaHome({
   editing,
   edit,
 }: Base & {
+  shortcutsEnabled:boolean;
   incoming:{url:string;at:number}[];
   desk: Desk;
   saveDesk: (d: Partial<Desk>) => void;
@@ -473,6 +475,11 @@ export function AlphaHome({
                   </button>
                 ))}
               </div>
+              {shortcutsEnabled&&!activeFolder&&<nav className="quickOrigin" aria-label={tr("Быстрые действия","Quick actions")}>
+                <button onClick={()=>open("downloads")}><ArrowDownToLine/>Prisma</button>
+                <button onClick={()=>open("connect")}><Link2/>Link</button>
+                <button onClick={()=>open("files32")}><Folder/>{tr("Файлы","Files")}</button>
+              </nav>}
               <div className={"timeA clock28-"+db.clock28}>
                 {db.clock28===3&&<Dial date={time}/>}
                 <button className="clockSwitch29" title={tr("Стиль часов","Clock style")} onClick={()=>save({clock28:(db.clock28+1)%4})}><b>{clock}</b></button>

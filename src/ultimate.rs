@@ -88,16 +88,23 @@ pub fn detach(
             "VANTA   /   Close to return the tab"
         })
         .with_theme(Some(Theme::Dark))
+        .with_visible(false)
+        .with_min_inner_size(LogicalSize::new(330., 240.))
         .with_inner_size(LogicalSize::new(940., 640.))
         .build(el)
         .ok()?;
+    keep_edge37(view);
     view.reparent(w.hwnd()).ok()?;
     let _ = view.set_bounds(area(&w, 0., 0.));
     let _ = view.set_visible(true);
-    let _ = view.focus();
+    keep_edge37(view);
     Some(w)
 }
+pub fn keep_edge37(v: &WebView) {
+    let _=v.evaluate_script("window.dispatchEvent(new Event('vanta-flow37'))");
+}
 pub fn dock(win: &Window, v: &WebView) -> bool {
+    keep_edge37(v);
     use tao::platform::windows::WindowExtWindows;
     if v.reparent(win.hwnd()).is_err() {
         return false;
