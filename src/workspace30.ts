@@ -7,6 +7,22 @@ export function stripLayout(width:number){
   const size=2*Math.min(8,Math.max(1,Math.floor((width-rail*2-56)/188)));
   return {rail,size};
 }
+
+// Both halves must have the same total width, including on the last page.
+export function lightStrip(width:number,count:number,enabled:boolean){
+  const normal=stripLayout(width);
+  const expanded=2*Math.min(8,Math.max(1,Math.floor((width-normal.rail*2-56)/126)));
+  const compact=enabled && count>=6 && count>normal.size && expanded>normal.size;
+  return {...normal,compact,size:compact?expanded:normal.size};
+}
+export function lightTracks(half:number,active:number,compact:boolean){
+  const side=(start:number)=>{
+    if(!compact || active<start || active>=start+half) return "repeat("+half+",minmax(0,1fr))";
+    const unit=half/(half+2);
+    return Array.from({length:half},(_,i)=>"minmax(0,"+(active===start+i?3*unit:unit)+"fr)").join(" ");
+  };
+  return side(0)+" 48px "+side(half);
+}
 export function clusters(pages:Page30[],space:number,query:string,byHost:boolean,other:string){
   const found=new Map<string,Page30[]>(),q=query.trim().toLowerCase();
   if(![0,1,2].includes(space))return [];

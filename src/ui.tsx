@@ -1,7 +1,7 @@
 import {ReleaseCard,SceneFade,useIslandReveal} from "./LumenRC";
 import {flowLens,hyperDefaults,optics,readHyper,revealFrames} from "./hyperGlass";
 import {HyperInput,HyperOptics,HyperStudio} from "./HyperStudio";
-import {stripLayout,pushMoment,recordPid,readProject,linkProject,matchSnapshot,type Footprint} from "./workspace30.ts";
+import {lightStrip,lightTracks,pushMoment,recordPid,readProject,linkProject,matchSnapshot,type Footprint} from "./workspace30.ts";
 import {Motion37} from "./Motion37.tsx";
 import {frames37,motion37,motionDefaults37,type MotionSettings37} from "./motion37.ts";
 import {Flow36,Aurora36,Wallpaper36} from "./Flow36.tsx";
@@ -84,7 +84,7 @@ import {
   safeLater,
   rememberAt,
 } from "./nebula";
-import { smartColor, recentPreviews } from "./aurora";
+import { smartColor, recentPreviews, lightVisitImages, lightPreviewSize } from "./aurora";
 import {
   Diagnostics,
   SelectRecovery,
@@ -538,6 +538,7 @@ const StripRow26=React.memo(function StripRow26({x,active,start,color,smart,stre
     <div
       data-id={x.id}
       aria-current={active ? "page" : undefined}
+      data-loading={active && x.busy || undefined}
       draggable
       title={
         streamer
@@ -709,6 +710,7 @@ function App() {
     [allCommands, expandCommands] = useState(false),
     [cmd, searchCmd] = useState(""),
     [splash, intro] = useState(true),
+    [resuming31,setResuming31] = useState(false),
     [ratio, divide] = useState(0.5),
     [context, menu] = useState(0),
     [focus, edit] = useState(false),
@@ -1009,7 +1011,8 @@ function App() {
   const positions=React.useMemo(()=>stripRows.length>80?new Map(stripRows.map((x,i)=>[x.id,i])):null,[stripRows]);
   const lastWheel31=useRef(-Infinity);
   const [stripWidth,setStripWidth]=useState(()=>innerWidth);
-  const {size:stripSize,rail}=stripLayout(stripWidth);
+  const {size:stripSize,rail,compact}=lightStrip(stripWidth,stripRows.length,
+    !!(db.hyperGlass && db.liquidGlass && !db.lite26 && !db.streamer && db.material26!=="Obsidian" && !safe));
   const stripPage25=Math.floor(Math.max(0,positions?.get(id)??stripRows.findIndex(t=>t.id===id))/stripSize);
   const stripWindow=React.useMemo(()=>pageWindow(stripRows,0,stripPage25*stripSize,stripSize),[stripRows,stripPage25,stripSize]);
   const shown=stripWindow.shown;
@@ -1791,9 +1794,16 @@ function App() {
     translate: tr("Перевод", "Translate"),
     downloads: tr("Загрузки", "Downloads"),
   };
+  const previewsAllowed31 = !memoryMode && !db.streamer && !!db.tabPeek && !locked && !privateTab;
+  const allowSnapshots31 = useRef(false);
+  allowSnapshots31.current=previewsAllowed31;
   useEffect(()=>{
-    if (memoryMode || db.streamer || !db.tabPeek) thumb({});
-  },[memoryMode,db.streamer,db.tabPeek]);
+    if (!previewsAllowed31) {
+      thumb({});
+      visit(prev=>lightVisitImages(prev,0));
+      setPageLight(undefined);
+    }
+  },[previewsAllowed31]);
   const preview =
     privateTab || db.streamer ? undefined : previews[context || hover];
   // Hidden WebView2 tabs can decline CapturePreview. Keep one frame from the visible page.
@@ -1834,7 +1844,7 @@ function App() {
       : undefined;
   useEffect(() => {
     if (
-      !hover || memoryMode || focus ||
+      !hover || !previewsAllowed31 || focus ||
       !hovered ||
       hovered.pending ||
       panel ||
@@ -1847,7 +1857,7 @@ function App() {
     const timer = setInterval(() => send("preview", { id: hover }), 2000);
     return () => clearInterval(timer);
   }, [
-    hover, memoryMode, focus,
+    hover, previewsAllowed31, focus,
     !!hovered,
     hovered?.pending,
     panel,
@@ -2096,19 +2106,14 @@ function App() {
           zIndex: "25",
         });
         document.body.append(copy);
-        const history=hg.motion&&!privateTab?document.querySelector('footer [data-action="log"]')?.getBoundingClientRect():null;
-        const dx=history?history.left+history.width/2-b.left-b.width/2:0;
-        const closing=hg.motion&&!history?copy.animate(frames37(db.hgSpring,true),{duration:Math.min(250,db.motion37.ms),easing:"linear"}):copy.animate(history?[
-          {opacity:1,transform:"translate(0,0) scale(1)"},
-          {opacity:.78,transform:"translate("+dx*.38+"px,13px) scale(.64)",offset:.43},
-          {opacity:0,transform:"translate("+dx+"px,"+(history.top-b.top)+"px) scale(.06)"}
-        ]:
-          [
-            { opacity: 1, transform: "scale(1)" },
-            { opacity: 0, transform: "translateY(3px) scale(.74,.87)" },
-          ],
-          { duration: history?db.tempo*1.35:Math.min(175,db.tempo * 0.8), easing: "cubic-bezier(.28,0,.32,1)" },
-        );
+        const closing=copy.animate(hg.motion ? [
+            {opacity:1,transform:"scale(1)"},
+            {opacity:.82,transform:"scale(.92,.98)",offset:.25},
+            {opacity:0,transform:"scale(.08,.58)",borderRadius:"22px"}
+          ] : [
+            {opacity:1,transform:"scale(1)"},
+            {opacity:0,transform:"translateY(3px) scale(.74,.87)"}
+          ],{duration:Math.min(hg.motion?240:175,db.tempo),easing:"cubic-bezier(.28,0,.32,1)"});
         closing.oncancel = closing.onfinish = () => copy.remove();
       }
     }
@@ -2380,7 +2385,7 @@ function App() {
         <b>{meter25.percent}%</b> · {(meter25.speed/1048576).toFixed(2)} MiB/s · {meter25.left} {tr("с","s")}
       </div>}
       {notes25&&<details><summary>{tr("Что нового","What's new")} · {version}</summary><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{notes25}</p></details>}
-      <button onClick={()=>{pane("");if(tab.url)create();showRelease29(true)}}>{tr("Новое в Origin","New in Origin")}</button>
+      <button onClick={()=>{pane("");if(tab.url)create();showRelease29(true)}}>{tr("Новое в Light","New in Light")}</button>
       {newer(version)&&<div className="actions25">
         {install24==="staged"&&<button onClick={()=>send("exit",{restart:true})}>{tr("Обновить и перезапустить","Update and restart")}</button>}
         <button onClick={()=>{
@@ -3406,7 +3411,7 @@ function App() {
       d.clearGlass37=m.data?.clearGlass37===true || (!m.safe && m.data?.clearGlass37===undefined);
       d.aurora36=[1,2].includes(m.data?.aurora36)?m.data.aurora36:0;
       d.grants35=grants35(m.data?.grants35);
-      // Use the Origin defaults for new profiles. Preserve settings from earlier releases.
+      // Apply stable defaults only on first run. Preserve existing choices.
       if(!m.safe && (!m.data || (m.hyperPreview && !m.data.launch34))){
         Object.assign(d,{launch34:true,quietStart:false,desktopGlass:true,glass:3,glassAlpha:28});
       }
@@ -3482,6 +3487,8 @@ function App() {
           ? restoreTabs(d.session)
           : [];
 
+      if (m.arg) intro(false);
+      setResuming31(restored.length>0);
       if (restored.length) {
         const selected = previous.length
           ? m.recovered?.active
@@ -3847,7 +3854,7 @@ function App() {
       }
     }
     if (
-      m.op === "thumbnail" &&
+      m.op === "thumbnail" && allowSnapshots31.current &&
       !document.hidden &&
       !db.streamer &&
       tabs.some((x) => x.id === m.id && x.space !== 3)
@@ -3855,7 +3862,7 @@ function App() {
       const image = new Image();
       image.onload = () => {
         if (
-          last.current.streamer ||
+          !allowSnapshots31.current || last.current.streamer || document.hidden ||
           !latestTabs.current.some(
             (t) =>
               t.id === m.id &&
@@ -3865,11 +3872,7 @@ function App() {
         )
           return;
         let c = document.createElement("canvas");
-        c.width = 400;
-        c.height = Math.max(
-          1,
-          Math.min(300, Math.round((400 * image.height) / image.width)),
-        );
+        [c.width,c.height] = lightPreviewSize(image.width,image.height);
         c.getContext("2d")!.drawImage(image, 0, 0, c.width, c.height);
         if (m.id===id && hg.active && db.hgReflection && !db.clear && !privateTab && db.tabPeek) {
           const swatch=document.createElement("canvas");
@@ -3886,9 +3889,9 @@ function App() {
         const captured = tabs.find((x) => x.id === m.id);
         if (captured?.space !== 3 && captured?.url && !db.clear)
           visit((prev) =>
-            prev.map((x) =>
+            lightVisitImages(prev.map((x) =>
               x.url === captured.url ? { ...x, image: data } : x,
-            ),
+            ),8),
           );
         thumb((cache) => recentPreviews(cache, m.id, data));
       };
@@ -4238,10 +4241,10 @@ function App() {
     if(!splash)return;
     const dismiss=()=>intro(false);
     if(db.quietStart||!db.tempo||reduce26||safe||saving){dismiss();return}
-    const t=setTimeout(dismiss,3500);
+    const t=setTimeout(dismiss,resuming31?650:3500);
     window.addEventListener("keydown",dismiss,true);
     return ()=>{clearTimeout(t);window.removeEventListener("keydown",dismiss,true)};
-  }, [ready,locked,splash,db.quietStart,db.tempo,reduce26,safe,saving]);
+  }, [ready,locked,splash,resuming31,db.quietStart,db.tempo,reduce26,safe,saving]);
   useEffect(() => {
     lastSpace.current[space] = id;
   }, [id]);
@@ -4591,7 +4594,7 @@ function App() {
             if (document.hidden || last.current.streamer ||
                 !latestTabs.current.some(t=>t.id===x.id && t.url===x.url && !t.detached && t.space!==3)) return;
             over(x.id);
-            if (!x.pending)
+            if (!x.pending && allowSnapshots31.current)
               send("preview", { id: x.id });
           }, db.tabPeek);
         }
@@ -4618,7 +4621,7 @@ function App() {
         drag.current = 0;
         document
           .querySelectorAll<HTMLElement>(".row")
-          .forEach((el) => el.style.removeProperty("translate"));
+          .forEach((el) => {el.style.removeProperty("translate");el.removeAttribute("data-magnet")});
     },
     onClick: (e: React.MouseEvent) => {
         if ((e.target as Element).closest("[data-tab-close]")) {
@@ -4639,7 +4642,7 @@ function App() {
     onContextMenu: (e: React.MouseEvent) => {
         e.preventDefault();
         over(0);
-        if (!privateTab && !db.streamer && x.url && !x.pending)
+        if (allowSnapshots31.current && x.url && !x.pending)
           send("preview", { id: x.id });
         menu(x.id);
         pane("");
@@ -4751,6 +4754,8 @@ function App() {
   );
   return (
     <div
+      data-light={allowGlass && db.hyperGlass ? (hg.motion ? "motion" : "still") : undefined}
+      data-light-load={db.loading || undefined}
       onPointerDownCapture={e=>{anchor23.current={x:e.clientX,y:e.clientY,at:performance.now()}}}
       onMouseMove={(e) => {
         if (
@@ -4807,7 +4812,7 @@ function App() {
           "--hgDepth":db.hgDepth/100,
           "--hgReflect":!hg.active||!db.hgReflection ? "transparent" :
             (!privateTab&&!db.streamer&&!db.clear&&!!tab.url&&tab.tone36) ||
-            (db.tabPeek&&!db.clear&&!!tab.url&&pageLight?.id===id&&pageLight.url===tab.url&&pageLight.color) ||
+            (!privateTab&&!db.streamer&&db.tabPeek&&!db.clear&&!!tab.url&&pageLight?.id===id&&pageLight.url===tab.url&&pageLight.color) ||
             tint || (!tab.url&&tint14) || "var(--accent)",
           "--speed": (reduced ? 0 : db.tempo) + "ms",
           "--curve": [
@@ -4894,7 +4899,7 @@ function App() {
           </button>
         )}
       {splash && ready && !locked && !safe && !db.quietStart && !!db.tempo && !reduce26 && !saving && (
-        <div className="launch34" role="button" tabIndex={0} aria-label={tr("Пропустить заставку","Skip intro")}
+        <div className="launch34" data-resume={resuming31 || undefined} role="button" tabIndex={0} aria-label={tr("Пропустить заставку","Skip intro")}
           onClick={()=>intro(false)}>
           <div className="aura34"/>
           <div className="mark34">
@@ -5069,7 +5074,8 @@ function App() {
         <div
           className="tabs"
           role="group" aria-label={tr("Вкладки","Tabs")}
-          style={{gridTemplateColumns:"repeat("+half31+",minmax(0,1fr)) 48px repeat("+half31+",minmax(0,1fr))"}}
+          data-compact-light={compact && shown.length>=5 || undefined}
+          style={{gridTemplateColumns:lightTracks(half31,shown.findIndex(t=>t.id===id),compact && shown.length>=5)}}
           onDragOver={(e) => {
             const start = shown.findIndex((y) => y.id === drag.current);
             if (start < 0) return;
@@ -5093,6 +5099,7 @@ function App() {
                   : i < start && i >= destination
                     ? items[i+1].offsetLeft - el.offsetLeft
                     : 0;
+              el.toggleAttribute("data-magnet",!overButton && destination!==start && i===destination);
               if (el.style.translate !== move + "px")
                 el.style.translate = move + "px";
             });
@@ -5125,6 +5132,7 @@ function App() {
             }
             items.forEach((el) => {
               el.style.transition = "none";
+              el.removeAttribute("data-magnet");
               el.style.removeProperty("translate");
               requestAnimationFrame(() =>
                 el.style.removeProperty("transition"),

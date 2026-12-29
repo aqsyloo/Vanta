@@ -341,7 +341,7 @@ fn main() {
     let mut layout_pending=false;
     let ev = EventLoopBuilder::<Value>::with_user_event().build();
     let win = WindowBuilder::new()
-        .with_title(if safe {"VANTA · Safe Mode"}else if preview==Some("hyperglass") {"VANTA 3.0 · Origin Preview"}else if preview==Some("lumen") {"VANTA · Lumen 2.0.0 RC"}else{"VANTA 3.0 · Origin"})
+        .with_title(if safe {"VANTA · Safe Mode"}else if preview==Some("hyperglass") {"VANTA 3.1 · Light Preview"}else if preview==Some("lumen") {"VANTA · Lumen 2.0.0 RC"}else{"VANTA 3.1 · Light"})
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_transparent(matches!(preview,None|Some("hyperglass")) && !safe)

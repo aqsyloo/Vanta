@@ -27,7 +27,7 @@ test("Release checks distinguish latest and stable versions", () => {
   assert.equal(newer("v" + build), false);
   assert.equal(newer("v1.0.0"), false);
   assert.equal(newer("v2.0.1", build), false);
-  assert.equal(newer("v3.0.1", build), true);
+  assert.equal(newer("v3.0.1", build), false);
   assert.equal(newer("v1.2.1", preview), false);
   assert.equal(newer("v1.16.0", preview), false);
   assert.equal(newer("v1.0.0", "1.0.0-rc.2"), true);
@@ -36,8 +36,10 @@ test("Release checks distinguish latest and stable versions", () => {
   assert.equal(newer("v3.0.0",preview),false);
   assert.equal(newer("v3.1.0-light.2",preview),false);
   assert.equal(newer("v3.1.0-light.1",preview),false);
-  assert.equal(newer("v3.1.0",preview),true);
-  assert.equal(build,"3.0.0");
+  assert.equal(newer("v3.1.0",preview),false);
+  assert.equal(newer("v3.1.1",preview),true);
+  assert.equal(newer("v3.1.0","3.0.0"),true);
+  assert.equal(build,"3.1.0");
   assert.equal(preview,build);
   assert.equal(newer("v2.0.0-beta.2","2.0.0-rc.1"),false);
   assert.equal(newer("v2.0.0-rc.1","2.0.0"),false);
@@ -45,7 +47,7 @@ test("Release checks distinguish latest and stable versions", () => {
   assert.equal(newer("v0.9.5", "1.0.0"), false);
   assert.equal(newer("v1.0.0-beta"), false);
 });
-test("Origin installer, updater and public downloads share the stable version", () => {
+test("Light installer, updater and public downloads share the stable version", () => {
   assert.ok(text("Cargo.toml").includes('version = "' + preview + '"'));
   assert.ok(
     text("Setup.cs").includes(
@@ -62,7 +64,7 @@ test("Origin installer, updater and public downloads share the stable version", 
   for (const file of [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Origin-" + mobile + "-Android.apk",
+    "Vanta-Light-" + mobile + "-Android.apk",
     "Vanta-unsigned.ipa",
     "Vanta-AppOnly-unsigned.ipa",
   ]) {
@@ -80,7 +82,7 @@ test("Origin installer, updater and public downloads share the stable version", 
   assert.deepEqual(files, [
     "Vanta-Setup-x64.exe",
     "Vanta-Windows-x64.zip",
-    "Vanta-Origin-" + mobile + "-Android.apk",
+    "Vanta-Light-" + mobile + "-Android.apk",
     "Vanta-unsigned.ipa",
     "Vanta-AppOnly-unsigned.ipa",
   ]);
@@ -152,7 +154,7 @@ test("The flight embeds fonts and loads local artwork on demand", () => {
   assert(files.size >= 20);
   for (const file of files) assert(existsSync("docs/" + file), file);
   for (const name of ["#studio","#tour","#download","smoothFlight","prefers-reduced-motion",
-    "data:font/woff2","origin-home.jpg","origin-prisma.jpg","webgl","stillWorld","VANTA Origin"])
+    "data:font/woff2","light-home.png","origin-prisma.jpg","webgl","stillWorld","VANTA Light"])
     assert(page.includes(name), name);
 });
 
@@ -170,7 +172,7 @@ test("The interactive preview, downloads and release archive stay connected", ()
   assert.ok(text("docs/demo.html").includes("lumen-film.mp4"));
   assert.ok(text("docs/demo.html").includes("eclipse.js"));
   new Script(text("docs/eclipse.js"));
-  assert.ok(text("docs/aurora.js").includes(build + " Origin"));
+  assert.ok(text("docs/aurora.js").includes(build + " Light"));
   for (let i = 1; i <= 7; i++)
     assert.ok(existsSync("docs/thumb" + i + ".webp"));
 });

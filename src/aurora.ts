@@ -49,3 +49,15 @@ export function recentPreviews(
     .slice(-7);
   return { ...Object.fromEntries(keys.map((k) => [k, cache[k]])), [id]: data };
 }
+
+// Retain the timeline metadata even after a screenshot is no longer needed.
+export function lightVisitImages<T extends {image?:string}>(rows:T[], limit:number):T[] {
+  let retained=0;
+  if (!rows.some(row=>row.image && ++retained>limit)) return rows;
+  retained=0;
+  return rows.map(row=>row.image && ++retained>limit ? {...row,image:undefined} : row);
+}
+export function lightPreviewSize(width:number, height:number) {
+  const scale=Math.min(1,320 / Math.max(1,width),240 / Math.max(1,height));
+  return [Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale))];
+}

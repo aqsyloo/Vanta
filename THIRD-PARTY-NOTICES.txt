@@ -1,4 +1,4 @@
-VANTA 3.0.0 | Third-party software
+VANTA 3.1.0 | Third-party software
 Inventory includes build dependencies. Numbers refer to license texts below.
 Microsoft Edge WebView2 Runtime is a separate Microsoft component.
 

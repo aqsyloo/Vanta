@@ -6,13 +6,13 @@ export function ReleaseCard({tr,done}:{tr:(ru:string,en:string)=>string;done:()=
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const dialog=ref.current;dialog?.showModal();return ()=>dialog?.close()},[]);
  return <dialog ref={ref} className="release29" onCancel={done} aria-labelledby="rc-heading" onKeyDown={e=>e.stopPropagation()}>
-    <div className="releaseCover29"><small>VANTA　 /　 Origin</small>
-    <h2 id="rc-heading">{tr("Новое в Origin","New in Origin")}</h2></div>
+    <div className="releaseCover29"><small>VANTA　 /　 Light</small>
+    <h2 id="rc-heading">{tr("Новое в Light","New in Light")}</h2></div>
     <div className="releaseBody29">
-      <b>{tr("Быстрые действия","Quick actions")}</b>
-      <p>{tr("На новой вкладке под избранным теперь есть три кнопки. Открывайте Prisma, Link и файлы одним нажатием.","Open Prisma, Link and Files directly beneath your favorites on the new tab page.")}</p>
-      <b>{tr("Очередь Prisma","Prisma queue")}</b>
-      <p>{tr("Отложенные загрузки остаются на паузе после обновления. Нажмите «Продолжить», когда будете готовы.","Deferred downloads stay paused after this update. Choose Resume when you’re ready.")}</p>
+      <b>{tr("Больше места для вкладок","More room for tabs")}</b>
+      <p>{tr("Когда вкладок много, в панели остаются значки сайтов и название открытой страницы. Наведите курсор на значок, чтобы увидеть страницу.","When tabs fill the bar, the active title stays visible beside the site icons. Hover over an icon to preview the page.")}</p>
+      <b>{tr("Свет и движение","Light and motion")}</b>
+      <p>{tr("Подсветка следует за выбранной вкладкой. Перетащите вкладку, чтобы поменять порядок.","The highlight follows your selection. Drag a tab to reorder it.")}</p>
       <button type="button" onClick={done} autoFocus>{tr("Продолжить","Continue")}</button>
     </div>
  </dialog>

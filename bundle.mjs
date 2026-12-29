@@ -73,6 +73,7 @@ fs.writeFileSync(
     fs.readFileSync("src/alpha11.css","utf8") +
     fs.readFileSync("src/alpha12.css","utf8") +
     fs.readFileSync("src/alpha13.css","utf8") +
+    fs.readFileSync("src/light31.css","utf8") +
     '</style><div id="root"></div><script>' +
     js.replaceAll("</script", "<\\/script") +
     "</script>",

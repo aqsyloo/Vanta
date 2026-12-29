@@ -1,0 +1,76 @@
+/* VANTA Light. Keep the two rails symmetrical when the active title expands. */
+#root .app.rc29 > aside.center31 .tabs[data-compact-light] {
+  & .row:not(.on) {
+    justify-content:center;
+    padding-inline:4px;
+    & > span {display:none}
+    /* Keep the middle of the chip a selection target, even on a narrow screen. */
+    & [data-tab-close] {position:absolute;right:2px;opacity:0;pointer-events:none}
+    @container (min-width:80px) {
+      &:is(:hover,:focus-within) [data-tab-close] {opacity:1;pointer-events:auto}
+    }
+    @container (max-width:79.99px) {
+      & [data-tab-close] {display:none}
+    }
+  }
+}
+#root .app.rc29.lumen27.glide26.liquidWindow[data-light]:not(.solidWindow,.oled16,.material-Obsidian) {
+  --halo31:color-mix(in oklab,#9adfff 38%,var(--hgReflect));
+  & > aside.center31[data-origin-tabs] {
+    --beam:color-mix(in oklab,#c0e8ff 32%,var(--halo31));
+    &::after {
+      background:radial-gradient(ellipse 142px 2px at calc(var(--hgX,28%) - 2vw) 50%,#fff,var(--beam) 42%,transparent),
+        linear-gradient(90deg,transparent,#e0f6ff72 12%,#bddfff0d 38%,#e0e6ff0b 62%,#ddceff66 89%,transparent)
+    }
+    & .tabs:not(.moving13) .row.on,& .tabs.moving13 .indicator13 {
+      border-radius:14px;
+      background:radial-gradient(ellipse 88% 130% at 50% 130%,color-mix(in srgb,var(--halo31) 54%,transparent),transparent 82%),
+        linear-gradient(117deg,#f3fbff24 0%,#d1e4ff07 30%,#e8ebff12 82%,#c7edff29);
+      box-shadow:inset 0 1px 1px #effaff41,inset 0 -1px 2px #cdd8ff21;
+    }
+    & .tabs.moving13 .indicator13 {filter:saturate(1.45) brightness(1.14)}
+    & .row[data-magnet] {background-color:#b9daff2a;box-shadow:inset 0 -2px var(--beam)}
+    & .tabs button.brand {transform-style:preserve-3d}
+    & .tabs button.brand img {transition:transform var(--timing28) cubic-bezier(.15,.83,.3,1)}
+  }
+  &[data-light=motion] > aside.center31[data-origin-tabs] {
+    & .row[data-magnet] {scale:.92;transition:scale var(--timing28),translate var(--timing28) cubic-bezier(.22,1.22,.33,1)}
+    & button.brand:hover img {transform:perspective(100px) rotateY(var(--light-turn,0deg)) rotateX(var(--light-tilt,0deg)) translateZ(7px)}
+    & button.brand:active img {transform:perspective(100px) translateZ(-5px)}
+  }
+  &[data-light-load] > aside.center31[data-origin-tabs] .tabs:not(.moving13) .row.on[data-loading]::after {
+    height:3px;
+    background:linear-gradient(90deg,transparent 25%,var(--beam) 45%,white 50%,var(--beam) 55%,transparent 75%) 50% 0 / 220% 100% no-repeat;
+  }
+  &[data-light=motion][data-light-load] .tabs .row.on[data-loading]::after {animation:lightSweep31 1.15s ease-in-out infinite}
+  & header .address {
+    border-radius:20px;
+    background:radial-gradient(ellipse 165px 57px at var(--hgX,22%) -20px,#edffff2b,transparent),
+      linear-gradient(118deg,#c7e4ff16,transparent 39%,#c6cdff0d),color-mix(in srgb,var(--halo31) 7%,#0b142988);
+    box-shadow:inset 0 1px 1px #f4fdff4a,inset 0 -1px 1px #ddeeff1a;
+    transition:box-shadow var(--timing28),background-color var(--timing28);
+    &:focus-within {box-shadow:inset 0 1px #edfcff9c,0 0 0 1px var(--halo31),0 0 18px color-mix(in srgb,var(--halo31) 22%,transparent)}
+  }
+  & :is(.peek,.miniPreview) {
+    color:#f1f7ff;
+    border-radius:19px;
+    border:1px solid #e5f4ff4a;
+    background:linear-gradient(115deg,#c2e9ff1a,transparent 48%,#cec9ff11),#101831dc;
+    box-shadow:inset 0 1px #fff3,0 10px 24px #0004;
+    backdrop-filter:blur(18px) saturate(1.4);
+    & button {color:inherit;border-radius:16px}
+    & img {border-radius:11px}
+    & small {color:#dfebff}
+  }
+}
+@keyframes lightSweep31 {from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce),(forced-colors:active) {
+  #root .app .tabs .row[data-loading]::after {animation:none!important}
+  #root .app .tabs button.brand img {transition:none!important;transform:none!important}
+}
+
+/* Match the shorter animation to session restore. First launch keeps the full sequence. */
+#root .app .launch34[data-resume],
+#root .app .launch34[data-resume] :is(.aura34,.mark34 img,.mark34 i,.name34){
+  animation-duration:650ms
+}

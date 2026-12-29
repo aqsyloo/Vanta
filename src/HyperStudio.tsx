@@ -112,7 +112,14 @@ export function HyperInput({glint,ripple,tempo,bounce}:{glint:boolean,ripple:boo
     if(!root || !tempo)return;
     const fx=new Set<Animation>();
     let frame=0,previous:HTMLElement|null=null,latest:PointerEvent|null=null;
+    let core:HTMLElement|null=null;
+    function resetCore(){
+      core?.style.removeProperty("--light-turn");
+      core?.style.removeProperty("--light-tilt");
+      core=null;
+    }
     function clear(){
+      resetCore();
       previous?.style.removeProperty("--hgX");previous?.style.removeProperty("--hgY");
       previous=null;
     }
@@ -122,6 +129,14 @@ export function HyperInput({glint,ripple,tempo,bounce}:{glint:boolean,ripple:boo
       const el=(e?.target as Element|null)?.closest<HTMLElement>(surfaces);
       if(previous!==el)clear();
       if(!el||!e)return;
+      const logo=(e.target as Element)?.closest<HTMLElement>("button.brand");
+      if(logo!==core)resetCore();
+      if(logo){
+        core=logo;
+        const b=logo.getBoundingClientRect();
+        core.style.setProperty("--light-turn",((e.clientX-b.left)/b.width-.5)*36+"deg");
+        core.style.setProperty("--light-tilt",(.5-(e.clientY-b.top)/b.height)*32+"deg");
+      }
       const rect=el.getBoundingClientRect();
       el.style.setProperty("--hgX",(e.clientX-rect.left)+"px");
       el.style.setProperty("--hgY",(e.clientY-rect.top)+"px");

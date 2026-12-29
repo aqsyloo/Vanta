@@ -35,7 +35,7 @@ export function Actions31({tr,names,open,create,restricted,noHistory,count,conte
       {actions.filter(([key])=>(!restricted||!["log","stars","configure","universe30"].includes(key))&&(!noHistory||!["clipboard30","timeline30"].includes(key))).map(([key,icon,label])=>
         <button key={key} onClick={()=>open(key)}>{icon}<span>{label||names[key]}</span></button>)}
     </div>
-    <small>VANTA 3.0 · Origin</small>
+    <small>VANTA 3.1 · Light</small>
   </div>
 }
 export function Universe30({rows,space,select,tr,active}:{

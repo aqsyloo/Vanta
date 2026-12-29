@@ -8,7 +8,7 @@ try {
     node bundle.mjs
     if($LASTEXITCODE){throw 'UI build failed'}
     cargo build --locked --release
-    if($LASTEXITCODE){throw 'Origin build failed'}
+    if($LASTEXITCODE){throw 'Light build failed'}
 } finally { $env:VANTA_PREVIEW=$previousPreview }
 $target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'target' }
 $bin=Join-Path $target 'release'
@@ -25,7 +25,7 @@ if (!(Get-Content Setup.cs -Raw).Contains('AssemblyInformationalVersion("' + $ve
 if (!(Get-Content THIRD-PARTY-NOTICES.txt -First 1).StartsWith("VANTA " + $version.Split('-')[0] + " |")) {
     throw 'Review the dependency inventory and update its header before packaging'
 }
-$folder = if ($Preview) { Join-Path $PSScriptRoot 'qa-origin-stable' } else { Join-Path $PSScriptRoot '../VANTA-Origin-Final/Release' }
+$folder = if ($Preview) { Join-Path $PSScriptRoot 'qa-light-stable' } else { Join-Path $PSScriptRoot '../VANTA-Light-Final/Release' }
 $prefix = 'Vanta'
 $null = New-Item -ItemType Directory -Force -Path $folder
 $installer = Join-Path $folder "$prefix-Setup-x64.exe"
