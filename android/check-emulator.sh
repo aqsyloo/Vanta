@@ -100,22 +100,22 @@ start
 screen phone
 grep -q 'Search the web' capture/phone.xml
 grep -q 'content-desc="VANTA actions"' capture/phone.xml
-for i in {1..5}; do tap phone 'New tab'; done
-screen lightCompact
-grep -q 'content-desc="All tabs, 6"' capture/lightCompact.xml
+tap phone 'New tab'
+screen originPair
+grep -q 'content-desc="All tabs, 2"' capture/originPair.xml
 python3 - <<'PY'
 import re,xml.etree.ElementTree as ET
-root=ET.parse("capture/lightCompact.xml")
+root=ET.parse("capture/originPair.xml")
 nodes=list(root.iter("node"))
 center=next(e for e in nodes if e.get("content-desc")=="VANTA actions")
 bounds=lambda e:list(map(int,re.findall(r'\d+',e.get("bounds"))))
 assert abs(sum(bounds(center)[::2])-sum(bounds(nodes[0])[::2]))<=4
-assert sum(e.get('content-desc')=="Close tab" for e in nodes)==1
+assert sum(e.get('content-desc')=="Close tab" for e in nodes)==2
 PY
-tap lightCompact 'Close tab'
-screen lightClosed
-grep -q 'content-desc="All tabs, 5"' capture/lightClosed.xml
-echo 'Origin bar alignment, compact tabs and closing passed'
+tap originPair 'Close tab'
+screen originClosed
+grep -q 'content-desc="All tabs, 1"' capture/originClosed.xml
+echo 'Origin bar alignment, horizontal tabs and closing passed'
 adb shell am force-stop "$pkg"
 adb shell pm clear "$pkg"
 start
