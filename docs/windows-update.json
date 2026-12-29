@@ -1,15 +1,15 @@
 {
   "draft": false,
   "prerelease": false,
-  "tag_name": "v2.0.0",
-  "body": "2.0.0 · Lumen\n\n- Choose from four glass finishes and 104 wallpapers. Preview changes in Studio or switch to Zen for a minimal new tab.\n- Windows panels offer Glass, Frosted and Solid modes. The Island expands from its status pill. Dock icons respond to the pointer while their click targets stay in place.\n- The tab highlight carries its speed through changes of direction. Rapid tab changes skip redundant animation and renderer wake requests.\n- VANTA Link 4.1 adds a tab context action, per-device receiving permissions and controls for paused file preparation during a session.\n- Upgrade from Glide with the same stable Windows profile. The installer backs up the old files. An optional RC library import is available on an empty profile.\n- Android keeps the stable package identity. The two unsigned Apple builds give you a choice of browser only or browser with search widget.",
+  "tag_name": "v3.0.0",
+  "body": "3.0.0 · Origin\n\n- Use the center V to open Time Machine, a tab map and workspace actions. Save regular tabs as portable project files.\n- Customize the HyperGlass tab bar, transparency and motion. Access Prisma, Link and Files beneath favorites.\n- Windows keeps the stable profile. Android installs separately from Lumen. The two universal Apple packages require signing.",
   "assets": [
     {
       "name": "Vanta-Setup-x64.exe",
-      "size": 26318848,
+      "size": 26696192,
       "state": "uploaded",
-      "digest": "sha256:5c69409651b69c4845dbf1d2e99a91e74f739987d9affb2ee32a4caeee5d47bf",
-      "browser_download_url": "https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-Setup-x64.exe"
+      "digest": "sha256:a462089eb00cdfbf85a1415c56119f15e0e8f8e1f14f7c95808c686c3c713674",
+      "browser_download_url": "https://github.com/aqsyloo/Vanta/releases/download/v3.0.0/Vanta-Setup-x64.exe"
     }
   ]
 }

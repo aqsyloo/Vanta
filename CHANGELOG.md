@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.0 · Origin
+
+- Use the center V to open Time Machine, a tab map and workspace actions. Save regular tabs as portable project files.
+- Customize the HyperGlass tab bar, transparency and motion. Access Prisma, Link and Files beneath favorites.
+- Windows keeps the stable profile. Android installs separately from Lumen. The two universal Apple packages require signing.
+
 ## 2.0.0 · Lumen
 
 - Choose from four glass finishes and 104 wallpapers. Preview changes in Studio or switch to Zen for a minimal new tab.

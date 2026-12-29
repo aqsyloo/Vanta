@@ -99,7 +99,7 @@ const chooseSystem=tabs(".systems",".files","system",os=>{
  });
  $("#file-note").textContent={
    win:t("The Windows builds are unsigned.","Сборки Windows без цифровой подписи."),
-   android:t("Open the APK on your Android device.","Откройте скачанный APK на устройстве Android."),
+   android:t("Origin installs alongside 2.0 and uses a separate profile.","Origin устанавливается рядом с 2.0 и использует отдельный профиль."),
    ios:t("Sign the IPA before installing it on iPhone or iPad.","Перед установкой на iPhone или iPad подпишите файл IPA.")
  }[os];
 });
@@ -135,7 +135,7 @@ function show(index){
  home.classList.toggle("detail",!landing&&!final);
  document.documentElement.style.setProperty("--accent",item.color);
  $("#waypoint span").textContent=landing?"VANTA 3.0":final?"07　/　07":"0"+index+"　/　07";
- $("#waypoint b").textContent=landing?"Beta 3":final?"Origin":item.name;
+ $("#waypoint b").textContent=landing?t("Stable","Релиз"):final?"Origin":item.name;
  approach.ariaPressed="false";orbit.zoom(1);controlLabels();
  $("#overline").textContent=landing?"VANTA 3.0":final?"VANTA 3.0　/　ORIGIN":t("Orbit","Орбита")+" 0"+index+" / 07";
  $("em").hidden=!landing;
@@ -144,7 +144,7 @@ function show(index){
  if(section!=="tour")markSection(landing?"home":"studio");
  $("#feature").hidden=landing||final;$("#feature").textContent=item.feature||"";
  $("#lead").textContent=landing?t("Explore seven worlds through the glass of your browser.","Семь миров за стеклом вашего браузера."):
- final?t("Origin is in testing. Download VANTA 2.0.0 for Windows, Android or iOS.","Origin проходит тестирование. Скачайте VANTA 2.0.0 для Windows, Android или iOS."):item.lead;
+ final?t("Download VANTA 3.0 Origin for Windows, Android, iPhone and iPad.","Скачайте VANTA 3.0 Origin для Windows, Android, iPhone и iPad."):item.lead;
  const next=planets[index+1];
  $("#explore").href=final?"#download":"#"+next.id;
  $("#explore span").textContent=landing?t("Start flight","Начать полёт"):final?t("Download","Скачать"):index===last-1?t("Return","Вернуться"):next.name;

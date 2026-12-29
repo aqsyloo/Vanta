@@ -1,12 +1,12 @@
 <p align="center"><img width="112" src="mark.svg" alt="VANTA"></p>
 
-# VANTA 2.0.0 · Lumen
+# VANTA 3.0.0 · Origin
 
-[Explore Lumen](https://aqsyloo.github.io/Vanta/) · [Watch the film](https://aqsyloo.github.io/Vanta/lumen-film.mp4) · [Download](https://aqsyloo.github.io/Vanta/download.html#install) · [Release notes](https://github.com/aqsyloo/Vanta/releases/tag/v2.0.0) · [Checks and limits](VALIDATION.md)
+[Explore Origin](https://aqsyloo.github.io/Vanta/) · [Download VANTA 3.0](https://github.com/aqsyloo/Vanta/releases/tag/v3.0.0) · [Release notes](ORIGIN.md)
 
-Choose a glass finish, browse 104 wallpapers or turn on Zen for a quieter start page. On Windows, the active tab highlight follows changes of direction, and the Island expands from the status pill. With VANTA Link 4.1, right-click an HTTPS tab and send it directly to an approved device on your local network.
+Use the V in the middle of the tab bar to find a page, restore a selection from Time Machine or open a workspace. Start a download in Prisma, open Files or connect a second device from the new tab page. Customize HyperGlass and motion in settings.
 
-![VANTA Lumen on Windows](docs/lumen/Home.png)
+![VANTA Origin on Windows](docs/origin-home.jpg)
 
 Hold **Ctrl+Tab** on Windows to see recent pages in your current space. Release Ctrl to open one or press Esc to stay. In **Settings → Appearance**, choose Crystal, Frost, Obsidian or Diamond. Select Glass, Frosted or Solid to control how much of the wallpaper shows through panels. Turn on the optional **Dock**, add up to six HTTPS shortcuts and move the pointer to the bottom edge to reveal them.
 
@@ -38,9 +38,9 @@ Use **VANTA Link** to continue reading on a paired device. Cinema UI can hide th
 
 ## Downloads
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-Windows-x64.zip) · [Android APK](https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-Lumen-2.0.0-Android.apk) · [AppOnly IPA](https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-AppOnly-unsigned.ipa) · [IPA with widget](https://github.com/aqsyloo/Vanta/releases/download/v2.0.0/Vanta-unsigned.ipa) · [SHA-256](SHA256SUMS.txt)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v3.0.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v3.0.0/Vanta-Windows-x64.zip) · [Android APK](https://github.com/aqsyloo/Vanta/releases/download/v3.0.0/Vanta-Origin-3.0.0-Android.apk) · [AppOnly IPA](https://github.com/aqsyloo/Vanta/releases/download/v3.0.0/Vanta-AppOnly-unsigned.ipa) · [IPA with widget](https://github.com/aqsyloo/Vanta/releases/download/v3.0.0/Vanta-unsigned.ipa) · [SHA-256](SHA256SUMS.txt)
 
-Windows x64 packages are unsigned. The signed Android 8+ APK uses the same signing certificate as Glide 1.16.0. Both IPA files require signing. For a single signing target choose AppOnly. The full package also includes the search widget.
+Windows x64 packages are unsigned. The signed Android 8+ app installs alongside Lumen 2.0 with a new signing identity. Keep your previous app until you have exported the data you need. Both IPA files require signing. For a single signing target choose AppOnly. The full package also includes the search widget.
 
 - Open Tools for Split view, VANTA Clean, per-tab volume, Shelf, Drop and Rewind. In VANTA Link (Connect on mobile), drop files, an HTTPS link or text onto a paired device and confirm the transfer. In Gaming, choose whether to pause background media.
 - In Tabs, find a phrase inside loaded pages, save a set or bring back a recently closed group. Duplicate warnings help you switch to an existing tab.
@@ -72,16 +72,16 @@ A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separa
 
 Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These binaries are unsigned. Compare the output of `Get-FileHash .\Vanta-Setup-x64.exe -Algorithm SHA256` with the published checksum. Close VANTA before installing or replacing files. For the ZIP, extract all files together and launch vanta.exe.
 
-## Lumen upgrade and privacy
+## Origin upgrade and privacy
 
 - The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with earlier stable versions. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
-- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [Lumen privacy](PRIVACY.md).
+- Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [privacy information](PRIVACY.md).
 - Windows previews keep their own profiles. Setup can import an RC library when there is no stable library. Use Diagnostics to import bookmarks from a preview library.json.
 - Windows checks for stable releases on GitHub at launch and every six hours when enabled. A new profile starts with checks on. Existing preferences carry over. Use **Settings → General** to enable them or **About VANTA** to check manually. When **Update** appears, click it to review the release and download it. VANTA verifies the package and lets you quit and install, defer until exit or cancel.
 - To download automatically, turn on **Install stable updates on exit** in General. This requires the standard installer folder. Portable or custom installs open GitHub for a manual download. Mobile update notices link to GitHub. Android requires installation confirmation and iOS requires signing.
 
 
-## Explore Lumen
+## Explore Origin
 
 - Memory Engine 4.0 considers recent use, window visibility and system pressure. Edited forms, calls and playing media are protected from automatic unloading.
 - Review [benchmark results and test limits](VALIDATION.md) before comparing machines.
@@ -89,12 +89,12 @@ Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microso
 - The tab strip and address bar now have a continuous background. This fixes a rectangular patch and duplicate window controls showing through on Windows.
 - Right-click a tab and open Tab Overview to search across pages, spot duplicates and idle tabs, snooze a URL or reopen a page from Time Machine. Snoozing saves the URL only. Save your work first.
 - In Tab Overview → Site rules, choose a color, request dark styling, keep a site awake or opt into local reading progress. Use Continue when you return to a saved page.
-- Explore the Solar System or select a wallpaper from the 62-scene gallery.
+- Explore the Solar System or choose a wallpaper from Studio.
 - Try floating tabs, Liquid Glass effects, a quieter launch and adaptive colors. Use Dynamic Island 6 for media, timers, transfers and quick actions.
 - Gaming 7.0 offers Balanced, Competitive and Streaming presets, per-game settings, background bandwidth controls and a resource comparison. WebView2 applies network limits per supported background tab. CPU and GPU readings describe the system.
 - Calculate expressions with parentheses, powers and percentages in the address bar. Tab switches now update the active recovery entry without rewriting the full session on every switch.
 - After an unexpected shutdown, select pages to recover. For troubleshooting, launch `vanta.exe --safe-mode` with its separate profile or export a report in Diagnostics.
-- Use the top-left menu for Personal, Work, Gaming and Private. Each uses a separate WebView2 data directory. Private browsing requests InPrivate mode. Browser preferences and the library are shared.
+- Use the V menu to switch between Personal, Work, Gaming and Private. Each uses a separate WebView2 data directory. Private browsing requests InPrivate mode. Browser preferences and the library are shared.
 - Drag tabs to reorder them. Right-click for pinning, a thumbnail, group labels, color, mute and duplicate. Use Ctrl+T, Ctrl+W, Ctrl+Shift+T, Ctrl+Tab, Ctrl+L, Ctrl+D, Ctrl+H and Ctrl+J.
 - Open two sites in one space, choose Split View, adjust the width and select the second site. Open Split View again to swap or save a pair.
 - The media panel provides best-effort HTML media controls. Some sites restrict scripted playback and picture-in-picture.
@@ -122,7 +122,7 @@ cargo build --release --locked
 
 After verifying all five release downloads, write their SHA-256 digests to `SHA256SUMS.txt` and run `node write-update.cjs <release-directory>`. The script checks the Windows installer digest and writes the stable GitHub Pages fallback used when GitHub rate-limits API requests. Include the manifest in the matching site deployment.
 
-The preview switch keeps the installer, ZIP and checksums under qa-lumen-stable so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
+The preview switch keeps the installer, ZIP and checksums under qa-origin-stable so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
 
 With Microsoft Edge and playwright-core installed, run `node check-tour.cjs`, `node check-tour.cjs motion` and `node check-nebula.cjs` to validate the website.
 
