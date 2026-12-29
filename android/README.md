@@ -51,13 +51,13 @@ Choose **Save for later** on a link or resume offer to keep the address and any 
 
 Use JDK 17, Android SDK 35 and Gradle 8.9. Run `gradle :app:assembleDebug :app:assembleRelease` from this directory. CI verifies the debug signature, exercises the preview on an Android 15 emulator and provides an unsigned release build.
 
-- The preview package `io.github.aqsyloo.vanta.preview` uses a temporary debug signature.
-- The release package `io.github.aqsyloo.vanta` installs alongside the preview. It does not import the preview profile.
+- The preview package `io.github.aqsyloo.vanta.origin.preview` uses a temporary debug signature.
+- Origin uses `io.github.aqsyloo.vanta.origin` and its own signing certificate. It installs alongside Lumen 2.0 and preview builds. It does not migrate those profiles. Keep your previous app installed until you have exported the data you need.
 - The Windows helper `sign-local.ps1` takes the unsigned release APK, a destination, an Android SDK apksigner JAR and an optional Java path. Use `-Initialize` only for the first release of a new identity. Future builds must reuse the same certificate. The helper verifies the signed APK and reports its hash.
 
 ## Protect the release identity
 
-The helper keeps the encrypted PKCS#12 file and Windows user-bound DPAPI password in `%LOCALAPPDATA%\VantaSigning`. A copy of the DPAPI file alone is insufficient to recover the password on another machine. While signed in as the original user, make a separately encrypted backup of the keystore with a recoverable password in a private password manager. Never commit signing material or attach it to a build artifact.
+The helper keeps the encrypted PKCS#12 file and Windows user-bound DPAPI password in `%LOCALAPPDATA%\VantaSigning-Origin`. A copy of the DPAPI file alone is insufficient to recover the password on another machine. While signed in as the original user, make a separately encrypted backup of the keystore with a recoverable password in a private password manager. Never commit signing material or attach it to a build artifact.
 
 ## Controls
 

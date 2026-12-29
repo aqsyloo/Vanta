@@ -4,6 +4,11 @@ import java.util.regex.Pattern;
 
 /** Pure decision rules shared by input handlers, the update client and the local JVM smoke test. */
 final class Mirage {
+    static int leftCount(int count) {return Math.max(0,count)/2 + Math.max(0,count)%2;}
+    static int chipWidth(int available, int count) {
+        int perSide=Math.min(Math.max(1,leftCount(count)),Math.max(1,available/108));
+        return Math.max(108,Math.min(196,available/perSide));
+    }
     private Mirage() {}
     static final String RELEASES = "https://github.com/aqsyloo/Vanta/releases/";
     private static final Pattern TAG = Pattern.compile("v(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})");

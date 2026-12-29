@@ -7,7 +7,7 @@ param(
     [switch]$Initialize
 )
 $ErrorActionPreference="Stop"
-$folder=Join-Path $env:LOCALAPPDATA 'VantaSigning'
+$folder=Join-Path $env:LOCALAPPDATA 'VantaSigning-Origin'
 $store=Join-Path $folder 'vanta.p12'
 $secret=Join-Path $folder 'password.dpapi'
 if(!(Test-Path -LiteralPath $Unsigned) -or !(Test-Path -LiteralPath $ApkSignerJar)){throw 'Missing APK or signing tools'}
@@ -16,7 +16,7 @@ if($Initialize){
     $rsa=[Security.Cryptography.RSA]::Create(3072)
     try{
         $csr=[Security.Cryptography.X509Certificates.CertificateRequest]::new(
-          'CN=VANTA Android, O=aqsyloo',$rsa,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)
+          'CN=VANTA Origin Android, O=aqsyloo',$rsa,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)
         $now=[DateTimeOffset]::UtcNow
         $cert=$csr.CreateSelfSigned($now.AddDays(-1),$now.AddYears(30))
         $pw=[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))

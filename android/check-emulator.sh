@@ -7,19 +7,19 @@ export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
 mkdir -p capture "$ANDROID_AVD_HOME" build/mirage-tests
 javac -encoding UTF-8 -d build/mirage-tests app/src/main/java/io/github/aqsyloo/vanta/Mirage.java app/src/main/java/io/github/aqsyloo/vanta/Relay.java checks/MirageTest.java
 java -cp build/mirage-tests io.github.aqsyloo.vanta.MirageTest
-image="system-images;android-35;google_apis;x86_64"
+image="system-images;android-34;google_apis;x86_64"
 sdkmanager "platform-tools" "emulator" "$image"
 echo no | avdmanager create avd --name phantom --package "$image" --device pixel_6 --path "$ANDROID_AVD_HOME/phantom.avd"
 test -s "$ANDROID_AVD_HOME/phantom.avd/config.ini"
 if [ ! -s "$ANDROID_AVD_HOME/phantom.ini" ]; then
-  printf 'avd.ini.encoding=UTF-8\npath=%s/phantom.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/phantom.ini"
+  printf 'avd.ini.encoding=UTF-8\npath=%s/phantom.avd\ntarget=android-34\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/phantom.ini"
 fi
 "$ANDROID_HOME/emulator/emulator" -list-avds
 if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
-"$ANDROID_HOME/emulator/emulator" -avd phantom -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -no-metrics > emulator.log 2>&1 &
+"$ANDROID_HOME/emulator/emulator" -avd phantom -no-window -no-snapshot -no-boot-anim -no-audio -gpu off -feature -Vulkan -cores 2 -no-metrics > emulator.log 2>&1 &
 emu=$!
-trap 'adb logcat -b crash -d | tail -n 40; adb emu kill || true; tail -n 22 emulator.log' EXIT
+trap 'timeout 6 adb logcat -b crash -d | tail -n 40 || true; timeout 5 adb emu kill || true; tail -n 22 emulator.log' EXIT
 for i in {1..120}; do
   kill -0 "$emu"
   if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
@@ -27,8 +27,8 @@ for i in {1..120}; do
 done
 sleep 12
 adb shell input keyevent 82
-adb install -t Vanta-Lumen-2.0.0-Android.apk
-pkg=io.github.aqsyloo.vanta.preview
+adb install -t Vanta-Origin-3.0.0-Android-QA.apk
+pkg=io.github.aqsyloo.vanta.origin.preview
 start() {
   adb shell am start -W -n "$pkg/io.github.aqsyloo.vanta.BrowserActivity"
   sleep 3
@@ -38,8 +38,9 @@ screen() {
     # Android's UiAutomation can exit 137 after writing a complete file.
     # Require a fresh, parseable hierarchy on every capture.
     local path="/sdcard/vanta-$1-$attempt-$RANDOM.xml"
-    adb shell uiautomator dump "$path" || echo "Checking dump after UiAutomation exit for $1"
-    if ! adb exec-out cat "$path" > "capture/$1.xml" ||
+    timeout 28 adb shell uiautomator dump "$path" || echo "Checking dump after UiAutomation exit for $1"
+    kill -0 "$emu" || return 1
+    if ! timeout 10 adb exec-out cat "$path" > "capture/$1.xml" ||
        ! python3 -c 'import sys,xml.etree.ElementTree as ET; assert ET.parse(sys.argv[1]).getroot().tag=="hierarchy"' "capture/$1.xml"; then
       if [ "$attempt" = 3 ]; then return 1; fi
       sleep 1
@@ -58,7 +59,8 @@ tap() {
   python3 - "$1" "$2" <<'PY'
 import re,sys,subprocess,xml.etree.ElementTree as ET
 nodes=list(ET.parse("capture/"+sys.argv[1]+".xml").iter("node"))
-for el in sorted(nodes,key=lambda node:node.get("content-desc")!=sys.argv[2]):
+# A tab title and the plus button both announce "New tab".
+for el in sorted(nodes,key=lambda node:(node.get("content-desc")!=sys.argv[2],node.get("class")!="android.widget.ImageButton")):
     if sys.argv[2]==el.get("content-desc") or sys.argv[2].casefold()==el.get("text","").casefold():
         x,y,r,b=map(int,re.findall(r'\d+',el.get("bounds")))
         subprocess.run(["adb","shell","input","tap",str((x+r)//2),str((y+b)//2)],check=True)
@@ -97,6 +99,27 @@ adb shell pm clear "$pkg"
 start
 screen phone
 grep -q 'Search the web' capture/phone.xml
+grep -q 'content-desc="VANTA actions"' capture/phone.xml
+for i in {1..5}; do tap phone 'New tab'; done
+screen lightCompact
+grep -q 'content-desc="All tabs, 6"' capture/lightCompact.xml
+python3 - <<'PY'
+import re,xml.etree.ElementTree as ET
+root=ET.parse("capture/lightCompact.xml")
+nodes=list(root.iter("node"))
+center=next(e for e in nodes if e.get("content-desc")=="VANTA actions")
+bounds=lambda e:list(map(int,re.findall(r'\d+',e.get("bounds"))))
+assert abs(sum(bounds(center)[::2])-sum(bounds(nodes[0])[::2]))<=4
+assert sum(e.get('content-desc')=="Close tab" for e in nodes)==1
+PY
+tap lightCompact 'Close tab'
+screen lightClosed
+grep -q 'content-desc="All tabs, 5"' capture/lightClosed.xml
+echo 'Origin bar alignment, compact tabs and closing passed'
+adb shell am force-stop "$pkg"
+adb shell pm clear "$pkg"
+start
+screen phone
 tap phone Menu
 screen menu
 grep -q 'VANTA Link' capture/menu.xml
@@ -210,7 +233,7 @@ screen menu
 tap menu Updates
 screen updatePanel
 grep -q 'Check GitHub daily' capture/updatePanel.xml
-grep -q 'v2.0.0' capture/updatePanel.xml
+grep -q '3.0.0' capture/updatePanel.xml
 tap updatePanel Done
 tap phone Menu
 tap menu 'VANTA Link'
@@ -357,7 +380,14 @@ adb shell wm density 300
 start
 screen restored
 grep -q 'https://example.org' capture/restored.xml
-tap restored 'Главная'
+tap restored 'Действия VANTA'
+screen tabletActions
+python3 - <<'PY'
+import xml.etree.ElementTree as ET
+menu=ET.parse("capture/tabletActions.xml")
+assert sum(e.get('text')=="HyperGlass" for e in menu.iter('node'))==1
+PY
+tap tabletActions 'Главная'
 screen tablet
 grep -q 'Начать поиск' capture/tablet.xml
 tap tablet 'Закладки'
