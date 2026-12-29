@@ -4,6 +4,63 @@ import CoreGraphics
 @main
 struct MirageTests {
     static func main() throws {
+        precondition(Budget41.seconds(eco:false,gaming:false,limit:0,index:9)==300)
+        precondition(Budget41.seconds(eco:false,gaming:true,limit:0,index:0)==30)
+        precondition(Budget41.seconds(eco:true,gaming:false,limit:2,index:1)==60)
+        precondition(Budget41.seconds(eco:true,gaming:false,limit:2,index:2)==30)
+        let review:[String:Any]=["kind":"prisma","seq":6,"status":"review"]
+        precondition(Prisma42.withdrawal(["receipt42":review])==nil)
+        precondition(Prisma42.withdrawal(["withdraw42":true,"receipt42":review])==6)
+        precondition(Prisma42.withdrawal(["withdraw42":true,"receipt42":["kind":"prisma","seq":6,"status":"sending"]])==nil)
+        precondition(Prisma42.host("https://example.org/design/Origin.zip")=="example.org")
+        for raw in ["https://site.local/f","http://example.org/a","https://127.0.0.1/p","https://example.org/../a",
+                    "https://foo.org/a?auth","https://foo.org/a#token","https://a@b.org/a","https://foo.org/a%20b","https://a.org:443/b","https://foo.org/"] {
+            precondition(Prisma42.host(raw)==nil)
+        }
+        precondition(Prisma42.receipt(["kind":"prisma","seq":6,"status":"vanta"],ru:true).contains("на паузе"))
+        precondition(Prisma42.receipt(["seq":6,"status":"invalid"],ru:false).isEmpty)
+        let c40="  VANTA · Палитра 🌌\n#A8F4DE\n"
+        precondition(Clip40.encode(c40)=="VANTA:C1:"+c40 && Clip40.decode("VANTA:C1:"+c40)==c40)
+        for v in ["","  ","key=12345","пароль=пароль","vanta://pair","Bearer test","123456",String(repeating:"a",count:4097),"https://u:p@a.org/"] {
+            precondition(Clip40.decode(Clip40.header+v)==nil)
+        }
+        let input35="https://docs.example.org/page?%75tm_source=a&tag=c%2Bd&tag=b+e&FBCLID=a#here"
+        for tool in Action35.allCases {
+            for grant in [-2,-1,0,2] {precondition(tool.run(input35,title:"",grant:grant)==nil)}
+            for url in ["https://user@a.org/","javascript:hi","file:///tmp/b","https:///a.org","https://@a.org/"] {
+                precondition(tool.run(url,title:"",grant:1)==nil)
+            }
+        }
+        precondition(Action35.clean.run(input35,title:"",grant:1)=="https://docs.example.org/page?tag=c%2Bd&tag=b+e#here")
+        precondition(Action35.citation.run("https://a.org/",title:"A [B]",grant:1)=="[A \\[B\\]](<https://a.org/>)")
+        precondition(Action35.inspect.run(input35,title:"",grant:1)=="HTTPS  ·  docs.example.org\n/page\nutm_source  ·  tag  ·  FBCLID")
+        precondition(Action35.apps([input35,input35,"http://example.org/","https://test.org:8090/"])==["https://docs.example.org/"])
+        precondition(!Action35.foreign("RU-ru",ru:true) && Action35.foreign("fr-CA",ru:false))
+        precondition(Range34.parse("https://example.org/a.zip") != nil)
+        for raw in ["https://example.org/a?token=abc","file:///tmp/b","https://127.0.0.1/test","https://user@example.com/file"] {
+            precondition(Range34.parse(raw)==nil)
+        }
+        precondition(Range34.length("bytes 0-0/512","\"tag\"")==512)
+        precondition(Range34.length("bytes 0-0/512","W/\"weak\"")==nil)
+        precondition(Range34.span(1,Range34.unit+3).count==3)
+        var project33=Portable33()
+        project33.collect("https://example.org/a",folder:"Дизайн",pin:true,secret:false)
+        project33.collect("https://example.org/a",folder:"Вторая",pin:false,secret:false)
+        project33.collect("https://example.org/?q=a",folder:"",pin:false,secret:false)
+        project33.collect("https://example.org/private",folder:"",pin:false,secret:true)
+        project33.panes=[1,2]
+        precondition(project33.pages.count==2)
+        precondition(project33.matches(["https://example.org/a"])==[1:0])
+        precondition(project33.subset([2]).panes==[2])
+        precondition(Portable33.incoming(project33.message!)?.pages.first?.folder=="Дизайн")
+        precondition(Portable33.incoming("VANTA:W1:{}")==nil)
+        project33.panes=[1,1]
+        precondition(!project33.valid)
+        for n in 0...100 {
+            let left = HyperTabs.leftCount(n)
+            precondition(left == n-left || left == n-left+1)
+            precondition((108...196).contains(HyperTabs.chipWidth(available: 162, count: n)))
+        }
         precondition(LumenLook("VANTA:L4:104:3")?.index==103)
         precondition(LumenLook("VANTA:L4:105:3")==nil)
         precondition(LumenLook("VANTA:L4:0:1")==nil && LumenLook("VANTA:L4:28:4")==nil)

@@ -69,6 +69,8 @@ final class TabGridUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 30))
         field.tap()
         field.typeText("mirage")
+        let typed = XCTNSPredicateExpectation(predicate:NSPredicate(format:"value == %@", "mirage"),object:field)
+        XCTAssertEqual(XCTWaiter.wait(for:[typed],timeout:25),.completed,app.debugDescription)
         app.buttons["tabOverview"].tap()
         let card = app.buttons.matching(identifier: "tabCard").firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 12))
@@ -85,7 +87,8 @@ final class TabGridUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for:[selected],timeout:12),.completed,app.debugDescription)
         field.tap()
         let restored = XCTNSPredicateExpectation(predicate: NSPredicate(format:"value == %@", "mirage"), object:field)
-        XCTAssertEqual(XCTWaiter.wait(for:[restored],timeout:6),.completed)
+        // A single accessibility query can take over five seconds on a hosted simulator.
+        XCTAssertEqual(XCTWaiter.wait(for:[restored],timeout:25),.completed,app.debugDescription)
         app.buttons["cancelAddress"].tap()
         XCTAssertNotEqual(field.value as? String, "mirage")
     }

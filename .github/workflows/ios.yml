@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: apple-${{ github.ref }}
+  group: apple-intel-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   apple:
@@ -16,11 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # A quick RC2 push compiles the universal app and runs the Swift checks once.
-        # A manual run still exercises both simulators.
-        family: ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2' && '["iPhone"]' || '["iPhone","iPad"]') }}
-    # Use separate runner pools for the two simulators. Only the iPhone job exports the device IPA.
-    runs-on: ${{ (matrix.family == 'iPad' || (github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')) && 'macos-15-intel' || 'macos-15' }}
+        family: [iPhone, iPad]
+    # Use the same available simulator runtime for both device families.
+    runs-on: macos-15-intel
     timeout-minutes: 54
     steps:
       - uses: actions/checkout@v4
@@ -28,39 +26,38 @@ jobs:
           persist-credentials: false
       - run: bash -n ios/check-simulators.sh && bash ios/build.sh
         env:
-          DEVICE_ONLY: ${{ github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2' }}
+          DEVICE_ONLY: 'false'
       - uses: actions/upload-artifact@v4
-        if: matrix.family == 'iPhone'
         with:
-          name: Vanta-Lumen-iOS-unsigned
+          name: Vanta-Origin-iOS-unsigned-${{ matrix.family }}
           path: |
             ios/build/Vanta-unsigned.ipa
             ios/build/Vanta-AppOnly-unsigned.ipa
             ios/build/SHA256SUMS-iOS.txt
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
-        if: matrix.family == 'iPhone' && !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')
+        if: matrix.family == 'iPhone'
         with:
-          name: Vanta-Lumen-Simulator
+          name: Vanta-Origin-Simulator
           path: ios/build/Vanta-Simulator.zip
           if-no-files-found: error
       - name: Check ${{ matrix.family }} layout and take screenshots
-        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2') }}
+        if: success()
         run: bash ios/check-simulators.sh ${{ matrix.family }} screens
         timeout-minutes: 40
       - uses: actions/upload-artifact@v4
-        if: always() && !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')
+        if: always()
         with:
-          name: Vanta-Lumen-Screens-${{ matrix.family }}
+          name: Vanta-Origin-Screens-${{ matrix.family }}
           path: ios/build/screens/${{ matrix.family }}*.png
           if-no-files-found: error
       - name: Check card gestures, Trails, Glide inbox and saving images
-        if: matrix.family == 'iPhone' && !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')
+        if: matrix.family == 'iPhone'
         run: bash ios/check-simulators.sh iPhone tests
         timeout-minutes: 30
       - uses: actions/upload-artifact@v4
-        if: always() && matrix.family == 'iPhone' && !(github.event_name == 'push' && github.ref == 'refs/heads/release/glide-1.16.0-rc2')
+        if: always() && matrix.family == 'iPhone'
         with:
-          name: Vanta-Lumen-iPhone-Tests
+          name: Vanta-Origin-iPhone-Tests
           path: ios/build/screens/iPhone-photo.png
           if-no-files-found: error
