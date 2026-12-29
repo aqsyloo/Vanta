@@ -20,7 +20,7 @@ document.title = "VANTA · " + $("h1").textContent;
 
 const explore = $("#explore");
 $("#glide").href="index.html"+suffix;
-$("#glide").textContent=t("Try Origin ↗","Попробовать Origin ↗");
+$("#glide").textContent=t("Try Light ↗","Попробовать Light ↗");
 $("#relay").href="relay.html"+suffix;
 $("#relay").textContent=t("Try Relay ↗","Попробовать Relay ↗");
 $("#mirage").href="mirage.html"+suffix;
@@ -196,6 +196,7 @@ async function releases() {
     "Учитываются скачивания версий для Windows, APK и IPA с GitHub, включая тестовые сборки.",
   );
   const archive = [
+    "3.1.0 Light",
     "3.0.0 Origin",
     "2.0.0 Lumen",
     "1.16.0 Glide",
@@ -230,6 +231,7 @@ async function releases() {
     "0.1.0-preview.1 Windows Preview 1",
   ];
   const details = [
+    t("Compact tabs, faster session resume and smaller previews.","Компактные вкладки, быстрый возврат к работе и уменьшенные миниатюры."),
     t("HyperGlass, tab projects, Time Machine and Prisma.","HyperGlass, проекты вкладок, «Машина времени» и Prisma."),
     t("Liquid Glass, 104 wallpapers, Zen and VANTA Link 4.1.","Liquid Glass, 104 варианта обоев, Zen и VANTA Link 4.1."),
     t("Switch between recent tabs on Windows. Choose from three glass finishes and 12 new wallpapers.","В Windows переключайтесь между недавними вкладками. Попробуйте три варианта стекла и 12 новых обоев."),
@@ -335,7 +337,7 @@ async function releases() {
     const rows = (await result.json()).filter(
       (r) => !r.draft && /^v\d+\.\d+\.\d+(-[a-zA-Z0-9.-]+)?$/.test(r.tag_name),
     );
-    if (!rows.length || !rows.some((r) => r.tag_name === "v3.0.0"))
+    if (!rows.length || !rows.some((r) => r.tag_name === "v3.1.0"))
       throw Error();
     let total = 0;
     for (const row of rows) {

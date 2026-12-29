@@ -14,7 +14,7 @@ function worlds(t) {
  ].map(([id,name,color,feature,lead],i)=>({id,name,color,feature,lead,i}));
 }
 
-const catalog=worlds(t),planets=[{id:"home",i:-1,name:"Origin",color:"#87baff"},
+const catalog=worlds(t),planets=[{id:"home",i:-1,name:"Light",color:"#87baff"},
  ...[2,3,1,5,4,6,0].map(i=>catalog[i]),{id:"return",i:-1,name:"VANTA",color:"#a1caff"}],reduce=matchMedia("(prefers-reduced-motion: reduce)");
 const home=$("#home"),dlg=$("dialog.get"),viewer=$(".viewer");
 const flight=$("#flight"),article=$("article"),last=planets.length-1;
@@ -51,9 +51,9 @@ bar.addEventListener("pointermove",e=>{
 });
 bar.addEventListener("pointerleave",()=>bar.style.removeProperty("--glint"));
 const shots={
- home:["origin-home.jpg",t("The central V opens your tools. On a new tab, Prisma, Link and Files sit just below your favorites.","Нажмите V между вкладками, чтобы открыть инструменты. На главной Prisma, Link и «Файлы» находятся прямо под избранным.")],
+ home:["light-home.png",t("Hover over a tab to preview it. Click the V at the center for the tab map and quick actions.","Наведите курсор на вкладку для предпросмотра. Нажмите V в центре, чтобы открыть карту вкладок и быстрые действия.")],
  prisma:["origin-prisma.jpg",t("One field for direct downloads. Choose the number of streams and a speed limit or queue the file for later.","Одно поле для прямой ссылки. Задайте число потоков и лимит скорости или отложите загрузку.")],
- android:["origin-android.png",t("The same three shortcuts on Android, with horizontal tabs and the address bar within thumb’s reach.","Те же три кнопки на Android. Вкладки расположены горизонтально, а адресная строка — внизу экрана.")]
+ android:["light-android.png",t("When the Android tab bar fills up, the active tab keeps its title. Tap a compact tab to expand it.","На Android свёрнутые вкладки освобождают место для заголовка активной страницы. Коснитесь значка, чтобы развернуть вкладку.")]
 };
 function tabs(group,panel,attribute,select){
  const buttons=all(group+" [role=tab]");
@@ -99,7 +99,7 @@ const chooseSystem=tabs(".systems",".files","system",os=>{
  });
  $("#file-note").textContent={
    win:t("The Windows builds are unsigned.","Сборки Windows без цифровой подписи."),
-   android:t("Origin installs alongside 2.0 and uses a separate profile.","Origin устанавливается рядом с 2.0 и использует отдельный профиль."),
+   android:t("Light updates Origin 3.0 in place. Lumen 2.0 remains separate.","Light обновит Origin 3.0 с сохранением профиля. Lumen 2.0 останется отдельным приложением."),
    ios:t("Sign the IPA before installing it on iPhone or iPad.","Перед установкой на iPhone или iPad подпишите файл IPA.")
  }[os];
 });
@@ -134,17 +134,17 @@ function show(index){
  article.classList.toggle("glass",inside);
  home.classList.toggle("detail",!landing&&!final);
  document.documentElement.style.setProperty("--accent",item.color);
- $("#waypoint span").textContent=landing?"VANTA 3.0":final?"07　/　07":"0"+index+"　/　07";
- $("#waypoint b").textContent=landing?t("Stable","Релиз"):final?"Origin":item.name;
+ $("#waypoint span").textContent=landing?"VANTA 3.1":final?"07　/　07":"0"+index+"　/　07";
+ $("#waypoint b").textContent=landing?t("Stable","Релиз"):final?"Light":item.name;
  approach.ariaPressed="false";orbit.zoom(1);controlLabels();
- $("#overline").textContent=landing?"VANTA 3.0":final?"VANTA 3.0　/　ORIGIN":t("Orbit","Орбита")+" 0"+index+" / 07";
+ $("#overline").textContent=landing?"VANTA 3.1":final?"VANTA 3.1　/　LIGHT":t("Orbit","Орбита")+" 0"+index+" / 07";
  $("em").hidden=!landing;
- if(landing||final)$("h1").innerHTML="VANTA <span>Origin</span>";
+ if(landing||final)$("h1").innerHTML="VANTA <span>Light</span>";
  else $("h1").textContent=item.name;
  if(section!=="tour")markSection(landing?"home":"studio");
  $("#feature").hidden=landing||final;$("#feature").textContent=item.feature||"";
- $("#lead").textContent=landing?t("Explore seven worlds through the glass of your browser.","Семь миров за стеклом вашего браузера."):
- final?t("Download VANTA 3.0 Origin for Windows, Android, iPhone and iPad.","Скачайте VANTA 3.0 Origin для Windows, Android, iPhone и iPad."):item.lead;
+ $("#lead").textContent=landing?t("Compact tabs, a quicker return to your session and a lighter touch with memory.","Компактные вкладки, быстрый возврат к работе и меньше памяти для миниатюр."):
+ final?t("Download VANTA 3.1 Light for Windows, Android, iPhone and iPad.","Скачайте VANTA 3.1 Light для Windows, Android, iPhone и iPad."):item.lead;
  const next=planets[index+1];
  $("#explore").href=final?"#download":"#"+next.id;
  $("#explore span").textContent=landing?t("Start flight","Начать полёт"):final?t("Download","Скачать"):index===last-1?t("Return","Вернуться"):next.name;

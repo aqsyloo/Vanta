@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.0 · Light
+
+- Compact tabs make room for the active page. HyperGlass highlights loading and drag targets.
+- The intro now takes 0.65 seconds when restoring tabs. The full animation remains on first launch.
+- Smaller tab previews and tighter cache limits reduce image memory use. Android updates Origin in place.
+
 ## 3.0.0 · Origin
 
 - Use the center V to open Time Machine, a tab map and workspace actions. Save regular tabs as portable project files.

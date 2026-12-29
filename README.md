@@ -1,12 +1,14 @@
 <p align="center"><img width="112" src="mark.svg" alt="VANTA"></p>
 
-# VANTA 3.0.0 · Origin
+# VANTA 3.1.0 · Light
 
-[Explore Origin](https://aqsyloo.github.io/Vanta/) · [Download VANTA 3.0](https://github.com/aqsyloo/Vanta/releases/tag/v3.0.0) · [Release notes](ORIGIN.md)
+[Explore Light](https://aqsyloo.github.io/Vanta/) · [Download VANTA 3.1](https://github.com/aqsyloo/Vanta/releases/tag/v3.1.0) · [Release notes](LIGHT.md)
+
+Light keeps your active tab readable as other tabs collapse into icons. The shorter intro gets you back to saved sessions sooner. Smaller thumbnails help limit the memory used by tab previews.
 
 Use the V in the middle of the tab bar to find a page, restore a selection from Time Machine or open a workspace. Start a download in Prisma, open Files or connect a second device from the new tab page. Customize HyperGlass and motion in settings.
 
-![VANTA Origin on Windows](docs/origin-home.jpg)
+![VANTA Light on Windows](docs/light-home.png)
 
 Hold **Ctrl+Tab** on Windows to see recent pages in your current space. Release Ctrl to open one or press Esc to stay. In **Settings → Appearance**, choose Crystal, Frost, Obsidian or Diamond. Select Glass, Frosted or Solid to control how much of the wallpaper shows through panels. Turn on the optional **Dock**, add up to six HTTPS shortcuts and move the pointer to the bottom edge to reveal them.
 
@@ -38,9 +40,9 @@ Use **VANTA Link** to continue reading on a paired device. Cinema UI can hide th
 
 ## Downloads
 
-[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v3.0.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v3.0.0/Vanta-Windows-x64.zip) · [Android APK](https://github.com/aqsyloo/Vanta/releases/download/v3.0.0/Vanta-Origin-3.0.0-Android.apk) · [AppOnly IPA](https://github.com/aqsyloo/Vanta/releases/download/v3.0.0/Vanta-AppOnly-unsigned.ipa) · [IPA with widget](https://github.com/aqsyloo/Vanta/releases/download/v3.0.0/Vanta-unsigned.ipa) · [SHA-256](SHA256SUMS.txt)
+[Windows installer](https://github.com/aqsyloo/Vanta/releases/download/v3.1.0/Vanta-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Vanta/releases/download/v3.1.0/Vanta-Windows-x64.zip) · [Android APK](https://github.com/aqsyloo/Vanta/releases/download/v3.1.0/Vanta-Light-3.1.0-Android.apk) · [AppOnly IPA](https://github.com/aqsyloo/Vanta/releases/download/v3.1.0/Vanta-AppOnly-unsigned.ipa) · [IPA with widget](https://github.com/aqsyloo/Vanta/releases/download/v3.1.0/Vanta-unsigned.ipa) · [SHA-256](SHA256SUMS.txt)
 
-Windows x64 packages are unsigned. The signed Android 8+ app installs alongside Lumen 2.0 with a new signing identity. Keep your previous app until you have exported the data you need. Both IPA files require signing. For a single signing target choose AppOnly. The full package also includes the search widget.
+Windows x64 packages are unsigned. The signed Android 8+ APK updates Origin 3.0 with the same package ID and certificate. Lumen 2.0 and previews stay separate. Both IPA files require signing. For a single signing target choose AppOnly. The full package also includes the search widget.
 
 - Open Tools for Split view, VANTA Clean, per-tab volume, Shelf, Drop and Rewind. In VANTA Link (Connect on mobile), drop files, an HTTPS link or text onto a paired device and confirm the transfer. In Gaming, choose whether to pause background media.
 - In Tabs, find a phrase inside loaded pages, save a set or bring back a recently closed group. Duplicate warnings help you switch to an existing tab.
@@ -72,7 +74,7 @@ A Windows x64 browser built with Rust, Wry, Microsoft WebView2 and React. Separa
 
 Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These binaries are unsigned. Compare the output of `Get-FileHash .\Vanta-Setup-x64.exe -Algorithm SHA256` with the published checksum. Close VANTA before installing or replacing files. For the ZIP, extract all files together and launch vanta.exe.
 
-## Origin upgrade and privacy
+## Light upgrade and privacy
 
 - The installer and portable build share `%LOCALAPPDATA%\VantaBrowser` with earlier stable versions. Setup preserves the existing library and registers VANTA as an option for HTTP and HTTPS. Choose your browser in Windows Default apps.
 - Upgrades can leave personal data in `%LOCALAPPDATA%\VantaBackups`. Review the new profile and remove unwanted backup copies. See [privacy information](PRIVACY.md).
@@ -81,7 +83,7 @@ Use Windows x64 with [Microsoft Edge WebView2 Runtime](https://developer.microso
 - To download automatically, turn on **Install stable updates on exit** in General. This requires the standard installer folder. Portable or custom installs open GitHub for a manual download. Mobile update notices link to GitHub. Android requires installation confirmation and iOS requires signing.
 
 
-## Explore Origin
+## Explore Light
 
 - Memory Engine 4.0 considers recent use, window visibility and system pressure. Edited forms, calls and playing media are protected from automatic unloading.
 - Review [benchmark results and test limits](VALIDATION.md) before comparing machines.
@@ -122,7 +124,7 @@ cargo build --release --locked
 
 After verifying all five release downloads, write their SHA-256 digests to `SHA256SUMS.txt` and run `node write-update.cjs <release-directory>`. The script checks the Windows installer digest and writes the stable GitHub Pages fallback used when GitHub rate-limits API requests. Include the manifest in the matching site deployment.
 
-The preview switch keeps the installer, ZIP and checksums under qa-origin-stable so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
+The preview switch keeps the installer, ZIP and checksums under qa-light-stable so the stable artifacts remain intact. Use `node check-phantom.cjs` to test duplicate prompts and two independent audio sources in WebView2. Run `node check-soak.cjs` for the four-hour local reload test. Use `node check-soak.cjs <log-path>` to inspect counts and private memory in MiB. The test requires Windows and the release executable with its WebView2 loader.
 
 With Microsoft Edge and playwright-core installed, run `node check-tour.cjs`, `node check-tour.cjs motion` and `node check-nebula.cjs` to validate the website.
 
