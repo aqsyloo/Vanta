@@ -160,6 +160,14 @@ struct MirageTests {
         let far=GlideCard.rect(from:card,in:stage,travel:450)
         precondition(drag.width>card.width && far.width>drag.width && far.width<stage.width)
         precondition(abs(far.midX-stage.width/2)<0.001 && abs(far.midY-stage.height/2)<0.001)
+        precondition(Light31.launchSeconds(resuming:true)<1 && Light31.launchSeconds(resuming:false)==3.5)
+        precondition(Light31.previewPixels(width:390,height:810,scale:3,lean:false)==336)
+        precondition(Light31.previewPixels(width:1024,height:769,scale:2,lean:false)==512)
+        precondition(Light31.previewPixels(width:1024,height:769,scale:2,lean:true)==256)
+        precondition(Light31.previewPixels(width:300,height:1200,scale:2,lean:false)==192)
+        precondition(Light31.previewPixels(width:156,height:240,scale:1,lean:false)==156)
+        precondition(Light31.previewPixels(width:0,height:500,scale:2,lean:false)==0)
+        print("Light preview sizing and session launch checks passed")
         print("Glide inbox, peer hints, gallery, card geometry, Relay transfers, updates, gestures and shortcuts OK")
     }
 }

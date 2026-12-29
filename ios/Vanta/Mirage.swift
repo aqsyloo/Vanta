@@ -366,3 +366,13 @@ enum Budget41 {
         return eco ? 60 : 300
     }
 }
+
+// Keep thumbnail allocation proportional to the screen, including tall split views.
+enum Light31 {
+    static func launchSeconds(resuming:Bool)->Double { resuming ? 0.65 : 3.5 }
+    static func previewPixels(width:Double,height:Double,scale:Double,lean:Bool)->Double {
+        guard width>0, height>0, scale>0 else {return 0}
+        let cap:Double=lean ? 256 : (width>600 ? 512 : 336)
+        return min(width*scale,cap,768*width/height)
+    }
+}

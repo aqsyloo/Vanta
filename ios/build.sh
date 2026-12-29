@@ -20,9 +20,9 @@ app="$work/Payload/Vanta.app"
 ditto "$output/products/Release-iphoneos/Vanta.app" "$app"
 plutil -lint "$app/Info.plist"
 for component in "$app" "$app/PlugIns/VantaSearch.appex"; do
-  test "$(plutil -extract CFBundleShortVersionString raw "$component/Info.plist")" = "3.0.0"
-  test "$(plutil -extract CFBundleDisplayName raw "$component/Info.plist")" = "VANTA Origin"
-  test "$(plutil -extract CFBundleVersion raw "$component/Info.plist")" = "30104"
+  test "$(plutil -extract CFBundleShortVersionString raw "$component/Info.plist")" = "3.1.0"
+  test "$(plutil -extract CFBundleDisplayName raw "$component/Info.plist")" = "VANTA Light"
+  test "$(plutil -extract CFBundleVersion raw "$component/Info.plist")" = "31002"
 done
 test -n "$(plutil -extract NSPhotoLibraryAddUsageDescription raw "$app/Info.plist")"
 test "$(plutil -extract UIDeviceFamily.0 raw "$app/Info.plist")" = 1

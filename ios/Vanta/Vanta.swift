@@ -24,6 +24,7 @@ private struct Launch34:ViewModifier {
     @State private var visible=true
     @State private var start=Date()
     @State private var finished=false
+    @State private var duration=3.5
     private func ease(_ t:Double,_ a:Double,_ b:Double)->Double {
         let v=max(0,min(1,(t-a)/(b-a)))
         return v*v*(3-2*v)
@@ -60,7 +61,7 @@ private struct Launch34:ViewModifier {
         content.overlay {
             if visible && enabled && !quiet && !ProcessInfo.processInfo.isLowPowerModeEnabled {
                 TimelineView(.animation) { clock in
-                    frame34(clock.date.timeIntervalSince(start)/3.5)
+                    frame34(clock.date.timeIntervalSince(start)/duration)
                 }
                 .contentShape(Rectangle()).onTapGesture {visible=false}
                 .accessibilityAddTraits(.isButton).accessibilityLabel("VANTA")
@@ -69,8 +70,10 @@ private struct Launch34:ViewModifier {
             guard !finished else{return}
             finished=true
             guard enabled && !quiet && !ProcessInfo.processInfo.isLowPowerModeEnabled else{visible=false;return}
+            let records=UserDefaults.standard.dictionary(forKey:"continuum.session")?["tabs"] as? [[String:String]]
+            duration=Light31.launchSeconds(resuming:records?.isEmpty == false)
             start=Date()
-            try? await Task.sleep(nanoseconds:3_500_000_000)
+            try? await Task.sleep(nanoseconds:UInt64(duration*1_000_000_000))
             visible=false
         }
     }
@@ -155,8 +158,8 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
     }
     private static let previews:NSCache<NSUUID,UIImage> = {
         let cache=NSCache<NSUUID,UIImage>()
-        cache.countLimit=16
-        cache.totalCostLimit=16*1024*1024
+        cache.countLimit=12
+        cache.totalCostLimit=ProcessInfo.processInfo.physicalMemory <= 4_294_967_296 ? 6*1024*1024 : 10*1024*1024
         return cache
     }()
     private var revision=0
@@ -170,7 +173,11 @@ final class Page: NSObject, ObservableObject, Identifiable, WKNavigationDelegate
         revision += 1
         let request=revision
         let options=WKSnapshotConfiguration()
-        options.snapshotWidth=NSNumber(value: min(web.bounds.width, (web.bounds.width > 600 ? 640.0 : 416.0)/web.traitCollection.displayScale))
+        let scale=Double(web.traitCollection.displayScale)
+        let pixels=Light31.previewPixels(width:Double(web.bounds.width),height:Double(web.bounds.height),
+                                         scale:scale,lean:Motion37.lowPower)
+        guard pixels>=1 else{return}
+        options.snapshotWidth=NSNumber(value:pixels/scale)
         options.afterScreenUpdates=false
         web.takeSnapshot(with:options) { [weak self] image,_ in
             guard let self,request==self.revision,let image,let bitmap=image.cgImage else{return}
@@ -535,6 +542,8 @@ final class Session: ObservableObject {
         if UserDefaults.standard.object(forKey:"touch") as? Bool != false {UISelectionFeedbackGenerator().selectionChanged()}
     }
     func trim(_ force:Bool=false) {
+        // Invalidating revisions also discards snapshots still in flight.
+        if force { tabs.forEach { $0.clearPreview() } }
         let eco=UserDefaults.standard.bool(forKey:"eco") || ProcessInfo.processInfo.isLowPowerModeEnabled
         let gaming=UserDefaults.standard.bool(forKey:"gaming41")
         let count=UserDefaults.standard.integer(forKey:"limit41")
@@ -806,6 +815,7 @@ private struct WebCanvas37: UIViewRepresentable {
 // The shell owns the glass. Individual tabs only add the selected light.
 private struct OriginTabLight: View {
     let accent: Color
+    let fill: Double
     @Environment(\.accessibilityReduceTransparency) private var solid
     @Environment(\.colorSchemeContrast) private var contrast
     var body: some View {
@@ -816,7 +826,8 @@ private struct OriginTabLight: View {
                 .fill(LinearGradient(colors:[.white.opacity(0.035),.white.opacity(0.065),accent.opacity(strong ? 0.12:0.32)],
                                      startPoint:.top,endPoint:.bottom))
             Capsule().fill(LinearGradient(colors:[.clear,ink,.white,ink,.clear],startPoint:.leading,endPoint:.trailing))
-                .frame(height:strong ? 3:2).padding(.horizontal,6)
+                .frame(height:strong ? 3:2)
+                .scaleEffect(x:max(0.06,min(1,CGFloat(fill))),y:1,anchor:.leading).padding(.horizontal,6)
                 .shadow(color:ink.opacity(strong ? 0:0.48),radius:3,y:-1)
         }.padding(.vertical,1).allowsHitTesting(false).accessibilityHidden(true)
     }
@@ -824,12 +835,34 @@ private struct OriginTabLight: View {
 
 struct TabPill: View {
     let width: CGFloat
+    let compact: Bool
+    let ribbon: Namespace.ID
+    @State private var magnet = false
+    @State private var hovered = false
     @ObservedObject var page: Page
     @ObservedObject var session: Session
     let ru: Bool
     @Environment(\.accessibilityReduceMotion) private var quiet
     @AppStorage("reflect37") private var reflectTab = true
     private var selected: Bool {session.active === page}
+    private var label: String {
+        if !page.title.isEmpty { return page.title }
+        return URL(string:page.location)?.host ?? (ru ? "Новая вкладка":"New tab")
+    }
+    private var short: Bool {compact && !selected}
+    private var motion: Animation? { Motion37.enabled(quiet) ? .easeOut(duration:Motion37.duration) : nil }
+    private var preview: some View {
+        VStack(spacing:10) {
+            if !page.secret, let image=page.thumbnail {
+                Image(uiImage:image).resizable().scaledToFill().frame(width:244,height:144).clipped()
+                    .clipShape(RoundedRectangle(cornerRadius:13))
+            } else {
+                Image(systemName:page.secret ? "lock.fill":"globe").font(.title).frame(height:48)
+            }
+            Text(page.secret ? (ru ? "Приватная вкладка":"Private tab") : label)
+                .font(.subheadline.weight(.semibold)).lineLimit(1)
+        }.padding(12).frame(width:272).background(.ultraThinMaterial)
+    }
     private var light: Color {
         if page.secret {return Color(red:0.81,green:0.67,blue:1)}
         return reflectTab ? page.accent : Color(red:0.55,green:0.84,blue:1)
@@ -839,33 +872,61 @@ struct TabPill: View {
             Button {
                 session.switchTo(page)
             } label: {
-                if page.pinned { Image(systemName:"pin.fill").font(.caption).foregroundStyle(.mint) }
-                if page.secret { Image(systemName:"lock.fill").font(.caption) }
-                if width > 175 && !page.group.isEmpty { Text(page.group).font(.caption).lineLimit(1).frame(maxWidth:44) }
-                Text(page.title.isEmpty ? (URL(string: page.location)?.host ?? (ru ? "Новая вкладка" : "New tab")) : page.title)
-                    .font(.subheadline.weight(selected ? .semibold:.medium))
-                    .lineLimit(1).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                HStack(spacing:5) {
+                    if short {
+                        Image(systemName:page.secret ? "lock.fill":page.pinned ? "pin.fill":page.location.isEmpty ? "house":"globe")
+                            .font(.subheadline)
+                        if !page.secret && !page.location.isEmpty {
+                            Text(String(label.prefix(1)).uppercased()).font(.caption.bold()).lineLimit(1)
+                        }
+                    } else {
+                        if page.pinned { Image(systemName:"pin.fill").font(.caption).foregroundStyle(.mint) }
+                        if page.secret { Image(systemName:"lock.fill").font(.caption) }
+                        if width > 175 && !page.group.isEmpty { Text(page.group).font(.caption).lineLimit(1).frame(maxWidth:44) }
+                        Text(label).font(.subheadline.weight(selected ? .semibold:.medium)).lineLimit(1)
+                    }
+                }.frame(maxWidth:.infinity,minHeight:44,alignment:short ? .center:.leading)
                     .contentShape(Rectangle())
             }
+            .accessibilityLabel(label)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .dropDestination(for:URL.self) {urls,_ in
                 guard urls.count == 1, let url=urls.first else{return false}
                 return session.dropLink(url,beside:page)
             }
-            Button { session.close(page) } label: {
-                Image(systemName: "xmark").font(.caption).frame(width: 44, height: 44)
-            }.accessibilityLabel(ru ? "Закрыть" : "Close")
+            if !short {
+                Button { session.close(page) } label: {
+                    Image(systemName: "xmark").font(.caption).frame(width: 44, height: 44)
+                }.accessibilityLabel(ru ? "Закрыть" : "Close")
+            }
         }
-        .padding(.leading, 12).frame(width:width,height:44)
+        .padding(.leading,short ? 0:12).frame(width:short ? 58:width,height:44)
         .buttonStyle(.plain)
         .foregroundStyle(selected ? Color.white : Color(red:0.81,green:0.86,blue:0.94))
         .background {
             if selected {
-                OriginTabLight(accent:light)
-                    .transition(.opacity)
+                OriginTabLight(accent:light,fill:page.loading ? page.progress:1)
+                    .matchedGeometryEffect(id:"tab-beam",in:ribbon)
+                    .animation(motion,value:page.progress)
+            } else if hovered || magnet {
+                RoundedRectangle(cornerRadius:12).fill(light.opacity(magnet ? 0.34:0.14))
             }
         }
-        .animation(Motion37.enabled(quiet) ? .easeOut(duration:Motion37.duration):nil,value:selected)
+        .onHover { hovered=$0 }
+        .scaleEffect(magnet && Motion37.enabled(quiet) ? 0.94:1)
+        .animation(Motion37.spring(quiet),value:magnet)
+        .animation(motion,value:hovered)
+        .contextMenu {
+            Button(ru ? "Перейти":"Switch to tab"){session.switchTo(page)}
+            Button(ru ? "Закрыть вкладку":"Close tab",role:.destructive){session.close(page)}
+        } preview: { preview }
+        .draggable(page.id.uuidString)
+        .dropDestination(for:String.self,action:{ ids,_ in
+            guard ids.count == 1,let value=ids.first else{return false}
+            if let url=URL(string:value),Address.valid(url) {return session.dropLink(url,beside:page)}
+            return session.move(value,to:page)
+        },isTargeted:{magnet=$0 && !selected})
+        .transition(.scale(scale:0.5).combined(with:.opacity))
     }
 }
 
@@ -1798,6 +1859,9 @@ struct Browser: View {
     @State private var flight:CGRect?
     @State private var expanded=false
     private var tablet:Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    @Namespace private var tabRibbon
+    @GestureState private var pressedLight = false
+    @State private var overLight = false
 
     private func select(_ page:Page,_ rect:CGRect) {
         guard flight==nil,session.grid,session.active.secret==page.secret,
@@ -1892,15 +1956,13 @@ struct Browser: View {
             ScrollView(.horizontal,showsIndicators:false) {
                 LazyHStack(spacing:4) {
                     ForEach(pages) { tab in
-                        TabPill(width:chip,page:tab,session:session,ru:ru)
-                            .draggable(tab.id.uuidString)
-                            .dropDestination(for:String.self){ ids,_ in
-                                guard ids.count == 1,let value=ids.first else{return false}
-                                if let url=URL(string:value),Address.valid(url) {return session.dropLink(url,beside:tab)}
-                                return session.move(value,to:tab)
-                            }.id(tab.id)
+                        TabPill(width:chip,compact:pages.count >= 3 && CGFloat(pages.count)*112 > width,
+                                ribbon:tabRibbon,page:tab,session:session,ru:ru)
+                            .id(tab.id)
                     }
                 }.frame(minWidth:width,alignment:left ? .trailing:.leading)
+                 .animation(Motion37.spring(quiet),value:pages.map(\.id))
+                 .animation(Motion37.enabled(quiet) ? .easeOut(duration:Motion37.duration):nil,value:session.active.id)
             }
             .onAppear {reader.scrollTo(session.active.id,anchor:.center)}
             .onChange(of:session.active.id) { id in
@@ -1949,6 +2011,13 @@ struct Browser: View {
                 .overlay(RoundedRectangle(cornerRadius:13,style:.continuous).strokeBorder(.white.opacity(0.68),lineWidth:1))
                 .frame(width:44,height:44).contentShape(Rectangle())
         }
+        .rotation3DEffect(.degrees(Motion37.enabled(quiet) ? (pressedLight ? -24:overLight ? 14:0):0),axis:(x:0.25,y:1,z:0))
+        .scaleEffect(pressedLight && Motion37.enabled(quiet) ? 0.90:1)
+        .shadow(color:Color.cyan.opacity(overLight || pressedLight ? 0.44:0.16),radius:7)
+        .onHover{overLight=$0}
+        .simultaneousGesture(DragGesture(minimumDistance:0).updating($pressedLight){_,held,_ in held=true})
+        .animation(Motion37.spring(quiet),value:pressedLight)
+        .animation(Motion37.spring(quiet),value:overLight)
         .accessibilityLabel(ru ? "Действия VANTA":"VANTA actions").accessibilityIdentifier("vantaActions")
         .sheet(isPresented:$showSettings) {PulseSettings(session:session,page:session.active,ru:$ru)}
         .sheet(isPresented:$showMap) {MobileTabMap(session:session,ru:ru)}
@@ -1991,6 +2060,14 @@ struct Browser: View {
             .frame(width:geo.size.width,height:48)
             .glassSurface(RoundedRectangle(cornerRadius:17,style:.continuous),
                           tint:Color(red:0.24,green:0.35,blue:0.60).opacity(0.27))
+            .overlay(alignment:.top) {
+                GeometryReader { g in
+                    LinearGradient(colors:[.clear,.white.opacity(0.86),.clear],startPoint:.leading,endPoint:.trailing)
+                        .frame(width:g.size.width*0.34,height:1)
+                        .offset(x:g.size.width*(overLight ? 0.33:0.04))
+                        .animation(Motion37.enabled(quiet) ? .easeOut(duration:0.28):nil,value:overLight)
+                }.allowsHitTesting(false)
+            }
         }.frame(height:48).padding(.vertical,2).padding(.horizontal,3)
     }
     private var updatesAllowed:Bool {automatic && phase == .active && !session.active.secret}
@@ -2586,7 +2663,14 @@ struct PageView: View {
                     }.disabled(page.location.isEmpty).opacity(page.location.isEmpty ? 0.3:1)
                 }
             }
-            .glassSurface(Capsule(), tint:page.accent.opacity((1-glass)*0.20), active:focus)
+            .glassSurface(RoundedRectangle(cornerRadius:17,style:.continuous),tint:page.accent.opacity(focus ? 0.28:0.16))
+            .overlay {
+                RoundedRectangle(cornerRadius:17,style:.continuous)
+                    .strokeBorder(LinearGradient(colors:[.white.opacity(focus ? 0.75:0.24),.clear,page.accent.opacity(focus ? 0.9:0.38)],startPoint:.topLeading,endPoint:.bottomTrailing),lineWidth:focus ? 1.6:1)
+                    .allowsHitTesting(false)
+            }
+            .shadow(color:page.accent.opacity(focus ? 0.24:0.06),radius:focus ? 12:5)
+            .animation(Motion37.enabled(quietMotion) ? .easeOut(duration:Motion37.duration):nil,value:focus)
             .shadow(color:.black.opacity(0.18),radius:9,y:4)
             .simultaneousGesture(DragGesture(minimumDistance:15,coordinateSpace:.global)
                 .updating($tracking){_,held,_ in held=true}
@@ -3288,7 +3372,7 @@ struct PulseSettings:View {
             List {
                 if !page.secret {MirageUpdateSettings(ru:ru)}
                 EclipsePreferences(page:page,session:session,ru:ru)
-                Section("VANTA 3.0  /  Origin") {
+                Section("VANTA 3.1  /  Light") {
                     Button {
                         dismiss()
                         session.mode(!page.secret)

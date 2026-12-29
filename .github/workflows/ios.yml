@@ -29,7 +29,7 @@ jobs:
           DEVICE_ONLY: 'false'
       - uses: actions/upload-artifact@v4
         with:
-          name: Vanta-Origin-iOS-unsigned-${{ matrix.family }}
+          name: Vanta-Light-iOS-unsigned-${{ matrix.family }}
           path: |
             ios/build/Vanta-unsigned.ipa
             ios/build/Vanta-AppOnly-unsigned.ipa
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.family == 'iPhone'
         with:
-          name: Vanta-Origin-Simulator
+          name: Vanta-Light-Simulator
           path: ios/build/Vanta-Simulator.zip
           if-no-files-found: error
       - name: Check ${{ matrix.family }} layout and take screenshots
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Vanta-Origin-Screens-${{ matrix.family }}
+          name: Vanta-Light-Screens-${{ matrix.family }}
           path: ios/build/screens/${{ matrix.family }}*.png
           if-no-files-found: error
       - name: Check card gestures, Trails, Glide inbox and saving images
@@ -58,6 +58,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && matrix.family == 'iPhone'
         with:
-          name: Vanta-Origin-iPhone-Tests
+          name: Vanta-Light-iPhone-Tests
           path: ios/build/screens/iPhone-photo.png
           if-no-files-found: error
